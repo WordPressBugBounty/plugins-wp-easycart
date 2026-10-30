@@ -147,6 +147,10 @@ if ( ! class_exists( 'wp_easycart_admin_page_access' ) ) :
 				'andMoreOne'     => _n( 'and %d more', 'and %d more', 1, 'wp-easycart' ),
 				/* translators: %d: number of other products */
 				'andMoreMany'    => _n( 'and %d more', 'and %d more', 2, 'wp-easycart' ),
+				/* translators: %d: number of products deleted from the store */
+				'boughtGoneOne'  => _n( 'Bought %d product that was deleted', 'Bought one of %d products that were deleted', 1, 'wp-easycart' ),
+				/* translators: %d: number of products deleted from the store */
+				'boughtGoneMany' => _n( 'Bought %d product that was deleted', 'Bought one of %d products that were deleted', 2, 'wp-easycart' ),
 				/* translators: %s: role names */
 				'roleOne'        => _n( 'Role %s', 'Roles %s', 1, 'wp-easycart' ),
 				/* translators: %s: role names */
@@ -227,15 +231,13 @@ if ( ! class_exists( 'wp_easycart_admin_page_access' ) ) :
 			echo '<fieldset class="wpec-access-group" data-group="who"><legend>' . esc_html__( 'Who can see it', 'wp-easycart' ) . '</legend>';
 			echo '<label class="wpec-access-check"><input type="checkbox" name="wpec_access[signed_in]" value="1" class="wpec-access-signed-in"' . checked( ! empty( $rule['signed_in'] ), true, false ) . ' /> <span>' . esc_html__( 'Any signed-in customer', 'wp-easycart' ) . '</span></label>';
 
+			// 6.0.6 ( FREE #512 ): a product deleted from the store keeps its chip ( its buyers keep access ), named as deleted and marked
+			// data-missing, so the status card's words ( page-access-v2.js whoText() ) leave it out as who_text() does.
 			$product_labels = array();
-			if ( ! empty( $rule['products'] ) ) {
-				foreach ( $rule['products'] as $product_id ) {
-					$product_labels[ $product_id ] = '#' . $product_id;
-				}
-				$rows = $wpdb->get_results( 'SELECT product_id, title FROM ec_product WHERE product_id IN ( ' . implode( ',', array_map( 'intval', $rule['products'] ) ) . ' )' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer ids cast with intval.
-				foreach ( (array) $rows as $row ) {
-					$product_labels[ (int) $row->product_id ] = wp_unslash( $row->title );
-				}
+			$titles         = wp_easycart_page_access::product_titles( $rule['products'] );
+			foreach ( $rule['products'] as $product_id ) {
+				/* translators: %d: product ID */
+				$product_labels[ $product_id ] = isset( $titles[ $product_id ] ) ? $titles[ $product_id ] : sprintf( __( 'Deleted product #%d', 'wp-easycart' ), $product_id );
 			}
 			echo '<div class="wpec-access-row"><span class="wpec-access-label" id="' . esc_attr( $uid ) . '_products_label">' . esc_html__( 'Customers who bought', 'wp-easycart' ) . '</span>';
 			wp_easycart_admin::print_picker(
@@ -245,6 +247,7 @@ if ( ! class_exists( 'wp_easycart_admin_page_access' ) ) :
 					'name'        => 'wpec_access[products][]',
 					'multiple'    => true,
 					'selected'    => $product_labels,
+					'missing'     => wp_easycart_page_access::missing_products( $rule['products'] ),
 					'placeholder' => __( 'Search products', 'wp-easycart' ),
 					'on_change'   => 'wpecPageAccessChanged',
 				)
@@ -783,11 +786,19 @@ if ( ! class_exists( 'wp_easycart_admin_page_access' ) ) :
 			echo '<td data-label="' . esc_attr__( 'Signed-out visitors', 'wp-easycart' ) . '">' . esc_html( wp_easycart_page_access::where_text( $rule, 'signed_out' ) ) . '</td>';
 			echo '<td data-label="' . esc_attr__( 'Without access', 'wp-easycart' ) . '">' . esc_html( wp_easycart_page_access::where_text( $rule, 'no_access' ) ) . '</td>';
 			echo '<td class="wpec-access-state"><span class="wpec-access-status is-' . esc_attr( $row['state'] ) . '">' . esc_html( $states[ $row['state'] ] ) . '</span>';
+			/* The first problem that stops the rule, else ( 6.0.6 ) the first one to check, such as products deleted from the store. */
+			$note = null;
 			foreach ( $row['problems'] as $problem ) {
 				if ( 'bad' === $problem['level'] || 'off' === $problem['level'] ) {
-					echo '<span class="wpec-access-row-note">' . esc_html( $problem['text'] ) . '</span>';
+					$note = $problem;
 					break;
 				}
+				if ( null === $note && 'warn' === $problem['level'] ) {
+					$note = $problem;
+				}
+			}
+			if ( null !== $note ) {
+				echo '<span class="wpec-access-row-note is-' . esc_attr( $note['level'] ) . '">' . esc_html( $note['text'] ) . '</span>';
 			}
 			echo '</td>';
 			echo '<td class="wpec-access-actions">';

@@ -85,6 +85,10 @@
 					"title":"Shop Widgets, More Swatches ( [count] )",
 					"value":"+[count]"
 				},
+				"shop_more_options_label":{
+					"title":"Shop Widgets, More Swatches ( screen readers, [count] )",
+					"value":"[count] ακόμη επιλογές"
+				},
 				"shop_adding":{
 					"title":"Shop Widgets, Adding to Cart",
 					"value":"Προσθήκη…"
@@ -425,6 +429,10 @@
 				"product_page_filters":{
 					"title":"Filters",
 					"value":"Φίλτρα"
+				},
+				"product_page_you_save":{
+					"title":"Store Cards, You Save ( [amount] is the saving, [percent] the percentage )",
+					"value":"Εξοικονομείτε [amount] ([percent]%)"
 				}
 			}
 		},
@@ -592,6 +600,30 @@
 				"product_details_unit_item":{
 					"title":"Product Details, Unit Price Per Item",
 					"value":"\u03c4\u03b5\u03bc\u03ac\u03c7\u03b9\u03bf"
+				},
+				"product_details_safety_tab":{
+					"title":"Product Details, Product Safety Tab",
+					"value":"\u0391\u03c3\u03c6\u03ac\u03bb\u03b5\u03b9\u03b1 \u03c0\u03c1\u03bf\u03ca\u03cc\u03bd\u03c4\u03bf\u03c2"
+				},
+				"product_details_safety_manufacturer":{
+					"title":"Product Details, Product Safety Manufacturer",
+					"value":"\u039a\u03b1\u03c4\u03b1\u03c3\u03ba\u03b5\u03c5\u03b1\u03c3\u03c4\u03ae\u03c2"
+				},
+				"product_details_safety_responsible":{
+					"title":"Product Details, Product Safety Responsible Person",
+					"value":"\u03a5\u03c0\u03b5\u03cd\u03b8\u03c5\u03bd\u03bf \u03c0\u03c1\u03cc\u03c3\u03c9\u03c0\u03bf \u03c3\u03c4\u03b7\u03bd \u0395\u0395"
+				},
+				"product_details_safety_product":{
+					"title":"Product Details, Product Safety Product",
+					"value":"\u03a0\u03c1\u03bf\u03ca\u03cc\u03bd"
+				},
+				"product_details_safety_warnings":{
+					"title":"Product Details, Product Safety Warnings",
+					"value":"\u03a0\u03c1\u03bf\u03b5\u03b9\u03b4\u03bf\u03c0\u03bf\u03b9\u03ae\u03c3\u03b5\u03b9\u03c2 \u03ba\u03b1\u03b9 \u03c0\u03bb\u03b7\u03c1\u03bf\u03c6\u03bf\u03c1\u03af\u03b5\u03c2 \u03b1\u03c3\u03c6\u03ac\u03bb\u03b5\u03b9\u03b1\u03c2"
+				},
+				"product_details_safety_sku":{
+					"title":"Product Details, Product Safety SKU",
+					"value":"\u039a\u03c9\u03b4."
 				},
 				"product_details_inquiry_title":{
 					"title":"Inquiry Title",
@@ -1012,7 +1044,7 @@
 				},
 				"badge_sale_percent":{
 					"title":"Badges, Discount ( [percent] is the number )",
-					"value":"-[percent]%"
+					"value":"ΕΚΠΤΩΣΗ [percent]%"
 				},
 				"badge_new":{
 					"title":"Badges, New",
@@ -1405,6 +1437,22 @@
 					"title":"Checkout Page, Checkout Button",
 					"value":"\u03a4\u03b1\u03bc\u03b5\u03af\u03bf"
 				},
+				"cart_express_or":{
+					"title":"Cart Page, Express Buttons Divider",
+					"value":"\u03ae \u03c0\u03bb\u03b7\u03c1\u03ce\u03c3\u03c4\u03b5 \u03bc\u03b5"
+				},
+				"cart_item_each":{
+					"title":"Cart, Unit Price Each on Phones",
+					"value":"\u03c4\u03bf \u03c4\u03b5\u03bc\u03ac\u03c7\u03b9\u03bf"
+				},
+				"cart_step_of":{
+					"title":"Checkout, Step of Count ( Phones )",
+					"value":"\u0392\u03ae\u03bc\u03b1 [step] \u03b1\u03c0\u03cc [count]"
+				},
+				"cart_steps_label":{
+					"title":"Checkout, Steps Label ( Screen Readers )",
+					"value":"\u0392\u03ae\u03bc\u03b1\u03c4\u03b1 \u03bf\u03bb\u03bf\u03ba\u03bb\u03ae\u03c1\u03c9\u03c3\u03b7\u03c2 \u03b1\u03b3\u03bf\u03c1\u03ac\u03c2"
+				},
 				"cart_continue_shopping":{
 					"title":"Checkout Page, Continue Shopping Link",
 					"value":"\u03a3\u03c5\u03bd\u03ad\u03c7\u03b5\u03b9\u03b1 \u03b1\u03b3\u03bf\u03c1\u03ce\u03bd"
@@ -1662,6 +1710,10 @@
 					"title":"Cart, Notice, Security Code Required",
 					"value":"Κωδικός Ασφαλείας"
 				},
+				"cart_field_optional":{
+					"title":"Cart, Optional Field Note",
+					"value":"(\u03c0\u03c1\u03bf\u03b1\u03b9\u03c1\u03b5\u03c4\u03b9\u03ba\u03cc)"
+				},
 				"cart_notice_please_enter_your":{
 					"title":"Cart, Notice, Please Enter Your",
 					"value":"Παρακαλώ εισάγετε το"
@@ -1735,6 +1787,14 @@
 				"cart_gift_card_title":{
 					"title":"Cart, Gift Card Title",
 					"value":"Δωροκάρτα"
+				},
+				"cart_coupon_toggle":{
+					"title":"Cart, Coupon Link on Phones",
+					"value":"Προσθήκη κωδικού κουπονιού"
+				},
+				"cart_gift_card_toggle":{
+					"title":"Cart, Gift Card Link on Phones",
+					"value":"Χρήση δωροκάρτας"
 				},
 				"cart_coupon_sub_title":{
 					"title":"Cart, Coupons Sub-Title",
@@ -1913,6 +1973,14 @@
 					"title":"Product, Offer Badge Default",
 					"value":"ΠΡΟΣΦΟΡΑ"
 				},
+				"offer_badge_percent_off":{
+					"title":"Product, Offer Badge for a Percent Off ( [percent] is the number; when the offer's badge text is empty )",
+					"value":"ΕΚΠΤΩΣΗ [percent]%"
+				},
+				"offer_badge_amount_off":{
+					"title":"Product, Offer Badge for an Amount Off ( [amount] is the amount; when the offer's badge text is empty )",
+					"value":"ΕΚΠΤΩΣΗ [amount]"
+				},
 				"offer_applied_label":{
 					"title":"Cart, Offer Applied Label",
 					"value":"Εφαρμόστηκε"
@@ -1964,6 +2032,10 @@
 				},
 				"cart_estimate_shipping_button":{
 					"title":"Cart, Estimate Shipping Button",
+					"value":"\u0395\u03ba\u03c4\u03af\u03bc\u03b7\u03c3\u03b7 \u03b1\u03c0\u03bf\u03c3\u03c4\u03bf\u03bb\u03ae\u03c2"
+				},
+				"cart_estimate_shipping_toggle":{
+					"title":"Cart, Estimate Shipping Link on Phones",
 					"value":"\u0395\u03ba\u03c4\u03af\u03bc\u03b7\u03c3\u03b7 \u03b1\u03c0\u03bf\u03c3\u03c4\u03bf\u03bb\u03ae\u03c2"
 				},
 				"cart_estimate_shipping_standard":{
@@ -2368,6 +2440,18 @@
 		"cart_billing_information":{
 			"label":"Cart - Billing Information",
 			"options":{
+				"cart_billing_information_title_both":{
+					"title":"Cart, Shipping and Billing Address Title",
+					"value":"\u0394\u03b9\u03b5\u03cd\u03b8\u03c5\u03bd\u03c3\u03b7 \u03b1\u03c0\u03bf\u03c3\u03c4\u03bf\u03bb\u03ae\u03c2 \u03ba\u03b1\u03b9 \u03c7\u03c1\u03ad\u03c9\u03c3\u03b7\u03c2"
+				},
+				"cart_add_address2":{
+					"title":"Cart, Add Apartment Link",
+					"value":"\u03a0\u03c1\u03bf\u03c3\u03b8\u03ae\u03ba\u03b7 \u03b4\u03b9\u03b1\u03bc\u03b5\u03c1\u03af\u03c3\u03bc\u03b1\u03c4\u03bf\u03c2, \u03bf\u03c1\u03cc\u03c6\u03bf\u03c5 \u03ba.\u03bb\u03c0."
+				},
+				"cart_add_company":{
+					"title":"Cart, Add Company Name Link",
+					"value":"\u03a0\u03c1\u03bf\u03c3\u03b8\u03ae\u03ba\u03b7 \u03b5\u03c0\u03c9\u03bd\u03c5\u03bc\u03af\u03b1\u03c2 \u03b5\u03c4\u03b1\u03b9\u03c1\u03b5\u03af\u03b1\u03c2"
+				},
 				"cart_billing_information_title":{
 					"title":"Cart, Billing Information Title",
 					"value":"Πληροφορίες πληρωμής"
@@ -2755,7 +2839,7 @@
 				},
 				"cart_change_payment_method":{
 					"title":"Cart, Change Payment Method",
-					"value":"ΑΛΛΑΓΗ μεθόδου πληρωμής"
+					"value":"Αλλαγή μεθόδου πληρωμής"
 				},
 				"cart_payment_information_paypal_final_note":{
 					"title":"Cart, Review and Submit PayPal Note",
@@ -3719,6 +3803,34 @@
 					"title":"Breadcrumbs: Orders",
 					"value":"Παραγγελίες"
 				},
+				"account_navigation_downloads":{
+					"title":"Account, Navigation, Downloads Link",
+					"value":"Λήψεις"
+				},
+				"account_navigation_payment_methods_page":{
+					"title":"Account, Navigation, Payment Methods Page ( 6.0.6 )",
+					"value":"Τρόποι πληρωμής"
+				},
+				"account_paging_previous":{
+					"title":"Account, Page Links, Previous",
+					"value":"Προηγούμενη"
+				},
+				"account_paging_next":{
+					"title":"Account, Page Links, Next",
+					"value":"Επόμενη"
+				},
+				"account_paging_page":{
+					"title":"Account, Page Links, Page Number",
+					"value":"Σελίδα [page]"
+				},
+				"account_paging_page_of":{
+					"title":"Account, Page Links, Page of Pages ( Phones )",
+					"value":"Σελίδα [page] από [pages]"
+				},
+				"account_paging_showing":{
+					"title":"Account, Page Links, Showing",
+					"value":"[first]–[last] από [total]"
+				},
 				"account_navigation_subscriptions_short":{
 					"title":"Breadcrumbs: Subscriptions",
 					"value":"Συνδρομές"
@@ -3735,6 +3847,26 @@
 				"account_dashboard_recent_orders_title":{
 					"title":"Account, Dashboard, Recent Orders Title",
 					"value":"Πρόσφατες παραγγελίες"
+				},
+				"account_downloads_none":{
+					"title":"Account, Downloads, None Yet",
+					"value":"Δεν έχετε ακόμη λήψεις."
+				},
+				"account_downloads_expires":{
+					"title":"Account, Downloads, Available Until",
+					"value":"Διαθέσιμο έως"
+				},
+				"account_downloads_expired":{
+					"title":"Account, Downloads, Expired",
+					"value":"Αυτή η λήψη έχει λήξει."
+				},
+				"account_downloads_used_up":{
+					"title":"Account, Downloads, Limit Reached",
+					"value":"Δεν απομένουν λήψεις."
+				},
+				"account_dashboard_downloads_paging_label":{
+					"title":"Account Dashboard, Download Page Links ( Screen Readers )",
+					"value":"Σελίδες λήψεων"
 				},
 				"account_dashboard_recent_orders_none":{
 					"title":"Account, Dashboard, Recent Order, No Orders",
@@ -4045,6 +4177,34 @@
 					"title":"Order Card: Several Items",
 					"value":"[count] προϊόντα"
 				},
+				"account_orders_search_label":{
+					"title":"Account, Orders, Search Label",
+					"value":"Αναζήτηση στις παραγγελίες σας"
+				},
+				"account_orders_search_placeholder":{
+					"title":"Account, Orders, Search Placeholder",
+					"value":"Αριθμός παραγγελίας, προϊόν ή αριθμός αποστολής"
+				},
+				"account_orders_search_button":{
+					"title":"Account, Orders, Search Button",
+					"value":"Αναζήτηση"
+				},
+				"account_orders_search_results":{
+					"title":"Account, Orders, Search Results For",
+					"value":"Αποτελέσματα για «[search]»"
+				},
+				"account_orders_search_clear":{
+					"title":"Account, Orders, Show All Orders",
+					"value":"Εμφάνιση όλων των παραγγελιών"
+				},
+				"account_orders_search_none":{
+					"title":"Account, Orders, Search Found Nothing",
+					"value":"Καμία παραγγελία δεν ταιριάζει με την αναζήτησή σας."
+				},
+				"account_orders_paging_label":{
+					"title":"Account, Orders, Page Links ( Screen Readers )",
+					"value":"Σελίδες παραγγελιών"
+				},
 				"account_orders_and_more":{
 					"title":"Order Card: And More Items",
 					"value":"και [count] ακόμη"
@@ -4344,6 +4504,10 @@
 					"title":"Account, Subscriptions Title",
 					"value":"Ενεργά Συνδρομές σας"
 				},
+				"account_subscriptions_paging_label":{
+					"title":"Account, Subscriptions, Page Links",
+					"value":"Σελίδες συνδρομών"
+				},
 				"account_canceled_subscriptions_title":{
 					"title":"Account, Canceled Subscriptions Title",
 					"value":"Ακυρώθηκε συνδρομές σας"
@@ -4576,6 +4740,154 @@
 					"title":"Account, Subscription Details, Choose Another Subscription ( 6.0.5 )",
 					"value":"Επιλέξτε τουλάχιστον μία ακόμη συνδρομή ή επιλέξτε «Μόνο αυτή τη συνδρομή»."
 				},
+				"payment_methods_intro":{
+					"title":"Account, Payment Methods, Intro",
+					"value":"Οι κάρτες στις οποίες χρεώνονται οι συνδρομές σας."
+				},
+				"payment_methods_none":{
+					"title":"Account, Payment Methods, No Saved Cards",
+					"value":"Δεν έχετε αποθηκευμένες κάρτες."
+				},
+				"payment_methods_default":{
+					"title":"Account, Payment Methods, Default Badge",
+					"value":"Προεπιλογή"
+				},
+				"payment_methods_default_hint":{
+					"title":"Account, Payment Methods, Default Card Hint",
+					"value":"Πληρώνει κάθε συνδρομή που δεν έχει δική της κάρτα."
+				},
+				"payment_methods_expired_badge":{
+					"title":"Account, Payment Methods, Expired Badge",
+					"value":"Έληξε"
+				},
+				"payment_methods_soon_badge":{
+					"title":"Account, Payment Methods, Expires Soon Badge",
+					"value":"Λήγει σύντομα"
+				},
+				"payment_methods_pays_for":{
+					"title":"Account, Payment Methods, Pays For Label",
+					"value":"Πληρώνει"
+				},
+				"payment_methods_unused":{
+					"title":"Account, Payment Methods, Card Not Used",
+					"value":"Δεν χρησιμοποιείται από καμία συνδρομή."
+				},
+				"payment_methods_payment_failed":{
+					"title":"Account, Payment Methods, Payment Failed Badge",
+					"value":"Η πληρωμή απέτυχε"
+				},
+				"payment_methods_use":{
+					"title":"Account, Payment Methods, Use For Subscriptions",
+					"value":"Χρήση για συνδρομές"
+				},
+				"payment_methods_use_hint":{
+					"title":"Account, Payment Methods, Use For Subscriptions Hint",
+					"value":"Επιλέξτε τις συνδρομές που θα πληρώνει αυτή η κάρτα."
+				},
+				"payment_methods_use_save":{
+					"title":"Account, Payment Methods, Use This Card Button",
+					"value":"Χρήση αυτής της κάρτας"
+				},
+				"payment_methods_use_expired":{
+					"title":"Account, Payment Methods, Card Expired",
+					"value":"Αυτή η κάρτα έχει λήξει. Προσθέστε μια νέα κάρτα."
+				},
+				"payment_methods_make_default":{
+					"title":"Account, Payment Methods, Make Default Button",
+					"value":"Ορισμός ως προεπιλογή"
+				},
+				"payment_methods_remove":{
+					"title":"Account, Payment Methods, Remove Button",
+					"value":"Αφαίρεση"
+				},
+				"payment_methods_remove_confirm":{
+					"title":"Account, Payment Methods, Remove Question",
+					"value":"Αφαίρεση της κάρτας [card];"
+				},
+				"payment_methods_remove_move":{
+					"title":"Account, Payment Methods, Move Subscriptions To",
+					"value":"Μεταφορά των συνδρομών της σε"
+				},
+				"payment_methods_remove_need_card":{
+					"title":"Account, Payment Methods, Add A Card First",
+					"value":"Προσθέστε μια νέα κάρτα για τις συνδρομές που πληρώνει αυτή η κάρτα και μετά αφαιρέστε την."
+				},
+				"payment_methods_remove_in_use":{
+					"title":"Account, Payment Methods, Card In Use",
+					"value":"Μεταφέρετε τις συνδρομές που πληρώνει αυτή η κάρτα σε άλλη κάρτα πριν την αφαιρέσετε."
+				},
+				"payment_methods_remove_button":{
+					"title":"Account, Payment Methods, Remove Card Button",
+					"value":"Αφαίρεση κάρτας"
+				},
+				"payment_methods_add":{
+					"title":"Account, Payment Methods, Add A Card",
+					"value":"Προσθήκη κάρτας"
+				},
+				"payment_methods_add_default":{
+					"title":"Account, Payment Methods, Make This My Default",
+					"value":"Ορισμός ως προεπιλεγμένη κάρτα μου"
+				},
+				"payment_methods_save":{
+					"title":"Account, Payment Methods, Save Card Button",
+					"value":"Αποθήκευση κάρτας"
+				},
+				"payment_methods_cancel":{
+					"title":"Account, Payment Methods, Cancel Button",
+					"value":"Ακύρωση"
+				},
+				"payment_methods_added":{
+					"title":"Account, Payment Methods, Card Added",
+					"value":"Η κάρτα σας προστέθηκε."
+				},
+				"payment_methods_applied":{
+					"title":"Account, Payment Methods, Subscriptions Moved",
+					"value":"Οι συνδρομές σας χρησιμοποιούν πλέον αυτή την κάρτα."
+				},
+				"payment_methods_applied_one":{
+					"title":"Account, Payment Methods, Subscription Moved",
+					"value":"Η συνδρομή σας χρησιμοποιεί πλέον αυτή την κάρτα."
+				},
+				"payment_methods_moved_one":{
+					"title":"Account, Payment Methods, Card Saved For One",
+					"value":"Η κάρτα σας αποθηκεύτηκε και τη χρησιμοποιεί πλέον 1 συνδρομή."
+				},
+				"payment_methods_moved_many":{
+					"title":"Account, Payment Methods, Card Saved For Many",
+					"value":"Η κάρτα σας αποθηκεύτηκε και τη χρησιμοποιούν πλέον [count] συνδρομές."
+				},
+				"payment_methods_defaulted":{
+					"title":"Account, Payment Methods, Now The Default",
+					"value":"Αυτή η κάρτα είναι πλέον η προεπιλεγμένη σας."
+				},
+				"payment_methods_removed":{
+					"title":"Account, Payment Methods, Card Removed",
+					"value":"Η κάρτα αφαιρέθηκε."
+				},
+				"payment_methods_failed":{
+					"title":"Account, Payment Methods, Change Failed",
+					"value":"Δεν ήταν δυνατό. Δοκιμάστε ξανά."
+				},
+				"payment_methods_expired":{
+					"title":"Account, Payment Methods, Session Ended",
+					"value":"Η συνεδρία σας έληξε. Φορτώστε ξανά τη σελίδα και δοκιμάστε πάλι."
+				},
+				"payment_methods_offline":{
+					"title":"Account, Payment Methods, Payment Service Unreachable",
+					"value":"Δεν ήταν δυνατή η σύνδεση με την υπηρεσία πληρωμών, γι’ αυτό βλέπετε τις κάρτες που χρησιμοποίησαν τελευταία οι συνδρομές σας. Δοκιμάστε ξανά σε λίγα λεπτά για να κάνετε αλλαγές."
+				},
+				"payment_methods_attention_expired":{
+					"title":"Account, Payment Methods, A Card Expired",
+					"value":"Μια κάρτα που χρησιμοποιούν οι συνδρομές σας έχει λήξει. Προσθέστε μια νέα κάρτα για να συνεχιστούν."
+				},
+				"payment_methods_attention_soon":{
+					"title":"Account, Payment Methods, A Card Expires Soon",
+					"value":"Μια κάρτα που χρησιμοποιούν οι συνδρομές σας λήγει σύντομα. Προσθέστε μια νέα κάρτα για να συνεχιστούν."
+				},
+				"payment_methods_attention_failing":{
+					"title":"Account, Payment Methods, A Payment Failed",
+					"value":"Μια πληρωμή συνδρομής δεν ολοκληρώθηκε. Προσθέστε μια νέα κάρτα ή επιλέξτε άλλη κάρτα για αυτήν."
+				},
 				"subscription_details_payments_more":{
 					"title":"Account, Subscription Details, Load More Payments ( 6.0.5 )",
 					"value":"Φόρτωση περισσότερων"
@@ -4603,6 +4915,30 @@
 				"subscription_level_hint_up":{
 					"title":"Subscription Details, When A Higher Usage Level Starts ( 6.0.5 )",
 					"value":"Μια μεγαλύτερη ποσότητα ισχύει αμέσως και το υπόλοιπο αυτής της περιόδου χρεώνεται σήμερα."
+				},
+				"subscription_units_hint_up":{
+					"title":"Subscription Details, A Per-Seat Plan That Only Adds Units ( 6.0.6 )",
+					"value":"Μπορείτε να αυξήσετε εδώ την ποσότητα ([unit]). Για μείωση, επικοινωνήστε μαζί μας."
+				},
+				"subscription_units_off":{
+					"title":"Subscription Details, A Per-Seat Plan Not Changed In My Account ( 6.0.6 )",
+					"value":"Για να αλλάξετε την ποσότητα ([unit]), επικοινωνήστε μαζί μας."
+				},
+				"subscription_units_between":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units ( 6.0.6 )",
+					"value":"Επιλέξτε ποσότητα ([unit]) από [min] έως [max]."
+				},
+				"subscription_units_between_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units, In Steps ( 6.0.6 )",
+					"value":"Επιλέξτε ποσότητα ([unit]) από [min] έως [max], με βήμα [step]."
+				},
+				"subscription_units_at_least":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most ( 6.0.6 )",
+					"value":"Επιλέξτε ποσότητα ([unit]) τουλάχιστον [min]."
+				},
+				"subscription_units_at_least_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most, In Steps ( 6.0.6 )",
+					"value":"Επιλέξτε ποσότητα ([unit]) τουλάχιστον [min], με βήμα [step]."
 				},
 				"subscription_details_past_payments":{
 					"title":"Account, Subscription Details, Past Payments Title",

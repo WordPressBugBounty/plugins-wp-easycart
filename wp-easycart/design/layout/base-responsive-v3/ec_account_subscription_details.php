@@ -216,7 +216,7 @@ $ec_account_modern = $this->account_modern();
 					<legend class="ec_account_subscription_v2_sr"><?php echo wp_easycart_escape_html( wp_easycart_language()->get_text( 'account_subscriptions', 'subscription_details_change_plan' ) ); ?></legend>
 					<?php foreach ( $ec_sub_choices as $ec_sub_choice ) { ?>
 					<label class="ec_account_subscription_v2_plan<?php echo ( $ec_sub_choice['current'] ) ? ' is-current is-selected' : ''; ?>"<?php echo ( isset( $ec_sub_choice['interval'] ) ) ? ' data-interval="' . esc_attr( $ec_sub_choice['interval'] ) . '"' : ''; ?><?php echo ( $ec_sub_tabs && $ec_sub_choice['interval'] !== $ec_sub_tab ) ? ' hidden' : ''; ?>>
-						<input type="radio" name="ec_account_subscription_plan_choice" value="<?php echo esc_attr( $ec_sub_choice['product_id'] ); ?>"<?php checked( $ec_sub_choice['current'] ); ?><?php echo ( isset( $ec_sub_choice['interval'] ) ) ? ' data-interval="' . esc_attr( $ec_sub_choice['interval'] ) . '"' : ''; ?><?php echo ( isset( $ec_sub_choice['when'] ) ) ? ' data-when="' . esc_attr( $ec_sub_choice['when'] ) . '"' : ''; ?> />
+						<input type="radio" name="ec_account_subscription_plan_choice" value="<?php echo esc_attr( $ec_sub_choice['product_id'] ); ?>"<?php checked( $ec_sub_choice['current'] ); ?><?php echo ( isset( $ec_sub_choice['interval'] ) ) ? ' data-interval="' . esc_attr( $ec_sub_choice['interval'] ) . '"' : ''; ?><?php echo ( isset( $ec_sub_choice['when'] ) ) ? ' data-when="' . esc_attr( $ec_sub_choice['when'] ) . '"' : ''; ?><?php echo method_exists( 'wp_easycart_subscription_levels', 'choice_attributes' ) ? wp_easycart_subscription_levels::choice_attributes( $ec_sub, (int) $ec_sub_choice['product_id'] ) : ''; /* 6.0.6: a per-seat plan's fewest, most and step ( escaped ) */ // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as they are built. ?> />
 						<span class="ec_account_subscription_v2_plan_text">
 							<span class="ec_account_subscription_v2_plan_name"><?php echo wp_easycart_escape_html( $ec_sub_choice['title'] ); ?></span>
 							<span class="ec_account_subscription_v2_plan_price"><?php echo esc_html( $ec_sub_choice['amount'] ); ?><span class="ec_account_subscription_v2_period"><?php echo esc_html( $ec_sub_choice['period'] ); ?></span></span>
@@ -234,15 +234,39 @@ $ec_account_modern = $this->account_modern();
 
 				<?php if ( method_exists( $ec_sub, 'has_level_choices' ) && $ec_sub->has_level_choices() ) { /* 6.0.5: another usage level of this plan ( more now, fewer at renewal ) */ wp_easycart_subscription_levels::print_account_field( $ec_sub ); } ?>
 
-				<?php if ( ( function_exists( 'wp_easycart_subscription_quantity_allowed' ) ? wp_easycart_subscription_quantity_allowed( (int) $ec_sub->product_id ) : ! get_option( 'ec_option_subscription_one_only' ) ) ) { ?>
-				<div class="ec_account_subscription_v2_field">
+				<?php
+				/* 6.0.6 ( #514 ): a plan priced per unit ( seats ) follows its change setting here: "more only" starts the quantity at the
+				 * units the subscription has, "not in My Account" shows no quantity and says whom to ask; the number stays within the
+				 * plan's fewest and most units, in its steps ( the units it has can always be kept ). */
+				$ec_sub_qty = array_merge(
+					array(
+						'show'   => ( function_exists( 'wp_easycart_subscription_quantity_allowed' ) ? wp_easycart_subscription_quantity_allowed( (int) $ec_sub->product_id ) : ! get_option( 'ec_option_subscription_one_only' ) ),
+						'min'    => 1,
+						'max'    => 1000000,
+						'step'   => 1,
+						'change' => '',
+						'note'   => '',
+						'range'  => '',
+					),
+					method_exists( 'wp_easycart_subscription_levels', 'account_quantity' ) ? wp_easycart_subscription_levels::account_quantity( $ec_sub ) : array()
+				);
+				?>
+				<?php if ( $ec_sub_qty['show'] ) { ?>
+				<div class="ec_account_subscription_v2_field<?php echo ( '' !== $ec_sub_qty['note'] ) ? ' ec_account_subscription_v2_units' : ''; ?>">
 					<label class="ec_account_subscription_v2_label" for="ec_quantity_<?php echo esc_attr( (int) $ec_sub->subscription_id ); ?>"><?php echo wp_easycart_escape_html( ec_subscription::get_text( 'subscription_details_quantity', 'Quantity' ) ); ?></label>
 					<div class="ec_account_subscription_v2_stepper">
-						<button type="button" class="ec_account_subscription_v2_step" data-ec-sub-step="-1" aria-controls="ec_quantity_<?php echo esc_attr( (int) $ec_sub->subscription_id ); ?>" aria-label="<?php echo esc_attr( ec_subscription::get_text( 'subscription_details_decrease_quantity', 'Decrease quantity' ) ); ?>"<?php disabled( (int) $ec_sub->quantity <= 1 ); ?>>&minus;</button>
-						<input type="number" value="<?php echo esc_attr( max( 1, (int) $ec_sub->quantity ) ); ?>" id="ec_quantity_<?php echo esc_attr( (int) $ec_sub->subscription_id ); ?>" name="ec_quantity" autocomplete="off" step="1" min="1" max="1000000" inputmode="numeric" class="ec_quantity ec_account_subscription_v2_qty" aria-describedby="ec_account_subscription_v2_qty_error" />
-						<button type="button" class="ec_account_subscription_v2_step" data-ec-sub-step="1" aria-controls="ec_quantity_<?php echo esc_attr( (int) $ec_sub->subscription_id ); ?>" aria-label="<?php echo esc_attr( ec_subscription::get_text( 'subscription_details_increase_quantity', 'Increase quantity' ) ); ?>">+</button>
+						<button type="button" class="ec_account_subscription_v2_step" data-ec-sub-step="-1" aria-controls="ec_quantity_<?php echo esc_attr( (int) $ec_sub->subscription_id ); ?>" aria-label="<?php echo esc_attr( ec_subscription::get_text( 'subscription_details_decrease_quantity', 'Decrease quantity' ) ); ?>"<?php disabled( (int) $ec_sub->quantity <= (int) $ec_sub_qty['min'] ); ?>>&minus;</button>
+						<input type="number" value="<?php echo esc_attr( max( 1, (int) $ec_sub->quantity ) ); ?>" id="ec_quantity_<?php echo esc_attr( (int) $ec_sub->subscription_id ); ?>" name="ec_quantity" autocomplete="off" step="<?php echo esc_attr( max( 1, (int) $ec_sub_qty['step'] ) ); ?>" min="<?php echo esc_attr( max( 1, (int) $ec_sub_qty['min'] ) ); ?>" max="<?php echo esc_attr( max( 1, (int) $ec_sub_qty['max'] ) ); ?>" inputmode="numeric" class="ec_quantity ec_account_subscription_v2_qty" aria-describedby="ec_account_subscription_v2_qty_error<?php echo ( '' !== $ec_sub_qty['note'] ) ? ' ec_account_subscription_v2_qty_hint' : ''; ?>" />
+						<button type="button" class="ec_account_subscription_v2_step" data-ec-sub-step="1" aria-controls="ec_quantity_<?php echo esc_attr( (int) $ec_sub->subscription_id ); ?>" aria-label="<?php echo esc_attr( ec_subscription::get_text( 'subscription_details_increase_quantity', 'Increase quantity' ) ); ?>"<?php disabled( (int) $ec_sub->quantity >= (int) $ec_sub_qty['max'] ); ?>>+</button>
 					</div>
-					<div class="ec_account_subscription_v2_field_error ec_account_subscription_v2_qty_error" id="ec_account_subscription_v2_qty_error" role="alert" hidden><?php echo wp_easycart_escape_html( ec_subscription::get_text( 'subscription_details_quantity_invalid', 'Enter a quantity of 1 or more.' ) ); ?></div>
+					<?php if ( '' !== $ec_sub_qty['note'] ) { ?>
+					<p class="ec_account_subscription_v2_hint" id="ec_account_subscription_v2_qty_hint"><?php echo esc_html( $ec_sub_qty['note'] ); ?></p>
+					<?php } ?>
+					<div class="ec_account_subscription_v2_field_error ec_account_subscription_v2_qty_error" id="ec_account_subscription_v2_qty_error" role="alert"<?php echo ( 'up' === $ec_sub_qty['change'] && '' !== $ec_sub_qty['note'] ) ? ' data-ec-sub-min-text="' . esc_attr( $ec_sub_qty['note'] ) . '"' : ''; ?><?php echo ( '' !== $ec_sub_qty['range'] ) ? ' data-ec-sub-range-text="' . esc_attr( $ec_sub_qty['range'] ) . '"' : ''; ?> hidden><?php echo wp_easycart_escape_html( ec_subscription::get_text( 'subscription_details_quantity_invalid', 'Enter a quantity of 1 or more.' ) ); ?></div>
+				</div>
+				<?php } elseif ( '' !== $ec_sub_qty['note'] ) { ?>
+				<div class="ec_account_subscription_v2_field ec_account_subscription_v2_units">
+					<p class="ec_account_subscription_v2_hint"><?php echo esc_html( $ec_sub_qty['note'] ); ?></p>
 				</div>
 				<?php } ?>
 

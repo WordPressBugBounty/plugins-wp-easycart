@@ -7,6 +7,25 @@ $wpec_cart_text = function( $key, $fallback ) {
 	$text = wp_easycart_language()->get_text( 'cart_onepage', $key );
 	return ( is_string( $text ) && '' !== trim( $text ) ) ? $text : $fallback;
 };
+/* 6.0.6 ( Matt: cart lines on phones waste space ): the lines are ec_cart_modern.php's compact lines. A phrase of any section, or the
+   English until the store's wording has it; a chosen option's name before its choice ( "Size: Small" ); a line's state for phones ( one
+   item, a reduced price whose struck price stays shown; ec-store.js wpeasycart_cart_line_state() follows the cart's answers ). */
+$wpec_cart_phrase = function( $section, $key, $fallback ) {
+	$text = wp_easycart_language()->get_text( $section, $key );
+	return ( is_string( $text ) && '' !== trim( $text ) ) ? $text : $fallback;
+};
+$wpec_cart_option_name = function( $line, $slot ) {
+	$label = isset( $line->{ 'optionitem' . $slot . '_label' } ) ? trim( wp_strip_all_tags( (string) $line->{ 'optionitem' . $slot . '_label' } ) ) : '';
+	$label = rtrim( $label, ': ' );
+	return ( '' === $label ) ? '' : '<span class="ec_cart_line_option_name">' . esc_html( $label ) . ':</span> ';
+};
+$wpec_cart_line_state = function( $line, $unit_html ) {
+	$state = ( (int) $line->quantity <= 1 ) ? ' ec_cart_line_single' : '';
+	if ( preg_match( '/ec_cartitem_price_discounted|ec_caritem_price_promo_discount|ec_product_old_price/', (string) $unit_html ) ) {
+		$state .= ' ec_cart_line_keep_price';
+	}
+	return $state;
+};
 ?>
 
 <?php if ( '' != get_option( 'ec_option_google_ga4_property_id' ) ) { ?>
@@ -46,7 +65,7 @@ $wpec_cart_text = function( $key, $fallback ) {
 
 <?php do_action( 'wpeasycart_cart_post_minimum_notice' ); ?>
 
-<div class="ec_cart_table">
+<div class="ec_cart_table ec_cart_table_compact">
 	<div class="ec_cart_table_headers">
 		<div class="ec_cart_table_header_spacer ec_cart_table_details"></div>
 		<div class="ec_cart_table_header_price ec_cart_table_price"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_header_column3' )?></div>
@@ -56,6 +75,7 @@ $wpec_cart_text = function( $key, $fallback ) {
 
 	<div class="ec_cart_table_body">
 		<?php for( $cartitem_index = 0; $cartitem_index<count( $cartpage->cart->cart ); $cartitem_index++ ){ ?>
+		<?php $wpec_unit_html = $cartpage->cart->cart[$cartitem_index]->get_unit_price( ); ?>
 		<?php do_action( 'wpeasycart_cart_item_row_pre', $cartpage->cart->cart[$cartitem_index], $cartitem_index ); ?>
 		<div class="ec_cart_table_error_row" id="ec_cartitem_max_error_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>">
 			<div><?php echo wp_easycart_language( )->get_text( 'cart', 'cartitem_max_error' )?></div>
@@ -65,15 +85,16 @@ $wpec_cart_text = function( $key, $fallback ) {
 			<div><?php echo wp_easycart_language( )->get_text( 'cart', 'cartitem_min_error' )?></div>
 		</div>
 
-		<div class="ec_cart_table_row" id="ec_cartitem_row_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>">
+		<div class="ec_cart_table_row ec_cart_line_compact<?php echo esc_attr( $wpec_cart_line_state( $cartpage->cart->cart[$cartitem_index], $wpec_unit_html ) ); ?>" id="ec_cartitem_row_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>">
 			<div class="ec_cart_table_column_details ec_cart_table_details">
 				<div class="ec_cart_table_image">
 					<img src="<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->get_image_url( ) ); ?>" alt="<?php echo esc_attr( str_replace( '"', '&quot;', $cartpage->cart->cart[$cartitem_index]->title ) ); ?>" />
 				</div>
 				<?php /* 6.0.4: the id the cart's scripts write a line's discount notes into ( ec_update_cart(), the Offers fragments ). */ ?>
 				<div class="ec_cart_table_details_content" id="ec_cartitem_details_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>">
+					<div class="ec_cart_table_total ec_cart_table_mobile_total" id="ec_cartitem_total_mobile_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>"><?php echo wp_easycart_escape_html( $cartpage->cart->cart[$cartitem_index]->get_total( ) ); ?></div>
 					<a href="<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->get_title_link( ) ); ?>" class="ec_cartitem_title"><?php $cartpage->cart->cart[$cartitem_index]->display_title( ); ?></a>
-					<div class="ec_cart_table_mobile_price" id="ec_cartitem_price_mobile_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>"><?php echo wp_easycart_escape_html( $cartpage->cart->cart[$cartitem_index]->get_unit_price( ) ); ?></div>
+					<div class="ec_cart_table_mobile_price" id="ec_cartitem_price_mobile_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>" data-wpec-each="<?php echo esc_attr( wp_strip_all_tags( $wpec_cart_phrase( 'cart', 'cart_item_each', 'each' ) ) ); ?>"><?php echo wp_easycart_escape_html( $wpec_unit_html ); ?></div>
 					<?php if( 
 						$cartpage->cart->cart[$cartitem_index]->use_optionitem_quantity_tracking && 
 						$cartpage->cart->cart[$cartitem_index]->allow_backorders
@@ -87,8 +108,8 @@ $wpec_cart_text = function( $key, $fallback ) {
 
 					<?php } ?>
 					<?php if( $cartpage->cart->cart[$cartitem_index]->optionitem1_name ){ ?>
-						<dl>
-							<dt><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem1_name ); ?><?php
+						<dl class="ec_cart_line_options">
+							<dt><?php echo $wpec_cart_option_name( $cartpage->cart->cart[$cartitem_index], 1 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the helper. ?><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem1_name ); ?><?php
 								if ( $cartpage->cart->cart[$cartitem_index]->optionitem1_price > 0 ) {
 									?><span class="ec_cart_line_optionitem_pricing"> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $cartpage->cart->cart[$cartitem_index]->optionitem1_price ) ); ?> )</span><?php
 								} else if ( $cartpage->cart->cart[$cartitem_index]->optionitem1_price < 0 ) {
@@ -96,7 +117,7 @@ $wpec_cart_text = function( $key, $fallback ) {
 								} ?></dt>
 
 						<?php if( $cartpage->cart->cart[$cartitem_index]->optionitem2_name ){ ?>
-							<dt><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem2_name ); ?><?php
+							<dt><?php echo $wpec_cart_option_name( $cartpage->cart->cart[$cartitem_index], 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the helper. ?><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem2_name ); ?><?php
 								if ( $cartpage->cart->cart[$cartitem_index]->optionitem2_price > 0 ) {
 									?><span class="ec_cart_line_optionitem_pricing"> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $cartpage->cart->cart[$cartitem_index]->optionitem2_price ) ); ?> )</span><?php
 								} else if ( $cartpage->cart->cart[$cartitem_index]->optionitem2_price < 0 ) {
@@ -105,7 +126,7 @@ $wpec_cart_text = function( $key, $fallback ) {
 						<?php }?>
 
 						<?php if( $cartpage->cart->cart[$cartitem_index]->optionitem3_name ){ ?>
-							<dt><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem3_name ); ?><?php
+							<dt><?php echo $wpec_cart_option_name( $cartpage->cart->cart[$cartitem_index], 3 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the helper. ?><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem3_name ); ?><?php
 								if ( $cartpage->cart->cart[$cartitem_index]->optionitem3_price > 0 ) {
 									?><span class="ec_cart_line_optionitem_pricing"> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $cartpage->cart->cart[$cartitem_index]->optionitem3_price ) ); ?> )</span><?php
 								} else if ( $cartpage->cart->cart[$cartitem_index]->optionitem3_price < 0 ) {
@@ -114,7 +135,7 @@ $wpec_cart_text = function( $key, $fallback ) {
 						<?php }?>
 
 						<?php if( $cartpage->cart->cart[$cartitem_index]->optionitem4_name ){ ?>
-							<dt><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem4_name ); ?><?php
+							<dt><?php echo $wpec_cart_option_name( $cartpage->cart->cart[$cartitem_index], 4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the helper. ?><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem4_name ); ?><?php
 								if ( $cartpage->cart->cart[$cartitem_index]->optionitem4_price > 0 ) {
 									?><span class="ec_cart_line_optionitem_pricing"> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $cartpage->cart->cart[$cartitem_index]->optionitem4_price ) ); ?> )</span><?php
 								} else if ( $cartpage->cart->cart[$cartitem_index]->optionitem4_price < 0 ) {
@@ -123,7 +144,7 @@ $wpec_cart_text = function( $key, $fallback ) {
 						<?php }?>
 
 						<?php if( $cartpage->cart->cart[$cartitem_index]->optionitem5_name ){ ?>
-							<dt><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem5_name ); ?><?php
+							<dt><?php echo $wpec_cart_option_name( $cartpage->cart->cart[$cartitem_index], 5 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the helper. ?><?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->optionitem5_name ); ?><?php
 								if ( $cartpage->cart->cart[$cartitem_index]->optionitem5_price > 0 ) {
 									?><span class="ec_cart_line_optionitem_pricing"> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $cartpage->cart->cart[$cartitem_index]->optionitem5_price ) ); ?> )</span><?php
 								} else if ( $cartpage->cart->cart[$cartitem_index]->optionitem5_price < 0 ) {
@@ -190,7 +211,7 @@ $wpec_cart_text = function( $key, $fallback ) {
 					<?php do_action( 'wp_easycart_cartitem_post_optionitems', $cartpage->cart->cart[$cartitem_index] ); ?>
 				</div>
 			</div>
-			<div class="ec_cart_table_column_price ec_cart_table_price" id="ec_cartitem_price_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>"><?php echo wp_easycart_escape_html( $cartpage->cart->cart[$cartitem_index]->get_unit_price( ) ); ?></div>
+			<div class="ec_cart_table_column_price ec_cart_table_price" id="ec_cartitem_price_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>"><?php echo wp_easycart_escape_html( $wpec_unit_html ); ?></div>
 			<div class="ec_cart_table_column_quantity ec_cart_table_quantity">
 				<?php if( $cartpage->cart->cart[$cartitem_index]->grid_quantity > 0 ){ ?>
 					<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->grid_quantity ); ?>

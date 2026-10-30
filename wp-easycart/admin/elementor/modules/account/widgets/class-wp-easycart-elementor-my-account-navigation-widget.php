@@ -144,9 +144,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Navigation_Widget' ) && c
 		/**
 		 * The current page's item, when an account widget on this page shows it.
 		 *
+		 * @param array $settings Settings ( 6.0.6: split items ).
 		 * @return string
 		 */
-		private function active_item() {
+		private function active_item( $settings = array() ) {
 			$view  = WP_EasyCart_Elementor_Account_Views::requested_view();
 			$views = WP_EasyCart_Elementor_Account::page_views();
 			$all   = in_array( 'all', $views, true );
@@ -156,7 +157,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Navigation_Widget' ) && c
 			if ( ! $all && ! in_array( $view, $views, true ) ) {
 				return '';
 			}
-			return self::menu_key_for( $view );
+			return self::menu_key_for( $view, $settings );
 		}
 
 		/**
@@ -168,7 +169,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Navigation_Widget' ) && c
 		 */
 		public function ec_render_body( $page, $context ) {
 			$settings = $context['settings'];
-			$items    = self::menu_links( $settings, array(), $this->active_item() );
+			$items    = self::menu_links( $settings, array(), $this->active_item( $settings ) );
 			if ( empty( $items ) ) {
 				return false;
 			}

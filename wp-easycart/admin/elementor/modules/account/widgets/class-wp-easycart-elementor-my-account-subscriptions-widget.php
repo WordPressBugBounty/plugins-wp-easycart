@@ -71,7 +71,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Subscriptions_Widget' ) &
 		 * @return string
 		 */
 		protected function ec_empty_note() {
-			return __( 'Your customers do not manage subscriptions in their account ( Stripe subscriptions and the account\'s subscriptions link are needed ), so they see nothing here.', 'wp-easycart' );
+			return __( 'Customers see nothing here: it needs Stripe subscriptions and Settings › Accounts › "Let shoppers manage their subscriptions and payment methods".', 'wp-easycart' );
 		}
 
 		/**
@@ -103,6 +103,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Subscriptions_Widget' ) &
 		 */
 		protected function ec_widget_style_controls() {
 			$this->ec_subscription_style_controls();
+		}
+
+		/**
+		 * Content › Look ( 6.0.6 ).
+		 *
+		 * @return bool
+		 */
+		protected function ec_has_look() {
+			return true;
 		}
 
 		/**

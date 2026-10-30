@@ -87,14 +87,14 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Downloads_Widget' ) && cl
 		}
 
 		/**
-		 * Draws the downloads ( nothing on a store that sells none ).
+		 * Draws the downloads ( nothing on a store that sells none, unless the customer has some: 6.0.6 ).
 		 *
 		 * @param WP_EasyCart_Elementor_Account_Page $page    Account page.
 		 * @param array                              $context Render context.
 		 * @return bool
 		 */
 		public function ec_render_body( $page, $context ) {
-			if ( ! $context['editor'] && ! WP_EasyCart_Elementor_Account::sells_downloads() ) {
+			if ( ! $context['editor'] && ! WP_EasyCart_Elementor_Account::sells_downloads() && ! WP_EasyCart_Elementor_Account::customer_has_downloads() ) {
 				return false;
 			}
 			WP_EasyCart_Elementor_Account_Views::downloads( $page, ! isset( $context['settings']['show_title'] ) || 'yes' === $context['settings']['show_title'] );

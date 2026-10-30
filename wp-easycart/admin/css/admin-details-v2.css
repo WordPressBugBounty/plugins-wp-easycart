@@ -2022,3 +2022,10 @@ html.ecdv2-side-locked .select2-container--open { z-index:100001; }
 .ecdv2-access-state.is-problem { background:#fef2f2; color:#b91c1c; }
 .ecdv2-access-edit { flex:0 0 auto; font-size:12.5px; }
 .ecdv2-product[data-ecdv2-type]:not([data-ecdv2-type="subscription"]) #ecdv2_access_pages[data-has-pages="0"] { display:none; }
+
+/* 6.0.6: Product safety ( EU ), the product editor's card in Storefront ( wp_easycart_admin_product_safety ). */
+.ecdv2-safety .ecdv2-safety-missing { margin:0 0 14px; padding:10px 12px; border:1px solid #f0c36d; border-radius:8px; background:#fff8e5; color:#5c3b00; font-size:13px; line-height:1.5; }
+.ecdv2-safety .ecdv2-safety-rep { margin-top:6px; }
+.ecdv2-safety .ecdv2-safety-rep > summary { cursor:pointer; font-weight:600; color:var(--ecv2-g800, #1f2937); padding:6px 0; }
+.ecdv2-safety .ecdv2-safety-rep[open] > summary { margin-bottom:6px; }
+.ecdv2-safety textarea { width:100%; }

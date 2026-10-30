@@ -46,8 +46,10 @@ $wpec_line_max = (int) $cartitem->max_quantity;
 				$wpec_option_price = $cartitem->{ 'optionitem' . $wpec_slot . '_price' };
 				if ( ! $wpec_option_name ) {
 					continue;
-				} ?>
-			<dt><?php echo esc_attr( $wpec_option_name ); ?><?php if ( $wpec_option_price > 0 ) { ?> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $wpec_option_price ) ); ?> )<?php } else if ( $wpec_option_price < 0 ) { ?> ( <?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $wpec_option_price ) ); ?> )<?php } ?></dt>
+				}
+				/* 6.0.6: the option set's name before the choice ( "Size: M" ), as the cart page's lines show it. */
+				$wpec_option_label = isset( $cartitem->{ 'optionitem' . $wpec_slot . '_label' } ) ? rtrim( trim( wp_strip_all_tags( (string) $cartitem->{ 'optionitem' . $wpec_slot . '_label' } ) ), ': ' ) : ''; ?>
+			<dt><?php if ( '' !== $wpec_option_label ) { ?><span class="ec_cart_line_option_name"><?php echo esc_html( $wpec_option_label ); ?>:</span> <?php } ?><?php echo esc_attr( $wpec_option_name ); ?><?php if ( $wpec_option_price > 0 ) { ?> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $wpec_option_price ) ); ?> )<?php } else if ( $wpec_option_price < 0 ) { ?> ( <?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $wpec_option_price ) ); ?> )<?php } ?></dt>
 			<?php } ?>
 		</dl>
 		<?php } ?>

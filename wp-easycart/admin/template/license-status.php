@@ -66,7 +66,8 @@ if ( $is_free ) {
 	$hero = array( 'badge' => __( 'Free', 'wp-easycart' ), 'tone' => 'free', 'ring' => 0, 'title' => __( 'Free edition', 'wp-easycart' ),
 		/* translators: %s: plan name, "Pro/Premium". */
 		'text' => sprintf( __( 'Everything you need to sell is running. Card payments through Stripe, Square and PayPal carry a 2%% fee on the free edition; a %s license removes it and unlocks the features below.', 'wp-easycart' ), $ecss_plan ),
-		'cta' => array( wp_easycart_admin()->pro_install_url( 'trial', true ), __( 'Try Pro free for 14 days', 'wp-easycart' ), 'primary' ),
+		/* 6.0.6: the trial only where it can start ( wp_easycart_admin_edition::offers_trial() ), else the plans. */
+		'cta' => wp_easycart_admin()->menu_offers_trial() ? array( wp_easycart_admin()->pro_install_url( 'trial', true ), __( 'Try Pro free for 14 days', 'wp-easycart' ), 'primary' ) : array( wp_easycart_admin_upsell::plan_url( 'pro', 'default' ), __( 'See plans', 'wp-easycart' ), 'primary' ),
 		'cta2' => array( 'admin.php?page=wp-easycart-registration', __( 'I have a license key', 'wp-easycart' ), '' ) );
 } else if ( $is_trial && $days_left > 0 ) {
 	$hero = array( 'badge' => __( 'Trial', 'wp-easycart' ), 'tone' => 'trial', 'ring' => min( 1, $days_left / 14 ), 'title' => sprintf( _n( '%d day left on your Pro trial', '%d days left on your Pro trial', $days_left, 'wp-easycart' ), $days_left ),
@@ -170,7 +171,7 @@ $features = array(
 	array( 'tier' => 'pro', 'icon' => 'dashicons-download', 'title' => __( 'Downloads', 'wp-easycart' ), 'desc' => __( 'Digital products with limits, expiry and delivery logs.', 'wp-easycart' ), 'url' => 'admin.php?page=wp-easycart-orders&subpage=downloads', 'link' => __( 'Manage downloads', 'wp-easycart' ), 'ctx' => 'downloads' ),
 	array( 'tier' => 'pro', 'icon' => 'dashicons-tickets', 'title' => __( 'Gift cards', 'wp-easycart' ), 'desc' => __( 'Sell cards, track balances, issue store credit.', 'wp-easycart' ), 'url' => 'admin.php?page=wp-easycart-rates&subpage=gift-cards', 'link' => __( 'View gift cards', 'wp-easycart' ), 'ctx' => 'giftcards' ),
 	/* 6.0.0: Stamps.com replaces the QuickBooks tile ( the QuickBooks extension targets QuickBooks Desktop, which few stores still use ). */
-	// 6.0.2: QuickBooks Online and Xero are coming to Premium ( catalog status coming ); an accounting tile can return once they are released.
+	// 6.0.2: QuickBooks Online and Xero were announced for Premium ( catalog status coming ). 6.0.6: QuickBooks Online and Xero are released ( upsell ext_quickbooks_online, ext_xero ); an accounting tile can return when the grid has room.
 	/* 6.0.2: Premium tiles open EasyCart › Extensions ( install and settings live there ); locked ones open the Premium popup. */
 	array( 'tier' => 'premium', 'icon' => 'dashicons-tag', 'title' => __( 'Stamps.com', 'wp-easycart' ), 'desc' => __( 'Buy and print USPS, UPS, FedEx and DHL Express labels for your orders.', 'wp-easycart' ), 'url' => $ecss_ext_url( 'stamps' ), 'link' => __( 'Open in Extensions', 'wp-easycart' ), 'ctx' => 'ext_stamps' ),
 	array( 'tier' => 'premium', 'icon' => 'dashicons-airplane', 'title' => __( 'ShipStation', 'wp-easycart' ), 'desc' => __( 'Labels and fulfillment from one place.', 'wp-easycart' ), 'url' => $ecss_ext_url( 'shipstation' ), 'link' => __( 'Open in Extensions', 'wp-easycart' ), 'ctx' => 'ext_shipstation' ),
@@ -196,6 +197,13 @@ $ring_r = 26; $ring_c = 2 * M_PI * $ring_r;
 			<a href="https://www.wpeasycart.com/premium/" target="_blank" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm"><?php esc_html_e( 'About Premium', 'wp-easycart' ); ?></a>
 		</div>
 	</div>
+
+	<?php
+	/* 6.0.6 ( FREE #510 ): the launch checklist the setup wizard's Done step says stays here, while items remain. */
+	if ( function_exists( 'wp_easycart_admin_setup_wizard' ) && method_exists( wp_easycart_admin_setup_wizard(), 'print_store_status_checklist' ) ) {
+		wp_easycart_admin_setup_wizard()->print_store_status_checklist();
+	}
+	?>
 
 	<!-- ============================ HERO ============================ -->
 	<div class="ecss-hero">

@@ -1399,9 +1399,11 @@ jQuery( document ).ready( function( ){
 	var shippingAddressTimer;
 	var billingAddressTimer;
 	var contactEmailTimer;
+	/* 6.0.6: these saves ask quietly whether a block is complete; a field's message waits until the shopper leaves it ( Checkout field
+	 * messages, wpeasycart_field_check() ). Before, every key showed the message of every field of the block, ones not reached yet too. */
 	jQuery( document ).on( 'change keyup', 'input.ec_cart_auto_validate_v2', function() {
 		if ( jQuery( this ).hasClass( 'ec_cart_shipping_input_text' ) ) {
-			if ( ec_validate_address_block( 'ec_cart_shipping' ) ) {
+			if ( wpeasycart_fields_quietly( function() { return ec_validate_address_block( 'ec_cart_shipping' ); } ) ) {
 				if ( jQuery( document.getElementById( 'ec_cart_onepage_info' ) ).length ) {
 					clearTimeout( shippingAddressTimer );
 					shippingAddressTimer = setTimeout( function() {
@@ -1413,18 +1415,18 @@ jQuery( document ).ready( function( ){
 				}
 			}
 		} else if ( jQuery( this ).hasClass( 'ec_cart_contact_information_input_text' ) ) {
-			if ( ec_validate_email_block( 'ec_contact' ) ) {
+			if ( wpeasycart_fields_quietly( function() { return ec_validate_email_block( 'ec_contact' ); } ) ) {
 				clearTimeout( contactEmailTimer );
 				contactEmailTimer = setTimeout( function() {
 					jQuery( document.getElementById( 'ec_email_order2_error' ) ).hide();
 					wp_easycart_update_contact_email_v2();
 				}, 800 );
 			}
-			if ( jQuery( document.getElementById( 'ec_user_create_form' ) ).length && ec_validate_create_account( 'ec_contact' ) ) {
+			if ( jQuery( document.getElementById( 'ec_user_create_form' ) ).length && wpeasycart_fields_quietly( function() { return ec_validate_create_account( 'ec_contact' ); } ) ) {
 				jQuery( document.getElementById( 'ec_create_account_order_error' ) ).hide();
 			}
 		} else {
-			if ( ec_validate_address_block( 'ec_cart_billing' ) ) {
+			if ( wpeasycart_fields_quietly( function() { return ec_validate_address_block( 'ec_cart_billing' ); } ) ) {
 				clearTimeout( billingAddressTimer );
 				billingAddressTimer = setTimeout( function() {
 					var shipping_selector = ( ! jQuery( '#billing_address_type_different' ).length || ( jQuery( '#billing_address_type_different' ).length && jQuery( '#billing_address_type_different' ).is( ':checked' ) ) ) ? '1' : '0';
@@ -1436,7 +1438,7 @@ jQuery( document ).ready( function( ){
 	} );
 	jQuery( document ).on( 'change', 'select.ec_cart_auto_validate_v2', function() {
 		if ( jQuery( this ).hasClass( 'ec_cart_shipping_input_text' ) ) {
-			if ( ec_validate_address_block( 'ec_cart_shipping' ) ) {
+			if ( wpeasycart_fields_quietly( function() { return ec_validate_address_block( 'ec_cart_shipping' ); } ) ) {
 				if ( jQuery( document.getElementById( 'ec_cart_onepage_info' ) ).length ) {
 					clearTimeout( shippingAddressTimer );
 					shippingAddressTimer = setTimeout( function() {
@@ -1448,7 +1450,7 @@ jQuery( document ).ready( function( ){
 				}
 			}
 		} else {
-			if ( ec_validate_address_block( 'ec_cart_billing' ) ) {
+			if ( wpeasycart_fields_quietly( function() { return ec_validate_address_block( 'ec_cart_billing' ); } ) ) {
 				clearTimeout( billingAddressTimer );
 				billingAddressTimer = setTimeout( function() {
 					var shipping_selector = ( ! jQuery( '#billing_address_type_different' ).length || ( jQuery( '#billing_address_type_different' ).length && jQuery( '#billing_address_type_different' ).is( ':checked' ) ) ) ? '1' : '0';
@@ -3249,6 +3251,9 @@ function wpeasycart_subscription_email_continue() {
 	};
 	var check = function( token ) {
 		var post = { action: 'ec_ajax_subscription_email', 'do': 'check', email: email, nonce: step.getAttribute( 'data-nonce' ) };
+		if ( ! step.getAttribute( 'data-context' ) ) {
+			post.context = 'subscription'; /* 6.0.6: the subscription page's step ( Reports counts its payment form ) */
+		}
 		if ( 'string' === typeof token && '' !== token ) {
 			post.check_token = token;
 		}
@@ -3771,7 +3776,8 @@ function update_subscription_totals( product_id, nonce, quiet ){
 	var shipping_complete = true;
 
 	if( jQuery( document.getElementById( 'ec_shipping_selector' ) ).is( ':checked' ) ) {
-		shipping_complete = ec_validate_address_block( 'ec_cart_shipping' );
+		/* 6.0.6: a quiet refresh says nothing about the shipping block either */
+		shipping_complete = quiet ? wpeasycart_fields_quietly( function() { return ec_validate_address_block( 'ec_cart_shipping' ); } ) : ec_validate_address_block( 'ec_cart_shipping' );
 	}
 
 	if ( billing_complete && shipping_complete ) {
@@ -4349,8 +4355,33 @@ function ec_estimate_shipping( nonce ){
 	} );
 }
 
+/* 6.0.6 ( Matt: cart lines on phones waste space ): the cart page's and the one-page cart screen's lines ( ec_cart_modern.php,
+ * ec_cart_v2.php ) show their unit price on phones only with more than one item or a reduced price ( ec-store.css reads these
+ * classes ), and the cart step's heading counts the items. Both follow each answer of the cart. */
+function wpeasycart_cart_line_state( line ) {
+	var row = document.getElementById( 'ec_cartitem_row_' + line.id );
+	if ( ! row ) {
+		return;
+	}
+	jQuery( row ).toggleClass( 'ec_cart_line_single', Number( line.quantity ) <= 1 );
+	jQuery( row ).toggleClass( 'ec_cart_line_keep_price', /ec_cartitem_price_discounted|ec_caritem_price_promo_discount|ec_product_old_price/.test( String( line.unit_price || '' ) ) );
+}
+
+function wpeasycart_cart_count( lines ) {
+	var count = 0;
+	for ( var i = 0; i < lines.length; i++ ) {
+		count += Number( lines[ i ].quantity ) || 0;
+	}
+	jQuery( '.ec_cart_breadcrumb_count' ).each( function() {
+		var words = ( 1 === count ) ? this.getAttribute( 'data-one' ) : this.getAttribute( 'data-many' );
+		if ( words ) {
+			this.textContent = words.split( '[count]' ).join( String( count ) );
+		}
+	} );
+}
+
 function ec_update_cart( response_obj ){
-	
+
 	if( response_obj.cart.length == 0 ){
 		ec_reload_cart( );
 		
@@ -4368,6 +4399,8 @@ function ec_update_cart( response_obj ){
 			jQuery( document.getElementById( 'ec_cartitem_price_' + response_obj.cart[i].id ) ).html( response_obj.cart[i].unit_price );
 			jQuery( document.getElementById( 'ec_cartitem_price_mobile_' + response_obj.cart[i].id ) ).html( response_obj.cart[i].unit_price ); /* 6.0.4: the one-page cart's phone price */
 			jQuery( document.getElementById( 'ec_cartitem_total_' + response_obj.cart[i].id ) ).html( response_obj.cart[i].total_price );
+			jQuery( document.getElementById( 'ec_cartitem_total_mobile_' + response_obj.cart[i].id ) ).html( response_obj.cart[i].total_price ); /* 6.0.6: the total beside the title on phones */
+			wpeasycart_cart_line_state( response_obj.cart[i] );
 
 			jQuery( '.ec_cartitem_' + response_obj.cart[i].id + ' > .ec_cart_price_row_total_v2' ).html( response_obj.cart[i].total_price );
 
@@ -4390,7 +4423,8 @@ function ec_update_cart( response_obj ){
 				jQuery( document.getElementById( 'ec_cartitem_shipping_restriction_' + response_obj.cart[i].id ) ).hide( );
 			}
 		}
-		
+		wpeasycart_cart_count( response_obj.cart );
+
 		if ( response_obj.quantity_notice && response_obj.quantity_notice.message ) {
 			wpeasycart_cart_quantity_notes_clear();
 			wpeasycart_cart_quantity_note( response_obj.quantity_notice.id, response_obj.quantity_notice.message, ( 'min' === response_obj.quantity_notice.reason ) ? 'min' : 'max' );
@@ -5209,8 +5243,18 @@ function wp_easycart_goto_shipping_v2( should_scroll = false ) {
 	var has_errors = false;
 	var scrolled_top = false;
 	var has_shipping_error = false;
-	if ( jQuery( document.getElementById( 'ec_contact_email' ) ).length && ! ec_validate_email_block( 'ec_contact' ) ) {
-		jQuery( document.getElementById( 'ec_email_order2_error' ) ).show();
+	/* 6.0.6: a press says everything; the save after typing ( no should_scroll ) shows only the messages of fields the shopper has left
+	 * and none of the lines under Place order ( Checkout field messages ). */
+	var wpec_check = function( check ) {
+		return should_scroll ? check() : wpeasycart_field_run( 'live', check );
+	};
+	var wpec_line = function( id ) {
+		if ( should_scroll ) {
+			jQuery( document.getElementById( id ) ).show();
+		}
+	};
+	if ( jQuery( document.getElementById( 'ec_contact_email' ) ).length && ! wpec_check( function() { return ec_validate_email_block( 'ec_contact' ); } ) ) {
+		wpec_line( 'ec_email_order2_error' );
 		has_errors = true;
 		if ( should_scroll && ! scrolled_top ) {
 			jQuery( [ document.documentElement, document.body ] ).animate( {
@@ -5229,8 +5273,8 @@ function wp_easycart_goto_shipping_v2( should_scroll = false ) {
 		jQuery( document.getElementById( 'ec_user_login_cancel_link' ) ).hide( );
 		jQuery( document.getElementById( 'ec_login_selector' ) ).prop( 'checked', false );
 		jQuery( document.getElementById( 'ec_user_create_form' ) ).show();
-		if ( ! ec_validate_create_account( 'ec_contact' ) ) {
-			jQuery( document.getElementById( 'ec_create_account_order_error' ) ).show();
+		if ( ! wpec_check( function() { return ec_validate_create_account( 'ec_contact' ); } ) ) {
+			wpec_line( 'ec_create_account_order_error' );
 			has_errors = true;
 			if ( should_scroll && ! scrolled_top ) {
 				jQuery( [ document.documentElement, document.body ] ).animate( {
@@ -5245,22 +5289,22 @@ function wp_easycart_goto_shipping_v2( should_scroll = false ) {
 
 	if ( jQuery( document.getElementById( 'ec_shipping_complete' ) ).length ) {
 		if ( '0' == jQuery( document.getElementById( 'ec_shipping_complete' ) ).val() ) {
-			jQuery( '#ec_shipping_order_error' ).show();
+			wpec_line( 'ec_shipping_order_error' );
 			has_errors = true;
 			has_shipping_error = true;
 		} else {
 			jQuery( '#ec_shipping_order_error' ).hide();
 		}
-	} else if ( jQuery( document.getElementById( 'ec_cart_shipping_first_name' ) ).length && ! ec_validate_address_block( 'ec_cart_shipping' ) ) {
-		jQuery( '#ec_shipping_order_error' ).show();
+	} else if ( jQuery( document.getElementById( 'ec_cart_shipping_first_name' ) ).length && ! wpec_check( function() { return ec_validate_address_block( 'ec_cart_shipping' ); } ) ) {
+		wpec_line( 'ec_shipping_order_error' );
 		has_errors = true;
 		has_shipping_error = true;
-	} else if ( ! jQuery( document.getElementById( 'ec_cart_shipping_first_name' ) ).length && jQuery( document.getElementById( 'ec_cart_billing_first_name' ) ).length && ! ec_validate_address_block( 'ec_cart_billing' ) ) {
-		jQuery( '#ec_shipping_order_error' ).show();
+	} else if ( ! jQuery( document.getElementById( 'ec_cart_shipping_first_name' ) ).length && jQuery( document.getElementById( 'ec_cart_billing_first_name' ) ).length && ! wpec_check( function() { return ec_validate_address_block( 'ec_cart_billing' ); } ) ) {
+		wpec_line( 'ec_shipping_order_error' );
 		has_errors = true;
 		has_shipping_error = true;
 	} else if ( jQuery( document.getElementById( 'ec_shipping_address_line_1' ) ).length && '' == jQuery( document.getElementById( 'ec_shipping_address_line_1' ) ).val() || '' == jQuery( document.getElementById( 'ec_shipping_name' ) ).val() ) {
-		jQuery( '#ec_shipping_order_error' ).show();
+		wpec_line( 'ec_shipping_order_error' );
 		has_errors = true;
 		has_shipping_error = true;
 	} else {
@@ -5274,6 +5318,9 @@ function wp_easycart_goto_shipping_v2( should_scroll = false ) {
 	}
 	
 	if ( has_errors ) {
+		if ( should_scroll ) {
+			wpeasycart_field_focus_first( false ); /* 6.0.6: the section is scrolled to above; the shopper is put in its first field to fix */
+		}
 		return false;
 	}
 
@@ -5491,8 +5538,9 @@ function ec_toggle_create_account( ){
 }
 
 function ec_update_payment_display( nonce ) {
-	jQuery( '.ec_cart_payment_table_row ' ).removeClass( 'ec_payment_row_selected' );
-	
+	/* 6.0.6: the classic payment step's rows too ( their input's grandparent is the row, so they were marked below and never unmarked ). */
+	jQuery( '.ec_cart_payment_table_row, .ec_cart_option_row' ).removeClass( 'ec_payment_row_selected' );
+
 	var payment_method = "manual_bill";
 	
 	jQuery( document.getElementById( 'ec_apple_pay_form' ) ).hide( );
@@ -5643,7 +5691,9 @@ function ec_update_payment_display( nonce ) {
 			
 		payment_method = "amazonpay";
 	}
-	
+	/* 6.0.6: the chosen classic payment card ( ec-store.css ), whatever the template copy puts between the row and its input. */
+	jQuery( 'input[name="ec_cart_payment_selection"]:checked' ).closest( '.ec_cart_option_row' ).addClass( 'ec_payment_row_selected' );
+
 	var data = {
 		action: 'ec_ajax_update_payment_method',
 		payment_method: payment_method,
@@ -5867,6 +5917,8 @@ function ec_validate_cart_details( ){
 	}else{
 		ec_show_error( 'ec_checkout' );
 		ec_show_error( 'ec_checkout2' );
+		/* 6.0.6: the shopper is put in the first field to fix ( Checkout field messages ) */
+		wpeasycart_field_focus_first( true );
 		return false;
 	}
 	
@@ -6071,6 +6123,8 @@ function ec_validate_submit_order( validate_only ){ /* 6.0.2: validate_only answ
 		jQuery( document.getElementById( 'ec_cart_submit_order' ) ).show( );
 		jQuery( document.getElementById( 'ec_cart_submit_order_working' ) ).hide( );
 		ec_show_error( 'ec_submit_order' );
+		/* 6.0.6: the shopper is put in the first field to fix ( Checkout field messages ) */
+		wpeasycart_field_focus_first( ! scrolled_top );
 		return false;
 	}
 	
@@ -6095,6 +6149,8 @@ function ec_validate_submit_invoice( ){
 		jQuery( document.getElementById( 'ec_cart_submit_order' ) ).show( );
 		jQuery( document.getElementById( 'ec_cart_submit_order_working' ) ).hide( );
 		ec_show_error( 'ec_submit_order' );
+		/* 6.0.6: the shopper is put in the first field to fix ( Checkout field messages ) */
+		wpeasycart_field_focus_first( true );
 		return false;
 	}
 	
@@ -6134,6 +6190,8 @@ function ec_validate_submit_subscription( ){
 		return true;
 	}else{
 		ec_show_error( 'ec_checkout' );
+		/* 6.0.6: the shopper is put in the first field to fix ( Checkout field messages ) */
+		wpeasycart_field_focus_first( true );
 		return false;
 	}
 	
@@ -6586,13 +6644,627 @@ function ec_validate_security_code( security_code ){
 
 }
 
+/* ---- Checkout field messages ( 6.0.6 ) ----
+ * Matt: the checkout showed "Please enter your City", State, Zip Code and Phone while the shopper was still typing the address above them
+ * ( the one-page checkout checked the whole block on every key ), and the multi-page checkout kept every message from a Continue until the
+ * next press. Now, as Shopify's checkout, Baymard's research and GOV.UK's forms do it:
+ * - a field's message shows once the shopper leaves the field with something wrong in it, and for every field still wrong when Continue /
+ *   Place order is pressed; a field only passed through, still empty, waits for the press;
+ * - while a message shows, the field is checked as the shopper types and the message goes the moment it is right; a field that goes wrong
+ *   while it is being typed in waits until it is left;
+ * - a press that finds something wrong puts the shopper in the first field to fix ( wpeasycart_field_focus_first() ); a field with a message
+ *   carries aria-invalid, points at its message ( aria-describedby ) and is outlined in the message's red ( ec-store.css );
+ * - the "Please correct the errors" lines under Continue / Place order go once no field of their form shows a message.
+ * Every check still calls ec_show_error() / ec_hide_error(), and wpeasycart_field_mode says what they do: 'show' ( the default: presses, the
+ * account pages, store copies of the templates ) shows every message asked for, 'live' only those of fields the shopper has left, 'quiet'
+ * nothing ( the one-page checkout's saves as the shopper types only ask whether a block is complete ).
+ */
+var wpeasycart_field_mode = 'show';
+var wpeasycart_field_touched = {};
+var wpeasycart_field_leaving = '';
+
+/* The message key of a field ( its error row is <key>_error ): a region list carries its country, the expiry box and the terms box have
+   their own names, and an older template's retype box its own order. */
+function wpeasycart_field_key( id ) {
+	id = String( id || '' );
+	if ( 'ec_cc_expiration' === id ) {
+		return 'ec_expiration_date';
+	}
+	if ( 'ec_terms_agree' === id ) {
+		return 'ec_terms';
+	}
+	return id.replace( /^(ec_cart_(?:billing|shipping)_state)_[A-Za-z0-9]{2,3}$/, '$1' ).replace( /_retype_email$/, '_email_retype' );
+}
+
+/* The form field a message key belongs to, or null ( the summary lines have none ). */
+function wpeasycart_field_element( key ) {
+	var el = null;
+	var region = /^(ec_cart_(?:billing|shipping))_state$/.exec( key );
+	if ( 'ec_expiration_date' === key ) {
+		el = document.getElementById( 'ec_cc_expiration' );
+	} else if ( 'ec_terms' === key ) {
+		el = document.getElementById( 'ec_terms_agree' );
+	} else if ( region ) {
+		var country = jQuery( document.getElementById( region[1] + '_country' ) ).val();
+		el = ( country && document.getElementById( key + '_' + country ) ) ? document.getElementById( key + '_' + country ) : document.getElementById( key );
+	} else {
+		el = document.getElementById( key );
+		if ( ! el && /_email_retype$/.test( key ) ) {
+			el = document.getElementById( key.replace( /_email_retype$/, '_retype_email' ) );
+		}
+	}
+	return ( el && /^(INPUT|SELECT|TEXTAREA)$/.test( el.tagName ) ) ? el : null;
+}
+
+function wpeasycart_field_message_shown( key ) {
+	return jQuery( document.getElementById( key + '_error' ) ).is( ':visible' );
+}
+
+/* 'live': only a field the shopper has left ( or a press has checked ), never the one being typed in while its message is hidden. */
+function wpeasycart_field_may_show( key ) {
+	if ( ! wpeasycart_field_touched[ key ] ) {
+		return false;
+	}
+	var el = wpeasycart_field_element( key );
+	if ( el && el === document.activeElement && key !== wpeasycart_field_leaving && ! wpeasycart_field_message_shown( key ) ) {
+		return false;
+	}
+	return true;
+}
+
+/* aria-invalid and aria-describedby follow the message ( other ids in aria-describedby stay ). */
+function wpeasycart_field_flag( key, bad ) {
+	var el = wpeasycart_field_element( key );
+	if ( ! el ) {
+		return;
+	}
+	var message = key + '_error';
+	var ids = String( el.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ ).filter( function( id ) {
+		return id && id !== message;
+	} );
+	if ( bad && document.getElementById( message ) ) {
+		el.setAttribute( 'aria-invalid', 'true' );
+		ids.push( message );
+	} else {
+		el.removeAttribute( 'aria-invalid' );
+	}
+	if ( ids.length ) {
+		el.setAttribute( 'aria-describedby', ids.join( ' ' ) );
+	} else {
+		el.removeAttribute( 'aria-describedby' );
+	}
+}
+
+/* Runs a check with ec_show_error() / ec_hide_error() in another mode, and answers what the check answered. */
+function wpeasycart_field_run( mode, check ) {
+	var before = wpeasycart_field_mode;
+	wpeasycart_field_mode = mode;
+	try {
+		return check();
+	} finally {
+		wpeasycart_field_mode = before;
+	}
+}
+
+/* Whether a block is complete, without a word to the shopper ( the one-page checkout's saves as the shopper types ). */
+function wpeasycart_fields_quietly( check ) {
+	return wpeasycart_field_run( 'quiet', check );
+}
+
 function ec_show_error( error_field ){
+	if ( 'quiet' === wpeasycart_field_mode ) {
+		return;
+	}
+	if ( 'live' === wpeasycart_field_mode && ! wpeasycart_field_may_show( error_field ) ) {
+		return;
+	}
+	if ( 'show' === wpeasycart_field_mode ) {
+		wpeasycart_field_touched[ error_field ] = true; /* a press has checked it: from now on it follows what is typed */
+	}
 	jQuery( document.getElementById( '' + error_field + '_error' ) ).show( );
+	wpeasycart_field_flag( error_field, true );
 }
 
 function ec_hide_error( error_field ){
+	if ( 'quiet' === wpeasycart_field_mode ) {
+		return;
+	}
 	jQuery( document.getElementById( '' + error_field + '_error' ) ).hide( );
+	wpeasycart_field_flag( error_field, false );
 }
+
+/* The checkout fields these rules cover ( never the My Account forms, the shipping method choices or anything else ). */
+function wpeasycart_field_covered( el ) {
+	var id = ( el && el.id ) ? String( el.id ) : '';
+	return /^ec_cart_(?:billing|shipping)_(?:country|first_name|last_name|company_name|address|address2|city|state|state_[A-Za-z0-9]{2,3}|zip|phone)$/.test( id )
+		|| /^ec_contact_(?:email|email_retype|retype_email|first_name|last_name|password|password_retype)$/.test( id )
+		|| /^ec_cart_login_(?:email|password)$/.test( id )
+		|| /^ec_(?:card_holder_name|card_number|cc_expiration|security_code)$/.test( id );
+}
+
+/* The check a field belongs to, run 'live'. */
+function wpeasycart_field_check( el ) {
+	var id = ( el && el.id ) ? String( el.id ) : '';
+	var block = /^(ec_cart_(?:billing|shipping))_/.exec( id );
+	if ( block ) {
+		if ( 'ec_cart_billing' === block[1] && 'function' === typeof wpeasycart_subscription_short && wpeasycart_subscription_short() && 'function' === typeof wpeasycart_subscription_short_check ) {
+			return wpeasycart_field_run( 'live', function() {
+				return wpeasycart_subscription_short_check();
+			} );
+		}
+		return wpeasycart_field_run( 'live', function() {
+			return ec_validate_address_block( block[1] );
+		} );
+	}
+	if ( /^ec_contact_(?:email|email_retype|retype_email)$/.test( id ) ) {
+		return wpeasycart_field_run( 'live', function() {
+			return ec_validate_email_block( 'ec_contact' );
+		} );
+	}
+	if ( /^ec_contact_(?:first_name|last_name|password|password_retype)$/.test( id ) ) {
+		return wpeasycart_field_run( 'live', function() {
+			return ec_validate_create_account( 'ec_contact' );
+		} );
+	}
+	if ( /^ec_cart_login_(?:email|password)$/.test( id ) ) {
+		return wpeasycart_field_run( 'live', wpeasycart_field_login_check );
+	}
+	if ( /^ec_(?:card_holder_name|card_number|cc_expiration|security_code)$/.test( id ) ) {
+		return wpeasycart_field_run( 'live', wpeasycart_field_card_check );
+	}
+	return null;
+}
+
+/* The sign in form's two fields ( ec_validate_cart_login() without its reCAPTCHA frame ). */
+function wpeasycart_field_login_check() {
+	var ok = true;
+	var email = String( jQuery( document.getElementById( 'ec_cart_login_email' ) ).val() || '' ).trim();
+	var password = jQuery( document.getElementById( 'ec_cart_login_password' ) ).val();
+	if ( ! ec_validate_email( email ) ) {
+		ok = false;
+		ec_show_error( 'ec_cart_login_email' );
+	} else {
+		ec_hide_error( 'ec_cart_login_email' );
+	}
+	if ( ! ec_validate_text( password ) ) {
+		ok = false;
+		ec_show_error( 'ec_cart_login_password' );
+	} else {
+		ec_hide_error( 'ec_cart_login_password' );
+	}
+	return ok;
+}
+
+/* A card form WP EasyCart draws itself ( ec_validate_payment_method()'s card rules, without its payment choice: it starts Affirm ). */
+function wpeasycart_field_card_check() {
+	if ( ! jQuery.payment || ! document.getElementById( 'ec_card_number' ) ) {
+		return null;
+	}
+	var ok = true;
+	var number = jQuery( document.getElementById( 'ec_card_number' ) ).val();
+	if ( document.getElementById( 'ec_card_holder_name' ) ) {
+		if ( '' === String( jQuery( document.getElementById( 'ec_card_holder_name' ) ).val() || '' ) ) {
+			ok = false;
+			ec_show_error( 'ec_card_holder_name' );
+		} else {
+			ec_hide_error( 'ec_card_holder_name' );
+		}
+	}
+	if ( ! jQuery.payment.validateCardNumber( number ) ) {
+		ok = false;
+		ec_show_error( 'ec_card_number' );
+	} else {
+		ec_hide_error( 'ec_card_number' );
+	}
+	if ( document.getElementById( 'ec_cc_expiration' ) ) {
+		if ( ! jQuery.payment.validateCardExpiry( jQuery( document.getElementById( 'ec_cc_expiration' ) ).payment( 'cardExpiryVal' ) ) ) {
+			ok = false;
+			ec_show_error( 'ec_expiration_date' );
+		} else {
+			ec_hide_error( 'ec_expiration_date' );
+		}
+	}
+	if ( document.getElementById( 'ec_security_code' ) ) {
+		if ( ! jQuery.payment.validateCardCVC( jQuery( document.getElementById( 'ec_security_code' ) ).val(), jQuery.payment.cardType( number ) ) ) {
+			ok = false;
+			ec_show_error( 'ec_security_code' );
+		} else {
+			ec_hide_error( 'ec_security_code' );
+		}
+	}
+	return ok;
+}
+
+/* "Please correct the errors" under Continue / Place order goes once no field of its form shows a message. */
+function wpeasycart_field_summaries( el ) {
+	var form = ( el && el.form ) ? el.form : jQuery( el ).closest( 'form' ).get( 0 );
+	if ( ! form ) {
+		return;
+	}
+	var left = jQuery( form ).find( '[id$="_error"]' ).filter( function() {
+		return ! /^ec_(?:checkout2?|submit_order|shipping_order|billing_order|email_order[12]|create_account_order|shipping_method_order|stripe_dynamic|coupon|gift_card)_error$/.test( this.id ) && jQuery( this ).is( ':visible' );
+	} ).length;
+	if ( left ) {
+		return;
+	}
+	[ 'ec_checkout', 'ec_checkout2', 'ec_submit_order' ].forEach( function( key ) {
+		if ( jQuery( form ).find( document.getElementById( key + '_error' ) ).length ) {
+			ec_hide_error( key );
+		}
+	} );
+}
+
+/* After a press that found something wrong: the shopper is put in the first field to fix ( scroll: bring it into view as well; the
+   one-page checkout scrolls to the section itself ). */
+function wpeasycart_field_focus_first( scroll ) {
+	var first = null;
+	jQuery( '.ec_cart_page [id$="_error"]' ).each( function() {
+		if ( first || ! jQuery( this ).is( ':visible' ) ) {
+			return;
+		}
+		var el = wpeasycart_field_element( this.id.replace( /_error$/, '' ) );
+		if ( el && ! el.disabled && jQuery( el ).is( ':visible' ) ) {
+			first = el;
+		}
+	} );
+	if ( ! first ) {
+		return null;
+	}
+	try {
+		first.focus( { preventScroll: true } );
+	} catch ( e ) {
+		first.focus();
+	}
+	if ( scroll && first.scrollIntoView ) {
+		try {
+			first.scrollIntoView( { block: 'center', behavior: 'smooth' } );
+		} catch ( e ) {
+			first.scrollIntoView();
+		}
+	}
+	return first;
+}
+
+jQuery( document ).on( 'input', 'input, select, textarea', function() {
+	if ( ! wpeasycart_field_covered( this ) ) {
+		return;
+	}
+	jQuery( this ).data( 'wpecTyped', 1 );
+	if ( wpeasycart_field_message_shown( wpeasycart_field_key( this.id ) ) ) {
+		wpeasycart_field_check( this ); /* the message goes the moment the field is right */
+		wpeasycart_field_summaries( this );
+	}
+} );
+jQuery( document ).on( 'focusout', 'input, textarea', function() {
+	if ( ! wpeasycart_field_covered( this ) ) {
+		return;
+	}
+	var key = wpeasycart_field_key( this.id );
+	if ( ! wpeasycart_field_touched[ key ] && ! jQuery( this ).data( 'wpecTyped' ) && '' === String( jQuery( this ).val() || '' ).trim() ) {
+		return; /* only passed through, still empty: it waits for Continue / Place order */
+	}
+	wpeasycart_field_touched[ key ] = true;
+	wpeasycart_field_leaving = key;
+	try {
+		wpeasycart_field_check( this );
+	} finally {
+		wpeasycart_field_leaving = '';
+	}
+	wpeasycart_field_summaries( this );
+} );
+jQuery( document ).on( 'change', 'select', function() {
+	if ( ! wpeasycart_field_covered( this ) ) {
+		return;
+	}
+	var key = wpeasycart_field_key( this.id );
+	if ( /_country$/.test( key ) ) {
+		delete wpeasycart_field_touched[ key.replace( /_country$/, '_state' ) ]; /* another country's regions: a new choice to make */
+	}
+	wpeasycart_field_touched[ key ] = true;
+	wpeasycart_field_leaving = key;
+	try {
+		wpeasycart_field_check( this );
+	} finally {
+		wpeasycart_field_leaving = '';
+	}
+	wpeasycart_field_summaries( this );
+} );
+jQuery( document ).on( 'change', '#ec_terms_agree', function() {
+	if ( this.checked && wpeasycart_field_message_shown( 'ec_terms' ) ) {
+		ec_hide_error( 'ec_terms' );
+		wpeasycart_field_summaries( this );
+	}
+} );
+/* ---- End of checkout field messages ---- */
+
+/* ---- Express checkout needs ( 6.0.6 ) ----
+ * A store's report: phone and terms were required, yet an order came in from the one-page checkout with neither. The express buttons ( Apple
+ * Pay, Google Pay, PayPal, Venmo, Pay Later: the one-page checkout's Express checkout and the cart page ) skip the checkout form, so while the
+ * store requires the terms box, and a phone with PayPal among them, wp_easycart_checkout_needs::print_express() prints those boxes above them
+ * ( .wpec-express-needs, hidden until a button there shows: wpeasycart_express_needs_show() ). Each button asks wpeasycart_express_ready()
+ * before it opens: false = something is missing ( said under its box, which takes the focus ), true = ready, null = no box on this page ( a
+ * store's copy of the template ): the button works as before. The terms box above them and the checkout's own ( #ec_terms_agree ) tick
+ * together; event wpeasycart_express_needs on document when either changes ( PayPal's buttons follow it ). */
+var wpeasycart_express_buttons = '#payment-request-button, #wp-easycart-square-apple-pay-button, #wp-easycart-square-google-pay-button, #paypal-button-container > *';
+var wpeasycart_express_watch = { frame: 0, observer: null };
+
+/* The box above the express buttons on show, or an empty set. */
+function wpeasycart_express_block() {
+	return jQuery( '.wpec-express-needs' ).filter( function() {
+		return ! this.hidden && this.getClientRects().length > 0;
+	} ).first();
+}
+
+/* The phone for an express payment: the one typed above the buttons, else the checkout form's. */
+function wpeasycart_express_phone() {
+	var phone = String( wpeasycart_express_block().find( '.wpec-express-phone' ).val() || '' ).trim();
+	var fields = [ 'ec_cart_shipping_phone', 'ec_cart_billing_phone', 'ec_shipping_phone', 'ec_billing_phone' ];
+	for ( var i = 0; i < fields.length && '' === phone; i++ ) {
+		var field = document.getElementById( fields[ i ] );
+		phone = field ? String( field.value || '' ).trim() : '';
+	}
+	return phone;
+}
+
+/* Whether an express button ( kind paypal | wallet ) can open now. quiet: answer only ( PayPal's buttons are switched on and off by it ). */
+function wpeasycart_express_ready( kind, quiet ) {
+	var block = wpeasycart_express_block();
+	if ( ! block.length ) {
+		return null;
+	}
+	var first = null;
+	var phone = block.find( '.wpec-express-phone' );
+	if ( 'paypal' === kind && phone.length ) {
+		var has_phone = '' !== wpeasycart_express_phone();
+		if ( ! quiet ) {
+			block.find( '.wpec-express-phone-error' ).toggle( ! has_phone );
+			if ( has_phone ) {
+				phone.removeAttr( 'aria-invalid' );
+			} else {
+				phone.attr( 'aria-invalid', 'true' );
+			}
+		}
+		if ( ! has_phone ) {
+			first = phone[0];
+		}
+	}
+	var terms = block.find( '.wpec-express-terms' );
+	if ( terms.length ) {
+		var agreed = terms.is( ':checked' );
+		if ( ! quiet ) {
+			block.find( '.wpec-express-terms-error' ).toggle( ! agreed );
+			if ( agreed ) {
+				terms.removeAttr( 'aria-invalid' );
+			} else {
+				terms.attr( 'aria-invalid', 'true' );
+			}
+		}
+		if ( ! agreed && ! first ) {
+			first = terms[0];
+		}
+	}
+	if ( first && ! quiet ) {
+		block.addClass( 'is-open' ); /* 6.0.6: the cart page folds the box on phones until a button asks for it */
+		try {
+			first.focus( { preventScroll: true } );
+		} catch ( e ) {}
+		if ( first.scrollIntoView ) {
+			first.scrollIntoView( { block: 'center', behavior: 'smooth' } );
+		}
+	}
+	return ! first;
+}
+
+/* What the order records for the terms box: 1 when the box above the express buttons or the checkout's own is ticked ( or the older
+   question was answered yes ), else 0. */
+function wpeasycart_express_terms_value() {
+	return ( jQuery( '.wpec-express-terms:checked' ).length || jQuery( '#ec_terms_agree[type="checkbox"]:checked' ).length || true === window.wpeasycart_express_terms_confirmed ) ? 1 : 0;
+}
+
+/* Whether this page shows what the store requires before paying ( the box above the express buttons, or the checkout's own terms box ):
+   the store then holds the payment to it ( wpec_needs, wp_easycart_checkout_needs::checks_sent() ). */
+function wpeasycart_express_needs_sent() {
+	return ( wpeasycart_express_block().length || jQuery( '#ec_terms_agree[type="checkbox"]' ).length ) ? 1 : 0;
+}
+
+/* Something the express buttons wait for changed: a message whose box is now right goes, and the buttons are told. */
+function wpeasycart_express_changed() {
+	var block = wpeasycart_express_block();
+	if ( block.length ) {
+		var terms = block.find( '.wpec-express-terms' );
+		if ( terms.length && terms.is( ':checked' ) ) {
+			block.find( '.wpec-express-terms-error' ).hide();
+			terms.removeAttr( 'aria-invalid' );
+		}
+		var phone = block.find( '.wpec-express-phone' );
+		if ( phone.length && '' !== wpeasycart_express_phone() ) {
+			block.find( '.wpec-express-phone-error' ).hide();
+			phone.removeAttr( 'aria-invalid' );
+		}
+	}
+	jQuery( document ).trigger( 'wpeasycart_express_needs' );
+}
+
+/* Each box shows once an express button beside it shows ( a browser without a wallet and a store without PayPal see no box over nothing ).
+   On the cart page it moves to just above the first express button on show ( PayPal sits under Checkout there: the box must not read
+   as a step of the checkout ). */
+function wpeasycart_express_needs_show() {
+	var changed = false;
+	jQuery( '.wpec-express-needs' ).each( function() {
+		var scope = jQuery( this ).closest( '.ec_cart_express_checkout, .ec_cart_right' );
+		if ( ! scope.length ) {
+			scope = jQuery( this ).parent();
+		}
+		var shown = null;
+		scope.find( wpeasycart_express_buttons ).each( function() {
+			if ( this.getClientRects().length && this.offsetHeight > 0 ) {
+				shown = this;
+				return false;
+			}
+		} );
+		if ( shown && 'cart' === this.getAttribute( 'data-wpec-express-place' ) ) {
+			var holder = shown;
+			while ( holder.parentNode && holder.parentNode !== scope[0] ) {
+				holder = holder.parentNode;
+			}
+			if ( holder.parentNode === scope[0] && holder !== this && holder.previousElementSibling !== this ) {
+				scope[0].insertBefore( this, holder );
+			}
+		}
+		shown = !! shown;
+		if ( this.hidden === shown ) {
+			this.hidden = ! shown;
+			changed = true;
+		}
+	} );
+	if ( changed ) {
+		jQuery( document ).trigger( 'wpeasycart_express_needs' );
+	}
+}
+
+function wpeasycart_express_needs_queue() {
+	if ( wpeasycart_express_watch.frame ) {
+		return;
+	}
+	var later = window.requestAnimationFrame || function( callback ) {
+		return window.setTimeout( callback, 16 );
+	};
+	wpeasycart_express_watch.frame = later( function() {
+		wpeasycart_express_watch.frame = 0;
+		wpeasycart_express_needs_show();
+	} );
+}
+
+/* The buttons draw themselves later ( PayPal's frames, a wallet the browser has ) and the cart can be drawn by AJAX: watched. */
+function wpeasycart_express_needs_init() {
+	if ( wpeasycart_express_watch.observer || ! window.MutationObserver || ! document.body ) {
+		wpeasycart_express_needs_queue();
+		return;
+	}
+	wpeasycart_express_watch.observer = new window.MutationObserver( function() {
+		if ( document.querySelector( '.wpec-express-needs' ) ) {
+			wpeasycart_express_needs_queue();
+		}
+	} );
+	wpeasycart_express_watch.observer.observe( document.body, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'style', 'class', 'hidden' ] } );
+	wpeasycart_express_needs_queue();
+}
+window.wpeasycart_express_ready = wpeasycart_express_ready;
+window.wpeasycart_express_terms_value = wpeasycart_express_terms_value;
+window.wpeasycart_express_needs_sent = wpeasycart_express_needs_sent;
+window.wpeasycart_express_phone = wpeasycart_express_phone;
+jQuery( document ).ready( wpeasycart_express_needs_init );
+jQuery( window ).on( 'load resize', wpeasycart_express_needs_queue );
+jQuery( document ).on( 'change', '.wpec-express-terms', function() {
+	var on = this.checked;
+	jQuery( '.wpec-express-terms' ).not( this ).prop( 'checked', on );
+	var own = document.getElementById( 'ec_terms_agree' );
+	if ( own && 'checkbox' === own.type && own.checked !== on ) {
+		own.checked = on;
+		own.dispatchEvent( new Event( 'change', { bubbles: true } ) ); /* PayPal's payment step buttons listen for it */
+	}
+	wpeasycart_express_changed();
+} );
+jQuery( document ).on( 'change', '#ec_terms_agree', function() {
+	if ( 'checkbox' === this.type ) {
+		jQuery( '.wpec-express-terms' ).prop( 'checked', this.checked );
+	}
+	wpeasycart_express_changed();
+} );
+jQuery( document ).on( 'input change', '.wpec-express-phone, #ec_cart_shipping_phone, #ec_cart_billing_phone', wpeasycart_express_changed );
+/* ---- End of express checkout needs ---- */
+
+/* ---- The cart page on phones ( 6.0.6 ) ----
+ * Matt: Checkout "drops into a position that is easy to overlook and feel stuck". On the classic checkout's cart page ( ec_cart_modern.php )
+ * the coupon, gift card and shipping estimate are one-line rows on phones ( .ec_cart_modern_tool_toggle, ec-store.css shows them below 600px ):
+ * a press opens the row's fields and puts the cursor in the first. And a bar pinned to the bottom of the screen holds the grand total and
+ * Checkout while the summary's own Checkout is off screen ( #ec_cart_modern_bar ): shown only below 768px, only while the cart itself is on
+ * screen, never while a field of the cart has the focus ( a phone's keyboard is up ), never in the Elementor Cart widget; its button
+ * presses the summary's, so Checkout's own script and loader run. */
+jQuery( document ).on( 'click', '.ec_cart_modern_tool_toggle', function() {
+	var tool = jQuery( this ).closest( '.ec_cart_modern_tool' );
+	var open = ! tool.hasClass( 'is-open' );
+	tool.toggleClass( 'is-open', open );
+	jQuery( this ).attr( 'aria-expanded', open ? 'true' : 'false' );
+	if ( open ) {
+		var field = tool.find( '.ec_cart_modern_tool_body' ).find( 'input:visible, select:visible' ).first();
+		if ( field.length ) {
+			field.trigger( 'focus' );
+		}
+	}
+} );
+
+var wpeasycart_cart_bar_state = { observer: null, bar: null, button: null, cart: null, button_seen: true, cart_seen: false, phone: null };
+
+/* Show or hide the bar for what is on screen now. */
+function wpeasycart_cart_bar_paint() {
+	var s = wpeasycart_cart_bar_state;
+	if ( ! s.bar || ! document.body.contains( s.bar ) ) {
+		return;
+	}
+	var focused = document.activeElement;
+	var typing = !! ( focused && s.cart && s.cart.contains( focused ) && /^(INPUT|SELECT|TEXTAREA)$/.test( focused.tagName ) );
+	var shown = !! ( s.phone && s.phone.matches ) && ! s.button_seen && s.cart_seen && ! typing && s.button.getClientRects().length > 0;
+	if ( shown ) {
+		var total = document.getElementById( 'ec_cart_total' );
+		if ( total ) {
+			jQuery( s.bar ).find( '.ec_cart_modern_bar_amount' ).html( total.innerHTML );
+		}
+	}
+	if ( s.bar.hidden === shown ) {
+		s.bar.hidden = ! shown;
+		jQuery( 'html' ).toggleClass( 'ec_cart_modern_bar_on', shown );
+	}
+}
+
+/* Called by the template after the bar ( the cart page can be drawn by AJAX ): watch the summary's Checkout and the cart. */
+function wpeasycart_cart_bar() {
+	var s = wpeasycart_cart_bar_state;
+	var bar = document.getElementById( 'ec_cart_modern_bar' );
+	if ( ! bar || bar === s.bar || ! window.IntersectionObserver ) {
+		return;
+	}
+	var cart = jQuery( bar ).closest( '.ec_cart_page' )[0];
+	var button = cart ? cart.querySelector( '.ec_cart_modern_summary .ec_cart_table_checkout_button' ) : null;
+	if ( ! cart || ! button || jQuery( bar ).closest( '.wpec-el-cart-page' ).length ) {
+		return;
+	}
+	if ( s.observer ) {
+		s.observer.disconnect();
+	}
+	s.bar = bar;
+	s.button = button;
+	s.cart = cart;
+	s.button_seen = true;
+	s.cart_seen = false;
+	s.phone = window.matchMedia ? window.matchMedia( '(max-width: 767px)' ) : null;
+	s.observer = new window.IntersectionObserver( function( entries ) {
+		entries.forEach( function( entry ) {
+			if ( entry.target === s.button ) {
+				s.button_seen = entry.isIntersecting;
+			} else if ( entry.target === s.cart ) {
+				s.cart_seen = entry.isIntersecting;
+			}
+		} );
+		wpeasycart_cart_bar_paint();
+	} );
+	s.observer.observe( button );
+	s.observer.observe( cart );
+	jQuery( bar ).find( '.ec_cart_modern_bar_button' ).on( 'click', function( e ) {
+		if ( s.button && document.body.contains( s.button ) ) {
+			e.preventDefault();
+			s.button.click();
+		}
+	} );
+}
+window.wpeasycart_cart_bar = wpeasycart_cart_bar;
+jQuery( document ).ready( wpeasycart_cart_bar );
+jQuery( window ).on( 'resize', wpeasycart_cart_bar_paint );
+jQuery( document ).on( 'focusin focusout', '.ec_cart_page', function() {
+	setTimeout( wpeasycart_cart_bar_paint, 0 );
+} );
+jQuery( document ).on( 'wpeasycart_cart_updated', wpeasycart_cart_bar_paint );
+/* ---- End of the cart page on phones ---- */
 
 function ec_cart_subscription_shipping_method_change( shipping_method, price, nonce ){
 	jQuery( document.getElementById( 'ec_cart_subscription_shipping_methods_loader' ) ).show();
@@ -7367,7 +8039,8 @@ function wpeasycart_load_account( account_page, page_id, success_code, error_cod
 		error_code: error_code,
 		language: language,
 		nonce: nonce,
-		form_only: form_only
+		form_only: form_only,
+		list: jQuery( document.getElementById( 'wpeasycart_account_holder' ) ).attr( 'data-list' ) || '' /* 6.0.6: the page and search of the account's lists */
 	};
 	jQuery.ajax( {
 		url: wpeasycart_ajax_object.ajax_url,
@@ -7378,8 +8051,22 @@ function wpeasycart_load_account( account_page, page_id, success_code, error_cod
 			jQuery( document.getElementById( 'wpeasycart_account_holder' ) ).replaceWith( data );
 			wpeasycart_init( document ); /* 6.0.2: sets up only what the account page just drew ( order paging ) */
 			wpeasycart_address_fields(); /* 6.0.5 */
+			wpeasycart_account_list_anchor(); /* 6.0.6 */
 		}
 	} );
+}
+
+/* 6.0.6: a page link of an account list ( #ec_account_orders, #ec_account_dashboard_downloads ) lands on the list once the account
+   page drawn by AJAX is there ( the browser looked for it before ). */
+function wpeasycart_account_list_anchor(){
+	var id = ( window.location.hash || '' ).replace( /^#/, '' );
+	if ( ! /^(ec_account_orders|ec_account_dashboard_downloads|wpec_acc_downloads|ec_account_downloads|ec_account_subscriptions)$/.test( id ) ) {
+		return;
+	}
+	var target = document.getElementById( id );
+	if ( target && target.scrollIntoView ) {
+		target.scrollIntoView( { block: 'start' } );
+	}
 }
 
 function wpeasycart_update_tip( tip_rate, nonce ){

@@ -61,14 +61,14 @@ $ecreg_stats     = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admi
 			<span class="ecreg-path-tag"><?php esc_html_e( 'Most people start here', 'wp-easycart' ); ?></span>
 			<span class="dashicons dashicons-clock ecreg-path-icon"></span>
 			<h3><?php esc_html_e( 'Try Pro free for 14 days', 'wp-easycart' ); ?></h3>
-			<p><?php esc_html_e( 'One click installs and activates WP EasyCart PRO on this site. No credit card. When the trial ends the Pro panels lock again and nothing is lost.', 'wp-easycart' ); ?></p>
+			<p><?php esc_html_e( 'Enter your email and WP EasyCart PRO is installed and activated on this site. No credit card. When the trial ends the Pro panels lock again and nothing is lost.', 'wp-easycart' ); ?></p>
 			<ul class="ecreg-path-list">
 				<li><?php esc_html_e( 'Every Pro feature, unlimited', 'wp-easycart' ); ?></li>
 				<li><?php esc_html_e( 'Keep all data if you go back to free', 'wp-easycart' ); ?></li>
 				<li><?php esc_html_e( 'Upgrade during the trial without reinstalling', 'wp-easycart' ); ?></li>
 			</ul>
 			<a class="ecv2-btn ecv2-btn-primary ecreg-path-cta" href="<?php echo esc_url( $ecreg_trial_url ); ?>"><?php esc_html_e( 'Start free trial', 'wp-easycart' ); ?></a>
-			<span class="ecreg-path-fine"><?php esc_html_e( 'One trial per site. Uses the email on your WordPress account.', 'wp-easycart' ); ?></span>
+			<span class="ecreg-path-fine"><?php esc_html_e( 'One trial per site. We send your trial details to the email you enter.', 'wp-easycart' ); ?></span>
 		</div>
 
 		<!-- Have a key -->

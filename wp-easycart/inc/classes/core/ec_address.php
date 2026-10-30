@@ -23,12 +23,13 @@ class ec_address{
 		$this->city = $cty;
 		$this->state = $st;
 		$this->zip = $zp;
-		$this->country = $cnt;
+		/* 6.0.6: a country saved as its name ( the customer editor's ) reads as its code, which checkout preselects. */
+		$this->country = ( strlen( trim( (string) $cnt ) ) > 2 && class_exists( 'wp_easycart_address' ) && method_exists( 'wp_easycart_address', 'country_code' ) ) ? wp_easycart_address::country_code( $cnt ) : $cnt;
 		$this->phone = $ph;
 		$this->company_name = $cn;
 		
 		$mysqli = new ec_db( );
-		$this->country_name = $GLOBALS['ec_countries']->get_country_name( $cnt );
+		$this->country_name = $GLOBALS['ec_countries']->get_country_name( $this->country );
 		
 	}
 	

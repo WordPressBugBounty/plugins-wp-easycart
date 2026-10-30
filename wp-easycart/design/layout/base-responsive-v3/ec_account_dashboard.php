@@ -24,9 +24,11 @@
 			$is_first_order = true;
 			$max_orders = 5;
 			$current_order = 0;
+			/* 6.0.6: only the orders shown are built ( ec_orderlist::recent() ), not every order of the account. */
+			$ec_recent_orders = method_exists( $this->orders, 'recent' ) ? $this->orders->recent( $max_orders ) : $this->orders->orders;
 
-			for ( $current_order; $current_order < count( $this->orders->orders ) && $current_order < $max_orders; $current_order++ ) {
-				$order = $this->orders->orders[$current_order]; 
+			for ( $current_order; $current_order < count( $ec_recent_orders ) && $current_order < $max_orders; $current_order++ ) {
+				$order = $ec_recent_orders[$current_order]; 
 				$order_details = $this->mysqli->get_order_details( $order->order_id, $GLOBALS['ec_cart_data']->cart_data->user_id );
 		?>
 
@@ -96,35 +98,35 @@
 						}
 					} else {
 						if ( $order_item->has_option1() ) {
-							echo "<span>"; $order_item->display_option1( ); 
+							echo "<span>"; if ( '' !== (string) $order_item->optionitem_label_1 ) { echo '<span class="ec_option_label">'; $order_item->display_option1_label( ); echo ':</span> '; } $order_item->display_option1( ); 
 							if( $order_item->has_option1_price( ) ){ 
 								echo "("; $order_item->display_option1_price( ); echo ")";
 							}
 							echo "</span>";
 						}
 						if ( $order_item->has_option2() ) {
-							echo "<span>"; $order_item->display_option2( ); 
+							echo "<span>"; if ( '' !== (string) $order_item->optionitem_label_2 ) { echo '<span class="ec_option_label">'; $order_item->display_option2_label( ); echo ':</span> '; } $order_item->display_option2( ); 
 							if( $order_item->has_option2_price( ) ){ 
 								echo "("; $order_item->display_option2_price( ); echo ")";
 							}
 							echo "</span>";
 						}
 						if ( $order_item->has_option3() ) {
-							echo "<span>"; $order_item->display_option3( ); 
+							echo "<span>"; if ( '' !== (string) $order_item->optionitem_label_3 ) { echo '<span class="ec_option_label">'; $order_item->display_option3_label( ); echo ':</span> '; } $order_item->display_option3( ); 
 							if( $order_item->has_option3_price( ) ){ 
 								echo "("; $order_item->display_option3_price( ); echo ")";
 							}
 							echo "</span>";
 						}
 						if ( $order_item->has_option4() ) {
-							echo "<span>"; $order_item->display_option4( ); 
+							echo "<span>"; if ( '' !== (string) $order_item->optionitem_label_4 ) { echo '<span class="ec_option_label">'; $order_item->display_option4_label( ); echo ':</span> '; } $order_item->display_option4( ); 
 							if( $order_item->has_option4_price( ) ){ 
 								echo "("; $order_item->display_option4_price( ); echo ")";
 							}
 							echo "</span>";
 						}
 						if ( $order_item->has_option5() ) {
-							echo "<span>"; $order_item->display_option5( ); 
+							echo "<span>"; if ( '' !== (string) $order_item->optionitem_label_5 ) { echo '<span class="ec_option_label">'; $order_item->display_option5_label( ); echo ':</span> '; } $order_item->display_option5( ); 
 							if( $order_item->has_option5_price( ) ){ 
 								echo "("; $order_item->display_option5_price( ); echo ")";
 							}
@@ -202,15 +204,17 @@
 			// 6.0.4: the heading is a phrase ( it was English on every store ); the link counts against its own download ( it passed
 			// $order_item, the last line drawn above, so another line's counter moved, or a warning when no order was drawn ).
 			$wpeasycart_downloads_title = wp_easycart_language()->get_text( 'account_dashboard', 'account_dashboard_downloads_title' );
+			// 6.0.6: ten downloads at a time, with page links under them ( downloads_page in the address ).
+			$ec_downloads_view = $this->downloads_view();
 			?>
 		<?php if ( $ec_account_modern ) { ?>
 		<div class="ec_account_dashboard_downloads_v2">
 		<?php } ?>
 		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- language phrase, escaped by get_text(). ?>
-		<div class="ec_cart_header"><?php echo ( null !== $wpeasycart_downloads_title && '' !== $wpeasycart_downloads_title ) ? $wpeasycart_downloads_title : 'Your Downloads'; ?></div>
+		<div class="ec_cart_header" id="ec_account_dashboard_downloads"><?php echo ( null !== $wpeasycart_downloads_title && '' !== $wpeasycart_downloads_title ) ? $wpeasycart_downloads_title : 'Your Downloads'; ?></div>
 		<?php
 		global $wpdb;
-		foreach ( $this->downloads as $download ) {
+		foreach ( $ec_downloads_view->items as $download ) {
 		?>
 		<div class="ec_account_download_line">
 			<div class="ec_account_download_line_title">
@@ -232,6 +236,7 @@
 
 		</div>
 		<?php } ?>
+		<?php $this->display_downloads_paging( $ec_downloads_view ); ?>
 		<?php if ( $ec_account_modern ) { ?>
 		</div>
 		<?php } ?>

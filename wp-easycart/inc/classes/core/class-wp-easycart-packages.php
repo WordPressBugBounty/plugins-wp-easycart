@@ -10,8 +10,9 @@
  *
  * Units are the store's: product and box dimensions in inches or centimetres ( ec_option_enable_metric_unit_display ),
  * weights in pounds, kilograms, ounces or grams ( ec_option_paypal_weight_unit: lbs | kgs | oz | g, set by the setup wizard and
- * Settings › Store details despite its name; ounces and grams since 6.0.5 ). Live carriers and PayPal are given pounds or
- * kilograms ( units()['carrier'], an ounce store's weights ÷ 16, a gram store's ÷ 1000 ).
+ * Settings › Store details despite its name; ounces and grams since 6.0.5 ). PayPal is given pounds or kilograms
+ * ( units()['carrier'], an ounce store's weights ÷ 16, a gram store's ÷ 1000 ); since 6.0.6 each live carrier gets the units it
+ * reads ( WP EasyCart PRO's wp_easycart_carrier_units: USPS pounds and inches, Canada Post kilograms and centimetres … ).
  *
  * Products may say how they pack ( ec_product, EC_UPGRADE_DB 114 ): ships_separately ( every unit in its own box, e.g.
  * something that ships in its own carton ), package_id ( always this box ), and the customs fields hs_code,
@@ -72,8 +73,9 @@ if ( ! class_exists( 'wp_easycart_packages' ) ) :
 		/**
 		 * The store's units.
 		 *
-		 * @return array dim ( in | cm ), weight ( lb | kg | oz | g: what weights are entered in ), carrier ( lb | kg: the unit live
-		 *               carriers and PayPal are given, 6.0.5 ) and factor ( a weight × factor is in the carrier unit: 1, 1/16 or 1/1000 ).
+		 * @return array dim ( in | cm ), weight ( lb | kg | oz | g: what weights are entered in ), carrier ( lb | kg: the unit
+		 *               PayPal is given, 6.0.5; live carriers get the unit each reads since 6.0.6 ) and factor ( a weight × factor
+		 *               is in the carrier unit: 1, 1/16 or 1/1000 ).
 		 */
 		public static function units() {
 			$weight = self::weight_unit( get_option( 'ec_option_paypal_weight_unit' ) );

@@ -54,12 +54,21 @@ if ( get_option( 'ec_option_payment_process_method' ) == 'stripe' || get_option(
 
 <?php do_action( 'wp_easycart_onepage_checkout_top' ); ?>
 
-<?php $allow_express_checkout = false;
-if ( ( get_option( 'ec_option_payment_process_method' ) == 'stripe' || get_option( 'ec_option_payment_process_method' ) == 'stripe_connect' ) && get_option( 'ec_option_stripe_enable_apple_pay' ) ) {
-	$allow_express_checkout = true;
-} else if ( get_option( 'ec_option_payment_process_method' ) == 'square' && get_option( 'ec_option_square_digital_wallet' ) ) { /* 6.0.2: the steps layout too ( its script now has its own scope ) */
-	$allow_express_checkout = true;
+<?php
+/* 6.0.6 ( #513 ): the Express checkout row shows when a wallet or PayPal's express buttons would show in it. PayPal's were worked out only
+   beside a Stripe or Square wallet, so a store with PayPal Express on this page and another card gateway ( or its wallets off ) got no row
+   and no PayPal button here. Each is decided on its own, with the gates they share below. */
+$wpec_express_gateway = get_option( 'ec_option_payment_process_method' );
+$wpec_express_wallets = false;
+if ( ( 'stripe' == $wpec_express_gateway || 'stripe_connect' == $wpec_express_gateway ) && get_option( 'ec_option_stripe_enable_apple_pay' ) ) {
+	$wpec_express_wallets = true;
+} else if ( 'square' == $wpec_express_gateway && get_option( 'ec_option_square_digital_wallet' ) ) { /* 6.0.2: the steps layout too ( its script now has its own scope ) */
+	$wpec_express_wallets = true;
 }
+/* PayPal's express buttons where print_paypal_express_button_code() draws them: never for a preorder or restaurant item ( its pickup time
+   is chosen further down ), as on the cart page. */
+$show_paypal            = ( 'paypal' == get_option( 'ec_option_payment_third_party' ) && apply_filters( 'wp_easycart_allow_paypal_express', false ) && get_option( 'ec_option_paypal_express_page1_checkout' ) && ( '1' == get_option( 'ec_option_paypal_enable_credit' ) || '1' == get_option( 'ec_option_paypal_enable_pay_now' ) ) && $cartpage->order_totals->grand_total > 0 && ! $cartpage->cart->has_preorder_items() && ! $cartpage->cart->has_restaurant_items() );
+$allow_express_checkout = ( $wpec_express_wallets || $show_paypal );
 if ( ( $cartpage->has_downloads || ! get_option( 'ec_option_allow_guest' ) ) && '' == $GLOBALS['ec_cart_data']->cart_data->user_id ) {
 	$allow_express_checkout = false; /* 6.0.5: also with an email locked for the account: a wallet sheet brings its own email */
 }
@@ -67,22 +76,44 @@ if ( ( $cartpage->has_downloads || ! get_option( 'ec_option_allow_guest' ) ) && 
 if ( $allow_express_checkout && ! apply_filters( 'wpeasycart_express_checkout_allowed', true, 'checkout', $cartpage ) ) {
 	$allow_express_checkout = false;
 }
-if ( $allow_express_checkout ) { 
-$show_paypal = ( get_option( 'ec_option_payment_third_party' ) == 'paypal' && apply_filters( 'wp_easycart_allow_paypal_express', false ) && get_option( 'ec_option_paypal_express_page1_checkout' ) && ( get_option( 'ec_option_paypal_enable_credit' ) == '1' || get_option( 'ec_option_paypal_enable_pay_now' ) == '1' ) && $cartpage->order_totals->grand_total > 0 && ( $GLOBALS['ec_cart_data']->cart_data->user_id != "" || ( get_option( 'ec_option_allow_guest' ) && !$cartpage->has_downloads ) ) );
+/* 6.0.6: PayPal's alone ( WP EasyCart PRO takes them away while a Square gift card is in the cart ): no empty PayPal holder in the strip. */
+if ( $allow_express_checkout && $show_paypal && ! apply_filters( 'wpeasycart_express_checkout_allowed', true, 'paypal', $cartpage ) ) {
+	$show_paypal = false;
+}
+/* 6.0.6: the wallet buttons are drawn first and kept aside. One that cannot show here prints nothing ( Stripe's "no wallet on the first
+   page", a preorder item, no payment started ), and the row is then left out rather than a heading and "or" over nothing. */
+$wpec_express_wallet_html = '';
+if ( $allow_express_checkout && $wpec_express_wallets ) {
+	ob_start();
+	if ( 'square' == $wpec_express_gateway ) {
+		$cartpage->print_square_payment_express();
+	} else {
+		$cartpage->print_stripe_payment_button();
+	}
+	$wpec_express_wallet_html = (string) ob_get_clean();
+}
+if ( $allow_express_checkout && ! $show_paypal && '' === trim( $wpec_express_wallet_html ) ) {
+	$allow_express_checkout = false;
+}
+if ( ! $allow_express_checkout ) {
+	$show_paypal = false;
+}
+if ( $allow_express_checkout ) {
 ?>
 <div class="ec_cart_express_checkout">
 	<div class="ec_cart_express_checkout_header" style="margin-bottom:10px;">
 		<?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'express_checkout' ) ); ?>
 	</div>
+	<?php /* 6.0.6: these buttons skip the form below: the store's terms box, and a phone box where PayPal is among them, sit above them
+	   ( wp_easycart_checkout_needs::print_express(); shown once a button shows ). */
+	if ( class_exists( 'wp_easycart_checkout_needs' ) ) {
+		wp_easycart_checkout_needs::print_express( $show_paypal, 'checkout' );
+	} ?>
 		<?php /* 6.0.5: one grid of equal buttons ( Apple Pay, Google Pay, PayPal, Venmo, Pay Later ) laid out by wpeasycart_express_layout()
-		   ( ec-checkout-onepage.js ), every button the same height and corners ( ec_cartpage::express_button_style() ). */
+		   ( ec-express-strip.js ), every button the same height and corners ( ec_cartpage::express_button_style() ). */
 		$wpec_express_style = $cartpage->express_button_style(); ?>
 		<div class="ec_cart_express_button_container<?php echo ( $show_paypal ) ? '' : ' ec_cart_express_button_container_single'; ?>" style="--wpec-express-height:<?php echo (int) $wpec_express_style['height']; ?>px; --wpec-express-radius:<?php echo (int) $wpec_express_style['radius']; ?>px;">
-			<?php if ( ( get_option( 'ec_option_payment_process_method' ) == 'stripe' || get_option( 'ec_option_payment_process_method' ) == 'stripe_connect' ) ) {
-				$cartpage->print_stripe_payment_button();
-			} else if ( get_option( 'ec_option_payment_process_method' ) == 'square' ) {
-				$cartpage->print_square_payment_express();
-			} ?>
+			<?php echo $wpec_express_wallet_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the wallet buttons' own markup and script, as ec_cartpage printed them above. ?>
 			<?php if( $show_paypal ){ ?>
 				<div id="paypal-button-container"></div>
 				<?php /* 6.0.2: PayPal could not start ( ec_cart_paypal_button_code.php shows it ). */ ?>

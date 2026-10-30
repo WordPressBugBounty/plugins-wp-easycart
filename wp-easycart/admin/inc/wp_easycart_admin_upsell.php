@@ -246,7 +246,8 @@ class wp_easycart_admin_upsell {
 					return sprintf( __( 'You took %s orders in the last 30 days. A single "spend %s more, get free shipping" offer typically lifts average order value 10–20%%.', 'wp-easycart' ), $n( $s['orders_30d'] ), self::money( max( 10, round( $s['avg_order'] * 0.25, -1 ) ) ) );
 				}
 				if ( $s['products'] >= 3 ) {
-					return sprintf( __( 'With %s products in your catalog, bundle and buy-one-get-one offers are ready to run the moment you upgrade.', 'wp-easycart' ), $n( $s['products'] ) );
+					/* translators: 1: number of products, 2: plan name, Pro or Premium. 6.0.6: true for a free trial too. */
+					return sprintf( __( 'With %1$s products in your catalog, bundle and buy-one-get-one offers are ready to run as soon as you have %2$s.', 'wp-easycart' ), $n( $s['products'] ), $plan );
 				}
 				break;
 			case 'abandoned_cart':
@@ -280,7 +281,8 @@ class wp_easycart_admin_upsell {
 				break;
 			case 'products':
 				if ( $s['products'] >= 3 ) {
-					return sprintf( __( 'You have %s active products. Variant tracking and tiered pricing apply to any of them the moment you upgrade.', 'wp-easycart' ), $n( $s['products'] ) );
+					/* translators: 1: number of products, 2: plan name, Pro or Premium. 6.0.6: true for a free trial too. */
+					return sprintf( __( 'You have %1$s active products. Variant tracking and tiered pricing apply to any of them as soon as you have %2$s.', 'wp-easycart' ), $n( $s['products'] ), $plan );
 				}
 				break;
 			case 'reports':
@@ -768,6 +770,9 @@ class wp_easycart_admin_upsell {
 			$e['prem_cta']   = '' !== $offer['cta'] ? $offer['cta'] : __( 'Get Premium', 'wp-easycart' );
 			$e['pro_url']    = $e['prem_url']; /* upsell.js opens pro_url when no popup is on the page */
 		}
+		/* 6.0.6: on the Free plan a Pro feature leads with the free trial, the plans a line under it ( upgrade-screen.php and upsell.js
+		   under .is-trial ). A Premium feature, a trial, a lapsed license and a site that had a key keep the plans. */
+		$e['trial'] = ( ! isset( $e['plan'] ) || 'premium' !== $e['plan'] ) && class_exists( 'wp_easycart_admin_edition' ) && wp_easycart_admin_edition::offers_trial();
 		/* 6.0.1: only a newer WP EasyCart PRO is missing, so the popup asks for the update instead of offering the plans. */
 		$e['update_version'] = self::update_version( $context );
 		$e['update']         = ( '' !== $e['update_version'] );
@@ -885,6 +890,19 @@ class wp_easycart_admin_upsell {
 		return 'ecdv2_upsell( { context: \'' . esc_js( $context ) . '\', feature: \'' . esc_js( $feature ) . '\' } ); return false;';
 	}
 
+	/**
+	 * onclick for a link that keeps its own address ( the pricing page ): the popup where the page has it, so the Free plan is
+	 * offered the trial first ( 6.0.6 ), else the link is followed.
+	 *
+	 * @since 6.0.6
+	 * @param string $context Catalog key.
+	 * @param string $feature Optional feature key in that entry.
+	 * @return string
+	 */
+	public static function onclick_soft( $context, $feature = '' ) {
+		return 'if ( window.ecdv2_upsell ) { ecdv2_upsell( { context: \'' . esc_js( $context ) . '\', feature: \'' . esc_js( $feature ) . '\' } ); return false; }';
+	}
+
 	/* ------------------------------------------------------------------ */
 	/* Renderers                                                           */
 	/* ------------------------------------------------------------------ */
@@ -949,7 +967,9 @@ class wp_easycart_admin_upsell {
 			echo '<div class="ecv2-locked-preview" onclick="' . self::onclick( $ctx ) . '" role="button" tabindex="0">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- self::onclick() builds the handler from esc_js() values.
 			echo '<div class="ecv2-locked-preview-tag"><span class="dashicons dashicons-visibility"></span> ' . esc_html__( 'Preview with sample data', 'wp-easycart' ) . '</div>';
 			call_user_func( array( __CLASS__, $method ), $e );
-			echo '<div class="ecv2-locked-preview-veil"><span class="ecv2-btn ecv2-btn-primary"><span class="dashicons dashicons-lock"></span> ' . esc_html( sprintf( __( 'Unlock %s', 'wp-easycart' ), $e['title'] ) ) . '</span></div>';
+			/* translators: %s: the locked feature, e.g. Offers. */
+			$veil = ( ! empty( $e['trial'] ) && empty( $e['update'] ) ) ? sprintf( __( 'Try %s free', 'wp-easycart' ), $e['title'] ) : sprintf( __( 'Unlock %s', 'wp-easycart' ), $e['title'] );
+			echo '<div class="ecv2-locked-preview-veil"><span class="ecv2-btn ecv2-btn-primary"><span class="dashicons dashicons-lock"></span> ' . esc_html( $veil ) . '</span></div>';
 			echo '</div>';
 		}
 
@@ -1088,7 +1108,7 @@ class wp_easycart_admin_upsell {
 				'full'       => __( 'Full feature list', 'wp-easycart' ),
 				/* 6.0.2: the standard Premium card, restored after a Premium context used the same popup. */
 				'prem_title' => __( 'Premium', 'wp-easycart' ),
-				'prem_desc'  => __( 'Everything in Pro, plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Desktop and more, with QuickBooks Online and Xero coming soon.', 'wp-easycart' ),
+				'prem_desc'  => __( 'Everything in Pro, plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Online, QuickBooks Desktop, Xero and more.', 'wp-easycart' ),
 				'prem_cta'   => __( 'Get Premium', 'wp-easycart' ),
 			),
 			/* 6.0.3: only on a store that shares usage data: which locked features are opened ( wp_easycart_admin_tracking::ajax_upsell() ). */

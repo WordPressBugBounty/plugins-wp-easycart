@@ -649,6 +649,16 @@ ob_start();
 		<div class="ec_status_error"><div class="dashicons-before dashicons-no"></div><span class="ec_status_label"><?php echo '' !== $wpec_pay_missing ? esc_html( $wpec_pay_missing ) : sprintf( esc_attr__( 'You have selected %s, but have missed some necessary info. Go to WP EasyCart -> Settings -> Payment to resolve this.', 'wp-easycart' ), esc_attr( $status->ec_get_live_payment_method( ) ) ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' ) ); ?>"><?php esc_html_e( 'Open Settings › Payments', 'wp-easycart' ); ?></a></span></div>
 		<?php }
 
+		/* 6.0.6: settings that no longer work as they did ( NMI's Cardinal Centinel, a retired third-party gateway ). */
+		if ( method_exists( $status, 'ec_payment_retired_notes' ) ) {
+			foreach ( $status->ec_payment_retired_notes() as $wpec_retired_note ) {
+				$wpec_retired_error = ( 'error' === $wpec_retired_note['tone'] );
+				?>
+		<div class="<?php echo $wpec_retired_error ? 'ec_status_error' : 'ec_status_warning'; ?>"><div class="dashicons-before <?php echo $wpec_retired_error ? 'dashicons-no' : 'dashicons-warning'; ?>"></div><span class="ec_status_label"><?php echo esc_html( $wpec_retired_note['title'] . '. ' . $wpec_retired_note['text'] ); ?> <a href="<?php echo esc_url( ! empty( $wpec_retired_note['url'] ) ? $wpec_retired_note['url'] : admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' ) ); ?>"><?php echo esc_html( ! empty( $wpec_retired_note['link'] ) ? $wpec_retired_note['link'] : __( 'Open Settings › Payments', 'wp-easycart' ) ); ?></a></span></div>
+				<?php
+			}
+		}
+
 		/* 6.0.2: subscriptions are billed through Stripe only; subscription products for sale can't be bought without it. */
 		if ( class_exists( 'wp_easycart_subscription_gateway' ) ) {
 			$wpec_subscriptions_stranded = wp_easycart_subscription_gateway::stranded_products();

@@ -2,7 +2,8 @@
 /**
  * Payment Methods ( 6.0.2 ): the card on file for the customer's subscriptions, with a link to change it on each
  * subscription that allows it. Only on stores whose customers manage Stripe subscriptions in their account ( the store
- * keeps no other saved cards ).
+ * keeps no other saved cards ). 6.0.6: the store's own Payment methods page ( wp_easycart_payment_methods ): every saved card,
+ * the subscriptions each one pays for, Add a card for the subscriptions chosen, Use for subscriptions, Make default and Remove.
  *
  * @package  Wp_Easycart_Elementor
  * @since    6.0.2
@@ -81,12 +82,21 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Payment_Methods_Widget' )
 		}
 
 		/**
+		 * Scripts ( 6.0.6: Stripe for a new card, and the list's own ).
+		 *
+		 * @return array
+		 */
+		public function get_script_depends() {
+			return array_merge( parent::get_script_depends(), array( 'wpeasycart_stripe_js', 'wpeasycart_account_payment_methods_js' ) );
+		}
+
+		/**
 		 * Editor note on a store without account subscriptions.
 		 *
 		 * @return string
 		 */
 		protected function ec_empty_note() {
-			return __( 'Your store keeps a card on file only for Stripe subscriptions that customers manage in their account, so customers see nothing here.', 'wp-easycart' );
+			return __( 'Customers see nothing here: it needs Stripe subscriptions and Settings › Accounts › "Let shoppers manage their subscriptions and payment methods".', 'wp-easycart' );
 		}
 
 		/**
@@ -105,7 +115,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Payment_Methods_Widget' )
 				'payment_note',
 				array(
 					'type'            => \Elementor\Controls_Manager::RAW_HTML,
-					'raw'             => esc_html__( 'Shows the card customers pay their subscriptions with, when your store takes subscriptions with Stripe.', 'wp-easycart' ),
+					'raw'             => esc_html__( 'Lists the cards customers keep for their Stripe subscriptions and what each one pays for. Customers can add a card for the subscriptions they choose, move subscriptions to another card, make a card their default and remove cards they no longer use.', 'wp-easycart' ),
 					'content_classes' => 'elementor-descriptor',
 				)
 			);
@@ -116,20 +126,19 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Payment_Methods_Widget' )
 					'type'         => \Elementor\Controls_Manager::SWITCHER,
 					'default'      => 'yes',
 					'return_value' => 'yes',
-					'description'  => esc_html__( 'Each with a link to change the card it is paid with.', 'wp-easycart' ),
+					'description'  => esc_html__( 'Under each card, with a link to each subscription.', 'wp-easycart' ),
 				)
 			);
 			$this->add_control(
 				'change_link_style',
 				array(
-					'label'     => esc_html__( '"Change payment method" shows as', 'wp-easycart' ),
-					'type'      => \Elementor\Controls_Manager::SELECT,
-					'default'   => 'link',
-					'options'   => array(
-						'link'   => esc_html__( 'A link', 'wp-easycart' ),
-						'button' => esc_html__( 'A button', 'wp-easycart' ),
+					'label'   => esc_html__( 'Card actions show as', 'wp-easycart' ),
+					'type'    => \Elementor\Controls_Manager::SELECT,
+					'default' => 'link',
+					'options' => array(
+						'link'   => esc_html__( 'Links', 'wp-easycart' ),
+						'button' => esc_html__( 'Buttons', 'wp-easycart' ),
 					),
-					'condition' => array( 'show_change_links' => 'yes' ),
 				)
 			);
 			$this->ec_visibility_control();

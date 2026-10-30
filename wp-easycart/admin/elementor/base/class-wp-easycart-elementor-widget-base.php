@@ -345,7 +345,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Widget_Base' ) && class_exists( '\El
 				} else {
 					echo esc_html( wp_easycart_elementor_requires_text() );
 				}
-				echo '</span><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . ( $is_update ? esc_html__( 'Update', 'wp-easycart' ) : esc_html__( 'Upgrade', 'wp-easycart' ) ) . '</a></div>';
+				echo '</span><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . ( $is_update ? esc_html__( 'Update', 'wp-easycart' ) : esc_html( function_exists( 'wp_easycart_elementor_upgrade_label' ) ? wp_easycart_elementor_upgrade_label() : __( 'Upgrade', 'wp-easycart' ) ) ) . '</a></div>';
 			}
 			return true;
 		}

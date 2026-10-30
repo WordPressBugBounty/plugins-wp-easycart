@@ -166,7 +166,9 @@
 		if ( signedIn && signedIn.checked ) {
 			parts.push( t( 'anySignedIn' ) );
 		}
-		var products = Array.prototype.map.call( root.querySelectorAll( '.wpec-pick[id$="_products"] .wpec-pick-chip' ), chipText );
+		/* 6.0.6 ( FREE #512 ): products deleted from the store ( data-missing chips ) are left out, as who_text() leaves them out. */
+		var gone = root.querySelectorAll( '.wpec-pick[id$="_products"] .wpec-pick-chip[data-missing="1"]' ).length;
+		var products = Array.prototype.map.call( root.querySelectorAll( '.wpec-pick[id$="_products"] .wpec-pick-chip:not([data-missing="1"])' ), chipText );
 		if ( products.length ) {
 			var shown = products.slice( 0, 3 );
 			var more = products.length - shown.length;
@@ -175,6 +177,8 @@
 				text += ' ' + t( 1 === more ? 'andMoreOne' : 'andMoreMany' ).replace( '%d', String( more ) );
 			}
 			parts.push( text );
+		} else if ( gone ) {
+			parts.push( t( 1 === gone ? 'boughtGoneOne' : 'boughtGoneMany' ).replace( '%d', String( gone ) ) );
 		}
 		var roles = Array.prototype.map.call( root.querySelectorAll( '.wpec-access-role:checked' ), function ( box ) {
 			return box.value;

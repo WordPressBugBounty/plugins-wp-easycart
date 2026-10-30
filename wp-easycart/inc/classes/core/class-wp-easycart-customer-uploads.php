@@ -926,7 +926,9 @@ if ( ! class_exists( 'wp_easycart_customer_uploads' ) ) :
 				$finfo = finfo_open( FILEINFO_MIME_TYPE );
 				if ( $finfo ) {
 					$mime = (string) finfo_file( $finfo, $path );
-					finfo_close( $finfo );
+					if ( PHP_VERSION_ID < 80100 ) {
+						finfo_close( $finfo );
+					}
 				}
 			} elseif ( function_exists( 'mime_content_type' ) ) {
 				$mime = (string) mime_content_type( $path );

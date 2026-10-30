@@ -1410,7 +1410,7 @@ class wp_easycart_admin_details_products extends wp_easycart_admin_details {
 	}
 
 	/**
-	 * The Tax card's VAT rate choices ( 6.0.5 ): the standard rate, then each tax class with its rate.
+	 * The Tax section's VAT rate choices ( 6.0.5 ): the standard rate, then each tax class with its rate.
 	 *
 	 * @return array of ( id, value ).
 	 */

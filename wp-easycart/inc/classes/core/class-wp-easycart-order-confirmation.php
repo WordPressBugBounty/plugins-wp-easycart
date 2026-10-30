@@ -152,7 +152,8 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 					if ( isset( $detail->$key ) && '' !== trim( (string) $detail->$key ) ) {
 						$price     = 'optionitem_price_' . $i;
 						$add       = ( isset( $detail->$price ) && 0.0 !== (float) $detail->$price ) ? self::shown( $detail, 'display_option' . $i . '_price' ) : '';
-						$options[] = trim( wp_strip_all_tags( wp_easycart_language()->convert_text( (string) $detail->$key ) ) ) . ( ( '' !== $add ) ? ' (' . $add . ')' : '' );
+						$name      = wp_easycart_option_names::order_label( $detail, $i ); /* 6.0.6: the option's name with the choice */
+						$options[] = ( ( '' !== $name ) ? $name . ': ' : '' ) . trim( wp_strip_all_tags( wp_easycart_language()->convert_text( (string) $detail->$key ) ) ) . ( ( '' !== $add ) ? ' (' . $add . ')' : '' );
 					}
 				}
 			}

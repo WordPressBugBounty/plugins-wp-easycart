@@ -12,8 +12,20 @@
  * track_clicks ( 1 ), capture_email ( 1 ). Tracking is on by default and surfaced prominently in the PRO settings
  * for merchants who must turn it off.
  *
- * Statuses: active | reminded | recovered | converted_other | expired | unsubscribed | dismissed
+ * Statuses: active | reminded | recovered | converted_other | expired | unsubscribed | dismissed | purchased
  * Stages:   cart | checkout_started | payment_failed
+ *
+ * Subscriptions ( 6.0.6 ): the subscription page has no cart lines, so a session that is checking out a subscription
+ * ( ec_tempcart_data.subscription_product_id, named by the page: wp_easycart_subscription_options::viewing() ) and has no
+ * lines is saved as a one-line cart of that subscription ( subscription_item(): its level, choices, quantity, the page's
+ * price ), its first order closes it ( wpeasycart_subscription_first_order_inserted ) and its recovery link opens the
+ * subscription page again ( restore_target() ).
+ *
+ * Never left ( 6.0.6 ): a cart is abandoned once it sat idle for idle_minutes ( abandoned_at ). A snapshot taken while the
+ * shopper was still checking out ( the email typed, the sweep ) and closed by an order before abandoned_at, with no reminder
+ * sent, was never left: its own session's order makes it purchased, another session's order converted_other, and both
+ * lose abandoned_at, so Reports, the list and stats() count abandoned carts only. Every checkout with an email used to count
+ * as an abandoned cart brought back.
  *
  * Times: last_activity comes from ec_tempcart.last_changed_date ( MySQL CURRENT_TIMESTAMP ), so every scheduling
  * column on ec_abandoned_cart ( first_seen, last_activity, abandoned_at, next_send_at ) is kept in database time.
@@ -58,6 +70,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			add_action( self::TICK, array( __CLASS__, 'tick' ) );
 			add_action( 'init', array( __CLASS__, 'storefront_endpoints' ), 5 );
 			add_action( 'wpeasycart_order_success_pre', array( __CLASS__, 'on_order_success' ), 10, 2 );
+			add_action( 'wpeasycart_subscription_first_order_inserted', array( __CLASS__, 'on_subscription_order' ), 10, 1 );
 			add_action( 'wpeasycart_session_rotated', array( __CLASS__, 'on_session_rotated' ), 10, 2 );
 			add_action( 'wp_ajax_nopriv_ec_abandoned_capture_email', array( __CLASS__, 'ajax_capture_email' ) );
 			add_action( 'wp_ajax_ec_abandoned_capture_email', array( __CLASS__, 'ajax_capture_email' ) );
@@ -128,9 +141,14 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			/** Skip a session ( 6.0.2: checkout protection skips sessions it stopped, so bots trigger no reminder emails ). @since 6.0.2 */
 			if ( apply_filters( 'wpeasycart_abandoned_cart_capture_skip', false, $session_id, $d ) ) { return 0; }
 			$lines = $wpdb->get_results( $wpdb->prepare( 'SELECT t.tempcart_id, t.product_id, t.quantity, t.optionitem_id_1, t.optionitem_id_2, t.optionitem_id_3, t.optionitem_id_4, t.optionitem_id_5, t.last_changed_date, t.hide_from_admin, t.abandoned_cart_email_sent, t.donation_price, p.title, p.model_number, p.price, p.image1, p.image2, p.image3, p.image4, p.image5, p.product_images, p.use_optionitem_images, p.stock_quantity, p.show_stock_quantity, p.use_optionitem_quantity_tracking, p.activate_in_store FROM ec_tempcart t LEFT JOIN ec_product p ON p.product_id = t.product_id WHERE t.session_id = %s ORDER BY t.tempcart_id', $session_id ) );
-			if ( ! $lines ) { return 0; }
+			// 6.0.6: no cart lines, but the session is checking out a subscription: that subscription is the cart.
+			$subscription = $lines ? null : self::subscription_item( $d );
+			if ( ! $lines && ! $subscription ) { return 0; }
 			$items = array(); $legacy_items = array(); $subtotal = 0; $count = 0; $last = ''; $sent = 0; $hidden = 0;
-			$prices = self::line_prices( $session_id, $d );
+			$prices = $lines ? self::line_prices( $session_id, $d ) : array();
+			if ( $subscription ) {
+				$items[] = $subscription; $legacy_items[] = $subscription; $subtotal = $subscription['total']; $count = $subscription['qty']; $last = (string) $d->tempcart_time;
+			}
 			foreach ( $lines as $l ) {
 				$price = (float) ( (float) $l->donation_price > 0 ? $l->donation_price : $l->price );
 				$total = $price * (int) $l->quantity;
@@ -149,7 +167,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			}
 			$stage = 'cart';
 			if ( '' !== trim( (string) $d->card_error ) ) { $stage = 'payment_failed'; }
-			else if ( '' !== trim( (string) $d->billing_address_line_1 ) || '' !== trim( (string) $d->shipping_method ) || '' !== trim( (string) $d->stripe_paymentintent_id ) ) { $stage = 'checkout_started'; }
+			else if ( $subscription || '' !== trim( (string) $d->billing_address_line_1 ) || '' !== trim( (string) $d->shipping_method ) || '' !== trim( (string) $d->stripe_paymentintent_id ) ) { $stage = 'checkout_started'; } /* 6.0.6: the subscription page is its checkout */
 			// 6.0.2: the base currency's ISO code, which the amounts are in ( ec_option_currency, saved before, is the symbol ).
 			$currency = strtoupper( trim( (string) get_option( 'ec_option_base_currency', 'USD' ) ) );
 			if ( ! preg_match( '/^[A-Z]{3}$/', $currency ) ) {
@@ -168,7 +186,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			$suppressed = self::is_suppressed( $email );
 			if ( $existing ) {
 				/* a live cart moving again: keep the sequence position; if it was expired/dismissed leave it be unless the cart changed */
-				if ( in_array( $existing->status, array( 'recovered', 'converted_other', 'unsubscribed' ), true ) ) { return (int) $existing->abandoned_cart_id; }
+				if ( in_array( $existing->status, array( 'recovered', 'converted_other', 'unsubscribed', 'purchased' ), true ) ) { return (int) $existing->abandoned_cart_id; }
 				// A snapshot saved before 6.0.2 has no optionitem_ids / tempcart_id: compare it without them, so a dismissed cart does not come back just because the format grew.
 				// 6.0.2: nor because its lines are now priced as the cart prices them ( same_lines() ).
 				if ( 'dismissed' === $existing->status && ( $existing->items_json === $row['items_json'] || $existing->items_json === wp_json_encode( $legacy_items ) || self::same_lines( $existing->items_json, $items ) ) ) { return (int) $existing->abandoned_cart_id; }
@@ -283,6 +301,108 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 		}
 
 		/**
+		 * The subscription a session is checking out, as a snapshot line ( 6.0.6 ): the subscription page has no cart lines. Priced
+		 * as the page prices it ( ec_cartpage::display_subscription_page() ): the chosen usage level's price, else the product's;
+		 * a modifier's new price replaces it; choices and modifiers add their price to each one, a number box times its number,
+		 * one-time prices once. The signup fee, shipping and tax are left out, as a cart's snapshot leaves them out.
+		 *
+		 * @since 6.0.6
+		 * @param object $d The session's ec_tempcart_data row.
+		 * @return array|null The line ( a cart line's keys plus subscription, period, level ), or null when the session is not
+		 *                    checking out a subscription that is still sold.
+		 */
+		public static function subscription_item( $d ) {
+			global $wpdb;
+			if ( ! is_object( $d ) || empty( $d->subscription_product_id ) || (int) $d->subscription_product_id <= 0 ) {
+				return null;
+			}
+			$p = $wpdb->get_row( $wpdb->prepare( 'SELECT product_id, title, model_number, price, image1, image2, image3, image4, image5, product_images, use_optionitem_images, activate_in_store, is_subscription_item, subscription_bill_length, subscription_bill_period, subscription_bill_duration FROM ec_product WHERE product_id = %d', (int) $d->subscription_product_id ) );
+			if ( ! $p || ! (int) $p->is_subscription_item || ! (int) $p->activate_in_store ) {
+				return null;
+			}
+			$title = wp_unslash( (string) $p->title );
+			$unit  = (float) $p->price;
+			$level = '';
+			if ( class_exists( 'wp_easycart_subscription_levels' ) ) {
+				$levels = wp_easycart_subscription_levels::of( (int) $p->product_id );
+				if ( $levels && 'levels' === $levels['style'] ) {
+					$found = ( isset( $d->subscription_level ) && '' !== (string) $d->subscription_level ) ? wp_easycart_subscription_levels::find( $levels, (string) $d->subscription_level ) : null;
+					$found = $found ? $found : wp_easycart_subscription_levels::find( $levels, $levels['default'] );
+					if ( $found ) {
+						$unit  = (float) $found['price'];
+						$level = (string) $found['id'];
+						$title = wp_easycart_subscription_levels::title( $title, wp_easycart_subscription_levels::label( $levels, $found ) );
+					}
+				}
+			}
+			$quantity_allowed = function_exists( 'wp_easycart_subscription_quantity_allowed' ) ? wp_easycart_subscription_quantity_allowed( $p ) : ! get_option( 'ec_option_subscription_one_only' );
+			$qty              = ( $quantity_allowed && isset( $d->subscription_quantity ) && (int) $d->subscription_quantity > 0 ) ? (int) $d->subscription_quantity : 1;
+			$adds             = 0;
+			$once             = 0;
+			$names            = array();
+			$oids             = array();
+			$get              = function ( $id ) use ( $wpdb ) {
+				return (int) $id > 0 ? $wpdb->get_row( $wpdb->prepare( 'SELECT optionitem_id, optionitem_name, optionitem_price, optionitem_price_onetime, optionitem_price_override FROM ec_optionitem WHERE optionitem_id = %d', (int) $id ) ) : null;
+			};
+			for ( $i = 1; $i <= 5; $i++ ) {
+				$item = isset( $d->{ 'subscription_option' . $i } ) ? $get( $d->{ 'subscription_option' . $i } ) : null;
+				if ( $item ) {
+					$oids[]  = (int) $item->optionitem_id;
+					$names[] = wp_unslash( (string) $item->optionitem_name );
+					if ( (float) $item->optionitem_price > 0 ) {
+						$adds += (float) $item->optionitem_price;
+					}
+				}
+			}
+			$advanced = ( isset( $d->subscription_advanced_option ) && '' !== (string) $d->subscription_advanced_option ) ? maybe_unserialize( $d->subscription_advanced_option ) : array();
+			foreach ( is_array( $advanced ) ? $advanced : array() as $entry ) {
+				$item = ( is_array( $entry ) && isset( $entry['optionitem_id'] ) ) ? $get( $entry['optionitem_id'] ) : null;
+				if ( ! $item ) {
+					continue;
+				}
+				$times = ( isset( $entry['option_type'] ) && 'number' === $entry['option_type'] ) ? (int) ( isset( $entry['optionitem_value'] ) ? $entry['optionitem_value'] : 0 ) : 1;
+				if ( (float) $item->optionitem_price > 0 ) {
+					$adds += (float) $item->optionitem_price * $times;
+				} elseif ( (float) $item->optionitem_price_onetime > 0 ) {
+					$once += (float) $item->optionitem_price_onetime * $times;
+				} elseif ( (float) $item->optionitem_price_override > -1 ) {
+					$unit = (float) $item->optionitem_price_override;
+				}
+				$typed   = isset( $entry['option_type'] ) && in_array( $entry['option_type'], array( 'text', 'textarea', 'number', 'date' ), true ) && isset( $entry['optionitem_value'] ) && is_scalar( $entry['optionitem_value'] ) && '' !== trim( (string) $entry['optionitem_value'] );
+				$names[] = wp_unslash( (string) $item->optionitem_name ) . ( $typed ? ': ' . wp_html_excerpt( wp_unslash( (string) $entry['optionitem_value'] ), 60, '…' ) : '' );
+			}
+			$price = round( $unit + $adds, 2 );
+			return array(
+				'product_id'     => (int) $p->product_id,
+				'title'          => $title,
+				'sku'            => (string) $p->model_number,
+				'qty'            => $qty,
+				'price'          => $price,
+				'options'        => $names,
+				'image'          => self::line_picture( $p, $oids ),
+				'optionitem_ids' => $oids,
+				'tempcart_id'    => 0,
+				'total'          => round( $price * $qty + $once, 2 ),
+				'base_price'     => (float) $p->price,
+				'subscription'   => 1,
+				'period'         => function_exists( 'wp_easycart_subscription_period_text' ) ? wp_easycart_subscription_period_text( (int) $p->subscription_bill_length, (string) $p->subscription_bill_period, (int) $p->subscription_bill_duration ) : '',
+				'level'          => $level,
+			);
+		}
+
+		/**
+		 * The product a subscription snapshot checks out ( 0 for a cart ).
+		 *
+		 * @since 6.0.6
+		 * @param object $cart ec_abandoned_cart row.
+		 * @return int
+		 */
+		public static function subscription_of( $cart ) {
+			$items = self::items( $cart );
+			return ( 1 === count( $items ) && ! empty( $items[0]['subscription'] ) && isset( $items[0]['product_id'] ) ) ? (int) $items[0]['product_id'] : 0;
+		}
+
+		/**
 		 * Do two snapshots hold the same lines ( product, quantity, choices ), whatever their prices and format? A dismissed
 		 * cart comes back only when its lines changed.
 		 *
@@ -324,6 +444,10 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			$days = (int) self::settings()['expire_days'];
 			// 6.0.2: open snapshots saved before lines carried the cart's own price ( no "total" ) are taken again once.
 			$sessions = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT t.session_id FROM ec_tempcart t INNER JOIN ec_tempcart_data d ON d.session_id = t.session_id LEFT JOIN ec_abandoned_cart a ON a.session_id = t.session_id WHERE d.email != '' AND t.last_changed_date >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND ( a.abandoned_cart_id IS NULL OR a.last_activity < ( SELECT MAX( t2.last_changed_date ) FROM ec_tempcart t2 WHERE t2.session_id = t.session_id ) OR ( a.status IN ( 'active', 'reminded' ) AND a.items_json NOT LIKE %s ) ) LIMIT %d", $days, '%"total":%', $limit ) );
+			// 6.0.6: sessions checking out a subscription ( no cart lines ), new or changed since their snapshot.
+			if ( count( $sessions ) < $limit && class_exists( 'wp_easycart_subscription_options' ) && wp_easycart_subscription_options::ready() ) {
+				$sessions = array_merge( $sessions, $wpdb->get_col( $wpdb->prepare( "SELECT d.session_id FROM ec_tempcart_data d LEFT JOIN ec_abandoned_cart a ON a.session_id = d.session_id WHERE d.subscription_product_id > 0 AND d.email != '' AND d.tempcart_time >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND ( a.abandoned_cart_id IS NULL OR ( a.status IN ( 'active', 'reminded', 'expired' ) AND a.last_activity < d.tempcart_time ) ) AND NOT EXISTS ( SELECT 1 FROM ec_tempcart t WHERE t.session_id = d.session_id ) LIMIT %d", $days, $limit - count( $sessions ) ) ) );
+			}
 			$n = 0; foreach ( $sessions as $sid ) { if ( self::capture( $sid ) ) { $n++; } }
 			return $n;
 		}
@@ -349,20 +473,56 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			if ( ! self::tables_exist() || ! $order_row ) { return; }
 			self::attribute_order( (int) $order_id, (string) $order_row->user_email, self::current_session_id(), isset( $order_row->grand_total ) ? (float) $order_row->grand_total : 0, isset( $order_row->order_date ) ? $order_row->order_date : self::db_datetime() );
 		}
-		/** Same session → recovered; same email, different cart → converted_other ( stop reminding ). */
+		/**
+		 * A subscription's first order ( 6.0.6 ): the subscription page never reaches the order confirmation page's hook, so the
+		 * snapshot of the subscription it bought is closed here, in the request that placed it ( the shopper's own session ).
+		 *
+		 * @since 6.0.6
+		 * @param int $order_id Order.
+		 */
+		public static function on_subscription_order( $order_id ) {
+			global $wpdb;
+			if ( ! self::tables_exist() || (int) $order_id <= 0 ) { return; }
+			$order = $wpdb->get_row( $wpdb->prepare( 'SELECT user_email, grand_total, order_date FROM ec_order WHERE order_id = %d', (int) $order_id ) );
+			if ( ! $order ) { return; }
+			self::attribute_order( (int) $order_id, (string) $order->user_email, self::current_session_id(), (float) $order->grand_total, (string) $order->order_date );
+		}
+		/**
+		 * Was this open cart still being checked out when the order came ( no reminder sent, and it had not sat idle long enough
+		 * to count as abandoned )? Then it was never left ( 6.0.6 ).
+		 *
+		 * @since 6.0.6
+		 * @param object $cart  ec_abandoned_cart row ( sequence_step, abandoned_at ).
+		 * @param int    $order When the order was placed ( database time ).
+		 * @return bool
+		 */
+		public static function never_left( $cart, $order ) {
+			return 0 === (int) $cart->sequence_step && ! empty( $cart->abandoned_at ) && $order > 0 && $order < self::ts( $cart->abandoned_at );
+		}
+		/**
+		 * Same session → recovered; same email, different cart → converted_other ( stop reminding ). 6.0.6: a cart its own order
+		 * closed before it was ever left is purchased, never recovered, and every never-left cart loses abandoned_at ( never_left() ).
+		 * wp_easycart_abandoned_cart_recovered fires for a purchased cart too: it is closed by its order ( extensions holding the
+		 * cart let it go ).
+		 */
 		public static function attribute_order( $order_id, $email, $session_id = '', $total = 0, $order_date = '' ) {
 			global $wpdb; $email = sanitize_email( $email ); if ( ! $email && ! $session_id ) { return; }
 			$open = "status IN ( 'active', 'reminded' )";
+			$when = self::ts( (string) $order_date ); $when = $when ? $when : self::db_time();
 			if ( $session_id ) {
-				$row = $wpdb->get_row( $wpdb->prepare( "SELECT abandoned_cart_id, sequence_step FROM ec_abandoned_cart WHERE session_id = %s AND $open", $session_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $open is a constant fragment.
-				if ( $row ) { $wpdb->update( 'ec_abandoned_cart', array( 'status' => 'recovered', 'recovered_at' => self::db_datetime(), 'recovered_order_id' => $order_id, 'recovered_total' => $total, 'next_send_at' => null ), array( 'abandoned_cart_id' => (int) $row->abandoned_cart_id ) ); self::event( (int) $row->abandoned_cart_id, 'recovered', (int) $row->sequence_step, 'order #' . $order_id ); do_action( 'wp_easycart_abandoned_cart_recovered', (int) $row->abandoned_cart_id, $order_id ); }
+				$row = $wpdb->get_row( $wpdb->prepare( "SELECT abandoned_cart_id, sequence_step, abandoned_at FROM ec_abandoned_cart WHERE session_id = %s AND $open", $session_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $open is a constant fragment.
+				if ( $row && self::never_left( $row, $when ) ) {
+					$wpdb->update( 'ec_abandoned_cart', array( 'status' => 'purchased', 'abandoned_at' => null, 'recovered_at' => self::db_datetime(), 'recovered_order_id' => $order_id, 'recovered_total' => 0, 'next_send_at' => null ), array( 'abandoned_cart_id' => (int) $row->abandoned_cart_id ) ); self::event( (int) $row->abandoned_cart_id, 'purchased', 0, 'order #' . $order_id ); do_action( 'wp_easycart_abandoned_cart_recovered', (int) $row->abandoned_cart_id, $order_id );
+				} elseif ( $row ) { $wpdb->update( 'ec_abandoned_cart', array( 'status' => 'recovered', 'recovered_at' => self::db_datetime(), 'recovered_order_id' => $order_id, 'recovered_total' => $total, 'next_send_at' => null ), array( 'abandoned_cart_id' => (int) $row->abandoned_cart_id ) ); self::event( (int) $row->abandoned_cart_id, 'recovered', (int) $row->sequence_step, 'order #' . $order_id ); do_action( 'wp_easycart_abandoned_cart_recovered', (int) $row->abandoned_cart_id, $order_id ); }
 			}
 			if ( $email ) {
-				foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT abandoned_cart_id, sequence_step, session_id FROM ec_abandoned_cart WHERE email = %s AND $open", $email ) ) as $r ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $open is a constant fragment.
+				foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT abandoned_cart_id, sequence_step, session_id, abandoned_at FROM ec_abandoned_cart WHERE email = %s AND $open", $email ) ) as $r ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $open is a constant fragment.
 					if ( $session_id && $r->session_id === $session_id ) { continue; }
 					/* a reminder was sent and the customer bought within its window: count it as recovered even if the cart differs */
 					$recovered_by_reminder = (int) $r->sequence_step > 0 && (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM ec_abandoned_cart_event WHERE abandoned_cart_id = %d AND type IN ( 'clicked', 'step_sent' ) AND created_at >= DATE_SUB( NOW(), INTERVAL 7 DAY )", (int) $r->abandoned_cart_id ) );
-					$wpdb->update( 'ec_abandoned_cart', array( 'status' => $recovered_by_reminder ? 'recovered' : 'converted_other', 'recovered_at' => self::db_datetime(), 'recovered_order_id' => $order_id, 'recovered_total' => $recovered_by_reminder ? $total : 0, 'next_send_at' => null ), array( 'abandoned_cart_id' => (int) $r->abandoned_cart_id ) );
+					$set = array( 'status' => $recovered_by_reminder ? 'recovered' : 'converted_other', 'recovered_at' => self::db_datetime(), 'recovered_order_id' => $order_id, 'recovered_total' => $recovered_by_reminder ? $total : 0, 'next_send_at' => null );
+					if ( self::never_left( $r, $when ) ) { $set['abandoned_at'] = null; } /* 6.0.6: never left, so never counted as abandoned */
+					$wpdb->update( 'ec_abandoned_cart', $set, array( 'abandoned_cart_id' => (int) $r->abandoned_cart_id ) );
 					self::event( (int) $r->abandoned_cart_id, $recovered_by_reminder ? 'recovered' : 'converted_other', (int) $r->sequence_step, 'order #' . $order_id );
 				}
 			}
@@ -386,7 +546,26 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 		public static function housekeeping() {
 			if ( ! self::tables_exist() ) { return array(); }
 			update_option( self::LAST_TICK_OPTION, time(), false );
+			self::repair_never_left();
 			return array( 'captured' => self::sweep(), 'reconciled' => self::reconcile_orders(), 'expired' => self::expire() );
+		}
+
+		/**
+		 * Once ( 6.0.6 ): carts closed before 6.0.6 by an order placed before they were ever left ( no reminder sent, closed before
+		 * abandoned_at ) get what attribute_order() now gives them, so Reports count them for no period: the cart's own order
+		 * makes it purchased, another cart's order keeps converted_other; both lose abandoned_at. No hooks fire: they were
+		 * closed then.
+		 *
+		 * @since 6.0.6
+		 * @return int Carts changed.
+		 */
+		public static function repair_never_left() {
+			global $wpdb;
+			if ( get_option( 'ec_abandoned_carts_never_left_repaired' ) ) { return 0; }
+			$n  = (int) $wpdb->query( "UPDATE ec_abandoned_cart SET status = 'purchased', abandoned_at = NULL, recovered_total = 0 WHERE status = 'recovered' AND sequence_step = 0 AND abandoned_at IS NOT NULL AND recovered_at IS NOT NULL AND recovered_at < abandoned_at" );
+			$n += (int) $wpdb->query( "UPDATE ec_abandoned_cart SET abandoned_at = NULL WHERE status = 'converted_other' AND sequence_step = 0 AND abandoned_at IS NOT NULL AND recovered_at IS NOT NULL AND recovered_at < abandoned_at" );
+			update_option( 'ec_abandoned_carts_never_left_repaired', 1, false );
+			return $n;
 		}
 
 		/** The 15-minute tick: housekeeping, then let PRO run the sequence. */
@@ -549,6 +728,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 					$step = absint( self::query( 'ec_acc' ) );
 					if ( $step && self::settings()['track_clicks'] ) { self::event( $id, 'clicked', $step ); }
 					self::restore_row( $row, $coupon );
+					self::redirect_to_cart( self::restore_target( $row ) ); /* 6.0.6: a subscription opens its own page */
 				}
 			}
 			self::redirect_to_cart();
@@ -567,6 +747,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 				$coupon = self::clean_code( self::query( 'ec_coupon' ) );
 				if ( '' !== $coupon && ! hash_equals( (string) $row->offer_code, $coupon ) ) { $coupon = ''; } /* unsigned in the old format: only the cart's own code */
 				self::restore_row( $row, $coupon );
+				self::redirect_to_cart( self::restore_target( $row ) );
 			}
 			self::redirect_to_cart();
 		}
@@ -591,9 +772,38 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 
 		/** Restore the snapshot's session, or — if it is gone — the customer's newest live cart. */
 		public static function restore_row( $row, $coupon = '' ) {
-			if ( in_array( $row->status, array( 'recovered', 'converted_other' ), true ) ) { return ''; }
+			if ( in_array( $row->status, array( 'recovered', 'converted_other', 'purchased' ), true ) ) { return ''; }
+			/* 6.0.6: a subscription's session holds no cart lines, only its choices; when it is gone, the page opens without them. */
+			$subscription = self::subscription_of( $row );
+			if ( $subscription ) {
+				return self::live_subscription_session( (string) $row->session_id, $subscription ) ? self::restore_session( (string) $row->session_id, $coupon ) : '';
+			}
 			$sid = self::live_session( (string) $row->session_id ) ? (string) $row->session_id : self::live_session_for_email( (string) $row->email );
 			return '' !== $sid ? self::restore_session( $sid, $coupon ) : '';
+		}
+		/**
+		 * Where a recovery link lands: the subscription page of a subscription snapshot ( with its usage level, for a session
+		 * that is gone ), else the cart page ( '' ).
+		 *
+		 * @since 6.0.6
+		 * @param object $row ec_abandoned_cart row.
+		 * @return string
+		 */
+		public static function restore_target( $row ) {
+			global $wpdb;
+			$product_id = self::subscription_of( $row );
+			if ( ! $product_id || ! function_exists( 'wpeasycart_links' ) ) { return ''; }
+			$model = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT model_number FROM ec_product WHERE product_id = %d AND activate_in_store = 1', $product_id ) );
+			if ( '' === $model ) { return ''; }
+			$items = self::items( $row );
+			$args  = array( 'subscription' => $model );
+			if ( ! empty( $items[0]['level'] ) ) { $args['ec_level'] = (string) $items[0]['level']; }
+			$url = (string) wpeasycart_links()->get_cart_page( 'subscription_info', $args );
+			return (string) apply_filters( 'wp_easycart_abandoned_cart_restore_target', $url, $row );
+		}
+		private static function live_subscription_session( $sid, $product_id ) {
+			global $wpdb; if ( '' === $sid ) { return false; }
+			return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT session_id FROM ec_tempcart_data WHERE session_id = %s AND subscription_product_id = %d LIMIT 1', $sid, (int) $product_id ) );
 		}
 		private static function live_session( $sid, $email = '' ) {
 			global $wpdb; if ( '' === $sid ) { return false; }
@@ -602,7 +812,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 		}
 		private static function live_session_for_email( $email ) {
 			global $wpdb; if ( '' === $email ) { return ''; }
-			return (string) $wpdb->get_var( $wpdb->prepare( "SELECT a.session_id FROM ec_abandoned_cart a INNER JOIN ec_tempcart t ON t.session_id = a.session_id WHERE a.email = %s AND a.status NOT IN ( 'recovered', 'converted_other' ) ORDER BY a.last_activity DESC LIMIT 1", $email ) );
+			return (string) $wpdb->get_var( $wpdb->prepare( "SELECT a.session_id FROM ec_abandoned_cart a INNER JOIN ec_tempcart t ON t.session_id = a.session_id WHERE a.email = %s AND a.status NOT IN ( 'recovered', 'converted_other', 'purchased' ) ORDER BY a.last_activity DESC LIMIT 1", $email ) );
 		}
 		/** Adopt $sid in this browser, rotate it ( the link may have been forwarded ), pin the coupon. Returns the new id. */
 		private static function restore_session( $sid, $coupon = '' ) {
@@ -616,8 +826,8 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			do_action( 'wp_easycart_abandoned_cart_restored', $new, $sid, $coupon );
 			return $new;
 		}
-		private static function redirect_to_cart() {
-			$to = self::cart_page_url(); if ( '' === $to ) { $to = home_url( '/' ); }
+		private static function redirect_to_cart( $to = '' ) {
+			$to = (string) $to; if ( '' === $to ) { $to = self::cart_page_url(); } if ( '' === $to ) { $to = home_url( '/' ); }
 			/* 6.0.2: keep the email's campaign tags, so the cart page records the order's source as this email. */
 			if ( class_exists( 'wp_easycart_order_source' ) ) { $tags = wp_easycart_order_source::request_tags(); if ( $tags ) { $to = add_query_arg( $tags, $to ); } }
 			nocache_headers(); wp_safe_redirect( $to ); self::end();
@@ -739,10 +949,10 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 		public static function row( $id ) { global $wpdb; return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_abandoned_cart WHERE abandoned_cart_id = %d', (int) $id ) ); }
 		public static function items( $cart ) { $i = json_decode( (string) $cart->items_json, true ); return is_array( $i ) ? $i : array(); }
 		/** Read-only number for Store Status ( free ) and the PRO health cards. */
-		public static function count_recent( $days = 30 ) { global $wpdb; if ( ! self::tables_exist() ) { return 0; } return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_abandoned_cart WHERE first_seen >= DATE_SUB( NOW(), INTERVAL %d DAY )', (int) $days ) ); }
+		public static function count_recent( $days = 30 ) { global $wpdb; if ( ! self::tables_exist() ) { return 0; } return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_abandoned_cart WHERE first_seen >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND abandoned_at IS NOT NULL', (int) $days ) ); } /* 6.0.6: never-left carts ( abandoned_at NULL ) are no abandoned carts */
 		public static function stats( $days = 30 ) {
 			global $wpdb; if ( ! self::tables_exist() ) { return array(); }
-			$w = $wpdb->prepare( 'first_seen >= DATE_SUB( NOW(), INTERVAL %d DAY )', (int) $days );
+			$w = $wpdb->prepare( 'first_seen >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND abandoned_at IS NOT NULL', (int) $days ); /* 6.0.6: never-left carts left out */
 			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $w is prepared above.
 			$r = $wpdb->get_row( "SELECT COUNT(*) total, SUM( status = 'recovered' ) recovered, COALESCE( SUM( CASE WHEN status = 'recovered' THEN recovered_total ELSE 0 END ), 0 ) revenue, SUM( stage = 'payment_failed' AND status IN ( 'active', 'reminded' ) ) failed, SUM( status = 'unsubscribed' ) unsub, SUM( sequence_step > 0 ) reminded, COALESCE( SUM( CASE WHEN status IN ( 'active', 'reminded' ) THEN subtotal ELSE 0 END ), 0 ) open_value FROM ec_abandoned_cart WHERE $w", ARRAY_A );
 			$r['sent'] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_abandoned_cart_event e INNER JOIN ec_abandoned_cart a ON a.abandoned_cart_id = e.abandoned_cart_id WHERE e.type = 'step_sent' AND a.$w" );
@@ -758,7 +968,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 		public static function top_products( $days = 30, $limit = 8 ) {
 			global $wpdb; if ( ! self::tables_exist() ) { return array(); }
 			$agg = array();
-			foreach ( $wpdb->get_col( $wpdb->prepare( 'SELECT items_json FROM ec_abandoned_cart WHERE first_seen >= DATE_SUB( NOW(), INTERVAL %d DAY )', (int) $days ) ) as $j ) { foreach ( (array) json_decode( $j, true ) as $it ) { $k = (int) $it['product_id']; if ( ! isset( $agg[ $k ] ) ) { $agg[ $k ] = array( 'product_id' => $k, 'title' => $it['title'], 'carts' => 0, 'qty' => 0, 'value' => 0 ); } $agg[ $k ]['carts']++; $agg[ $k ]['qty'] += (int) $it['qty']; $agg[ $k ]['value'] += isset( $it['total'] ) ? (float) $it['total'] : (float) $it['price'] * (int) $it['qty']; } }
+			foreach ( $wpdb->get_col( $wpdb->prepare( 'SELECT items_json FROM ec_abandoned_cart WHERE first_seen >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND abandoned_at IS NOT NULL', (int) $days ) ) as $j ) { foreach ( (array) json_decode( $j, true ) as $it ) { $k = (int) $it['product_id']; if ( ! isset( $agg[ $k ] ) ) { $agg[ $k ] = array( 'product_id' => $k, 'title' => $it['title'], 'carts' => 0, 'qty' => 0, 'value' => 0 ); } $agg[ $k ]['carts']++; $agg[ $k ]['qty'] += (int) $it['qty']; $agg[ $k ]['value'] += isset( $it['total'] ) ? (float) $it['total'] : (float) $it['price'] * (int) $it['qty']; } }
 			usort( $agg, function( $a, $b ) { return $b['carts'] - $a['carts']; } );
 			return array_slice( $agg, 0, $limit );
 		}

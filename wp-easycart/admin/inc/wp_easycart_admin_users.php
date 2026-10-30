@@ -292,6 +292,15 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 			$shipping_country = ( isset( $_POST['shipping_country'] ) ) ? sanitize_text_field( wp_unslash( $_POST['shipping_country'] ) ) : '';
 			$shipping_phone = ( isset( $_POST['shipping_phone'] ) ) ? sanitize_text_field( wp_unslash( $_POST['shipping_phone'] ) ) : '';
 
+			/* 6.0.6: the country and region as checkout keeps them ( their codes ), whatever was posted: the customer editor's country box
+			   took the country's name, so checkout never preselected the account's country or region. */
+			if ( class_exists( 'wp_easycart_address' ) && method_exists( 'wp_easycart_address', 'country_code' ) ) {
+				$billing_country  = wp_easycart_address::country_code( $billing_country );
+				$billing_state    = wp_easycart_address::region_code( $billing_country, $billing_state );
+				$shipping_country = wp_easycart_address::country_code( $shipping_country );
+				$shipping_state   = wp_easycart_address::region_code( $shipping_country, $shipping_state );
+			}
+
 			$duplicate = $wpdb->query( $wpdb->prepare( 'SELECT * FROM ec_user WHERE ec_user.email = %s', $email ) );
 
 			if ( ! $duplicate ) {
@@ -377,6 +386,15 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 			$shipping_zip = ( isset( $_POST['shipping_zip'] ) ) ? sanitize_text_field( wp_unslash( $_POST['shipping_zip'] ) ) : '';
 			$shipping_country = ( isset( $_POST['shipping_country'] ) ) ? sanitize_text_field( wp_unslash( $_POST['shipping_country'] ) ) : '';
 			$shipping_phone = ( isset( $_POST['shipping_phone'] ) ) ? sanitize_text_field( wp_unslash( $_POST['shipping_phone'] ) ) : '';
+
+			/* 6.0.6: the country and region as checkout keeps them ( their codes ), whatever was posted: the customer editor's country box
+			   took the country's name, so checkout never preselected the account's country or region. */
+			if ( class_exists( 'wp_easycart_address' ) && method_exists( 'wp_easycart_address', 'country_code' ) ) {
+				$billing_country  = wp_easycart_address::country_code( $billing_country );
+				$billing_state    = wp_easycart_address::region_code( $billing_country, $billing_state );
+				$shipping_country = wp_easycart_address::country_code( $shipping_country );
+				$shipping_state   = wp_easycart_address::region_code( $shipping_country, $shipping_state );
+			}
 
 			$old_email = $wpdb->get_var( $wpdb->prepare( 'SELECT email FROM ec_user WHERE user_id = %d', $user_id ) );
 			$was_subscriber = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT is_subscriber FROM ec_user WHERE user_id = %d', $user_id ) ); /* 6.0.2: see the newsletter sync below */

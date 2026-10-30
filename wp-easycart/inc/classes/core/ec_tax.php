@@ -105,6 +105,14 @@ class ec_tax{
 	private static $fee_payment_type_override = null;
 
 	/**
+	 * What the last role rename did to the flex fee rules this request ( rename_fee_role() ), null before one.
+	 *
+	 * @since 6.0.6
+	 * @var array|null
+	 */
+	private static $fee_role_rename = null;
+
+	/**
 	 * Makes the flex fee rules see this payment type for the rest of the request, whatever the cart session says
 	 * ( null gives the session's own back ).
 	 *
@@ -151,6 +159,21 @@ class ec_tax{
 		$cart_data = ( isset( $GLOBALS['ec_cart_data'] ) && is_object( $GLOBALS['ec_cart_data'] ) && isset( $GLOBALS['ec_cart_data']->cart_data ) ) ? $GLOBALS['ec_cart_data']->cart_data : null;
 		$method    = ( $cart_data && isset( $cart_data->payment_method ) ) ? (string) $cart_data->payment_method : '';
 		$type      = ( $cart_data && isset( $cart_data->payment_type ) ) ? (string) $cart_data->payment_type : '';
+		return self::fee_type_for( $method, $type );
+	}
+
+	/**
+	 * The payment type the flex fee rules match for a payment method and the type the Stripe Payment Element reported
+	 * ( fee_payment_type() reads them from the cart session; a pay link passes its own ).
+	 *
+	 * @since 6.0.6
+	 * @param string $method Payment method ( credit_card, apple_pay, third_party, manual_bill, … ).
+	 * @param string $type   The Payment Element's type ( card, klarna, paypal, … ), or ''.
+	 * @return string
+	 */
+	public static function fee_type_for( $method, $type = '' ) {
+		$method = (string) $method;
+		$type   = (string) $type;
 		if ( 'apple_pay' === $method ) {
 			$type = 'card'; /* the Stripe Apple Pay / Google Pay button's own payment choice */
 		} elseif ( 'credit_card' === $method ) {
@@ -174,7 +197,7 @@ class ec_tax{
 		 *
 		 * @since 6.0.2
 		 * @param string $type   Payment type.
-		 * @param string $method The cart session's payment method.
+		 * @param string $method The cart session's payment method ( 6.0.6: or the method a pay link charges ).
 		 */
 		return (string) apply_filters( 'wp_easycart_fee_payment_type', $type, $method );
 	}
@@ -969,14 +992,82 @@ class ec_tax{
 		if ( 0 == count( $this->fee_rules ) ) {
 			return array();
 		}
-		$applicable_fees = array();
-		$shipping_country = isset( $GLOBALS['ec_cart_data']->cart_data->shipping_country ) ? $GLOBALS['ec_cart_data']->cart_data->shipping_country : '';
-		$shipping_state = isset( $GLOBALS['ec_cart_data']->cart_data->shipping_state ) ? $GLOBALS['ec_cart_data']->cart_data->shipping_state : '';
-		$shipping_zip = isset( $GLOBALS['ec_cart_data']->cart_data->shipping_zip ) ? $GLOBALS['ec_cart_data']->cart_data->shipping_zip : '';
-		$shipping_city = isset( $GLOBALS['ec_cart_data']->cart_data->shipping_city ) ? $GLOBALS['ec_cart_data']->cart_data->shipping_city : '';
-		/* 6.0.2: one reading for every path ( Apple Pay, Google Pay and Link are card payments; see fee_payment_type() ). */
-		$payment_type = self::fee_payment_type();
-		foreach ( $this->fee_rules as $fee_rule ) {
+		$cart_data = isset( $GLOBALS['ec_cart_data']->cart_data ) ? $GLOBALS['ec_cart_data']->cart_data : null;
+		return self::fee_lines(
+			$this->fee_rules,
+			array(
+				'country'      => isset( $cart_data->shipping_country ) ? $cart_data->shipping_country : '',
+				'state'        => isset( $cart_data->shipping_state ) ? $cart_data->shipping_state : '',
+				'zip'          => isset( $cart_data->shipping_zip ) ? $cart_data->shipping_zip : '',
+				'city'         => isset( $cart_data->shipping_city ) ? $cart_data->shipping_city : '',
+				'zone_country' => $this->shipping_country,
+				'zone_state'   => $this->shipping_state,
+				/* 6.0.2: one reading for every path ( Apple Pay, Google Pay and Link are card payments; see fee_payment_type() ). */
+				'payment_type' => self::fee_payment_type(),
+				'user_level'   => isset( $GLOBALS['ec_user']->user_level ) ? $GLOBALS['ec_user']->user_level : null,
+				'items'        => isset( $this->cart->cart ) ? $this->cart->cart : array(),
+				'subtotal'     => $this->cart_subtotal,
+				'basis'        => function ( $subtotal ) {
+					return $this->get_order_total_fee_basis( $subtotal );
+				},
+			)
+		);
+	}
+
+	/**
+	 * The flex fees a list of rules charges a shopper: the cart's ( calculate_fees() ), or 6.0.6 an order paid from its pay
+	 * link ( wp_easycart_order_pay::fees() ). One set of rules for both.
+	 *
+	 * @since 6.0.6
+	 * @param array $rules   ec_fee rows.
+	 * @param array $context {
+	 *     The shopper.
+	 *
+	 *     @type string   $country      Shipping country the country, state, ZIP and city rules match ( ISO code ).
+	 *     @type string   $state        Shipping state code.
+	 *     @type string   $zip          Shipping ZIP or postcode.
+	 *     @type string   $city         Shipping city.
+	 *     @type string   $zone_country Country the zone rules look up ( default: country ).
+	 *     @type string   $zone_state   State the zone rules look up ( default: state ).
+	 *     @type string   $payment_type The payment type ( fee_type_for() ); '' = not known ( payment type rules stay off ).
+	 *     @type string   $user_level   The customer's role ( '' for a guest ).
+	 *     @type array    $items        Lines, each with product_id and total_price ( category rules ).
+	 *     @type float    $subtotal     What a percentage fee is worked out on ( basis 'subtotal' ).
+	 *     @type callable $basis        Given the subtotal ( or a category's ), what a basis 'order_total' percentage is
+	 *                                  worked out on; none = the subtotal.
+	 * }
+	 * @return array Fees: fee_id, label, rate, amount.
+	 */
+	public static function fee_lines( $rules, $context ) {
+		$rules = (array) $rules;
+		if ( 0 == count( $rules ) || ! class_exists( 'ec_db' ) ) {
+			return array();
+		}
+		$context          = array_merge(
+			array(
+				'country'      => '',
+				'state'        => '',
+				'zip'          => '',
+				'city'         => '',
+				'payment_type' => '',
+				'user_level'   => null,
+				'items'        => array(),
+				'subtotal'     => 0,
+				'basis'        => null,
+			),
+			(array) $context
+		);
+		$applicable_fees  = array();
+		$shipping_country = $context['country'];
+		$shipping_state   = $context['state'];
+		$shipping_zip     = $context['zip'];
+		$shipping_city    = $context['city'];
+		$zone_country     = array_key_exists( 'zone_country', $context ) ? $context['zone_country'] : $shipping_country;
+		$zone_state       = array_key_exists( 'zone_state', $context ) ? $context['zone_state'] : $shipping_state;
+		$payment_type     = (string) $context['payment_type'];
+		$items            = is_array( $context['items'] ) ? $context['items'] : array();
+		new ec_db(); /* ec_db's lookups below are static and need its connection */
+		foreach ( $rules as $fee_rule ) {
 			$is_applicable = true;
 			$is_cat_subtotal = false;
 			$cat_based_subtotal = 0;
@@ -993,7 +1084,7 @@ class ec_tax{
 				$fee_state_found = false;
 				foreach ( $fee_states as $fee_sta_id ) {
 					$state = $wpdb->get_row( $wpdb->prepare( 'SELECT ec_state.code_sta, ec_country.iso2_cnt FROM ec_state, ec_country WHERE ec_state.id_sta = %d AND ec_country.id_cnt = ec_state.idcnt_sta', $fee_sta_id ) );
-					if ( $shipping_state == $state->code_sta && $shipping_country == $state->iso2_cnt ) {
+					if ( $state && $shipping_state == $state->code_sta && $shipping_country == $state->iso2_cnt ) {
 						$fee_state_found = true;
 					}
 				}
@@ -1040,20 +1131,17 @@ class ec_tax{
 					$fee_category_found = false;
 					$is_cat_fee_based = true;
 					$is_cat_subtotal = true;
-					$cart_categories = array();
-					if ( isset( $this->cart->cart ) ) {
-						foreach ( $this->cart->cart as $cart_item ) {
-							$cart_item_found = false;
-							$cart_item_categories = $this->mysqli->get_category_values( $cart_item->product_id );
-							foreach ( $cart_item_categories as $cart_item_category ) {
-								if ( in_array( $cart_item_category->category_id, $fee_categories ) ) {
-									$cart_item_found = true;
-									$fee_category_found = true;
-								}
+					foreach ( $items as $cart_item ) {
+						$cart_item_found = false;
+						$cart_item_categories = ec_db::get_category_values( $cart_item->product_id );
+						foreach ( $cart_item_categories as $cart_item_category ) {
+							if ( in_array( $cart_item_category->category_id, $fee_categories ) ) {
+								$cart_item_found = true;
+								$fee_category_found = true;
 							}
-							if ( $cart_item_found ) {
-								$cat_based_subtotal += $cart_item->total_price;
-							}
+						}
+						if ( $cart_item_found ) {
+							$cat_based_subtotal += $cart_item->total_price;
 						}
 					}
 					if ( ! $fee_category_found ) {
@@ -1065,7 +1153,8 @@ class ec_tax{
 				$fee_roles = explode( ',', $fee_rule->fee_role );
 				if ( ! is_null( $fee_roles ) && is_array( $fee_roles ) ) {
 					$fee_role_found = false;
-					if ( in_array( $GLOBALS['ec_user']->user_level, $fee_roles ) ) {
+					/* 6.0.6: as before, or the role in other letter case or with spaces around it ( fee_roles_name() ). */
+					if ( in_array( $context['user_level'], $fee_roles ) || self::fee_roles_name( $fee_roles, $context['user_level'] ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict -- the loose match every rule saved before 6.0.6 was read with, kept.
 						$fee_role_found = true;
 					}
 					if ( ! $fee_role_found ) {
@@ -1077,7 +1166,7 @@ class ec_tax{
 				$fee_zones = explode( ',', $fee_rule->fee_zone );
 				if ( ! is_null( $fee_zones ) && is_array( $fee_zones ) ) {
 					$fee_zone_found = false;
-					$user_zones = $this->mysqli->get_zone_ids( $this->shipping_country, $this->shipping_state );
+					$user_zones = ec_db::get_zone_ids( $zone_country, $zone_state );
 					foreach ( $user_zones as $user_zone ) {
 						if ( in_array( $user_zone->zone_id, $fee_zones ) ) {
 							$fee_zone_found = true;
@@ -1098,11 +1187,11 @@ class ec_tax{
 			}
 			if ( $is_applicable ) {
 				if ( 1 == $fee_rule->fee_type ) {
-					$fee_basis_subtotal = ( $is_cat_fee_based ) ? $cat_based_subtotal : $this->cart_subtotal;
+					$fee_basis_subtotal = ( $is_cat_fee_based ) ? $cat_based_subtotal : $context['subtotal'];
 					// fee_basis 'order_total' ( 6.0.0 ) widens the basis to subtotal + shipping + tax - discounts;
 					// rows saved before the column existed have no fee_basis and keep the subtotal basis.
-					if ( isset( $fee_rule->fee_basis ) && 'order_total' == $fee_rule->fee_basis ) {
-						$fee_basis_subtotal = $this->get_order_total_fee_basis( $fee_basis_subtotal );
+					if ( isset( $fee_rule->fee_basis ) && 'order_total' == $fee_rule->fee_basis && is_callable( $context['basis'] ) ) {
+						$fee_basis_subtotal = call_user_func( $context['basis'], $fee_basis_subtotal );
 					}
 					$fee_total = round( ( $fee_rule->fee_rate / 100 ) * $fee_basis_subtotal, 2 );
 				} else {
@@ -1128,6 +1217,133 @@ class ec_tax{
 			}
 		}
 		return $applicable_fees;
+	}
+
+	/* ------------------------------------------------------------------ Customer roles in flex fee rules ( 6.0.6 ) */
+
+	/**
+	 * Whether two customer role names are the same role. Users › User Roles moves a renamed role's customers with MySQL's own
+	 * comparison ( UPDATE ec_user … WHERE user_level = the old name: letter case and surrounding spaces ignored ), and role prices
+	 * match the same way, so flex fee rules do too ( as wp_easycart_page_access::same_role() and WP EasyCart PRO's
+	 * ec_offer_engine::roles_match() ).
+	 *
+	 * @since 6.0.6
+	 * @param mixed $a A role name.
+	 * @param mixed $b Another.
+	 * @return bool
+	 */
+	public static function same_fee_role( $a, $b ) {
+		if ( ! is_scalar( $a ) || ! is_scalar( $b ) ) {
+			return false;
+		}
+		$a = trim( (string) $a );
+		$b = trim( (string) $b );
+		if ( '' === $a || '' === $b ) {
+			return false;
+		}
+		if ( function_exists( 'mb_strtolower' ) ) {
+			return mb_strtolower( $a, 'UTF-8' ) === mb_strtolower( $b, 'UTF-8' );
+		}
+		return strtolower( $a ) === strtolower( $b );
+	}
+
+	/**
+	 * Whether a flex fee rule's roles ( ec_fee.fee_role split at its commas ) name a role ( same_fee_role() ).
+	 *
+	 * @since 6.0.6
+	 * @param array $roles Role names.
+	 * @param mixed $label The role ( a customer's user_level ).
+	 * @return bool
+	 */
+	public static function fee_roles_name( $roles, $label ) {
+		foreach ( (array) $roles as $role ) {
+			if ( self::same_fee_role( $role, $label ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The action wpeasycart_user_role_renamed ( Users › User Roles, after the role's customers moved to the new name ): every flex
+	 * fee rule limited to the old name is limited to the new one, so the role's customers keep their fees. A deleted role is left in
+	 * the rules on purpose, as Limit Access and Offers leave it: its customers move to another role, which must not take its fees.
+	 *
+	 * @since 6.0.6
+	 * @param int    $role_id   ec_role id.
+	 * @param string $new_label The new name.
+	 * @param string $old_label The old name.
+	 */
+	public static function fee_role_renamed( $role_id, $new_label, $old_label ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- the action's signature.
+		self::$fee_role_rename = self::rename_fee_role( $old_label, $new_label );
+	}
+
+	/**
+	 * What the last role rename did to the flex fee rules this request ( the role editor's answer ), null when nothing was renamed.
+	 *
+	 * @since 6.0.6
+	 * @return array|null See rename_fee_role().
+	 */
+	public static function last_fee_rename() {
+		return self::$fee_role_rename;
+	}
+
+	/**
+	 * Put a renamed role into every flex fee rule that names it ( ec_fee.fee_role, a comma list of role names ): the old name, in any
+	 * letter case and with any spaces around it, becomes the new one in its place, once; the rule's other roles keep their spelling
+	 * and order. Rules for every customer ( fee_role NULL, '' or '[]' ) are left alone.
+	 *
+	 * @since 6.0.6
+	 * @param string $old_label The old name.
+	 * @param string $new_label The new name.
+	 * @return array old, new, fees ( the ec_fee ids changed ).
+	 */
+	public static function rename_fee_role( $old_label, $new_label ) {
+		global $wpdb;
+		$old_label = trim( (string) $old_label );
+		$new_label = trim( (string) $new_label );
+		$out       = array(
+			'old'  => $old_label,
+			'new'  => $new_label,
+			'fees' => array(),
+		);
+		if ( '' === $old_label || '' === $new_label || $old_label === $new_label || ! is_object( $wpdb ) ) {
+			return $out;
+		}
+		$rows = $wpdb->get_results( "SELECT fee_id, fee_role FROM ec_fee WHERE fee_role IS NOT NULL AND fee_role != '' AND fee_role != '[]' ORDER BY fee_id ASC" );
+		foreach ( (array) $rows as $row ) {
+			$roles  = array();
+			$found  = false;
+			$placed = false;
+			foreach ( explode( ',', (string) $row->fee_role ) as $role ) {
+				$is_old = self::same_fee_role( $role, $old_label );
+				if ( $is_old || self::same_fee_role( $role, $new_label ) ) {
+					$found = $found || $is_old;
+					if ( ! $placed ) {
+						$roles[] = $new_label; /* the new name once, where the first of the two was */
+						$placed  = true;
+					}
+					continue;
+				}
+				$roles[] = $role;
+			}
+			$value = implode( ',', $roles );
+			if ( ! $found || $value === (string) $row->fee_role ) {
+				continue;
+			}
+			$wpdb->query( $wpdb->prepare( 'UPDATE ec_fee SET fee_role = %s WHERE fee_id = %d', $value, (int) $row->fee_id ) );
+			$out['fees'][] = (int) $row->fee_id;
+		}
+		if ( ! empty( $out['fees'] ) ) {
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( 'wpeasycart-fees' ); // The rules ec_db::get_fees() keeps.
+			}
+			foreach ( $out['fees'] as $fee_id ) {
+				/* As WP EasyCart PRO's fee editor fires it when a fee is saved. */
+				do_action( 'wpeasycart_fee_updated', $fee_id );
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -1834,4 +2050,9 @@ class ec_tax{
 		return apply_filters( 'wp_easycart_is_vat_enabled', $is_vat_enabled );
 	}
 
+}
+
+/* 6.0.6: flex fee rules follow a renamed customer role ( ec_tax::fee_role_renamed() ). */
+if ( function_exists( 'add_action' ) ) {
+	add_action( 'wpeasycart_user_role_renamed', array( 'ec_tax', 'fee_role_renamed' ), 10, 3 );
 }

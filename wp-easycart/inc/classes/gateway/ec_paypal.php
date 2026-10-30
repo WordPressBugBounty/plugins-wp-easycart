@@ -1988,6 +1988,18 @@ function wp_easycart_ajax_complete_paypal_express( ){
 		die();
 	}
 
+	/* 6.0.6: a page that sent the store's checks ( the boxes above the express buttons, or the checkout's own terms box ) is held to them
+	   before PayPal captures: the phone typed above an express button is the order's ( PayPal's own, when it sends one, replaces it ), and
+	   a required phone or terms box still missing sends the shopper back with the reason. Nothing has been taken from the buyer yet. */
+	if ( class_exists( 'wp_easycart_checkout_needs' ) && wp_easycart_checkout_needs::checks_sent() ) {
+		wp_easycart_checkout_needs::take_express_phone();
+		$wpec_needs = wp_easycart_checkout_needs::errors( true, true, true );
+		if ( $wpec_needs ) {
+			echo esc_url_raw( wpeasycart_links()->get_cart_page( '', array( 'ec_cart_error' => $wpec_needs[0] ) ) );
+			die();
+		}
+	}
+
 	$paypal = new ec_paypal();
 	$response =  $paypal->capture_order( sanitize_text_field( $_POST['token'] ) );
 	if ( ! $response && $paypal->capture_busy ) {

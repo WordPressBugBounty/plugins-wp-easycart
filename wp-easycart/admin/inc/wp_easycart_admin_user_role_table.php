@@ -284,7 +284,8 @@ function ecv2_role_save() {
 	if ( '' !== $renamed_from ) {
 		/**
 		 * A role was renamed, after its users, role prices and admin access moved to the new name. Anything else that saved
-		 * the role's name follows it here ( WP EasyCart PRO's Customer role offer conditions ).
+		 * the role's name follows it here ( WP EasyCart PRO's Customer role offer conditions; 6.0.6: Limit Access rules,
+		 * wp_easycart_page_access::role_renamed(), and Flex-Fee rules, ec_tax::fee_role_renamed() ).
 		 *
 		 * @since 6.0.4
 		 *
@@ -296,7 +297,74 @@ function ecv2_role_save() {
 	}
 	do_action( 'wpeasycart_user_role_updated', $id );
 	$ed = new wp_easycart_admin_user_role_editor_v2(); $ed->load( $id );
-	wp_send_json_success( array( 'message' => __( 'Saved', 'wp-easycart' ), 'health' => $ed->health(), 'label' => $label ) );
+	$answer = array(
+		'message' => __( 'Saved', 'wp-easycart' ),
+		'health'  => $ed->health(),
+		'label'   => $label,
+	);
+	if ( '' !== $renamed_from ) {
+		$access_renamed = ( class_exists( 'wp_easycart_page_access' ) && method_exists( 'wp_easycart_page_access', 'last_rename' ) ) ? wp_easycart_page_access::last_rename() : null;
+		$fees_renamed   = ( class_exists( 'ec_tax' ) && method_exists( 'ec_tax', 'last_fee_rename' ) ) ? ec_tax::last_fee_rename() : null;
+		$answer         = array_merge( $answer, ecv2_role_rename_answer( $access_renamed, $fees_renamed ) );
+	}
+	wp_send_json_success( $answer );
+}
+
+/**
+ * What a rename did to Limit Access and Flex-Fee rules, for the role editor ( 6.0.6, FREE #511 ): the save's message counts the
+ * limited pages and Flex-Fee rules that now name the new name, and access_note lists the pages whose members-only shortcodes or
+ * WP EasyCart blocks still name the old one ( their content is never rewritten, so the store owner edits them ).
+ *
+ * @since 6.0.6
+ * @param array|null $renamed wp_easycart_page_access::rename_role()'s answer.
+ * @param array|null $fees    ec_tax::rename_fee_role()'s answer.
+ * @return array message, access_note ( text, pages: title + url, more ) or null.
+ */
+function ecv2_role_rename_answer( $renamed, $fees = null ) {
+	$out   = array( 'access_note' => null );
+	$rules = ( is_array( $renamed ) && isset( $renamed['rules'] ) ) ? count( (array) $renamed['rules'] ) : 0;
+	if ( $rules > 0 ) {
+		/* translators: %d: number of pages limited to the role ( WP EasyCart Limit Access ) */
+		$out['message'] = sprintf( _n( 'Saved. %d limited page now uses the new name.', 'Saved. %d limited pages now use the new name.', $rules, 'wp-easycart' ), $rules );
+	}
+	$fee_rules = ( is_array( $fees ) && isset( $fees['fees'] ) ) ? count( (array) $fees['fees'] ) : 0;
+	if ( $fee_rules > 0 ) {
+		/* translators: %d: number of Flex-Fee rules limited to the role */
+		$fee_text       = sprintf( _n( '%d Flex-Fee rule now uses the new name.', '%d Flex-Fee rules now use the new name.', $fee_rules, 'wp-easycart' ), $fee_rules );
+		$out['message'] = ( isset( $out['message'] ) ? $out['message'] : __( 'Saved.', 'wp-easycart' ) ) . ' ' . $fee_text;
+	}
+	if ( ! is_array( $renamed ) ) {
+		return $out;
+	}
+	$content = isset( $renamed['content'] ) ? array_map( 'intval', (array) $renamed['content'] ) : array();
+	if ( empty( $content ) ) {
+		return $out;
+	}
+	$pages = array();
+	foreach ( array_slice( $content, 0, 10 ) as $post_id ) {
+		$title = wp_strip_all_tags( get_the_title( $post_id ) );
+		$edit  = get_edit_post_link( $post_id, 'raw' );
+		$link  = $edit ? $edit : get_permalink( $post_id );
+		if ( '' === $title ) {
+			/* translators: %d: post ID */
+			$title = sprintf( __( 'Untitled #%d', 'wp-easycart' ), $post_id );
+		}
+		$pages[] = array(
+			'title' => $title,
+			'url'   => $link ? esc_url_raw( $link ) : '',
+		);
+	}
+	$count = count( $content );
+	$more  = $count - count( $pages );
+
+	$out['access_note'] = array(
+		/* translators: 1: number of pages, 2: the role's old name, 3: the role's new name */
+		'text'  => sprintf( _n( '%1$d page still shows members-only content to "%2$s" through a shortcode or the WP EasyCart block, so customers with this role no longer see it there. Edit the page and change "%2$s" to "%3$s":', '%1$d pages still show members-only content to "%2$s" through a shortcode or the WP EasyCart block, so customers with this role no longer see it there. Edit each page and change "%2$s" to "%3$s":', $count, 'wp-easycart' ), $count, wp_unslash( (string) $renamed['old'] ), wp_unslash( (string) $renamed['new'] ) ),
+		'pages' => $pages,
+		/* translators: %d: number of other pages */
+		'more'  => ( $more > 0 ) ? sprintf( _n( 'and %d more page', 'and %d more pages', $more, 'wp-easycart' ), $more ) : '',
+	);
+	return $out;
 }
 
 add_action( 'wp_ajax_ecv2_role_price_search', 'ecv2_role_price_search' );

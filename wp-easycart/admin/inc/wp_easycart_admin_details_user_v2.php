@@ -130,22 +130,97 @@ if ( ! class_exists( 'wp_easycart_admin_details_user_v2' ) ) :
 			$this->text_field( $prefix . '_company_name', __( 'Company Name', 'wp-easycart' ), $val( 'company_name' ), $section );
 			$this->text_field( $prefix . '_address_line_1', __( 'Address Line 1', 'wp-easycart' ), $val( 'address_line_1' ), $section );
 			$this->text_field( $prefix . '_address_line_2', __( 'Address Line 2', 'wp-easycart' ), $val( 'address_line_2' ), $section );
+			/* 6.0.6: the country first, a list whose value is the country's code; the region follows it ( users-details-v2.js ). */
+			$this->country_field( $prefix, $val( 'country' ), $section );
 			$this->text_field( $prefix . '_city', __( 'City', 'wp-easycart' ), $val( 'city' ), $section, array( 'half' => true ) );
-			$this->text_field( $prefix . '_state', __( 'State / Province', 'wp-easycart' ), $val( 'state' ), $section, array( 'half' => true ) );
+			$this->region_field( $prefix, $val( 'state' ), $section );
 			$this->text_field( $prefix . '_zip', __( 'Zip / Postal Code', 'wp-easycart' ), $val( 'zip' ), $section, array( 'half' => true ) );
-			$this->text_field( $prefix . '_country', __( 'Country', 'wp-easycart' ), $val( 'country' ), $section, array( 'half' => true, 'list' => 'ecudv2_countries' ) );
-			$this->text_field( $prefix . '_phone', __( 'Phone Number', 'wp-easycart' ), $val( 'phone' ), $section );
+			$this->text_field( $prefix . '_phone', __( 'Phone Number', 'wp-easycart' ), $val( 'phone' ), $section, array( 'half' => true ) );
 			echo '</div>';
 		}
 
+		/**
+		 * The country, as a list whose value is the country's code, as checkout keeps it ( 6.0.6 ). It was a text box suggesting
+		 * names, so customers made here were saved with the country's name and checkout never preselected their country. A saved
+		 * value that is no country in the list stays a choice, so a save never loses it.
+		 *
+		 * @since 6.0.6
+		 * @param string $prefix  billing | shipping.
+		 * @param string $value   Saved country.
+		 * @param string $section Save section.
+		 */
+		public function country_field( $prefix, $value, $section ) {
+			$code      = ( class_exists( 'wp_easycart_address' ) && method_exists( 'wp_easycart_address', 'country_code' ) ) ? wp_easycart_address::country_code( $value ) : trim( (string) $value );
+			$countries = $this->country_list();
+			$id        = 'ecudv2_' . $prefix . '_country';
+			echo '<div class="ecudv2-field">';
+			echo '<label for="' . esc_attr( $id ) . '">' . esc_html__( 'Country', 'wp-easycart' ) . '</label>';
+			echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $prefix . '_country' ) . '" class="ecudv2-country" data-ecudv2-country="' . esc_attr( $prefix ) . '" data-ecdv2-sec="' . esc_attr( $section ) . '" autocomplete="' . esc_attr( $prefix . ' country' ) . '">';
+			echo '<option value="">' . esc_html__( 'Choose a country', 'wp-easycart' ) . '</option>';
+			if ( '' !== $code && '0' !== $code && ! isset( $countries[ $code ] ) ) {
+				echo '<option value="' . esc_attr( $code ) . '" selected="selected">' . esc_html( $code ) . '</option>';
+			}
+			foreach ( $countries as $iso2 => $name ) {
+				echo '<option value="' . esc_attr( $iso2 ) . '"' . selected( $iso2, $code, false ) . '>' . esc_html( $name ) . '</option>';
+			}
+			echo '</select>';
+			echo '<span class="ecudv2-field-error" data-ecudv2-error="' . esc_attr( $prefix . '_country' ) . '"></span>';
+			echo '</div>';
+		}
+
+		/**
+		 * The region: the text box that is saved, and a list of the country's regions over it where the country has them
+		 * ( 6.0.6, users-details-v2.js region_sync() ), so the region is saved as its code, as checkout keeps it.
+		 *
+		 * @since 6.0.6
+		 * @param string $prefix  billing | shipping.
+		 * @param string $value   Saved region.
+		 * @param string $section Save section.
+		 */
+		public function region_field( $prefix, $value, $section ) {
+			$id = 'ecudv2_' . $prefix . '_state';
+			echo '<div class="ecudv2-field ecudv2-field-half">';
+			echo '<label for="' . esc_attr( $id ) . '" data-ecudv2-region-label="' . esc_attr( $prefix ) . '">' . esc_html__( 'State / Province', 'wp-easycart' ) . '</label>';
+			echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $prefix . '_state' ) . '" value="' . esc_attr( $value ) . '" data-ecdv2-sec="' . esc_attr( $section ) . '" />';
+			echo '<select id="' . esc_attr( $id . '_select' ) . '" class="ecudv2-region-select" data-ecudv2-region="' . esc_attr( $prefix ) . '" data-ecdv2-sec="' . esc_attr( $section ) . '" hidden></select>';
+			echo '<span class="ecudv2-field-error" data-ecudv2-error="' . esc_attr( $prefix . '_state' ) . '"></span>';
+			echo '</div>';
+		}
+
+		/**
+		 * Every country, code => name, in the store's order.
+		 *
+		 * @return array
+		 */
+		private function country_list() {
+			global $wpdb;
+			static $countries = null;
+			if ( null === $countries ) {
+				$countries = array();
+				foreach ( (array) $wpdb->get_results( 'SELECT iso2_cnt, name_cnt FROM ec_country ORDER BY sort_order ASC, name_cnt ASC' ) as $row ) {
+					$code = strtoupper( trim( (string) $row->iso2_cnt ) );
+					if ( '' !== $code ) {
+						$countries[ $code ] = (string) $row->name_cnt;
+					}
+				}
+			}
+			return $countries;
+		}
+
+		/**
+		 * The countries' regions for the address cards' region lists ( 6.0.6: in place of the datalist of country names ).
+		 */
 		public function print_country_datalist() {
 			global $wpdb;
-			$countries = $wpdb->get_col( 'SELECT name_cnt FROM ec_country ORDER BY sort_order ASC, name_cnt ASC' );
-			echo '<datalist id="ecudv2_countries">';
-			foreach ( (array) $countries as $country ) {
-				echo '<option value="' . esc_attr( $country ) . '"></option>';
+			$regions = array();
+			foreach ( (array) $wpdb->get_results( 'SELECT c.iso2_cnt, s.code_sta, s.name_sta FROM ec_state s INNER JOIN ec_country c ON c.id_cnt = s.idcnt_sta ORDER BY c.iso2_cnt, s.sort_order, s.name_sta' ) as $row ) {
+				$regions[ strtoupper( (string) $row->iso2_cnt ) ][] = array( (string) $row->code_sta, (string) $row->name_sta );
 			}
-			echo '</datalist>';
+			$data = array(
+				'regions' => $regions,
+				'choose'  => __( 'Choose…', 'wp-easycart' ),
+			);
+			echo '<script type="application/json" id="ecudv2_address_data">' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . '</script>';
 		}
 
 		public function get_roles() {

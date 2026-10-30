@@ -17,6 +17,15 @@
  * WP_EasyCart_Elementor_Account::language_filter_ready() ). The text controls exist only when the store's language
  * class has that filter.
  *
+ * 6.0.6 ( Matt: dragged onto a Hello Elementor page with an imported template kit, the titles came out at 80px and the buttons
+ * at 24px ): the Headings, Text, Buttons and Menu typography no longer default to the kit's Primary, Text and Accent globals
+ * ( a kit sizes those for page headlines and big call-to-action buttons ). account.css gives the widgets their own type scale
+ * and keeps the kit's font families, and its rules outrank the kit's Theme Style ( headings, buttons, form fields, labels )
+ * while staying below every control here. A widget whose typography was set, or set to a global, keeps it. The widgets
+ * that draw the store's account pages also have a Look ( Content › Look: Modern, the default, or Classic ): the account's
+ * modern markup ( the orders as cards, an order's page with its Print receipt button, the dashboard's cards ) or the one
+ * they drew before.
+ *
  * @package  Wp_Easycart_Elementor
  * @since    6.0.2
  */
@@ -120,6 +129,53 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		}
 
 		/**
+		 * Whether the widget has the Look choice ( it draws one of the store's account pages that has a modern look: the
+		 * dashboard, orders, an order, subscriptions ). The forms look the same in both.
+		 *
+		 * @return bool
+		 */
+		protected function ec_has_look() {
+			return false;
+		}
+
+		/**
+		 * Whether the widget draws the modern look ( Content › Look, 6.0.6 ): every widget but one set to Classic.
+		 *
+		 * @param array $settings Settings.
+		 * @return bool
+		 */
+		protected function ec_is_modern( $settings ) {
+			return ! ( is_array( $settings ) && isset( $settings['account_look'] ) && 'classic' === $settings['account_look'] );
+		}
+
+		/**
+		 * The Look section ( ID account_look: '' Modern, classic ).
+		 */
+		protected function ec_look_controls() {
+			$this->start_controls_section(
+				'section_look',
+				array(
+					'label' => esc_html__( 'Look', 'wp-easycart' ),
+					'tab'   => \Elementor\Controls_Manager::TAB_CONTENT,
+				)
+			);
+			$this->add_control(
+				'account_look',
+				array(
+					'label'       => esc_html__( 'Look', 'wp-easycart' ),
+					'type'        => \Elementor\Controls_Manager::SELECT,
+					'default'     => '',
+					'options'     => array(
+						''        => esc_html__( 'Modern', 'wp-easycart' ),
+						'classic' => esc_html__( 'Classic', 'wp-easycart' ),
+					),
+					'description' => esc_html__( 'Modern: the orders as cards, an order\'s page with a Print receipt button and the dashboard\'s cards, as on your store\'s own account page. Classic: the order table and the layout these widgets had before.', 'wp-easycart' ),
+				)
+			);
+			$this->end_controls_section();
+		}
+
+		/**
 		 * Whether the widget draws a signed-in customer's data.
 		 *
 		 * @param array $settings Settings.
@@ -212,6 +268,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 */
 		protected function register_controls() {
 			$this->ec_content_controls();
+			if ( $this->ec_has_look() ) {
+				$this->ec_look_controls();
+			}
 			$this->ec_text_controls();
 			$this->ec_widget_style_controls();
 			$this->ec_shared_style_controls( $this->ec_style_parts() );
@@ -433,6 +492,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					'audience'     => $this->ec_def( 'audience' ),
 					'views'        => (array) $this->ec_def( 'views' ),
 					'customer'     => $this->ec_is_customer_view( $settings ),
+					'modern'       => $this->ec_is_modern( $settings ),
 					'strip'        => $this->ec_strip( $settings ),
 					'classes'      => $this->ec_classes( $settings ),
 					'texts'        => $this->ec_text_overrides( $settings ),
@@ -555,7 +615,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 * @return array
 		 */
 		public static function heading_parts() {
-			return array( '.ec_cart_header', '.ec_account_subscription_v2_card_title', '.ec_account_order_notes h4', '.wpec-acc-title' );
+			return array( '.ec_cart_header', '.ec_account_subscription_v2_card_title', '.ec_account_order_notes h4', '.wpec-acc-title', '.ec_account_dashboard_welcome', '.ec_account_order_title_v2' );
 		}
 
 		/**
@@ -564,7 +624,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 * @return array
 		 */
 		public static function text_parts() {
-			return array( '.ec_cart_input_row', '.ec_account_subheader', '.ec_cart_error_row', '.ec_account_order_line_header > div', '.ec_account_order_line_0 > div', '.ec_account_order_line_1 > div', '.ec_account_order_header_column_left > span', '.ec_account_order_item_details > span', '.ec_account_order_details_table td', '.ec_account_order_details_table th', '.ec_account_download_line', '.ec_account_no_order_found', '.ec_account_subscription_card_body', '.ec_subscription_none_found', '.wpec-acc-empty', '.wpec-acc-downloads__item', '.wpec-acc-card', '.wpec-acc-signed-in' );
+			return array( '.ec_cart_input_row', '.ec_account_subheader', '.ec_cart_error_row', '.ec_account_order_line_header > div', '.ec_account_order_line_0 > div', '.ec_account_order_line_1 > div', '.ec_account_order_header_column_left > span', '.ec_account_order_item_details > span', '.ec_account_order_details_table td', '.ec_account_order_details_table th', '.ec_account_download_line', '.ec_account_no_order_found', '.ec_account_subscription_card_body', '.ec_subscription_none_found', '.wpec-acc-empty', '.wpec-acc-downloads__item', '.wpec-acc-card', '.wpec-acc-signed-in', '.ec_account_order_card_items', '.ec_account_order_card_meta' );
 		}
 
 		/**
@@ -573,7 +633,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 * @return array
 		 */
 		public static function button_parts() {
-			return array( '.ec_account_button', '.ec_account_login_create_account_button', '.ec_account_order_item_buy_button > a', '.ec_account_order_item_download_button', '.ec_account_dashboard_row_divider a', '.ec_account_order_line_column5 a', '.ec_account_complete_payment_button', '.ec_account_complete_order_link', '.ec_account_return_to_dashboard_button a', '.ec_account_subscription_card_action a', '.wpec-acc-button' );
+			return array( '.ec_account_button', '.ec_account_login_create_account_button', '.ec_account_order_item_buy_button > a', '.ec_account_order_item_download_button', '.ec_account_dashboard_row_divider a', '.ec_account_order_line_column5 a', '.ec_account_complete_payment_button', '.ec_account_complete_order_link', '.ec_account_return_to_dashboard_button a', '.ec_account_subscription_card_action a', '.wpec-acc-button', '.ec_account_order_card_action > a:first-child', '.ec_cart_button_row > a > input[type="button"]' );
 		}
 
 		/**
@@ -591,7 +651,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 * @return array
 		 */
 		public static function secondary_button_parts() {
-			return array( '.ec_account_login_create_account_button', '.ec_account_order_item_download_button', '.ec_account_return_to_dashboard_button a', '.ec_account_dashboard_row_divider a', '.ec_account_order_line_column5 a' );
+			return array( '.ec_account_login_create_account_button', '.ec_account_order_item_download_button', '.ec_account_return_to_dashboard_button a', '.ec_account_dashboard_row_divider a', '.ec_account_order_line_column5 a', '.ec_account_order_card_action > a:first-child', '.ec_cart_button_row > a > input[type="button"]' );
 		}
 
 		/**
@@ -600,7 +660,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 * @return array
 		 */
 		public static function link_parts() {
-			return array( '.ec_cart_input_row > a', '.ec_cart_button_row a.ec_account_login_link', '.ec_account_dashboard_order_info_link', '.wpec-acc-link', '.ec_account_subscription_v2_back a', '.ec_account_order_details_item_display_title > a', '.ec_account_order_header_column_left > div > a' );
+			/* 6.0.6: + the dashboard's "Pages you can open" ( WP EasyCart Limit Access ), which took the theme's link colour. */
+			return array( '.ec_cart_input_row > a', '.ec_cart_button_row a.ec_account_login_link', '.ec_account_dashboard_order_info_link', '.wpec-acc-link', '.ec_account_subscription_v2_back a', '.ec_account_order_details_item_display_title > a', '.ec_account_order_header_column_left > div > a', '.ec_account_download_line_title > a', '.ec_account_order_details_info a', '.ec_order_lookup_link > a', '.ec_account_dashboard_pages_list a' );
 		}
 
 		/**
@@ -765,9 +826,12 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 * @param string $label    Label.
 		 * @param array  $parts    Selectors inside .wpec-acc.
 		 * @param string $font_var Variable the font family sets.
-		 * @param string $kit      Kit typography default: PRIMARY | TEXT | ACCENT | ''.
+		 * @param string $kit      Kit typography default: PRIMARY | TEXT | ACCENT | '' ( 6.0.6: no widget asks for one, see the file's
+		 *                         docblock ).
+		 * @param string $size_var 6.0.6: a variable the size also sets on the widget ( '' none ), for rules that must keep that size in
+		 *                         every state ( account.css: the store's hover rules size some buttons with !important ).
 		 */
-		protected function ec_typography( $name, $label, $parts, $font_var, $kit = '' ) {
+		protected function ec_typography( $name, $label, $parts, $font_var, $kit = '', $size_var = '' ) {
 			$args = array(
 				'name'           => $name,
 				'label'          => $label,
@@ -780,6 +844,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					),
 				),
 			);
+			if ( '' !== $size_var ) {
+				/* The size where it always went, and the variable beside it ( on every device: Elementor wraps both in its media query ). */
+				$args['fields_options']['font_size'] = array(
+					'selectors' => array(
+						'{{SELECTOR}}' => 'font-size: {{SIZE}}{{UNIT}};',
+						'{{WRAPPER}}'  => $size_var . ': {{SIZE}}{{UNIT}};',
+					),
+				);
+			}
 			if ( '' !== $kit ) {
 				$args['global'] = $this->ec_global( 'typography', $kit );
 			}
@@ -877,7 +950,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					)
 				);
 				$this->ec_color_var( 'heading_color', esc_html__( 'Color', 'wp-easycart' ), '--wpec-acc-heading-color' );
-				$this->ec_typography( 'heading_typography', esc_html__( 'Typography', 'wp-easycart' ), self::heading_parts(), '--wpec-acc-heading-font', 'PRIMARY' );
+				$this->ec_typography( 'heading_typography', esc_html__( 'Typography', 'wp-easycart' ), self::heading_parts(), '--wpec-acc-heading-font' );
 				$this->ec_color_var( 'heading_divider_color', esc_html__( 'Line under headings', 'wp-easycart' ), '--wpec-acc-divider-color' );
 				$this->ec_slider( 'heading_line_width', esc_html__( 'Line thickness', 'wp-easycart' ), array( '{{WRAPPER}} .wpec-acc .ec_cart_header' => 'border-bottom-width: {{SIZE}}{{UNIT}};' ), 10 );
 				$this->add_responsive_control(
@@ -903,7 +976,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				);
 				$this->ec_color_var( 'text_color', esc_html__( 'Color', 'wp-easycart' ), '--wpec-acc-text-color' );
 				$this->ec_color_var( 'text_muted_color', esc_html__( 'Secondary text', 'wp-easycart' ), '--wpec-acc-muted-color' );
-				$this->ec_typography( 'text_typography', esc_html__( 'Typography', 'wp-easycart' ), self::text_parts(), '--wpec-acc-text-font', 'TEXT' );
+				$this->ec_typography( 'text_typography', esc_html__( 'Typography', 'wp-easycart' ), self::text_parts(), '--wpec-acc-text-font' );
 				$this->end_controls_section();
 			}
 
@@ -962,13 +1035,21 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				);
 				$this->end_controls_tab();
 				$this->end_controls_tabs();
+				/* 6.0.6: the family through a variable, as every other typography here ( the store's Design font is forced on some links
+				   with !important, account.css answers with the variable ). */
 				$this->add_group_control(
 					\Elementor\Group_Control_Typography::get_type(),
 					array(
-						'name'      => 'link_typography',
-						'label'     => esc_html__( 'Typography', 'wp-easycart' ),
-						'selector'  => $this->ec_sel( self::link_parts() ),
-						'separator' => 'before',
+						'name'           => 'link_typography',
+						'label'          => esc_html__( 'Typography', 'wp-easycart' ),
+						'selector'       => $this->ec_sel( self::link_parts() ),
+						'separator'      => 'before',
+						'fields_options' => array(
+							'font_family' => array(
+								'selector_value' => '--wpec-acc-link-font: "{{VALUE}}";',
+								'selectors'      => array( '{{WRAPPER}}' => '--wpec-acc-link-font: "{{VALUE}}";' ),
+							),
+						),
 					)
 				);
 				$this->end_controls_section();
@@ -1149,14 +1230,17 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					'tab'   => $tab,
 				)
 			);
-			$this->ec_typography( 'button_typography', esc_html__( 'Typography', 'wp-easycart' ), self::button_parts(), '--wpec-acc-button-font', 'ACCENT' );
+			/* 6.0.6: the size also sets --wpec-acc-button-size, which keeps Cancel and Create account at it when hovered ( account.css ). */
+			$this->ec_typography( 'button_typography', esc_html__( 'Typography', 'wp-easycart' ), self::button_parts(), '--wpec-acc-button-font', '', '--wpec-acc-button-size' );
 			$this->start_controls_tabs( 'tabs_button_style' );
 			$this->start_controls_tab(
 				'tab_button_normal',
 				array( 'label' => esc_html__( 'Normal', 'wp-easycart' ) )
 			);
-			$this->ec_color_var( 'button_color', esc_html__( 'Text color', 'wp-easycart' ), '--wpec-button-color' );
-			$this->ec_color_var( 'button_background', esc_html__( 'Background', 'wp-easycart' ), '--wpec-button-bg' );
+			/* 6.0.6: each colour also sets --wpec-acc-chosen-*, so account.css can tell a colour chosen here from the kit's
+			   ( --wpec-button-* always hold one: Site Settings › WP EasyCart, else the kit's Accent, from wpeasycart-elementor.css ). */
+			$this->ec_color_var( 'button_color', esc_html__( 'Text color', 'wp-easycart' ), '--wpec-button-color', ' --wpec-acc-chosen-button-color: {{VALUE}};' );
+			$this->ec_color_var( 'button_background', esc_html__( 'Background', 'wp-easycart' ), '--wpec-button-bg', ' --wpec-acc-chosen-button-bg: {{VALUE}};' );
 			$this->ec_color_var( 'button_border_color', esc_html__( 'Border colour', 'wp-easycart' ), '--wpec-acc-button-border-color' );
 			$this->add_group_control(
 				\Elementor\Group_Control_Box_Shadow::get_type(),
@@ -1170,8 +1254,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				'tab_button_hover',
 				array( 'label' => esc_html__( 'Hover', 'wp-easycart' ) )
 			);
-			$this->ec_color_var( 'button_hover_color', esc_html__( 'Text color', 'wp-easycart' ), '--wpec-button-hover-color' );
-			$this->ec_color_var( 'button_hover_background', esc_html__( 'Background', 'wp-easycart' ), '--wpec-button-hover-bg' );
+			$this->ec_color_var( 'button_hover_color', esc_html__( 'Text color', 'wp-easycart' ), '--wpec-button-hover-color', ' --wpec-acc-chosen-button-hover-color: {{VALUE}};' );
+			$this->ec_color_var( 'button_hover_background', esc_html__( 'Background', 'wp-easycart' ), '--wpec-button-hover-bg', ' --wpec-acc-chosen-button-hover-bg: {{VALUE}};' );
 			$this->ec_color_var( 'button_hover_border_color', esc_html__( 'Border colour', 'wp-easycart' ), '--wpec-acc-button-hover-border-color' );
 			$this->add_group_control(
 				\Elementor\Group_Control_Box_Shadow::get_type(),
@@ -1195,7 +1279,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 						),
 					),
 					'separator'  => 'before',
-					'selectors'  => array( '{{WRAPPER}}' => '--wpec-button-radius: {{SIZE}}{{UNIT}};' ),
+					'selectors'  => array( '{{WRAPPER}}' => '--wpec-button-radius: {{SIZE}}{{UNIT}}; --wpec-acc-chosen-button-radius: {{SIZE}}{{UNIT}};' ),
 				)
 			);
 			$this->ec_slider( 'button_border_width', esc_html__( 'Border thickness', 'wp-easycart' ), array( '{{WRAPPER}}' => '--wpec-acc-button-border-width: {{SIZE}}{{UNIT}};' ), 10 );
@@ -1221,7 +1305,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					'button2_note',
 					array(
 						'type'            => \Elementor\Controls_Manager::RAW_HTML,
-						'raw'             => esc_html__( 'Create account, View order, View all orders, Download and back to the account. Left empty, they look like the buttons above.', 'wp-easycart' ),
+						'raw'             => esc_html__( 'Create account, View order, View all orders, Download, back to the account and Cancel. Left empty, they look like the buttons above ( Cancel: outlined ).', 'wp-easycart' ),
 						'content_classes' => 'elementor-descriptor',
 					)
 				);
@@ -1321,6 +1405,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		protected function ec_menu_item_controls() {
 			$labels = $this->menu_panel_labels();
 			foreach ( self::menu_items() as $key => $item ) {
+				$split = isset( self::split_items()[ $key ] );
 				if ( 'dashboard' !== $key ) {
 					$this->add_control(
 						'show_' . $key,
@@ -1332,6 +1417,59 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 							'separator'    => 'before',
 						)
 					);
+					// 6.0.6: Addresses and Account details as the store's own account menu has them ( Billing information and Shipping
+					// information; Basic information and Change password ), or as one page each. Separate by default, widgets saved
+					// before included.
+					if ( $split ) {
+						$this->add_control(
+							$key . '_menu',
+							array(
+								'label'     => esc_html__( 'Pages', 'wp-easycart' ),
+								'type'      => \Elementor\Controls_Manager::SELECT,
+								'default'   => 'separate',
+								'options'   => ( 'addresses' === $key )
+									? array(
+										'separate' => esc_html__( 'Separate: Billing information, Shipping information', 'wp-easycart' ),
+										'combined' => esc_html__( 'Combined: one Addresses page', 'wp-easycart' ),
+									)
+									: array(
+										'separate' => esc_html__( 'Separate: Basic information, Change password', 'wp-easycart' ),
+										'combined' => esc_html__( 'Combined: one Account details page', 'wp-easycart' ),
+									),
+								'condition' => array( 'show_' . $key => 'yes' ),
+							)
+						);
+					}
+					// 6.0.6: the Downloads page opens whenever it is on; its menu item shows by itself only where there is something
+					// to download, unless it always shows.
+					if ( 'downloads' === $key ) {
+						$this->add_control(
+							'downloads_menu',
+							array(
+								'label'     => esc_html__( 'Show in the menu', 'wp-easycart' ),
+								'type'      => \Elementor\Controls_Manager::SELECT,
+								'default'   => 'auto',
+								'options'   => array(
+									'auto'   => esc_html__( 'When the store sells downloads or the customer has some', 'wp-easycart' ),
+									'always' => esc_html__( 'Always', 'wp-easycart' ),
+								),
+								'condition' => array( 'show_downloads' => 'yes' ),
+							)
+						);
+					}
+					// 6.0.6 ( Matt: Subscriptions never showed on a Square store, which looked like a missing item ): when these show, and
+					// why they do not on this store right now.
+					if ( 'subscriptions' === $key || 'payment_methods' === $key ) {
+						$this->add_control(
+							$key . '_note',
+							array(
+								'type'            => \Elementor\Controls_Manager::RAW_HTML,
+								'raw'             => self::subscriptions_note_html(),
+								'content_classes' => WP_EasyCart_Elementor_Account::uses_subscriptions() ? 'elementor-descriptor' : 'elementor-panel-alert elementor-panel-alert-warning',
+								'condition'       => array( 'show_' . $key => 'yes' ),
+							)
+						);
+					}
 				} else {
 					$this->add_control(
 						'dashboard_heading',
@@ -1341,6 +1479,11 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 						)
 					);
 				}
+				/* 6.0.6: an Addresses or Account details item split in two takes its words and icons from the store's account menu. */
+				$own = ( 'dashboard' === $key ) ? array() : array( 'show_' . $key => 'yes' );
+				if ( $split ) {
+					$own[ $key . '_menu' ] = 'combined';
+				}
 				$this->add_control(
 					'label_' . $key,
 					array(
@@ -1349,7 +1492,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 						'default'     => '',
 						'placeholder' => WP_EasyCart_Elementor_Account::text( 'nav_' . $key, $item['label'] ),
 						'description' => ( 'dashboard' === $key ) ? esc_html__( 'Leave the texts empty to use the store\'s language file.', 'wp-easycart' ) : '',
-						'condition'   => ( 'dashboard' === $key ) ? array() : array( 'show_' . $key => 'yes' ),
+						'condition'   => $own,
 						'ai'          => array( 'active' => false ),
 					)
 				);
@@ -1361,7 +1504,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 						'type'        => \Elementor\Controls_Manager::ICONS,
 						'skin'        => 'inline',
 						'label_block' => false,
-						'condition'   => ( 'dashboard' === $key ) ? array() : array( 'show_' . $key => 'yes' ),
+						'condition'   => $own,
 					)
 				);
 				$this->add_control(
@@ -1383,7 +1526,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				'menu_auto_note',
 				array(
 					'type'            => \Elementor\Controls_Manager::RAW_HTML,
-					'raw'             => esc_html__( 'Downloads shows only when your store sells downloads, and Subscriptions and Payment methods only when customers manage Stripe subscriptions in their account.', 'wp-easycart' ),
+					'raw'             => esc_html__( 'Subscriptions and Payment methods show only when customers manage Stripe subscriptions in their account. Separate pages take their words from the store\'s language file, as the store\'s own account menu.', 'wp-easycart' ),
 					'content_classes' => 'elementor-descriptor',
 				)
 			);
@@ -1419,13 +1562,34 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				++$index;
 				$items = array();
 				$shown = ! ( 'dashboard' !== $key && isset( $settings[ 'show_' . $key ] ) && 'yes' !== $settings[ 'show_' . $key ] );
-				if ( 'downloads' === $key && ! WP_EasyCart_Elementor_Account::sells_downloads() ) {
+				if ( 'downloads' === $key && ! self::downloads_listed( $settings ) ) {
 					$shown = false;
 				}
 				if ( ( 'subscriptions' === $key || 'payment_methods' === $key ) && ! WP_EasyCart_Elementor_Account::uses_subscriptions() ) {
 					$shown = false;
 				}
-				if ( $shown ) {
+				if ( self::is_split( $settings, $key ) ) {
+					/* 6.0.6: two items, each followed by its own links of other plugins, as the store's account menu. */
+					foreach ( self::split_items()[ $key ] as $part => $part_item ) {
+						if ( $shown && ( 'shipping_information' !== $part || get_option( 'ec_option_use_shipping' ) ) ) {
+							/* The language file writes them in lower case ( the store's menu capitalises the first letter in CSS ). */
+							$part_text = ec_accountpage::account_phrase( 'account_navigation', $part_item['phrase'], $part_item['label'] );
+							if ( function_exists( 'mb_substr' ) && function_exists( 'mb_strtoupper' ) ) {
+								$part_text = mb_strtoupper( mb_substr( $part_text, 0, 1 ) ) . mb_substr( $part_text, 1 );
+							} else {
+								$part_text = ucfirst( $part_text );
+							}
+							$items[] = array(
+								'key'    => $part,
+								'text'   => $part_text,
+								'url'    => WP_EasyCart_Elementor_Account::link_to( $part, $views ),
+								'active' => ( $part === $active ),
+								'icon'   => null,
+							);
+						}
+						$items = array_merge( $items, self::hooked_links( $part_item['hook'] ) );
+					}
+				} elseif ( $shown ) {
 					$text = ( isset( $settings[ 'label_' . $key ] ) && is_string( $settings[ 'label_' . $key ] ) ) ? trim( $settings[ 'label_' . $key ] ) : '';
 					if ( '' === $text ) {
 						$text = WP_EasyCart_Elementor_Account::text( 'nav_' . $key, $item['label'] );
@@ -1443,7 +1607,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 						'icon'   => self::menu_icon( $settings, $key ),
 					);
 				}
-				if ( isset( $hooks[ $key ] ) ) {
+				if ( isset( $hooks[ $key ] ) && ! self::is_split( $settings, $key ) ) {
 					foreach ( $hooks[ $key ] as $hook ) {
 						$items = array_merge( $items, self::hooked_links( $hook ) );
 					}
@@ -1534,12 +1698,106 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		}
 
 		/**
-		 * Menu item for a view.
+		 * The editor's note under the Subscriptions and Payment methods items ( 6.0.6 ): they show only on a store that takes payments
+		 * with Stripe or Stripe Connect and lets shoppers manage their subscriptions ( WP_EasyCart_Elementor_Account::uses_subscriptions() ),
+		 * and, when this store does not, what is missing with a link to it.
 		 *
-		 * @param string $view View key.
+		 * @return string HTML.
+		 */
+		public static function subscriptions_note_html() {
+			$html = esc_html__( 'Subscriptions and Payment methods show only when the store takes payments with Stripe or Stripe Connect and Settings › Accounts › "Let shoppers manage their subscriptions and payment methods" is on.', 'wp-easycart' );
+			if ( WP_EasyCart_Elementor_Account::uses_subscriptions() ) {
+				return $html;
+			}
+			$gateway = (string) get_option( 'ec_option_payment_process_method' );
+			if ( 'stripe' !== $gateway && 'stripe_connect' !== $gateway ) {
+				$why  = esc_html__( 'This store does not take payments with Stripe, so customers do not see them.', 'wp-easycart' );
+				$link = '<a href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Payment settings', 'wp-easycart' ) . '</a>';
+			} else {
+				$why  = esc_html__( '"Let shoppers manage their subscriptions and payment methods" is off, so customers do not see them.', 'wp-easycart' );
+				$link = '<a href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=account' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Account settings', 'wp-easycart' ) . '</a>';
+			}
+			return $html . '<br><strong>' . $why . '</strong> ' . $link;
+		}
+
+		/**
+		 * The two pages an Addresses or Account details item splits into ( 6.0.6 ), as the store's account menu has them: page =>
+		 * phrase ( account_navigation ), English, the action that adds other plugins' links after it.
+		 *
+		 * @return array
+		 */
+		public static function split_items() {
+			return array(
+				'addresses' => array(
+					'billing_information'  => array(
+						'phrase' => 'account_navigation_billing_information',
+						'label'  => 'Billing information',
+						'hook'   => 'wpeasycart_account_links_after_billing',
+					),
+					'shipping_information' => array(
+						'phrase' => 'account_navigation_shipping_information',
+						'label'  => 'Shipping information',
+						'hook'   => 'wpeasycart_account_links_after_shipping',
+					),
+				),
+				'details'   => array(
+					'personal_information' => array(
+						'phrase' => 'account_navigation_basic_inforamtion',
+						'label'  => 'Basic information',
+						'hook'   => 'wpeasycart_account_links_after_personal',
+					),
+					'password'             => array(
+						'phrase' => 'account_navigation_password',
+						'label'  => 'Change password',
+						'hook'   => 'wpeasycart_account_links_after_password',
+					),
+				),
+			);
+		}
+
+		/**
+		 * Whether a menu item shows as two pages ( 6.0.6: Addresses, Account details; Separate unless Combined is chosen ).
+		 *
+		 * @param array  $settings Settings.
+		 * @param string $key      addresses | details.
+		 * @return bool
+		 */
+		public static function is_split( $settings, $key ) {
+			if ( ! array_key_exists( $key, self::split_items() ) ) {
+				return false;
+			}
+			return ! ( is_array( $settings ) && isset( $settings[ $key . '_menu' ] ) && 'combined' === $settings[ $key . '_menu' ] );
+		}
+
+		/**
+		 * Whether the menu lists Downloads ( 6.0.6 ): always when chosen, else when the store sells downloads or the customer has
+		 * some ( a store that stopped selling them ). The page itself opens whenever Downloads is on.
+		 *
+		 * @param array $settings Settings.
+		 * @return bool
+		 */
+		public static function downloads_listed( $settings ) {
+			if ( is_array( $settings ) && isset( $settings['downloads_menu'] ) && 'always' === $settings['downloads_menu'] ) {
+				return true;
+			}
+			return WP_EasyCart_Elementor_Account::sells_downloads() || WP_EasyCart_Elementor_Account::customer_has_downloads();
+		}
+
+		/**
+		 * Menu item for a view. 6.0.6: with the settings, an address or detail page of a split item is its own item.
+		 *
+		 * @param string     $view     View key.
+		 * @param array|null $settings The widget's settings ( split items ).
 		 * @return string
 		 */
-		public static function menu_key_for( $view ) {
+		public static function menu_key_for( $view, $settings = null ) {
+			if ( null !== $settings ) {
+				foreach ( self::split_items() as $key => $parts ) {
+					if ( isset( $parts[ $view ] ) && self::is_split( $settings, $key ) ) {
+						return $view;
+					}
+				}
+			}
 			$map = array(
 				'dashboard'            => 'dashboard',
 				'orders'               => 'orders',
@@ -1630,7 +1888,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 							),
 						),
 						'selectors'  => array( '{{WRAPPER}}' => '--wpec-acc-nav-width: {{SIZE}}{{UNIT}};' ),
-						'condition'  => array( 'menu_position' => 'left' ),
+						'condition'  => array( 'menu_position' => array( 'left', 'right' ) ),
 					)
 				);
 				$this->add_responsive_control(
@@ -1655,7 +1913,6 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				array(
 					'name'     => 'menu_typography',
 					'selector' => '{{WRAPPER}} .wpec-acc-nav__link, {{WRAPPER}} .wpec-acc-nav__select',
-					'global'   => $this->ec_global( 'typography', 'TEXT' ),
 				)
 			);
 			$this->start_controls_tabs( 'tabs_menu_style' );
@@ -1676,6 +1933,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				$icon_selectors = array();
 				foreach ( $item_selectors[ $state ] as $item_selector ) {
 					$icon_selectors[] = $item_selector . ' .wpec-acc-nav__icon';
+					/* 6.0.6: and the Modern look's own icons ( a mask filled with the icon's colour, account.css ). */
+					$icon_selectors[] = $item_selector . '::before';
 				}
 				$this->ec_color( 'menu_' . $state . '_border_color', esc_html__( 'Border colour', 'wp-easycart' ), array( implode( ', ', $item_selectors[ $state ] ) => 'border-color: {{VALUE}};' ), array( 'description' => ( 'normal' === $state ) ? esc_html__( 'Shows with an item border ( below ).', 'wp-easycart' ) : '' ) );
 				$this->ec_color( 'menu_' . $state . '_icon_color', esc_html__( 'Icon colour', 'wp-easycart' ), array( implode( ', ', $icon_selectors ) => 'color: {{VALUE}};' ) );
@@ -1881,7 +2140,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		}
 
 		/**
-		 * The order list ( IDs list_* ): header, rows, status, lines.
+		 * The order list ( IDs list_* ): header, rows, status, lines. 6.0.6: with Look Modern each order is a card, and the row
+		 * settings style the cards ( background, hover, text, typography, lines, height, status badge ); the header, every other
+		 * row and the first column's space only show with Look Classic.
 		 */
 		protected function ec_order_list_style_controls() {
 			$this->start_controls_section(
@@ -1891,17 +2152,35 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					'tab'   => \Elementor\Controls_Manager::TAB_STYLE,
 				)
 			);
-			$rows = array( '.ec_account_order_line_0', '.ec_account_order_line_1' );
+			if ( $this->ec_has_look() ) {
+				$this->add_control(
+					'list_cards_note',
+					array(
+						'type'            => \Elementor\Controls_Manager::RAW_HTML,
+						'raw'             => esc_html__( 'With Look: Modern each order is a card, and the row settings style the cards. The header, every other row and the space before the first column are for the Classic order table.', 'wp-easycart' ),
+						'content_classes' => 'elementor-descriptor',
+					)
+				);
+			}
+			$rows  = array( '.ec_account_order_line_0', '.ec_account_order_line_1' );
+			$cards = array_merge( $rows, array( '.ec_account_order_card' ) );
 			$this->ec_color_var( 'list_header_color', esc_html__( 'Header text', 'wp-easycart' ), '--wpec-acc-table-head-color' );
 			$this->ec_color_var( 'list_header_background', esc_html__( 'Header background', 'wp-easycart' ), '--wpec-acc-table-head-bg' );
 			$this->ec_typography( 'list_header_typography', esc_html__( 'Header typography', 'wp-easycart' ), array( '.ec_account_order_line_header > div' ), '--wpec-acc-table-head-font' );
 			$this->ec_color_var( 'list_rows_background', esc_html__( 'Row background', 'wp-easycart' ), '--wpec-acc-table-row-bg', '', array( 'separator' => 'before' ) );
 			$this->ec_color_var( 'list_row_background', esc_html__( 'Every other row', 'wp-easycart' ), '--wpec-acc-table-stripe' );
-			$this->ec_color( 'list_row_hover_background', esc_html__( 'Row background on hover', 'wp-easycart' ), array( $this->ec_sel_suffix( $rows, ':hover' ) => 'background-color: {{VALUE}};' ) );
-			$this->ec_color( 'list_row_color', esc_html__( 'Row text', 'wp-easycart' ), array( $this->ec_sel_suffix( $rows, ' > div' ) => 'color: {{VALUE}};' ) );
-			$this->ec_typography( 'list_row_typography', esc_html__( 'Row typography', 'wp-easycart' ), array( '.ec_account_order_line_0 > div', '.ec_account_order_line_1 > div' ), '--wpec-acc-table-font' );
+			$this->ec_color( 'list_row_hover_background', esc_html__( 'Row background on hover', 'wp-easycart' ), array( $this->ec_sel_suffix( $cards, ':hover' ) => 'background-color: {{VALUE}};' ) );
+			$this->ec_color(
+				'list_row_color',
+				esc_html__( 'Row text', 'wp-easycart' ),
+				array(
+					$this->ec_sel_suffix( $rows, ' > div' ) => 'color: {{VALUE}};',
+					'{{WRAPPER}}'                           => '--wpec-acc-table-row-color: {{VALUE}};',
+				)
+			);
+			$this->ec_typography( 'list_row_typography', esc_html__( 'Row typography', 'wp-easycart' ), array( '.ec_account_order_line_0 > div', '.ec_account_order_line_1 > div', '.ec_account_order_card_items', '.ec_account_order_card_meta' ), '--wpec-acc-table-font' );
 			$this->ec_color_var( 'list_border_color', esc_html__( 'Lines', 'wp-easycart' ), '--wpec-acc-table-border', '', array( 'description' => esc_html__( 'The line under the header, and a line under every order once set.', 'wp-easycart' ) ) );
-			$this->ec_slider( 'list_row_padding', esc_html__( 'Row height ( space above and below )', 'wp-easycart' ), array( $this->ec_sel( array_merge( array( '.ec_account_order_line_header' ), $rows ) ) => 'padding-top: {{SIZE}}{{UNIT}}; padding-bottom: {{SIZE}}{{UNIT}};' ), 40, true, array( 'separator' => 'before' ) );
+			$this->ec_slider( 'list_row_padding', esc_html__( 'Row height ( space above and below )', 'wp-easycart' ), array( $this->ec_sel( array_merge( array( '.ec_account_order_line_header' ), $cards ) ) => 'padding-top: {{SIZE}}{{UNIT}}; padding-bottom: {{SIZE}}{{UNIT}};' ), 40, true, array( 'separator' => 'before' ) );
 			$this->ec_slider( 'list_indent', esc_html__( 'Space before the first column', 'wp-easycart' ), array( $this->ec_sel( array( '.ec_account_order_line_column1_header', '.ec_account_order_line_column1' ) ) => 'padding-left: {{SIZE}}{{UNIT}};' ), 60, true );
 			$this->add_control(
 				'list_status_heading',
@@ -1911,7 +2190,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					'separator' => 'before',
 				)
 			);
-			$status = $this->ec_sel( array( '.wpec-acc-status' ) );
+			$status = $this->ec_sel( array( '.wpec-acc-status', '.ec_account_order_card_badge' ) );
 			$this->ec_color( 'list_status_color', esc_html__( 'Text colour', 'wp-easycart' ), array( $status => 'color: {{VALUE}};' ) );
 			$this->ec_color( 'list_status_background', esc_html__( 'Badge background', 'wp-easycart' ), array( $status => 'background-color: {{VALUE}}; display: inline-block;' ) );
 			$this->ec_slider( 'list_status_radius', esc_html__( 'Badge corner radius', 'wp-easycart' ), array( $status => 'border-radius: {{SIZE}}{{UNIT}}; display: inline-block;' ), 30 );
@@ -2135,7 +2414,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					'tab'   => \Elementor\Controls_Manager::TAB_STYLE,
 				)
 			);
-			$this->ec_box_controls( 'payment_card', '{{WRAPPER}} .wpec-acc-card' );
+			/* 6.0.6: the store's Payment methods list ( ec_account_payment_methods_list.php ): the box is the list of cards. */
+			$this->ec_box_controls( 'payment_card', '{{WRAPPER}} .wpec-acc-card, {{WRAPPER}} .ec_account_pm_list' );
 			$this->ec_color( 'payment_brand_color', esc_html__( 'Card type colour', 'wp-easycart' ), array( $this->ec_sel( array( '.wpec-acc-card__brand' ) ) => 'color: {{VALUE}};' ), array( 'separator' => 'before' ) );
 			$this->add_group_control(
 				\Elementor\Group_Control_Typography::get_type(),
@@ -2146,7 +2426,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 				)
 			);
 			$this->ec_color( 'payment_number_color', esc_html__( 'Card number colour', 'wp-easycart' ), array( $this->ec_sel( array( '.wpec-acc-card__number' ) ) => 'color: {{VALUE}};' ) );
-			$this->ec_color( 'payment_list_line_color', esc_html__( 'Lines between subscriptions', 'wp-easycart' ), array( $this->ec_sel( array( '.wpec-acc-card__subscription' ) ) => 'border-bottom-color: {{VALUE}};' ), array( 'separator' => 'before' ) );
+			$this->ec_color(
+				'payment_list_line_color',
+				esc_html__( 'Lines between cards', 'wp-easycart' ),
+				array(
+					$this->ec_sel( array( '.wpec-acc-card__subscription' ) ) => 'border-bottom-color: {{VALUE}};',
+					$this->ec_sel( array( '.ec_account_pm_card' ) )          => 'border-top-color: {{VALUE}};',
+				),
+				array( 'separator' => 'before' )
+			);
 			$this->end_controls_section();
 		}
 	}

@@ -85,6 +85,10 @@
 					"title":"Shop Widgets, More Swatches ( [count] )",
 					"value":"+[count]"
 				},
+				"shop_more_options_label":{
+					"title":"Shop Widgets, More Swatches ( screen readers, [count] )",
+					"value":"還有 [count] 個選項"
+				},
 				"shop_adding":{
 					"title":"Shop Widgets, Adding to Cart",
 					"value":"正在放入…"
@@ -425,6 +429,10 @@
 				"product_page_filters":{
 					"title":"Filters",
 					"value":"過濾器"
+				},
+				"product_page_you_save":{
+					"title":"Store Cards, You Save ( [amount] is the saving, [percent] the percentage )",
+					"value":"你節省了 [amount]（[percent]%）"
 				}
 			}
 		},
@@ -593,6 +601,30 @@
 				"product_details_unit_item":{
 					"title":"Product Details, Unit Price Per Item",
 					"value":"\u4ef6"
+				},
+				"product_details_safety_tab":{
+					"title":"Product Details, Product Safety Tab",
+					"value":"\u7522\u54c1\u5b89\u5168"
+				},
+				"product_details_safety_manufacturer":{
+					"title":"Product Details, Product Safety Manufacturer",
+					"value":"\u88fd\u9020\u5546"
+				},
+				"product_details_safety_responsible":{
+					"title":"Product Details, Product Safety Responsible Person",
+					"value":"\u6b50\u76df\u8ca0\u8cac\u4eba"
+				},
+				"product_details_safety_product":{
+					"title":"Product Details, Product Safety Product",
+					"value":"\u7522\u54c1"
+				},
+				"product_details_safety_warnings":{
+					"title":"Product Details, Product Safety Warnings",
+					"value":"\u8b66\u544a\u8207\u5b89\u5168\u8cc7\u8a0a"
+				},
+				"product_details_safety_sku":{
+					"title":"Product Details, Product Safety SKU",
+					"value":"\u8ca8\u865f"
 				},
 				"product_details_inquiry_title":{
 					"title":"Inquiry Title",
@@ -1013,7 +1045,7 @@
 				},
 				"badge_sale_percent":{
 					"title":"Badges, Discount ( [percent] is the number )",
-					"value":"-[percent]%"
+					"value":"折扣 [percent]%"
 				},
 				"badge_new":{
 					"title":"Badges, New",
@@ -1402,6 +1434,22 @@
 					"title":"Checkout Page, Checkout Button",
 					"value":"前往付款"
 				},
+				"cart_express_or":{
+					"title":"Cart Page, Express Buttons Divider",
+					"value":"或使用以下方式付款"
+				},
+				"cart_item_each":{
+					"title":"Cart, Unit Price Each on Phones",
+					"value":"每件"
+				},
+				"cart_step_of":{
+					"title":"Checkout, Step of Count ( Phones )",
+					"value":"\u7b2c [step] \u6b65\uff0c\u5171 [count] \u6b65"
+				},
+				"cart_steps_label":{
+					"title":"Checkout, Steps Label ( Screen Readers )",
+					"value":"\u7d50\u5e33\u6b65\u9a5f"
+				},
 				"cart_continue_shopping":{
 					"title":"Checkout Page, Continue Shopping Link",
 					"value":"繼續選購"
@@ -1659,6 +1707,10 @@
 					"title":"Cart, Notice, Security Code Required",
 					"value":"保安編碼（在信用卡背後,簽名位置後的三個數字）"
 				},
+				"cart_field_optional":{
+					"title":"Cart, Optional Field Note",
+					"value":"\uff08\u9078\u586b\uff09"
+				},
 				"cart_notice_please_enter_your":{
 					"title":"Cart, Notice, Please Enter Your",
 					"value":"請輸入你的"
@@ -1732,6 +1784,14 @@
 				"cart_gift_card_title":{
 					"title":"Cart, Gift Card Title",
 					"value":"禮卷"
+				},
+				"cart_coupon_toggle":{
+					"title":"Cart, Coupon Link on Phones",
+					"value":"輸入優惠卷編碼"
+				},
+				"cart_gift_card_toggle":{
+					"title":"Cart, Gift Card Link on Phones",
+					"value":"使用禮卷"
 				},
 				"cart_coupon_sub_title":{
 					"title":"Cart, Coupons Sub-Title",
@@ -1910,6 +1970,14 @@
 					"title":"Product, Offer Badge Default",
 					"value":"特價"
 				},
+				"offer_badge_percent_off":{
+					"title":"Product, Offer Badge for a Percent Off ( [percent] is the number; when the offer's badge text is empty )",
+					"value":"折扣 [percent]%"
+				},
+				"offer_badge_amount_off":{
+					"title":"Product, Offer Badge for an Amount Off ( [amount] is the amount; when the offer's badge text is empty )",
+					"value":"現折 [amount]"
+				},
 				"offer_applied_label":{
 					"title":"Cart, Offer Applied Label",
 					"value":"已套用"
@@ -1962,6 +2030,10 @@
 				"cart_estimate_shipping_button":{
 					"title":"Cart, Estimate Shipping Button",
 					"value":"送貨資料"
+				},
+				"cart_estimate_shipping_toggle":{
+					"title":"Cart, Estimate Shipping Link on Phones",
+					"value":"估算運費"
 				},
 				"cart_estimate_shipping_standard":{
 					"title":"Cart, Standard Shipping Label",
@@ -2365,6 +2437,18 @@
 		"cart_billing_information":{
 			"label":"購物籃 – 客戶資料",
 			"options":{
+				"cart_billing_information_title_both":{
+					"title":"Cart, Shipping and Billing Address Title",
+					"value":"\u6536\u8ca8\u53ca\u5e33\u55ae\u5730\u5740"
+				},
+				"cart_add_address2":{
+					"title":"Cart, Add Apartment Link",
+					"value":"\u65b0\u589e\u516c\u5bd3\u3001\u6a13\u5c64\u7b49"
+				},
+				"cart_add_company":{
+					"title":"Cart, Add Company Name Link",
+					"value":"\u65b0\u589e\u516c\u53f8\u540d\u7a31"
+				},
 				"cart_billing_information_title":{
 					"title":"Cart, Billing Information Title",
 					"value":"賬戶資料"
@@ -3716,6 +3800,34 @@
 					"title":"Breadcrumbs: Orders",
 					"value":"訂單"
 				},
+				"account_navigation_downloads":{
+					"title":"Account, Navigation, Downloads Link",
+					"value":"下載"
+				},
+				"account_navigation_payment_methods_page":{
+					"title":"Account, Navigation, Payment Methods Page ( 6.0.6 )",
+					"value":"付款方式"
+				},
+				"account_paging_previous":{
+					"title":"Account, Page Links, Previous",
+					"value":"上一頁"
+				},
+				"account_paging_next":{
+					"title":"Account, Page Links, Next",
+					"value":"下一頁"
+				},
+				"account_paging_page":{
+					"title":"Account, Page Links, Page Number",
+					"value":"第 [page] 頁"
+				},
+				"account_paging_page_of":{
+					"title":"Account, Page Links, Page of Pages ( Phones )",
+					"value":"第 [page] 頁，共 [pages] 頁"
+				},
+				"account_paging_showing":{
+					"title":"Account, Page Links, Showing",
+					"value":"第 [first]–[last] 筆，共 [total] 筆"
+				},
 				"account_navigation_subscriptions_short":{
 					"title":"Breadcrumbs: Subscriptions",
 					"value":"訂閱"
@@ -3732,6 +3844,26 @@
 				"account_dashboard_recent_orders_title":{
 					"title":"Account, Dashboard, Recent Orders Title",
 					"value":"最近訂單"
+				},
+				"account_downloads_none":{
+					"title":"Account, Downloads, None Yet",
+					"value":"你暫時未有任何下載項目。"
+				},
+				"account_downloads_expires":{
+					"title":"Account, Downloads, Available Until",
+					"value":"有效期至"
+				},
+				"account_downloads_expired":{
+					"title":"Account, Downloads, Expired",
+					"value":"此下載已過期。"
+				},
+				"account_downloads_used_up":{
+					"title":"Account, Downloads, Limit Reached",
+					"value":"已沒有剩餘的下載次數。"
+				},
+				"account_dashboard_downloads_paging_label":{
+					"title":"Account Dashboard, Download Page Links ( Screen Readers )",
+					"value":"下載頁面"
 				},
 				"account_dashboard_recent_orders_none":{
 					"title":"Account, Dashboard, Recent Order, No Orders",
@@ -4042,6 +4174,34 @@
 					"title":"Order Card: Several Items",
 					"value":"[count] 件商品"
 				},
+				"account_orders_search_label":{
+					"title":"Account, Orders, Search Label",
+					"value":"搜尋您的訂單"
+				},
+				"account_orders_search_placeholder":{
+					"title":"Account, Orders, Search Placeholder",
+					"value":"訂單編號、商品或追蹤編號"
+				},
+				"account_orders_search_button":{
+					"title":"Account, Orders, Search Button",
+					"value":"搜尋"
+				},
+				"account_orders_search_results":{
+					"title":"Account, Orders, Search Results For",
+					"value":"「[search]」的搜尋結果"
+				},
+				"account_orders_search_clear":{
+					"title":"Account, Orders, Show All Orders",
+					"value":"顯示所有訂單"
+				},
+				"account_orders_search_none":{
+					"title":"Account, Orders, Search Found Nothing",
+					"value":"沒有符合搜尋的訂單。"
+				},
+				"account_orders_paging_label":{
+					"title":"Account, Orders, Page Links ( Screen Readers )",
+					"value":"訂單頁面"
+				},
 				"account_orders_and_more":{
 					"title":"Order Card: And More Items",
 					"value":"及另外 [count] 件"
@@ -4341,6 +4501,10 @@
 					"title":"Account, Subscriptions Title",
 					"value":"你選取的訂閱"
 				},
+				"account_subscriptions_paging_label":{
+					"title":"Account, Subscriptions, Page Links",
+					"value":"訂閱頁面"
+				},
 				"account_canceled_subscriptions_title":{
 					"title":"Account, Canceled Subscriptions Title",
 					"value":"你取消的訂閱"
@@ -4573,6 +4737,154 @@
 					"title":"Account, Subscription Details, Choose Another Subscription ( 6.0.5 )",
 					"value":"請至少選擇一個其他訂閱，或選擇「僅此訂閱」。"
 				},
+				"payment_methods_intro":{
+					"title":"Account, Payment Methods, Intro",
+					"value":"用於支付您訂閱費用的卡片。"
+				},
+				"payment_methods_none":{
+					"title":"Account, Payment Methods, No Saved Cards",
+					"value":"您沒有已儲存的卡片。"
+				},
+				"payment_methods_default":{
+					"title":"Account, Payment Methods, Default Badge",
+					"value":"預設"
+				},
+				"payment_methods_default_hint":{
+					"title":"Account, Payment Methods, Default Card Hint",
+					"value":"用於支付沒有指定卡片的任何訂閱。"
+				},
+				"payment_methods_expired_badge":{
+					"title":"Account, Payment Methods, Expired Badge",
+					"value":"已過期"
+				},
+				"payment_methods_soon_badge":{
+					"title":"Account, Payment Methods, Expires Soon Badge",
+					"value":"即將過期"
+				},
+				"payment_methods_pays_for":{
+					"title":"Account, Payment Methods, Pays For Label",
+					"value":"支付項目"
+				},
+				"payment_methods_unused":{
+					"title":"Account, Payment Methods, Card Not Used",
+					"value":"未用於任何訂閱。"
+				},
+				"payment_methods_payment_failed":{
+					"title":"Account, Payment Methods, Payment Failed Badge",
+					"value":"付款失敗"
+				},
+				"payment_methods_use":{
+					"title":"Account, Payment Methods, Use For Subscriptions",
+					"value":"用於訂閱"
+				},
+				"payment_methods_use_hint":{
+					"title":"Account, Payment Methods, Use For Subscriptions Hint",
+					"value":"選擇此卡片要支付的訂閱。"
+				},
+				"payment_methods_use_save":{
+					"title":"Account, Payment Methods, Use This Card Button",
+					"value":"使用此卡片"
+				},
+				"payment_methods_use_expired":{
+					"title":"Account, Payment Methods, Card Expired",
+					"value":"此卡片已過期，請改為新增一張卡片。"
+				},
+				"payment_methods_make_default":{
+					"title":"Account, Payment Methods, Make Default Button",
+					"value":"設為預設"
+				},
+				"payment_methods_remove":{
+					"title":"Account, Payment Methods, Remove Button",
+					"value":"移除"
+				},
+				"payment_methods_remove_confirm":{
+					"title":"Account, Payment Methods, Remove Question",
+					"value":"要移除 [card] 嗎？"
+				},
+				"payment_methods_remove_move":{
+					"title":"Account, Payment Methods, Move Subscriptions To",
+					"value":"將其訂閱移至"
+				},
+				"payment_methods_remove_need_card":{
+					"title":"Account, Payment Methods, Add A Card First",
+					"value":"請先為此卡片支付的訂閱新增一張卡片，然後再移除它。"
+				},
+				"payment_methods_remove_in_use":{
+					"title":"Account, Payment Methods, Card In Use",
+					"value":"移除此卡片前，請先將它支付的訂閱移至另一張卡片。"
+				},
+				"payment_methods_remove_button":{
+					"title":"Account, Payment Methods, Remove Card Button",
+					"value":"移除卡片"
+				},
+				"payment_methods_add":{
+					"title":"Account, Payment Methods, Add A Card",
+					"value":"新增卡片"
+				},
+				"payment_methods_add_default":{
+					"title":"Account, Payment Methods, Make This My Default",
+					"value":"將此設為我的預設卡片"
+				},
+				"payment_methods_save":{
+					"title":"Account, Payment Methods, Save Card Button",
+					"value":"儲存卡片"
+				},
+				"payment_methods_cancel":{
+					"title":"Account, Payment Methods, Cancel Button",
+					"value":"取消"
+				},
+				"payment_methods_added":{
+					"title":"Account, Payment Methods, Card Added",
+					"value":"您的卡片已新增。"
+				},
+				"payment_methods_applied":{
+					"title":"Account, Payment Methods, Subscriptions Moved",
+					"value":"您的訂閱現在使用此卡片。"
+				},
+				"payment_methods_applied_one":{
+					"title":"Account, Payment Methods, Subscription Moved",
+					"value":"此訂閱現在使用此卡片。"
+				},
+				"payment_methods_moved_one":{
+					"title":"Account, Payment Methods, Card Saved For One",
+					"value":"您的卡片已儲存，現在有 1 個訂閱使用它。"
+				},
+				"payment_methods_moved_many":{
+					"title":"Account, Payment Methods, Card Saved For Many",
+					"value":"您的卡片已儲存，現在有 [count] 個訂閱使用它。"
+				},
+				"payment_methods_defaulted":{
+					"title":"Account, Payment Methods, Now The Default",
+					"value":"此卡片現在是您的預設卡片。"
+				},
+				"payment_methods_removed":{
+					"title":"Account, Payment Methods, Card Removed",
+					"value":"卡片已移除。"
+				},
+				"payment_methods_failed":{
+					"title":"Account, Payment Methods, Change Failed",
+					"value":"操作未成功，請再試一次。"
+				},
+				"payment_methods_expired":{
+					"title":"Account, Payment Methods, Session Ended",
+					"value":"您的工作階段已結束，請重新載入頁面後再試一次。"
+				},
+				"payment_methods_offline":{
+					"title":"Account, Payment Methods, Payment Service Unreachable",
+					"value":"我們無法連線至付款服務，因此這些是您的訂閱最近使用的卡片。如需變更，請幾分鐘後再試。"
+				},
+				"payment_methods_attention_expired":{
+					"title":"Account, Payment Methods, A Card Expired",
+					"value":"您的訂閱使用的一張卡片已過期，請新增卡片以繼續訂閱。"
+				},
+				"payment_methods_attention_soon":{
+					"title":"Account, Payment Methods, A Card Expires Soon",
+					"value":"您的訂閱使用的一張卡片即將過期，請新增卡片以繼續訂閱。"
+				},
+				"payment_methods_attention_failing":{
+					"title":"Account, Payment Methods, A Payment Failed",
+					"value":"有一筆訂閱付款未能完成。請新增卡片，或為該訂閱選擇另一張卡片。"
+				},
 				"subscription_details_payments_more":{
 					"title":"Account, Subscription Details, Load More Payments ( 6.0.5 )",
 					"value":"載入更多"
@@ -4600,6 +4912,30 @@
 				"subscription_level_hint_up":{
 					"title":"Subscription Details, When A Higher Usage Level Starts ( 6.0.5 )",
 					"value":"較高的數量會立即生效，本期剩餘部分於今天收費。"
+				},
+				"subscription_units_hint_up":{
+					"title":"Subscription Details, A Per-Seat Plan That Only Adds Units ( 6.0.6 )",
+					"value":"您可以在這裡增加[unit]。如需減少，請與我們聯絡。"
+				},
+				"subscription_units_off":{
+					"title":"Subscription Details, A Per-Seat Plan Not Changed In My Account ( 6.0.6 )",
+					"value":"如需變更[unit]的數量，請與我們聯絡。"
+				},
+				"subscription_units_between":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units ( 6.0.6 )",
+					"value":"請選擇 [min] 至 [max] 之間的[unit]數量。"
+				},
+				"subscription_units_between_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units, In Steps ( 6.0.6 )",
+					"value":"請選擇 [min] 至 [max] 之間的[unit]數量，每次增減 [step]。"
+				},
+				"subscription_units_at_least":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most ( 6.0.6 )",
+					"value":"請選擇 [min] 或以上的[unit]數量。"
+				},
+				"subscription_units_at_least_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most, In Steps ( 6.0.6 )",
+					"value":"請選擇 [min] 或以上的[unit]數量，每次增減 [step]。"
 				},
 				"subscription_details_past_payments":{
 					"title":"Account, Subscription Details, Past Payments Title",

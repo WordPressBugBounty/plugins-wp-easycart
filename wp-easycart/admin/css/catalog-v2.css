@@ -108,6 +108,8 @@ tr.ecv2-cat-row.is-dragging td { opacity:.4; }
 .ecos-select { padding:8px 32px 8px 12px; border:1px solid var(--ecv2-g300); border-radius:var(--ecv2-r); background:#fff; font-size:13px; width:100%; }
 .ecos-select.ecv2-select { max-width:100% !important; } /* the global 200px cap cut off "Letters, numbers and spaces" */
 .ecos-toggle-row { display:flex; align-items:flex-start; gap:10px; font-size:13px; padding:6px 0; cursor:pointer; }
+/* 6.0.6: the product page label and the name in the cart and on orders share a grid cell, one under the other. */
+.ecos-label-pair { display:flex; flex-direction:column; gap:12px; min-width:0; }
 .ecos-toggle-row .ecv2-toggle { flex-shrink:0; margin-top:1px; }
 .ecos-toggle-t { font-weight:500; color:var(--ecv2-g800); display:block; }
 .ecos-toggle-row small { display:block; color:var(--ecv2-g500); font-size:11.5px; font-weight:400; margin-top:1px; }

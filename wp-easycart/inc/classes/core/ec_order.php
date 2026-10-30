@@ -277,13 +277,10 @@ class ec_order{
 					$this->mysqli->update_order_status( $this->order_id, "8" );
 					$this->process_result = "1";
 					$this->order_status = "8";
-				
-				}else if( get_option( 'ec_option_payment_process_method' ) == "nmi" && get_option( 'ec_option_nmi_3ds' ) == "2" ){
-					$this->process_result = "1";
-					$this->order_status = "5";
-					$this->payment->is_3d_auth = true;
-				
+
 				}else{
+					/* 6.0.6: NMI with Cardinal Centinel ( ec_option_nmi_3ds 2, 3-D Secure 1, retired ) is charged here like NMI Direct Post; the
+					   order was left unpaid for ec_cardinal before. */
 					$this->process_result = $this->payment->process_payment( $this->cart, $this->user, $this->shipping, $this->tax, $this->discount, $this->order_totals, $this->order_id );
 					if( $this->process_result == "1" && !$this->payment->is_3d_auth ){
 						$this->mysqli->update_order_status( $this->order_id, "6" );
@@ -344,7 +341,14 @@ class ec_order{
 
 						if( $this->discount->giftcard_code && '' === $this->giftcard_failed ){
 							$this->mysqli->update_giftcard_total( $this->discount->giftcard_code, $this->discount->giftcard_discount );
-							$this->confirm_giftcard();
+
+							/*
+							 * 6.0.6: an Amazon Pay order is paid only once Amazon completes the payment: WP EasyCart PRO confirms the
+							 * redemption then, or voids it and puts the share back on the card when Amazon does not pay.
+							 */
+							if ( 'amazonpay' !== $payment_type ) {
+								$this->confirm_giftcard();
+							}
 						}
 					}
 				

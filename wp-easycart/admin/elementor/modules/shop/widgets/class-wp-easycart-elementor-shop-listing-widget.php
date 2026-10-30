@@ -7,7 +7,15 @@
  *
  * Colours that the store-wide WP EasyCart variables cover ( price, sale price, regular price, badges, buttons ) are controls
  * without a default that set those variables on the widget, so Site Settings › WP EasyCart applies until a widget overrides
- * it and the stylesheet falls back to the kit's global colours. Typography defaults to the kit's global fonts.
+ * it and the stylesheet falls back to the kit's global colours.
+ *
+ * 6.0.6 ( Matt: a Shop widget dragged in on a fresh install, then a demo template kit installed: the names and filter titles came out
+ * at the kit's 80px headline size in capitals, the buttons at 24px ): the typography controls no longer default to the kit's Primary,
+ * Text or Accent typography ( a kit sizes those for page headlines and big call-to-action buttons ). shop.css gives the widgets their
+ * own type scale and keeps the kit's font families. A widget whose typography was set, or set to a global, keeps it ( Elementor saves
+ * both ). Each colour control also writes its colour as --wpec-chosen-<name> ( chosen_var() ), as Site Settings › WP EasyCart does,
+ * so the stylesheet can tell a colour someone chose from the shared defaults ( a button's #fff words ) and otherwise works out words
+ * that read on what they sit on.
  *
  * @package  Wp_Easycart_Elementor
  * @since    6.0.2
@@ -70,22 +78,35 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Listing_Widget' ) && class_exis
 		}
 
 		/**
-		 * A typography group control ( kit font as its default ).
+		 * A typography group control.
+		 *
+		 * 6.0.6: no kit typography default ( see the file's docblock ); $font names the kit family shop.css draws that part in
+		 * ( primary for names and headings, accent for buttons, text for the rest ), as documentation only.
 		 *
 		 * @param string $name     Control name.
 		 * @param string $selector CSS selector.
 		 * @param string $font     primary | secondary | text | accent.
 		 */
 		protected function ec_typography( $name, $selector, $font = 'text' ) {
-			$args   = array(
-				'name'     => $name,
-				'selector' => $selector,
+			unset( $font );
+			$this->add_group_control(
+				\Elementor\Group_Control_Typography::get_type(),
+				array(
+					'name'     => $name,
+					'selector' => $selector,
+				)
 			);
-			$global = $this->ec_global_font( $font );
-			if ( ! empty( $global ) ) {
-				$args['global'] = $global;
-			}
-			$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), $args );
+		}
+
+		/**
+		 * The variable that carries a colour someone chose ( 6.0.6 ): --wpec-button-color → --wpec-chosen-button-color. Only Site
+		 * Settings › WP EasyCart and the widgets' own colour controls write it, never a default.
+		 *
+		 * @param string $variable A --wpec-* custom property.
+		 * @return string
+		 */
+		public static function chosen_var( $variable ) {
+			return '--wpec-chosen-' . substr( (string) $variable, strlen( '--wpec-' ) );
 		}
 
 		/**
@@ -102,7 +123,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Listing_Widget' ) && class_exis
 					'label'     => $label,
 					'type'      => \Elementor\Controls_Manager::COLOR,
 					'selectors' => array(
-						'{{WRAPPER}}' => $variable . ': {{VALUE}};',
+						'{{WRAPPER}}' => $variable . ': {{VALUE}}; ' . self::chosen_var( $variable ) . ': {{VALUE}};',
 					),
 				)
 			);
@@ -881,7 +902,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Listing_Widget' ) && class_exis
 					'tab'   => $style,
 				)
 			);
-			$this->ec_typography( 'button_typography', '{{WRAPPER}} .wpec-button', 'accent' );
+			/* 6.0.6: the type, corners and padding reach the Out of stock block that takes a button's place ( WP_EasyCart_Elementor_Shop_Card ). */
+			$unbuyable = '{{WRAPPER}} .wpec-card__actions .wpec-card__note--stock, {{WRAPPER}} .wpec-card__actions .wpec-card__note--location';
+			$this->ec_typography( 'button_typography', '{{WRAPPER}} .wpec-button, ' . $unbuyable, 'accent' );
 			$this->start_controls_tabs( 'button_tabs' );
 			$this->start_controls_tab( 'button_tab_normal', array( 'label' => __( 'Normal', 'wp-easycart' ) ) );
 			$this->ec_color_var( 'button_color', __( 'Text colour', 'wp-easycart' ), '--wpec-button-color' );
@@ -906,7 +929,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Listing_Widget' ) && class_exis
 					'label'      => __( 'Corner radius', 'wp-easycart' ),
 					'type'       => \Elementor\Controls_Manager::DIMENSIONS,
 					'size_units' => array( 'px', '%' ),
-					'selectors'  => array( '{{WRAPPER}} .wpec-button' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+					'selectors'  => array( '{{WRAPPER}} .wpec-button, ' . $unbuyable => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 				)
 			);
 			$this->add_responsive_control(
@@ -915,7 +938,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Listing_Widget' ) && class_exis
 					'label'      => __( 'Padding', 'wp-easycart' ),
 					'type'       => \Elementor\Controls_Manager::DIMENSIONS,
 					'size_units' => array( 'px', 'em' ),
-					'selectors'  => array( '{{WRAPPER}} .wpec-button' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+					'selectors'  => array( '{{WRAPPER}} .wpec-button, ' . $unbuyable => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 				)
 			);
 			$this->add_control(
@@ -958,6 +981,32 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Listing_Widget' ) && class_exis
 					'label'     => __( 'Background colour', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
 					'selectors' => array( '{{WRAPPER}} .wpec-card__quick-view' => 'background-color: {{VALUE}};' ),
+					'condition' => array(
+						'ec_show_image'      => 'yes',
+						'ec_show_quick_view' => 'yes',
+					),
+				)
+			);
+			/* 6.0.6: pointed at or focused it takes the buttons' colours ( shop.css ) unless these say otherwise. */
+			$quick_hover = '{{WRAPPER}} .wpec-card__quick-view:hover, {{WRAPPER}} .wpec-card__quick-view:focus';
+			$this->add_control(
+				'quick_view_hover_color',
+				array(
+					'label'     => __( 'Hover text colour', 'wp-easycart' ),
+					'type'      => \Elementor\Controls_Manager::COLOR,
+					'selectors' => array( $quick_hover => 'color: {{VALUE}};' ),
+					'condition' => array(
+						'ec_show_image'      => 'yes',
+						'ec_show_quick_view' => 'yes',
+					),
+				)
+			);
+			$this->add_control(
+				'quick_view_hover_background',
+				array(
+					'label'     => __( 'Hover background colour', 'wp-easycart' ),
+					'type'      => \Elementor\Controls_Manager::COLOR,
+					'selectors' => array( $quick_hover => 'background-color: {{VALUE}};' ),
 					'condition' => array(
 						'ec_show_image'      => 'yes',
 						'ec_show_quick_view' => 'yes',

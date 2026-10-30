@@ -1505,7 +1505,7 @@ if ( ! class_exists( 'wp_easycart_admin_table_v2' ) ) :
 			$search_val = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 			$has_search = '' !== $search_val;
 			echo '<div class="ecv2-search">';
-			echo '<input type="search" id="ecv2-search-input" name="s" value="' . esc_attr( $search_val ) . '" placeholder="' . esc_attr__( 'Search', 'wp-easycart' ) . ' ' . esc_attr( strtolower( $this->item_label_plural ) ) . '..." />';
+			echo '<input type="search" id="ecv2-search-input" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" name="s" value="' . esc_attr( $search_val ) . '" placeholder="' . esc_attr__( 'Search', 'wp-easycart' ) . ' ' . esc_attr( strtolower( $this->item_label_plural ) ) . '..." />';
 			echo '<span class="ecv2-search-loading" id="ecv2-search-loading" style="display:none;"><span class="dashicons dashicons-update ecv2-spin"></span></span>';
 			echo '<button type="button" class="ecv2-search-clear" id="ecv2-search-clear" ' . ( $has_search ? '' : 'style="display:none;"' ) . ' title="' . esc_attr__( 'Clear search', 'wp-easycart' ) . '"><span class="dashicons dashicons-no-alt"></span></button>';
 			echo '<button type="button" class="ecv2-search-submit" id="ecv2-search-submit" title="' . esc_attr__( 'Search', 'wp-easycart' ) . '"><span class="dashicons dashicons-search"></span></button>';

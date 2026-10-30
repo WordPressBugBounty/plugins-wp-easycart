@@ -247,7 +247,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 		 * @return array
 		 */
 		private static function link_keys() {
-			return array( 'login', 'register', 'forgot_password', 'reset_password', 'dashboard', 'orders', 'order_details', 'personal_information', 'billing_information', 'shipping_information', 'password', 'subscriptions', 'subscription_details', 'payment_methods', 'logout' );
+			return array( 'login', 'register', 'forgot_password', 'reset_password', 'dashboard', 'orders', 'order_details', 'personal_information', 'billing_information', 'shipping_information', 'password', 'subscriptions', 'subscription_details', 'payment_methods', 'downloads', 'logout' ); /* 6.0.6: downloads ( the store's menu has a Downloads page ) */
 		}
 
 		/**
@@ -496,7 +496,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 		 * @return array
 		 */
 		private static function request_args() {
-			return array( 'ec_page', 'order_id', 'orderdetail_id', 'download_id', 'ec_guest_key', 'guest_key', 'subscription_id', 'account_success', 'account_error', 'errcode', 'ec_reset_key', 'email', 'key', self::MARKER, 'wpec_logout_to' );
+			/* 6.0.6: plus the lists' page and search ( wp_easycart_account_lists ): another page of the account starts at the top. */
+			return array_merge( array( 'ec_page', 'order_id', 'orderdetail_id', 'download_id', 'ec_guest_key', 'guest_key', 'subscription_id', 'account_success', 'account_error', 'errcode', 'ec_reset_key', 'email', 'key', self::MARKER, 'wpec_logout_to' ), class_exists( 'wp_easycart_account_lists' ) ? wp_easycart_account_lists::ARGS : array() );
 		}
 
 		/**
@@ -1007,8 +1008,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 		 * '' = the audience ), force ( draw whatever Show to says: the emailed password reset link ), empty_note ( editor note
 		 * when the widget has nothing to show ), needs_page ( false for menus and the sign-out button: no account page is
 		 * built ), texts ( the store's wording the widget replaces while it draws, 'section|key' => text; only when
-		 * language_filter_ready() ), placeholders ( field id => placeholder, see decorate() ), render ( function(
-		 * $account_page, $context ) drawing the body, false when it has nothing ).
+		 * language_filter_ready() ), placeholders ( field id => placeholder, see decorate() ), modern ( 6.0.6: the account's
+		 * modern look, Content › Look; the forms draw the same in both ), store_menu ( 6.0.6: the store's own account menu
+		 * beside the page, Account Dashboard ), render ( function( $account_page, $context ) drawing the body, false when it has
+		 * nothing ).
 		 *
 		 * @param array $args Arguments ( see above ).
 		 */
@@ -1031,6 +1034,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 					'needs_page'   => true,
 					'texts'        => array(),
 					'placeholders' => array(),
+					'modern'       => true,
+					'store_menu'   => false,
 					'render'       => null,
 				)
 			);
@@ -1054,6 +1059,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 				'settings'   => $args['settings'],
 				'sample'     => ( $editor && ! $signed_in && $args['customer'] ),
 				'views'      => self::sanitize_views( $args['views'] ),
+				'modern'     => (bool) $args['modern'],
 			);
 			$context['customer'] = $args['customer'] && ( $signed_in || $context['sample'] );
 			$marker              = self::sanitize_views( null === $args['marker'] ? $args['views'] : $args['marker'] );
@@ -1066,9 +1072,18 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 			ob_start();
 			$result         = false;
 			$printed_before = self::$message_printed;
+			$page           = null;
+			$look           = null;
 			try {
 				/* Menus and the sign-out button draw without the account page ( it reads the customer's orders ). */
 				$page = $args['needs_page'] ? self::account_page( $context['sample'] ) : null;
+				if ( $page ) {
+					/* 6.0.6: one account page serves every widget on the page, each with its own Look. */
+					$look                   = array( $page->wpec_modern, $page->wpec_store_menu );
+					$page->wpec_modern      = (bool) $args['modern'];
+					$page->wpec_store_menu  = (bool) $args['store_menu'];
+					$context['modern']      = $page->account_modern();
+				}
 				if ( ( $page || ! $args['needs_page'] ) && is_callable( $args['render'] ) ) {
 					if ( $page && $args['messages'] ) {
 						self::print_message( $page, $context['views'] );
@@ -1078,6 +1093,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 			} catch ( Throwable $e ) {
 				unset( $e ); /* a view that cannot draw prints nothing rather than a broken page */
 				$result = false;
+			}
+			if ( $page && null !== $look ) {
+				$page->wpec_modern     = $look[0];
+				$page->wpec_store_menu = $look[1];
 			}
 			$html = (string) ob_get_clean();
 			if ( $texts ) {
@@ -1141,6 +1160,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 			if ( $context['sample'] ) {
 				$classes[] = 'wpec-acc--sample';
 			}
+			/* 6.0.6: the widget's Look ( account.css ). */
+			$classes[] = $context['modern'] ? 'wpec-acc--modern' : 'wpec-acc--classic';
 			echo '<div class="' . esc_attr( implode( ' ', array_map( 'sanitize_html_class', $classes ) ) ) . '"' . ( '' !== $answer ? ' data-wpec-acc-answer="' . esc_attr( $answer ) . '"' : '' ) . '>';
 		}
 
@@ -1420,6 +1441,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 			if ( ( 'stripe' === $gateway || 'stripe_connect' === $gateway ) && ! wp_script_is( 'wpeasycart_stripe_js', 'registered' ) ) {
 				wp_register_script( 'wpeasycart_stripe_js', 'https://js.stripe.com/v3/', array(), EC_CURRENT_VERSION, false ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.NotInFooter -- the same handle and arguments wp_easycart_load_cart_js() uses.
 			}
+			/* 6.0.6: the Payment methods list's script ( the same handle ec_js_loader_v3() enqueues ). */
+			if ( ! wp_script_is( 'wpeasycart_account_payment_methods_js', 'registered' ) ) {
+				wp_register_script( 'wpeasycart_account_payment_methods_js', plugins_url( 'wp-easycart/design/theme/base-responsive-v3/ec-account-payment-methods.js', EC_PLUGIN_DIRECTORY ), array( 'jquery' ), EC_CURRENT_VERSION, true );
+			}
 		}
 
 		/*
@@ -1429,7 +1454,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 		 */
 
 		/**
-		 * Whether customers manage subscriptions in their account ( Stripe, and the store shows the link ).
+		 * Whether customers manage subscriptions and payment methods in their account ( Stripe, and Settings › Accounts › "Let
+		 * shoppers manage their subscriptions and payment methods": the switch the store's own account page reads for both ).
 		 *
 		 * @return bool
 		 */
@@ -1439,17 +1465,40 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account' ) ) :
 		}
 
 		/**
-		 * Whether the store sells downloads.
+		 * Whether the store sells downloads ( 6.0.6: the kept answer the store's own account page uses,
+		 * wp_easycart_account_lists::store_sells_downloads(), not a product query on every page ).
 		 *
 		 * @return bool
 		 */
 		public static function sells_downloads() {
+			if ( class_exists( 'wp_easycart_account_lists' ) && method_exists( 'wp_easycart_account_lists', 'store_sells_downloads' ) ) {
+				return wp_easycart_account_lists::store_sells_downloads();
+			}
 			static $sells = null;
 			if ( null === $sells ) {
 				global $wpdb;
 				$sells = (bool) $wpdb->get_var( 'SELECT product_id FROM ec_product WHERE is_download = 1 LIMIT 1' );
 			}
 			return $sells;
+		}
+
+		/**
+		 * Whether the signed-in customer bought a download ( a paid order with a download line; 6.0.6: a store that stopped selling
+		 * downloads still lists them ).
+		 *
+		 * @return bool
+		 */
+		public static function customer_has_downloads() {
+			static $has = array();
+			$user_id = isset( $GLOBALS['ec_cart_data']->cart_data->user_id ) ? (int) $GLOBALS['ec_cart_data']->cart_data->user_id : 0;
+			if ( $user_id <= 0 ) {
+				return false;
+			}
+			if ( ! isset( $has[ $user_id ] ) ) {
+				global $wpdb;
+				$has[ $user_id ] = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT ec_orderdetail.orderdetail_id FROM ec_orderdetail INNER JOIN ec_order ON ec_order.order_id = ec_orderdetail.order_id INNER JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.user_id = %d AND ec_orderstatus.is_approved = 1 AND ec_orderdetail.is_download = 1 LIMIT 1', $user_id ) );
+			}
+			return $has[ $user_id ];
 		}
 
 		/**

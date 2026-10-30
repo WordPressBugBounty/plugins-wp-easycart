@@ -1621,6 +1621,8 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 		 * post_id = 0 filter both move the batch forward.
 		 *
 		 * @since 6.0.0
+		 * @since 6.0.6 A product's page gets an empty excerpt: the excerpt is the merchant's SEO field and never a copy of the
+		 *              description ( the product editor's rule ), and a NULL description made the insert fail, so the product kept no page.
 		 */
 		private function step_rebuild_entity( $phase, $last_id, $deadline ) {
 			global $wpdb;
@@ -1631,7 +1633,7 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 			$entity = $map[ $phase ];
 			$columns = $entity['id'] . ' AS entity_id, post_id, ' . $entity['title'] . ' AS title';
 			if ( 'product' === $phase ) {
-				$columns .= ', model_number, description, activate_in_store';
+				$columns .= ', model_number, activate_in_store';
 			}
 			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ' . $columns . ' FROM ' . $entity['table'] . ' WHERE post_id = 0 AND ' . $entity['id'] . ' > %d ORDER BY ' . $entity['id'] . ' LIMIT %d', $last_id, self::JOB_BATCH ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- identifiers come from the fixed entity_map(); values are prepared.
 			$count = 0;
@@ -1643,7 +1645,7 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 						'post_status'  => $row->activate_in_store ? 'publish' : 'private',
 						'post_title'   => $row->title,
 						'post_type'    => 'ec_store',
-						'post_excerpt' => $row->description,
+						'post_excerpt' => '',
 					);
 				} else {
 					$post = array(
@@ -2648,7 +2650,7 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 		public function ec_no_payment_selected() {
 			$manual_payment = get_option( 'ec_option_use_direct_deposit' );
 			$affirm = get_option( 'ec_option_use_affirm' );
-			$third_party = get_option( 'ec_option_payment_third_party' );
+			$third_party = wp_easycart_third_party_payment::gateway(); /* 6.0.6: a retired third party ( Dwolla, PayPal Advanced ) takes no payments */
 			$live_payment = get_option( 'ec_option_payment_process_method' );
 
 			if ( $manual_payment || $affirm || $third_party || $live_payment )
@@ -2674,7 +2676,8 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 		}
 
 		public function ec_third_party_payment_selected() {
-			$third_party = get_option( 'ec_option_payment_third_party' );
+			/* 6.0.6: a retired third party ( Dwolla, PayPal Advanced ) is not offered at checkout; ec_payment_retired_notes() says so. */
+			$third_party = wp_easycart_third_party_payment::gateway();
 			if ( $third_party && $third_party != "0" )
 				return true;
 			else
@@ -2737,11 +2740,15 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 					return true;
 				else
 					return false;
-			} else if ( $third_party == "realex" ) {
+			} else if ( $third_party == "realex" || $third_party == "realex_thirdparty" ) { /* 6.0.6: the hosted Realex is saved as realex_thirdparty, which never matched */
 				if ( get_option( 'ec_option_realex_thirdparty_merchant_id' ) != "" && get_option( 'ec_option_realex_thirdparty_secret' ) != "" )
 					return true;
 				else
 					return false;
+			} else if ( $third_party == "cashfree" ) { /* 6.0.6: CashFree and 2Checkout had no check, so Store Status said their details were missing */
+				return ( get_option( 'ec_option_cashfree_app_id' ) != "" && get_option( 'ec_option_cashfree_secret' ) != "" );
+			} else if ( $third_party == "2checkout_thirdparty" ) {
+				return ( get_option( 'ec_option_2checkout_thirdparty_sid' ) != "" && get_option( 'ec_option_2checkout_thirdparty_secret_word' ) != "" );
 			} else if ( $third_party == "redsys" ) {
 				if ( get_option( 'ec_option_redsys_merchant_code' ) != "" && get_option( 'ec_option_redsys_terminal' ) != "" && get_option( 'ec_option_redsys_currency' ) != "" && get_option( 'ec_option_redsys_key' ) != "" )
 					return true;
@@ -2775,8 +2782,12 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 				return "PayPal Advanced";
 			else if ( $third_party == "skrill" )
 				return "Skrill";
-			else if ( $third_party == "realex" )
-				return "RealEx";
+			else if ( $third_party == "realex" || $third_party == "realex_thirdparty" )
+				return "Realex Payments";
+			else if ( $third_party == "cashfree" )
+				return "Cashfree";
+			else if ( $third_party == "2checkout_thirdparty" )
+				return "2Checkout";
 			else if ( $third_party == "redsys" )
 				return "Redsys";
 			else if ( $third_party == "paymentexpress_thirdparty" )
@@ -2801,6 +2812,15 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 		 */
 		public function ec_live_payment_missing() {
 			$method = get_option( 'ec_option_payment_process_method' );
+			/* 6.0.6: a gateway that no longer takes payments ( Moneris USA ) declines every payment. */
+			if ( class_exists( 'wp_easycart_admin_payment_v2' ) && method_exists( 'wp_easycart_admin_payment_v2', 'retired_notes' ) ) {
+				$retired = wp_easycart_admin_payment_v2::retired_notes();
+				if ( isset( $retired[ (string) $method ] ) ) {
+					return $retired[ (string) $method ]['title'] . '. ' . $retired[ (string) $method ]['text'];
+				}
+			} elseif ( 'moneris_us' === $method ) {
+				return __( 'Moneris no longer runs its United States gateway, so every card payment through Moneris USA is declined. Choose another card gateway on Settings › Payments.', 'wp-easycart' );
+			}
 			if ( 'square' === $method ) {
 				$sandbox = (bool) get_option( 'ec_option_square_is_sandbox' );
 				$token   = (string) get_option( $sandbox ? 'ec_option_square_sandbox_access_token' : 'ec_option_square_access_token' );
@@ -2834,7 +2854,7 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 			if ( class_exists( 'wp_easycart_admin_payment_v2' ) && method_exists( 'wp_easycart_admin_payment_v2', 'catalog' ) && method_exists( 'wp_easycart_admin_payment_v2', 'status' ) ) {
 				foreach ( wp_easycart_admin_payment_v2::catalog() as $key => $gateway ) {
 					$state = wp_easycart_admin_payment_v2::status( $key );
-					if ( is_array( $state ) && ! empty( $state['enabled'] ) && ! empty( $state['test'] ) ) {
+					if ( is_array( $state ) && ! empty( $state['enabled'] ) && ! empty( $state['test'] ) && ( ! isset( $state['state'] ) || 'retired' !== $state['state'] ) ) {
 						$names[] = isset( $gateway['label'] ) ? (string) $gateway['label'] : (string) $key;
 					}
 				}
@@ -2877,6 +2897,22 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 			 * @param string[] $names Gateway names.
 			 */
 			return array_values( array_unique( array_filter( (array) apply_filters( 'wp_easycart_payment_test_modes', $names ) ) ) );
+		}
+
+		/**
+		 * Settings that no longer work as they did, other than the live gateway itself ( ec_live_payment_missing() reports that ): NMI's
+		 * Cardinal Centinel 3-D Secure, now charged through NMI Direct Post, and a retired third-party gateway.
+		 *
+		 * @since 6.0.6
+		 * @return array[] Each: tone ( error | warning ), title, text.
+		 */
+		public function ec_payment_retired_notes() {
+			if ( ! class_exists( 'wp_easycart_admin_payment_v2' ) || ! method_exists( 'wp_easycart_admin_payment_v2', 'retired_notes' ) ) {
+				return array();
+			}
+			$notes = wp_easycart_admin_payment_v2::retired_notes();
+			unset( $notes[ (string) get_option( 'ec_option_payment_process_method' ) ] );
+			return array_values( $notes );
 		}
 
 		public function ec_live_payment_setup() {
@@ -2936,12 +2972,10 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 				else
 					return false;
 			} else if ( $live_payment == "moneris_us" ) {
-				if ( get_option( 'ec_option_moneris_us_store_id' ) != "" && get_option( 'ec_option_moneris_us_api_token' ) != "" )
-					return true;
-				else
-					return false;
+				return false; /* 6.0.6: Moneris no longer runs its US gateway ( ec_live_payment_missing() says so ) */
 			} else if ( $live_payment == "nmi" ) {
-				if ( get_option( 'ec_option_nmi_username' ) != "" && get_option( 'ec_option_nmi_password' ) != "" )
+				/* 6.0.6: an API security key ( WP EasyCart PRO 6.0.6 ), or the username and password NMI retires at the end of 2026. */
+				if ( '' !== trim( (string) get_option( 'ec_option_nmi_security_key' ) ) || ( get_option( 'ec_option_nmi_username' ) != "" && get_option( 'ec_option_nmi_password' ) != "" ) )
 					return true;
 				else
 					return false;
@@ -3050,7 +3084,7 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 			} else if ( $live_payment == "moneris_ca" ) {
 				return "Moneris Canada";
 			} else if ( $live_payment == "moneris_us" ) {
-				return "Moneris US";
+				return "Moneris USA";
 			} else if ( $live_payment == "nmi" ) {
 				return "Network Merchants (NMI)";
 			} else if ( $live_payment == "payline" ) {

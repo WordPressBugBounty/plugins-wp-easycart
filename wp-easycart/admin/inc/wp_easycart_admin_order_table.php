@@ -2369,6 +2369,9 @@ function ecv2_order_duplicate_create() {
 	unset( $new['order_id'], $new['order_date'] );
 	/* 6.0.2: the copy's own paid and fulfilled times ( Reports; set when its status is ). */
 	unset( $new['paid_at'], $new['fulfilled_at'] );
+	/* 6.0.6: the original's shipping receipt stays with it ( the copy would share its photo file, and removing either one's photo
+	   would remove both ). */
+	unset( $new['shipping_receipt_number'], $new['shipping_receipt_amount'], $new['shipping_receipt_date'], $new['shipping_receipt_note'], $new['shipping_receipt_file'], $new['shipping_receipt_by'], $new['shipping_receipt_at'] );
 
 	/* Never carry these over: identity, payment, fulfillment, refunds, integrations. */
 	$reset_blank = array(

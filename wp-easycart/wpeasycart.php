@@ -4,7 +4,7 @@
  * Plugin URI: http://www.wpeasycart.com
  * Description: The WordPress Shopping Cart by WP EasyCart is a simple eCommerce solution that installs into new or existing WordPress blogs. Customers purchase directly from your store! Get a full ecommerce platform in WordPress! Sell products, downloadable goods, gift cards, clothing and more! Now with WordPress, the powerful features are still very easy to administrate! If you have any questions, please view our website at <a href="http://www.wpeasycart.com" target="_blank">WP EasyCart</a>.
 
- * Version: 6.0.5
+ * Version: 6.0.6
  * Requires at least: 6.5
  * Requires PHP: 7.3
  * Author: WP EasyCart
@@ -19,7 +19,7 @@
  * This program is free to download and install and sell with PayPal. Although we offer a ton of FREE features, some of the more advanced features and payment options requires the purchase of our professional shopping cart admin plugin. Professional features include alternate third party gateways, live payment gateways, coupons, promotions, advanced product features, and much more!
  *
  * @package wpeasycart
- * @version 6.0.5
+ * @version 6.0.6
  * @author WP EasyCart <sales@wpeasycart.com>
  * @copyright Copyright (c) 2012, WP EasyCart
  * @link http://www.wpeasycart.com
@@ -28,9 +28,9 @@
 define( 'EC_PUGIN_NAME', 'WP EasyCart' );
 define( 'EC_PLUGIN_DIRECTORY', __DIR__ );
 define( 'EC_PLUGIN_DATA_DIRECTORY', __DIR__ . '-data' );
-define( 'EC_CURRENT_VERSION', '6_0_5' );
+define( 'EC_CURRENT_VERSION', '6_0_6' );
 define( 'EC_CURRENT_DB', '1_30' );/* Backwards Compatibility */
-define( 'EC_UPGRADE_DB', '132' );
+define( 'EC_UPGRADE_DB', '135' );
 
 /*
  * Gateway notifications ( webhooks ): Square ( 6.0.1 ), PayPal ( 6.0.2 ).
@@ -263,6 +263,216 @@ if ( ! function_exists( 'wp_easycart_paynow_za_lookup' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_easycart_paynow_za_notify_url' ) ) {
+	/**
+	 * The Notify URL to save with the Pay Now service key in the Netcash account. Netcash posts to the Accept, Decline and Notify
+	 * URLs saved there ( the form's own fields name none ) and takes them without a query string, so with pretty permalinks it is
+	 * home/wp-easycart-paynow-notify/ ( wp_easycart_paynow_za_notify_requested() ), else the hook address.
+	 *
+	 * @since 6.0.6
+	 * @return string
+	 */
+	function wp_easycart_paynow_za_notify_url() {
+		return get_option( 'permalink_structure' ) ? home_url( '/wp-easycart-paynow-notify/' ) : wp_easycart_hook_url( 'sagepay-webhook' );
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_paynow_za_notify_requested' ) ) {
+	/**
+	 * Is this request Netcash's post to the Notify URL without a query string ( wp_easycart_paynow_za_notify_url(), or the older
+	 * …/sagepay_paynow_za_payment_complete.php )?
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	function wp_easycart_paynow_za_notify_requested() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+		$uri    = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '';
+		if ( 'POST' !== $method || '' === $uri ) {
+			return false;
+		}
+		$home = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+		$path = trim( ( '' !== $home && 0 === strpos( $uri, $home ) ) ? substr( $uri, strlen( $home ) ) : $uri, '/' );
+		return 'wp-easycart-paynow-notify' === $path || '/sagepay_paynow_za_payment_complete.php' === substr( '/' . $path, -39 );
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_paynow_za_notification' ) ) {
+	/**
+	 * Netcash Pay Now's ( Sage Pay South Africa's ) notification ( ?wpeasycarthook=sagepay-webhook ): only its RequestTrace is taken from
+	 * the post; the order ( the reference checkout sent as p2, "<random>-<order id>" ), the amount and whether the payment was accepted
+	 * come from Netcash's own record of the transaction ( wp_easycart_paynow_za_lookup() ).
+	 *
+	 * 6.0.6: an accepted payment marks the order paid through wp_easycart_third_party_payment::paid() ( once, under the order's lock, for
+	 * its total ): a notification sent again while the first was still taking stock no longer takes it twice. A refused one ( Reason Denied )
+	 * goes through failed() ( Card Denied, with a note ).
+	 *
+	 * @since 6.0.6
+	 * @param array $post The notification ( unslashed ).
+	 * @return array status ( HTTP: 400 no or unknown trace, 503 Netcash could not be asked or the order is busy ), result, order_id.
+	 */
+	function wp_easycart_paynow_za_notification( $post ) {
+		global $wpdb;
+		$db     = new ec_db_admin();
+		$answer = function ( $status, $result, $order_id = 0 ) {
+			return array(
+				'status'   => (int) $status,
+				'result'   => (string) $result,
+				'order_id' => (int) $order_id,
+			);
+		};
+		$db->insert_response( 0, 0, 'SagePay PayNow South Africa', print_r( map_deep( (array) $post, 'sanitize_text_field' ), true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry.
+		$request_trace = ( isset( $post['RequestTrace'] ) && is_scalar( $post['RequestTrace'] ) ) ? sanitize_text_field( (string) $post['RequestTrace'] ) : '';
+		if ( '' === $request_trace ) {
+			return $answer( 400, 'missing trace' );
+		}
+		$transaction = wp_easycart_paynow_za_lookup( $request_trace );
+		if ( is_wp_error( $transaction ) ) {
+			$db->insert_response( 0, 1, 'SagePay PayNow South Africa', 'Error: ' . $transaction->get_error_message() );
+			return $answer( ( 'paynow_unreachable' === $transaction->get_error_code() ) ? 503 : 400, 'transaction not confirmed' );
+		}
+
+		$order_id = 0;
+		if ( isset( $transaction['Reference'] ) && preg_match( '/-(\d+)$/', (string) $transaction['Reference'], $reference_match ) ) {
+			$order_id = (int) $reference_match[1];
+		}
+		$order    = wp_easycart_third_party_payment::order( $order_id );
+		$accepted = ( isset( $transaction['TransactionAccepted'] ) && ( true === $transaction['TransactionAccepted'] || 'true' === strtolower( (string) $transaction['TransactionAccepted'] ) ) );
+		$amount   = ( isset( $transaction['Amount'] ) ) ? str_replace( array( ',', ' ' ), '', (string) $transaction['Amount'] ) : null;
+		$reason   = ( isset( $transaction['Reason'] ) ) ? (string) $transaction['Reason'] : '';
+		$gateways = array( 'sagepay_paynow_za' );
+		if ( $order && 'sagepay' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT order_gateway FROM ec_order WHERE order_id = %d', $order_id ) ) ) {
+			$gateways[] = (string) $order->payment_method; /* orders 6.0.1 knew by their order_gateway */
+		}
+
+		if ( ! $order || ! wp_easycart_third_party_payment::placed_with( $order, $gateways ) ) {
+			$db->insert_response( $order_id, 1, 'SagePay PayNow South Africa', 'Error: No Pay Now order matches this transaction reference.' );
+			return $answer( 200, 'no_order', $order_id );
+		}
+		if ( $accepted ) {
+			$paid = wp_easycart_third_party_payment::paid(
+				$order_id,
+				array(
+					'gateway'   => $gateways,
+					'label'     => 'Netcash Pay Now',
+					'amount'    => $amount,
+					'reference' => $request_trace,
+				)
+			);
+			if ( true === $paid ) {
+				return $answer( 200, 'paid', $order_id );
+			}
+			if ( false === $paid ) {
+				$db->insert_response( $order_id, 0, 'SagePay PayNow South Africa', 'Notice: The order was paid already, so this notification was not applied.' );
+				return $answer( 200, 'paid_already', $order_id );
+			}
+			return $answer( ( 'wpec_mark_paid_busy' === $paid->get_error_code() ) ? 503 : 200, $paid->get_error_code(), $order_id );
+		}
+		if ( 'Denied' === $reason ) {
+			return $answer( 200, wp_easycart_third_party_payment::failed( $order_id, 'Netcash Pay Now', 'Denied' ) ? 'failed' : 'failed_ignored', $order_id );
+		}
+		$db->insert_response( $order_id, 0, 'SagePay PayNow South Africa', 'Warning: Transaction not accepted, but also not denied. ' . $reason );
+		return $answer( 200, 'not_accepted', $order_id );
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_redsys_notification' ) ) {
+	/**
+	 * Redsys's on-line notification ( ?wpeasycarthook=redsys-webhook, DS_MERCHANT_MERCHANTURL ): checked by its signature ( WP EasyCart
+	 * PRO's Tpv::check() with the merchant key ), then a payment Redsys authorised ( Ds_Response 0000–0099 ) marks the order named by
+	 * Ds_Order ( the order id and three letters ) paid through wp_easycart_third_party_payment::paid(): once, only while it waits, only an
+	 * order placed with Redsys, for its total in the currency it was sent in. A refused payment ( Ds_Response 0100 and up ) goes through
+	 * failed() ( Card Denied ).
+	 *
+	 * 6.0.6: before, a notification sent again paid the order again ( stock and the receipt twice ), nothing checked the amount, the
+	 * order's status or its payment method, and a store no longer set to Redsys had a fatal error here ( Tpv not loaded ).
+	 *
+	 * @since 6.0.6
+	 * @param array $post The notification ( unslashed ): Ds_SignatureVersion, Ds_MerchantParameters, Ds_Signature.
+	 * @return array result ( paid, paid_already, failed, invalid, unavailable, or paid()'s error code ), order_id.
+	 */
+	function wp_easycart_redsys_notification( $post ) {
+		$db     = new ec_db_admin();
+		$answer = function ( $result, $order_id = 0 ) {
+			return array(
+				'result'   => (string) $result,
+				'order_id' => (int) $order_id,
+			);
+		};
+
+		$post = array_map( 'strval', array_filter( (array) $post, 'is_scalar' ) );
+		if ( ! class_exists( 'Tpv' ) && defined( 'EC_PLUGIN_DIRECTORY' ) && file_exists( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/Tpv.php' ) ) {
+			include_once EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/Tpv.php'; /* an order paid with Redsys after the store moved to another gateway */
+		}
+		if ( ! class_exists( 'Tpv' ) ) {
+			$db->insert_response( 0, 1, 'Redsys Failed', 'A Redsys notification arrived, but WP EasyCart PRO\'s Redsys files are not installed, so it could not be checked.' );
+			return $answer( 'unavailable' );
+		}
+		if ( ! isset( $post['Ds_SignatureVersion'], $post['Ds_MerchantParameters'], $post['Ds_Signature'] ) ) {
+			$db->insert_response( 0, 1, 'Redsys Failed', 'response was invalid.' );
+			return $answer( 'invalid' );
+		}
+		try {
+			$redsys     = new Tpv();
+			$parameters = $redsys->getMerchantParameters( $post['Ds_MerchantParameters'] );
+			$signed     = is_array( $parameters ) && $redsys->check( (string) get_option( 'ec_option_redsys_key' ), $post );
+		} catch ( Exception $e ) {
+			$db->insert_response( 0, 1, 'Redsys Try Failed', $e->getMessage() );
+			return $answer( 'invalid' );
+		}
+		if ( ! $signed ) {
+			$db->insert_response( 0, 1, 'Redsys Failed', 'response was invalid.' );
+			return $answer( 'invalid' );
+		}
+
+		$get = function ( $key ) use ( $parameters ) {
+			foreach ( $parameters as $name => $value ) {
+				if ( strtolower( (string) $name ) === strtolower( $key ) && is_scalar( $value ) ) {
+					return (string) $value;
+				}
+			}
+			return '';
+		};
+
+		$ds_order = $get( 'Ds_Order' );
+		$order_id = (int) substr( $ds_order, 0, -3 );
+		$response = $get( 'Ds_Response' );
+		$merchant = (string) get_option( 'ec_option_redsys_merchant_code' );
+		$db->insert_response( $order_id, 0, 'Redsys Success', $response . ', ' . print_r( $parameters, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry.
+		if ( '' !== $merchant && '' !== $get( 'Ds_MerchantCode' ) && ltrim( $get( 'Ds_MerchantCode' ), '0' ) !== ltrim( $merchant, '0' ) ) {
+			$db->insert_response( $order_id, 1, 'Redsys Failed', 'The notification is for another merchant code ( ' . $get( 'Ds_MerchantCode' ) . ' ), so it was ignored.' );
+			return $answer( 'invalid', $order_id );
+		}
+		if ( '' === $response || ! ctype_digit( $response ) ) {
+			$db->insert_response( $order_id, 1, 'Redsys Failed', 'The notification carries no Ds_Response, so it was ignored.' );
+			return $answer( 'invalid', $order_id );
+		}
+		if ( (int) $response > 99 ) {
+			return $answer( wp_easycart_third_party_payment::failed( $order_id, 'Redsys', 'Ds_Response ' . $response ) ? 'failed' : 'failed_ignored', $order_id );
+		}
+		$amount = $get( 'Ds_Amount' );
+		$paid   = wp_easycart_third_party_payment::paid(
+			$order_id,
+			array(
+				'gateway'         => 'redsys',
+				'label'           => 'Redsys',
+				'amount'          => ctype_digit( $amount ) ? (string) ( (int) $amount / 100 ) : null, /* Redsys's amounts are in cents ( Tpv::setAmount() ) */
+				'currency'        => $get( 'Ds_Currency' ),
+				'expect_currency' => (string) get_option( 'ec_option_redsys_currency' ),
+				'reference'       => $get( 'Ds_AuthorisationCode' ),
+			)
+		);
+		if ( true === $paid ) {
+			$db->update_order_transaction_id( $order_id, $get( 'Ds_AuthorisationCode' ) );
+			return $answer( 'paid', $order_id );
+		}
+		if ( false === $paid ) {
+			return $answer( 'paid_already', $order_id );
+		}
+		return $answer( $paid->get_error_code(), $order_id );
+	}
+}
+
 if ( ! function_exists( 'wp_easycart_onepage_active' ) ) {
 	/**
 	 * Is the one-page checkout in use? The setting ( Settings › Checkout ) only counts while WP EasyCart PRO unlocks it
@@ -298,10 +508,8 @@ if ( ! function_exists( 'wp_easycart_onepage_incompatible' ) ) {
 	 */
 	function wp_easycart_onepage_incompatible() {
 		$names       = array();
+		/* 6.0.6: PayPal Advanced was one; it is retired ( wp_easycart_third_party_payment::retired() ) and checkout no longer offers it. */
 		$third_party = (string) get_option( 'ec_option_payment_third_party' );
-		if ( 'paypal_advanced' == $third_party ) {
-			$names[] = 'PayPal Advanced';
-		}
 		if ( 'realex_thirdparty' == $third_party && 'hpp' == get_option( 'ec_option_realex_thirdparty_type' ) ) {
 			$names[] = 'Realex HPP';
 		}
@@ -442,6 +650,201 @@ if ( ! function_exists( 'wp_easycart_offers_your_price' ) ) {
 			$answer['attrs'] .= ' data-wpec-offer-rules="' . esc_attr( wp_json_encode( array_values( (array) ec_offer_display::get_product_price_rules( $product->product_id, $product->manufacturer_id, $price, $list ) ) ) ) . '"';
 		}
 		return $answer;
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_offers_listing_price' ) ) {
+	/**
+	 * The price a store card shows ( 6.0.6 ): a product in a list ( the store page, a category or manufacturer list, quick view,
+	 * the product widgets ). An Offers item discount the shopper is sure to get ( WP EasyCart PRO's product page answer: offers
+	 * whose conditions are about the shopper alone, stacked as the cart stacks them, ec_offer_display::get_product_price_preview() )
+	 * shows as on the product page: the price before it struck and the offer price. An offer with conditions the cart decides
+	 * ( spend, quantity, … ) only shows its badge. Before 6.0.6 a card showed an offer's badge beside the price without it, while
+	 * the classic promotions of 5.8 and older lowered the card's price ( ec_product ).
+	 *
+	 * No offer price where the card shows none of its own or the cart gives none: a price range, a label that replaces the price,
+	 * a hidden price, prices with and without VAT ( as the product page ), a subscription, a gift card, a donation.
+	 *
+	 * @since 6.0.6
+	 * @param ec_product $product Product.
+	 * @return array {
+	 *     @type bool  $offer  An offer's price is shown.
+	 *     @type float $price  The price shown: the offer's, else the product's ( as cards always printed it ).
+	 *     @type float $strike The price struck through ( 0 = none ). With an offer, the price before it while the store shows the
+	 *                         lowest price of the last 30 days ( wp_easycart_price_history::strike_before_offer() ), else the
+	 *                         higher of the compare-at price and the price. Without one, the compare-at price as cards print it.
+	 * }
+	 */
+	function wp_easycart_offers_listing_price( $product ) {
+		$price = ( is_object( $product ) && isset( $product->price ) ) ? (float) $product->price : 0.0;
+		$list  = ( is_object( $product ) && isset( $product->list_price ) ) ? (float) $product->list_price : 0.0;
+		// Without an offer: the card's figures as they are ( the amounts its filters always got ).
+		$answer = array(
+			'offer'  => false,
+			'price'  => ( is_object( $product ) && isset( $product->price ) ) ? $product->price : 0.0,
+			'strike' => ( $list > 0 ) ? $product->list_price : 0.0,
+		);
+		if ( $price <= 0 || ! is_object( $product ) || empty( $product->product_id ) || ! wp_easycart_offers_active() || ! class_exists( 'ec_offer_display' ) || ! method_exists( 'ec_offer_display', 'get_product_price_preview' ) ) {
+			return $answer;
+		}
+		if ( ! empty( $product->show_custom_price_range ) || ! empty( $product->is_subscription_item ) || ! empty( $product->is_giftcard ) || ! empty( $product->is_donation ) ) {
+			return $answer;
+		}
+		if ( ! empty( $product->replace_price_label ) && isset( $product->enable_price_label ) && in_array( (int) $product->enable_price_label, array( 1, 4, 5, 7 ), true ) ) {
+			return $answer; /* the card prints the label in place of the price */
+		}
+		if ( ! empty( $product->login_for_pricing ) && method_exists( $product, 'is_login_for_pricing_valid' ) && ! $product->is_login_for_pricing_valid() ) {
+			return $answer;
+		}
+		if ( ( ! empty( $product->is_catalog_mode ) && get_option( 'ec_option_hide_price_seasonal' ) ) || ( ! empty( $product->is_inquiry_mode ) && get_option( 'ec_option_hide_price_inquiry' ) ) ) {
+			return $answer;
+		}
+		if ( ! empty( $product->vat_rate ) && get_option( 'ec_option_show_multiple_vat_pricing' ) ) {
+			return $answer; /* the product page shows no offer price beside its two VAT prices either */
+		}
+		// The question the card's badge asks ( WP EasyCart PRO's ec_offer_template_hooks::render_tile_badge() ), answered once for both.
+		$offered = ec_offer_display::get_product_price_preview( (int) $product->product_id, isset( $product->manufacturer_id ) ? (int) $product->manufacturer_id : 0, $price, $list );
+		if ( false !== $offered && is_numeric( $offered ) && (float) $offered < $price ) {
+			$strike_base = class_exists( 'wp_easycart_price_history' ) && method_exists( 'wp_easycart_price_history', 'strike_before_offer' ) && wp_easycart_price_history::strike_before_offer();
+			$answer      = array(
+				'offer'  => true,
+				'price'  => (float) $offered,
+				'strike' => $strike_base ? $price : max( $list, $price ),
+			);
+		}
+		/**
+		 * The price a store card shows ( asked only where a card can show an offer's price: not for the cases above ).
+		 *
+		 * @since 6.0.6
+		 * @param array      $answer  { offer, price, strike }.
+		 * @param ec_product $product Product.
+		 */
+		$filtered = apply_filters( 'wp_easycart_offers_listing_price', $answer, $product );
+		if ( $filtered !== $answer && is_array( $filtered ) && isset( $filtered['price'] ) ) {
+			$answer = array(
+				'offer'  => ! empty( $filtered['offer'] ),
+				'price'  => (float) $filtered['price'],
+				'strike' => isset( $filtered['strike'] ) ? max( 0.0, (float) $filtered['strike'] ) : 0.0,
+			);
+		}
+		return $answer;
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_card_savings_enabled' ) ) {
+	/**
+	 * Whether store cards say what a shopper saves under a reduced price ( 6.0.6 ): Settings › Products › Pricing display ›
+	 * "Show what shoppers save on store cards" ( ec_option_show_card_savings, on; never saved = on ).
+	 *
+	 * @since 6.0.6
+	 * @param ec_product|null $product The product the card is for ( null: the store's choice ).
+	 * @return bool
+	 */
+	function wp_easycart_card_savings_enabled( $product = null ) {
+		$on = ( '0' !== (string) get_option( 'ec_option_show_card_savings', '1' ) );
+		/**
+		 * Whether store cards print "You save …" under a reduced price.
+		 *
+		 * @since 6.0.6
+		 * @param bool            $on      The store's choice.
+		 * @param ec_product|null $product The product the card is for ( null: the store's choice ).
+		 */
+		return (bool) apply_filters( 'wp_easycart_show_card_savings', $on, $product );
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_card_savings' ) ) {
+	/**
+	 * What a shopper saves on a store card ( 6.0.6 ): the price struck through less the price shown, whenever the card shows a
+	 * reduced price: a running offer's price ( wp_easycart_offers_listing_price() ) or a compare-at price above the price ( a
+	 * classic sale, a role price ). None for a price range, a label in place of the price, a hidden price, a price per square
+	 * foot or metre, a subscription or a donation, or while the store does not show savings ( wp_easycart_card_savings_enabled() ).
+	 * The Elementor Product Price widget's "You save" line works its figures out the same way ( WP_EasyCart_Product_Buy::price_state() ).
+	 *
+	 * @since 6.0.6
+	 * @param ec_product $product    Product.
+	 * @param array|null $card_price The card's { offer, price, strike } ( wp_easycart_offers_listing_price(), asked when null ).
+	 * @return array|null { amount, percent, offer, price, strike }, or null when the card shows no saving.
+	 */
+	function wp_easycart_card_savings( $product, $card_price = null ) {
+		if ( ! is_object( $product ) || empty( $product->product_id ) || ! wp_easycart_card_savings_enabled( $product ) ) {
+			return null;
+		}
+		if ( ! empty( $product->show_custom_price_range ) || ! empty( $product->is_subscription_item ) || ! empty( $product->is_donation ) || ! empty( $product->pricing_per_sq_foot ) ) {
+			return null;
+		}
+		if ( ! empty( $product->replace_price_label ) && isset( $product->enable_price_label ) && in_array( (int) $product->enable_price_label, array( 1, 4, 5, 7 ), true ) ) {
+			return null; /* the card prints the label in place of the price */
+		}
+		if ( ! empty( $product->login_for_pricing ) && method_exists( $product, 'is_login_for_pricing_valid' ) && ! $product->is_login_for_pricing_valid() ) {
+			return null;
+		}
+		if ( ( ! empty( $product->is_catalog_mode ) && get_option( 'ec_option_hide_price_seasonal' ) ) || ( ! empty( $product->is_inquiry_mode ) && get_option( 'ec_option_hide_price_inquiry' ) ) ) {
+			return null;
+		}
+		if ( ! is_array( $card_price ) ) {
+			$card_price = wp_easycart_offers_listing_price( $product );
+		}
+		$price  = isset( $card_price['price'] ) ? (float) $card_price['price'] : 0.0;
+		$strike = isset( $card_price['strike'] ) ? (float) $card_price['strike'] : 0.0;
+		$answer = null;
+		if ( $price >= 0 && $strike > 0 && $strike - $price >= 0.005 ) {
+			$decimals = ( isset( $GLOBALS['currency'] ) && is_object( $GLOBALS['currency'] ) && method_exists( $GLOBALS['currency'], 'get_decimal_length' ) ) ? max( 0, (int) $GLOBALS['currency']->get_decimal_length() ) : 2;
+			$percent  = (int) round( 100 - ( ( $price / $strike ) * 100 ) );
+			$answer   = array(
+				'amount'  => round( $strike - $price, $decimals ),
+				/* At least 1%, as the Product Price widget; never 100% while something is still charged. */
+				'percent' => ( $price > 0 ) ? min( 99, max( 1, $percent ) ) : 100,
+				'offer'   => ! empty( $card_price['offer'] ),
+				'price'   => $price,
+				'strike'  => $strike,
+			);
+		}
+		/**
+		 * What a store card says the shopper saves ( null: nothing ).
+		 *
+		 * @since 6.0.6
+		 * @param array|null $answer     { amount, percent, offer, price, strike }.
+		 * @param ec_product $product    Product.
+		 * @param array      $card_price The card's { offer, price, strike }.
+		 */
+		$answer = apply_filters( 'wp_easycart_card_savings', $answer, $product, $card_price );
+		return ( is_array( $answer ) && isset( $answer['amount'], $answer['percent'] ) && (float) $answer['amount'] > 0 ) ? $answer : null;
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_card_savings_html' ) ) {
+	/**
+	 * The "You save $13.00 (50%)" line under a store card's price ( 6.0.6, wp_easycart_card_savings() ), or ''. Words: the
+	 * language file's product_page › product_page_you_save ( [amount] the saving in the shopper's money, [percent] the number ).
+	 *
+	 * @since 6.0.6
+	 * @param ec_product $product    Product.
+	 * @param array|null $card_price The card's { offer, price, strike } ( asked when null ).
+	 * @param array      $args       base ( the class, ec_product_you_save ), offer_class ( added for an offer's price, base + _offer ),
+	 *                               class ( more classes ), template ( other words with [amount] and [percent] ), tag ( div | span ).
+	 * @return string Escaped HTML.
+	 */
+	function wp_easycart_card_savings_html( $product, $card_price = null, $args = array() ) {
+		$savings = wp_easycart_card_savings( $product, $card_price );
+		if ( null === $savings || ! isset( $GLOBALS['currency'] ) || ! is_object( $GLOBALS['currency'] ) ) {
+			return '';
+		}
+		$template = ( isset( $args['template'] ) && '' !== trim( (string) $args['template'] ) ) ? (string) $args['template'] : '';
+		if ( '' === $template && function_exists( 'wp_easycart_language' ) ) {
+			$template = wp_easycart_language()->get_text( 'product_page', 'product_page_you_save' );
+			$template = is_string( $template ) ? trim( html_entity_decode( wp_strip_all_tags( $template ), ENT_QUOTES, 'UTF-8' ) ) : '';
+		}
+		if ( '' === $template || 'product_page_you_save' === $template ) {
+			$template = 'You save [amount] ([percent]%)'; /* a store whose language file has not taken 6.0.6's phrases yet */
+		}
+		$amount = html_entity_decode( wp_strip_all_tags( (string) $GLOBALS['currency']->get_currency_display( $savings['amount'] ) ), ENT_QUOTES, 'UTF-8' );
+		$text   = str_replace( array( '[amount]', '[percent]' ), array( $amount, (string) $savings['percent'] ), $template );
+		$base   = ( isset( $args['base'] ) && '' !== trim( (string) $args['base'] ) ) ? trim( (string) $args['base'] ) : 'ec_product_you_save';
+		$offer  = isset( $args['offer_class'] ) ? trim( (string) $args['offer_class'] ) : $base . '_offer';
+		$class  = $base . ( ( $savings['offer'] && '' !== $offer ) ? ' ' . $offer : '' ) . ( ( isset( $args['class'] ) && '' !== trim( (string) $args['class'] ) ) ? ' ' . trim( (string) $args['class'] ) : '' );
+		$tag    = ( isset( $args['tag'] ) && 'span' === $args['tag'] ) ? 'span' : 'div';
+		return '<' . $tag . ' class="' . esc_attr( $class ) . '">' . esc_html( $text ) . '</' . $tag . '>';
 	}
 }
 
@@ -687,6 +1090,23 @@ if ( ! function_exists( 'wp_easycart_maybe_purge_admin_password_backup' ) ) {
 }
 add_action( 'update_option_ec_option_enable_legacy_app_auth', 'wp_easycart_maybe_purge_admin_password_backup', 10, 2 );
 add_action( 'add_option_ec_option_enable_legacy_app_auth', 'wp_easycart_maybe_purge_admin_password_backup', 10, 2 );
+
+if ( ! function_exists( 'wp_easycart_direct_affirm_retired' ) ) {
+	/**
+	 * Direct Affirm is retired ( 6.0.6, Matt ): its switch reads as off whatever is saved, so no checkout ( a store's copy of a template
+	 * too ) offers WP EasyCart PRO's own Affirm connection. Its return could not finish an order ( Affirm posts back without the cart
+	 * form's nonce ) and no settings screen set it. Affirm is offered through Stripe ( Settings › Payments › Stripe's payment methods ).
+	 * Orders it took still refund through it ( ec_config.php loads ec_affirm while its keys are saved ), and a store that had it on is
+	 * told on EasyCart screens ( wp_easycart_admin_direct_affirm ).
+	 *
+	 * @since 6.0.6
+	 * @return string '0'.
+	 */
+	function wp_easycart_direct_affirm_retired() {
+		return '0';
+	}
+}
+add_filter( 'pre_option_ec_option_use_affirm', 'wp_easycart_direct_affirm_retired' );
 
 require_once( EC_PLUGIN_DIRECTORY . '/inc/ec_config.php' );
 
@@ -990,7 +1410,7 @@ function wpeasycart_update_check() {
 		$wpoptions->add_options();
 		wp_easycart_language()->update_language_data();
 		update_option( 'ec_option_wpoptions_version', EC_CURRENT_VERSION );
-		update_option( 'ec_option_language_sections_rev', '6.0.5-usage-levels' );
+		update_option( 'ec_option_language_sections_rev', '6.0.6-payment-methods' );
 		/* 6.0.2: a store that chose to share usage data before sending came back queues its setup once ( catch_up() ). 6.0.3: an
 		   update event with a fresh check-in ( not on a first install, which has no version before ). */
 		add_option( 'wp_easycart_installed_at', 0, '', false ); /* 0: installed before 6.0.3 recorded it */
@@ -1000,7 +1420,7 @@ function wpeasycart_update_check() {
 				wp_easycart_admin_tracking::instance()->updated( $ec_tracking_from, EC_CURRENT_VERSION );
 			}
 		}
-	} else if ( '6.0.5-usage-levels' != get_option( 'ec_option_language_sections_rev' ) ) {
+	} else if ( '6.0.6-payment-methods' != get_option( 'ec_option_language_sections_rev' ) ) {
 		/* 6.0.2: new phrases reach stores that already merged a 6.0.2 build: the one-page checkout's ( cart_onepage ), then
 		   the order payments ones ( documents: pay_paid_label, pay_balance_label, account_pay_balance ), then the Elementor
 		   upgrade's: the sections elementor_templates, elementor_product, elementor_product_info, elementor_shop,
@@ -1051,11 +1471,29 @@ function wpeasycart_update_check() {
 		   the subscription page's email first sign up ( cart_login: subscription_email_*, subscription_set_password_*, 6.0.5 ), then the
 		   checkout's email first ( cart_login: checkout_email_*, checkout_password_*, checkout_account_required, checkout_set_password_text ), then
 		   the email step's human check ( cart_login: checkout_email_check, 6.0.5 ), then usage levels ( cart_login: subscription_level_choose,
-		   subscription_level_update, subscription_units_range; account_subscriptions: subscription_level_change, _current, _hint, _hint_up, 6.0.5 ).
+		   subscription_level_update, subscription_units_range; account_subscriptions: subscription_level_change, _current, _hint, _hint_up, 6.0.5 ), then the product safety tab
+		   ( product_details: product_details_safety_tab, _safety_manufacturer, _safety_responsible, _safety_product, _safety_warnings, _safety_sku, 6.0.6 ), then
+		   "Change payment method" as a button's words ( cart_payment_information: cart_change_payment_method, ec_language::replaced_phrases(), 6.0.6 ), then
+		   what My Account says on a per-seat plan that only adds seats or keeps them out of My Account ( account_subscriptions:
+		   subscription_units_hint_up, subscription_units_off, 6.0.6 ), then the fewest and most seats a customer may choose there
+		   ( account_subscriptions: subscription_units_between, _between_step, _at_least, _at_least_step, 6.0.6 ), then what a store card says a shopper
+		   saves ( product_page: product_page_you_save ) and the offer badge's own words ( cart_offers: offer_badge_percent_off, offer_badge_amount_off, 6.0.6 ), then the name the
+		   shop cards' "+3" swatch link reads out ( elementor_shop: shop_more_options_label, 6.0.6 ), then the Elementor Product Badges
+		   widget's discount badge in the offer badge's words ( elementor_product: badge_sale_percent "[percent]% OFF", replaced only
+		   while a store still reads "-[percent]%", 6.0.6 ), then the cart page's "or pay with" line and its one-line coupon, gift card
+		   and shipping estimate rows on phones ( cart: cart_express_or; cart_coupons: cart_coupon_toggle, cart_gift_card_toggle;
+		   cart_estimate_shipping: cart_estimate_shipping_toggle, 6.0.6 ), then a cart line's "each" ( cart: cart_item_each, 6.0.6 ), then the
+		   classic checkout's details step ( cart: cart_step_of, cart_steps_label; cart_form_notices: cart_field_optional;
+		   cart_billing_information: cart_billing_information_title_both, cart_add_address2, cart_add_company, 6.0.6 ), then My Account's
+		   orders search and page links ( account_orders: account_orders_search_*, account_orders_paging_label; account_navigation:
+		   account_paging_*; account_dashboard: account_dashboard_downloads_paging_label, 6.0.6 ), then My Account's Downloads page and
+		   the subscriptions' page links ( account_navigation: account_navigation_downloads; account_dashboard: account_downloads_*;
+		   account_subscriptions: account_subscriptions_paging_label, 6.0.6 ), then My Account's Payment methods page ( account_navigation:
+		   account_navigation_payment_methods_page; account_subscriptions: payment_methods_*, 6.0.6 ).
 		   Missing sections and keys are added; an existing phrase changes only while it still reads as the English copy ( or a
 		   translation that lost a [token] ), so a store's own wording stays. */
 		wp_easycart_language()->update_language_data();
-		update_option( 'ec_option_language_sections_rev', '6.0.5-usage-levels' );
+		update_option( 'ec_option_language_sections_rev', '6.0.6-payment-methods' );
 	}
 
 	/* 6.0.4: under WP-CLI too, so the first wp command after wp plugin update brings the tables up to date, as opening wp-admin does. */
@@ -1214,52 +1652,23 @@ function load_ec_pre() {
 		wpeasycart_session()->handle_session();
 	}
 
-	if ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] == "checkout_success" && isset( $_GET['error_description'] ) && get_option( 'ec_option_payment_third_party' ) == "dwolla_thirdparty" ) {
-		$db = new ec_db();
-		$db->insert_response( (int) $_GET['order_id'], 1, "Dwolla Third Party", print_r( $_GET, true ) );
-		header( "location: " . esc_url_raw( wpeasycart_links()->get_account_page( 'order_details', array( 'order_id' => (int) $_GET['order_id'], 'ec_error' => 'dwolla_error' ) ) ) );
-		die();
-	} else if ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] == "checkout_success" && get_option( 'ec_option_payment_third_party' ) == "dwolla_thirdparty" && isset( $_GET['signature'] ) && isset( $_GET['checkoutId'] ) && isset( $_GET['amount'] ) ) {
+	// 6.0.6: the subscription page ( a Sign Up link, a pricing table's button ) is often the first store page a shopper opens.
+	// ec_cartpage::display_subscription_page() starts the session too, but while the page is drawn: with a classic theme the
+	// page's headers are out by then, so the cookie never reached the browser and every nonce on the page was made for a session
+	// the next request did not have ( the email step's first Continue answered "expired" and reloaded the page ). Start it here,
+	// before anything is sent, when the page is drawn in this request; a dynamic cart ( cache prevention, the one-page checkout )
+	// draws the page by AJAX, which starts it, and keeps its cached page free of a cookie.
+	if ( isset( $_GET['ec_page'], $_GET['subscription'] ) && 'subscription_info' === $_GET['ec_page'] && ! wp_easycart_cart_is_dynamic() && function_exists( 'wpeasycart_session' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- routing only; nothing is changed but the visitor's own cart session.
+		wpeasycart_session()->handle_session();
+	}
 
-		$dwolla_verification = ec_dwolla_verify_signature( sanitize_text_field( $_GET['signature'] ), sanitize_text_field( $_GET['checkoutId'] ), sanitize_text_field( $_GET['amount'] ) );
-		if ( $dwolla_verification ) {
-			global $wpdb;
-			$db = new ec_db_admin();
-			$db->update_order_status( (int) $_GET['order_id'], "10" );
-
-			// send email
-			$order_row = $db->get_order_row_admin( (int) $_GET['order_id'] );
-			$orderdetails = $db->get_order_details_admin( (int) $_GET['order_id'] );
-
-			/* Update Stock Quantity */
-			foreach ( $orderdetails as $orderdetail ) {
-				$product = $wpdb->get_row( $wpdb->prepare( "SELECT ec_product.* FROM ec_product WHERE ec_product.product_id = %d", $orderdetail->product_id ) );
-				if ( $product ) {
-					if ( $product->use_optionitem_quantity_tracking ) {
-						$db->update_quantity_value( $orderdetail->quantity, $orderdetail->product_id, $orderdetail->optionitem_id_1, $orderdetail->optionitem_id_2, $orderdetail->optionitem_id_3, $orderdetail->optionitem_id_4, $orderdetail->optionitem_id_5 );
-					}
-					$db->update_product_stock( $orderdetail->product_id, $orderdetail->quantity );
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log( order_id, order_log_key ) VALUES( %d, "order-stock-update" )', (int) $_GET['order_id'] ) );
-					$order_log_id = $wpdb->insert_id;
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "product_id", %s )', $order_log_id, (int) $_GET['order_id'], $orderdetail->product_id ) );
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "quantity", %s )', $order_log_id, (int) $_GET['order_id'], '-' . $orderdetail->quantity ) );
-				}
-			}
-
-			$order_display = new ec_orderdisplay( $order_row, true );
-			$order_display->send_email_receipt();
-			$order_display->send_gift_cards();
-
-			do_action( 'wpeasycart_order_paid', (int) $_GET['order_id'] );
-
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $_GET['order_id'] ) ) ) );
-			die();
-		} else {
-			$db = new ec_db();
-			$db->insert_response( (int) $_GET['order_id'], 1, "Dwolla Third Party", print_r( $_GET, true ) );
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_account_page( 'order_details', array( 'order_id' => (int) $_GET['order_id'], 'ec_error' => 'dwolla_error' ) ) ) );
-			die();
-		}
+	/* 6.0.6: Dwolla's return ( wp_easycart_dwolla_return() ): the order is marked paid once, for its total, through wp_easycart_third_party_payment::paid().
+	   Dwolla is retired in the same release ( checkout no longer offers it ), but a store still set to it keeps this answer for a late return. */
+	if ( isset( $_GET['ec_page'] ) && 'checkout_success' === $_GET['ec_page'] && 'dwolla_thirdparty' === get_option( 'ec_option_payment_third_party' ) && ( isset( $_GET['error_description'] ) || isset( $_GET['signature'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Dwolla's redirect back, checked by its signature.
+		$wpec_dwolla = wp_easycart_dwolla_return( wp_unslash( $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- as above.
+		nocache_headers();
+		wp_safe_redirect( $wpec_dwolla['url'] );
+		exit;
 	}
 
 	/* Update the Menu and Product Statistics */
@@ -1308,10 +1717,10 @@ function load_ec_pre() {
 	} else if ( isset( $_GET['ec_action'] ) && $_GET['ec_action'] == "deconetwork_add_to_cart" ) {
 		$ec_cartpage = new ec_cartpage( true );
 		$ec_cartpage->process_form_action( "deconetwork_add_to_cart" );
-	} else if ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] == "checkout_success" && isset( $_GET['ec_action'] ) && $_GET['ec_action'] == "paymentexpress" ) {
+	} else if ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] == "checkout_success" && isset( $_GET['ec_action'] ) && $_GET['ec_action'] == "paymentexpress" && class_exists( 'ec_paymentexpress_thirdparty' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- PxPay's redirect back ( read back from PxPay ); 6.0.6: only with ec_paymentexpress_thirdparty loaded, a store not on PxPay had a fatal error here.
 		$ec_cartpage = new ec_cartpage();
 		$ec_cartpage->process_form_action( "paymentexpress_thirdparty_response" );
-	} else if ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] == "nets_return" && isset( $_GET['transactionId'] ) ) {
+	} else if ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] == "nets_return" && isset( $_GET['transactionId'] ) && class_exists( 'ec_nets' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nets' redirect back ( no nonce possible ); 6.0.6: only with ec_nets loaded, a store not on Nets had a fatal error here.
 		global $wpdb;
 		$order_id = $wpdb->get_var( $wpdb->prepare( "SELECT ec_order.order_id FROM ec_order WHERE ec_order.nets_transaction_id = %s", sanitize_text_field( $_GET['transactionId'] ) ) );
 
@@ -1946,6 +2355,10 @@ function ec_js_loader_v3() {
 		if ( wp_easycart_onepage_active() ) {
 			wp_enqueue_script( 'wpeasycart_onepage_js', plugins_url( 'wp-easycart/design/theme/base-responsive-v3/ec-checkout-onepage.js', EC_PLUGIN_DIRECTORY ), array( 'jquery', 'wpeasycart_js' ), EC_CURRENT_VERSION, false );
 		}
+		/* 6.0.6: the Express checkout strip's layout, for the one-page checkout and the cart page's express buttons alike. */
+		wp_enqueue_script( 'wpeasycart_express_js', plugins_url( 'wp-easycart/design/theme/base-responsive-v3/ec-express-strip.js', EC_PLUGIN_DIRECTORY ), array( 'jquery' ), EC_CURRENT_VERSION, false );
+		/* 6.0.6: the checkout's order summary ( the one-page column kept in view, the classic steps' summary bar, code rows and field folds ). */
+		wp_enqueue_script( 'wpeasycart_checkout_summary_js', plugins_url( 'wp-easycart/design/theme/base-responsive-v3/ec-checkout-summary.js', EC_PLUGIN_DIRECTORY ), array( 'jquery' ), EC_CURRENT_VERSION, false );
 
 		/*
 		 * Text / textarea modifier input rules ( 6.0.0 ). Separate file so theme copies of ec-store.js don't need updating.
@@ -1959,6 +2372,10 @@ function ec_js_loader_v3() {
 		 * account page because the Elementor account dashboard widget renders subscriptions without the [ec_account] shortcode that sets $is_wpec_account.
 		 */
 		wp_enqueue_script( 'wpeasycart_account_subscriptions_js', plugins_url( 'wp-easycart/design/theme/base-responsive-v3/ec-account-subscriptions.js', EC_PLUGIN_DIRECTORY ), array( 'jquery', 'wpeasycart_js' ), EC_CURRENT_VERSION, true );
+		/* 6.0.6: My Account's Payment methods page ( Stripe subscriptions ): add, use, make default and remove cards. Footer; delegated events. */
+		if ( class_exists( 'wp_easycart_payment_methods' ) && wp_easycart_payment_methods::enabled() ) {
+			wp_enqueue_script( 'wpeasycart_account_payment_methods_js', plugins_url( 'wp-easycart/design/theme/base-responsive-v3/ec-account-payment-methods.js', EC_PLUGIN_DIRECTORY ), array( 'jquery' ), EC_CURRENT_VERSION, true );
+		}
 		/* Native reviews ( 6.0.0 ): rating-bar filter and the review-request landing. Footer; plain DOM, no jQuery dependency. */
 		wp_enqueue_script( 'wpeasycart_reviews_js', plugins_url( 'wp-easycart/design/theme/base-responsive-v3/ec_reviews_native.js', EC_PLUGIN_DIRECTORY ), array( 'wpeasycart_js' ), EC_CURRENT_VERSION, true );
 
@@ -3057,7 +3474,7 @@ function load_ec_account_register( $atts ) {
 
 function wp_easycart_dynamic_account_display( $language = 'NONE', $force_page = false, $shortcode_atts = array() ) {
 	$account_page = '';
-	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details' );
+	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details', 'downloads', 'payment_methods' ); /* 6.0.6: downloads, payment_methods */
 	if ( $force_page ) {
 		$account_page = sanitize_key( $force_page );
 	} else if ( isset( $_GET['ec_page'] ) && in_array( $_GET['ec_page'], $pages ) ) {
@@ -3078,6 +3495,10 @@ function wp_easycart_dynamic_account_display( $language = 'NONE', $force_page = 
 	$success_code = ( isset( $_GET['account_success'] ) && in_array( $_GET['account_success'], $valid_success_codes ) ) ? sanitize_text_field( $_GET['account_success'] ) : '';
 	$error_code = ( isset( $_GET['account_error'] ) && in_array( $_GET['account_error'], $valid_error_codes ) ) ? sanitize_text_field( $_GET['account_error'] ) : '';
 	echo '<div id="wpeasycart_account_holder" style="position:relative; width:100%; min-height:350px;" data-account-page="' . esc_js( $account_page ) . '" data-page-id="' . esc_js( get_queried_object_id() ) . '" data-success-code="' . esc_js( $success_code ) . '" data-error-code="' . esc_js( $error_code ) . '" data-language="' . esc_attr( sanitize_text_field( $language ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'wp-easycart-get-dynamic-account-page' ) ) . '"';
+	/* 6.0.6: the page and search of the account's lists the address asks for ( wp_easycart_account_lists ), sent with the request. */
+	if ( class_exists( 'wp_easycart_account_lists' ) && '' !== wp_easycart_account_lists::holder_data() ) {
+		echo ' data-list="' . esc_attr( wp_easycart_account_lists::holder_data() ) . '"';
+	}
 	foreach ( $shortcode_atts as $shortcode_att => $shortcode_att_value ) {
 		if ( 'elementor' == $shortcode_att ) {
 			echo ' data-elementor="' . ( ( (bool) $shortcode_att_value ) ? '1' : '0' ) . '"';
@@ -3091,7 +3512,7 @@ function wp_easycart_dynamic_account_display( $language = 'NONE', $force_page = 
 	$wpec_account_view = (string) strtok( $account_page, '-' );
 	if ( in_array( $wpec_account_view, array( 'order_details', 'subscription_details' ), true ) ) {
 		$wpec_account_shape = 'cart';
-	} else if ( in_array( $wpec_account_view, array( 'orders', 'subscriptions', 'subscription' ), true ) ) {
+	} else if ( in_array( $wpec_account_view, array( 'orders', 'subscriptions', 'subscription', 'downloads', 'payment_methods' ), true ) ) {
 		$wpec_account_shape = 'list';
 	} else {
 		$wpec_account_shape = 'form';
@@ -7371,6 +7792,20 @@ function ec_ajax_get_stripe_shipping_dynamic() {
 	}
 	wp_easycart_wallet_pays_by_card(); /* 6.0.2: the sheet's total and the intent it confirms are a card payment's ( Card flex fees ) */
 
+	/* 6.0.6: a page that sent the store's checks ( the box above the express buttons ) is held to them before the payment is confirmed. */
+	if ( class_exists( 'wp_easycart_checkout_needs' ) && wp_easycart_checkout_needs::checks_sent() ) {
+		$wpec_needs = wp_easycart_checkout_needs::errors( false, true, true );
+		if ( $wpec_needs ) {
+			echo wp_json_encode(
+				array(
+					'is_valid' => false,
+					'redirect' => wpeasycart_links()->get_cart_page( '', array( 'ec_cart_error' => $wpec_needs[0] ) ),
+				)
+			);
+			die();
+		}
+	}
+
 	if ( isset( $_POST['shippingAddress'] ) && is_array( $_POST['shippingAddress'] ) ) {
 		// Update Shipping
 		/* 6.0.4: what the shopper typed is unslashed ( WordPress adds slashes to $_POST: "O'Neil" was saved as "O\'Neil" ). */
@@ -7685,6 +8120,22 @@ function ec_ajax_square_complete_payment() {
 			)
 		);
 		die();
+	}
+	/* 6.0.6: a page that sent the store's checks ( the terms box above the express buttons, or the checkout's own ) is held to them
+	   before Square is asked to charge. */
+	if ( class_exists( 'wp_easycart_checkout_needs' ) && wp_easycart_checkout_needs::checks_sent() ) {
+		$wpec_needs = wp_easycart_checkout_needs::errors( false, true, true );
+		if ( $wpec_needs ) {
+			wp_easycart_payment_key_unlock( 'square', $wpec_square_key );
+			$wpec_notes = ( new ec_cartpage() )->cart_error_notes();
+			echo wp_json_encode(
+				array(
+					'error' => wp_strip_all_tags( isset( $wpec_notes[ $wpec_needs[0] ] ) ? (string) $wpec_notes[ $wpec_needs[0] ] : '' ),
+					'code'  => $wpec_needs[0],
+				)
+			);
+			die();
+		}
 	}
 	if ( isset( $_POST['wallet'] ) && '1' === sanitize_key( wp_unslash( $_POST['wallet'] ) ) ) {
 		wp_easycart_wallet_pays_by_card( true ); /* 6.0.2: Apple Pay / Google Pay pay as a card: Square charges, and the order keeps, the Card flex fees */
@@ -9221,6 +9672,15 @@ function ec_ajax_redeem_coupon_code() {
 	$coupon_code = "";
 	if ( isset( $_POST['couponcode'] ) ) {
 		$coupon_code = trim( sanitize_text_field( $_POST['couponcode'] ) );
+	}
+
+	/*
+	 * 6.0.2 checkout protection: unknown codes are counted, so bots can't guess codes without limit. 6.0.6: the limit is asked before
+	 * the code is kept. A shopper who has tried too many is stopped and the cart keeps the code it had: the typed code was saved first,
+	 * so a real code typed while paused still took its discount off although the box said it was refused.
+	 */
+	$wpec_code_gate = ( '' !== $coupon_code && class_exists( 'wp_easycart_checkout_guard' ) ) ? wp_easycart_checkout_guard::code_check( 'coupon' ) : true;
+	if ( isset( $_POST['couponcode'] ) && ! is_wp_error( $wpec_code_gate ) ) {
 		$GLOBALS['ec_cart_data']->cart_data->coupon_code = preg_replace( "/[^A-Za-z0-9_\-\$\%]/", '', stripslashes_deep( $coupon_code ) );
 	}
 
@@ -9228,8 +9688,6 @@ function ec_ajax_redeem_coupon_code() {
 	wp_easycart_cache::cart_changed();
 	do_action( 'wpeasycart_cart_updated' );
 
-	/* 6.0.2 checkout protection: unknown codes are counted, so bots can't guess codes without limit. */
-	$wpec_code_gate = ( '' !== $coupon_code && class_exists( 'wp_easycart_checkout_guard' ) ) ? wp_easycart_checkout_guard::code_check( 'coupon' ) : true;
 	$coupon = is_wp_error( $wpec_code_gate ) ? false : $GLOBALS['ec_coupons']->redeem_coupon_code( $coupon_code );
 	if ( ! $coupon && '' !== $coupon_code && ! is_wp_error( $wpec_code_gate ) && class_exists( 'wp_easycart_checkout_guard' ) ) {
 		wp_easycart_checkout_guard::code_failed( 'coupon' );
@@ -9430,15 +9888,21 @@ function ec_ajax_redeem_gift_card() {
 	if ( isset( $_POST['giftcard'] ) )
 		$gift_card = trim( sanitize_text_field( $_POST['giftcard'] ) );
 
-	$GLOBALS['ec_cart_data']->cart_data->giftcard = $gift_card;
+	/*
+	 * 6.0.2 checkout protection: gift card numbers can be guessed like card numbers; wrong ones are counted. 6.0.6: the limit is asked
+	 * before the card is kept, as for coupons ( ec_ajax_redeem_coupon_code() ): a card typed while paused never reaches the cart, which
+	 * keeps the card it had ( a real card typed then took its balance off ).
+	 */
+	$wpec_code_gate = ( '' !== $gift_card && class_exists( 'wp_easycart_checkout_guard' ) ) ? wp_easycart_checkout_guard::code_check( 'giftcard' ) : true;
+	if ( ! is_wp_error( $wpec_code_gate ) ) {
+		$GLOBALS['ec_cart_data']->cart_data->giftcard = $gift_card;
+	}
 
 	$GLOBALS['ec_cart_data']->save_session_to_db();
 	wp_easycart_cache::cart_changed();
 	do_action( 'wpeasycart_cart_updated' );
 
 	$db = new ec_db();
-	/* 6.0.2 checkout protection: gift card numbers can be guessed like card numbers; wrong ones are counted. */
-	$wpec_code_gate = ( '' !== $gift_card && class_exists( 'wp_easycart_checkout_guard' ) ) ? wp_easycart_checkout_guard::code_check( 'giftcard' ) : true;
 	$giftcard = is_wp_error( $wpec_code_gate ) ? false : $db->redeem_gift_card( $gift_card );
 	/* 6.0.4: a real card with nothing left says so ( it was "valid" with nothing taken off, or for a Square gift card "Not a valid gift
 	   card number" ), is taken off the cart and is not counted as a guessed number. */
@@ -10858,7 +11322,7 @@ if ( ! function_exists( 'wp_easycart_payment_key_lock' ) ) {
 	 * to $wait seconds. MySQL before 5.7 keeps one named lock per connection, so never take it inside another GET_LOCK section.
 	 *
 	 * @since 6.0.4
-	 * @param string $gateway square | paypal.
+	 * @param string $gateway square | paypal | amazonpay ( 6.0.6: the Amazon checkout session ).
 	 * @param string $key     The payment's id.
 	 * @param int    $wait    Seconds to wait.
 	 * @return bool|null True when held; false when another request still held it after $wait seconds; null without a key or
@@ -10882,7 +11346,7 @@ if ( ! function_exists( 'wp_easycart_payment_key_unlock' ) ) {
 	 * Release wp_easycart_payment_key_lock().
 	 *
 	 * @since 6.0.4
-	 * @param string $gateway square | paypal.
+	 * @param string $gateway square | paypal | amazonpay ( 6.0.6: the Amazon checkout session ).
 	 * @param string $key     The payment's id.
 	 */
 	function wp_easycart_payment_key_unlock( $gateway, $key ) {
@@ -10902,7 +11366,7 @@ if ( ! function_exists( 'wp_easycart_payment_key_order_id' ) ) {
 	 * card ) is never found.
 	 *
 	 * @since 6.0.4
-	 * @param string $gateway square | paypal.
+	 * @param string $gateway square | paypal | amazonpay ( 6.0.6: the Amazon checkout session ).
 	 * @param string $key     The payment's id.
 	 * @return int Order id, or 0.
 	 */
@@ -10928,7 +11392,7 @@ if ( ! function_exists( 'wp_easycart_payment_key_record' ) ) {
 	 * and gateway only.
 	 *
 	 * @since 6.0.4
-	 * @param string $gateway  square | paypal.
+	 * @param string $gateway  square | paypal | amazonpay.
 	 * @param string $key      The payment's id.
 	 * @param int    $order_id Order.
 	 */
@@ -10962,10 +11426,11 @@ function wp_easycart_summary_text( $key, $fallback, $title = '' ) {
  * 6.0.4: prints the one-page checkout's order summary lines ( ec_cart_summary_line_v2.php, a store's copy in wp-easycart-data first ).
  *
  * @since 6.0.4
- * @param ec_cart $cart The cart.
- * @param string  $copy desktop ( the summary column ) or mobile ( the phone summary ): the quantity boxes keep their older ids.
+ * @param ec_cart   $cart The cart.
+ * @param string    $copy desktop ( the summary column ) or mobile ( the phone summary ): the quantity boxes keep their older ids.
+ * @param bool|null $edit 6.0.6: false = read only ( the classic checkout's summary, ec_checkout_summary.php ); null = the setting.
  */
-function wp_easycart_summary_lines( $cart, $copy = 'desktop' ) {
+function wp_easycart_summary_lines( $cart, $copy = 'desktop', $edit = null ) {
 	if ( ! is_object( $cart ) || empty( $cart->cart ) ) {
 		return;
 	}
@@ -10984,7 +11449,7 @@ function wp_easycart_summary_lines( $cart, $copy = 'desktop' ) {
 	 * @param bool    $edit The setting "Items can be changed on the one-page checkout".
 	 * @param ec_cart $cart The cart.
 	 */
-	$wpec_summary_edit = (bool) apply_filters( 'wp_easycart_onepage_summary_editable', (bool) get_option( 'ec_option_onepage_checkout_quantity_adjust_on' ), $cart );
+	$wpec_summary_edit = ( false === $edit ) ? false : (bool) apply_filters( 'wp_easycart_onepage_summary_editable', (bool) get_option( 'ec_option_onepage_checkout_quantity_adjust_on' ), $cart );
 	foreach ( array_values( $cart->cart ) as $cartitem_index => $cartitem ) {
 		include $file;
 	}
@@ -11229,7 +11694,7 @@ function ec_ajax_get_dynamic_account_page() {
 		die();
 	}
 
-	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details' );
+	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details', 'downloads', 'payment_methods' ); /* 6.0.6: downloads, payment_methods */
 	if ( sanitize_text_field( $_POST['account_page'] ) != '' && !in_array( sanitize_text_field( $_POST['account_page'] ), $pages ) && substr( sanitize_text_field( $_POST['account_page'] ), 0, 13 ) != 'order_details' && substr( sanitize_text_field( $_POST['account_page'] ), 0, 20 ) != 'subscription_details' && substr( sanitize_text_field( $_POST['account_page'] ), 0, 14 ) != 'reset_password' ) {
 		$account_page = '';
 	} else {
@@ -11240,6 +11705,11 @@ function ec_ajax_get_dynamic_account_page() {
 		wp_easycart_language()->update_selected_language( sanitize_text_field( $_POST['language'] ) );
 		$GLOBALS['ec_cart_data']->cart_data->translate_to = sanitize_text_field( $_POST['language'] );
 		$GLOBALS['ec_cart_data']->save_session_to_db( );
+	}
+
+	/* 6.0.6: the page and search of the account's lists, from the address of the page that asked. */
+	if ( isset( $_POST['list'] ) && is_string( $_POST['list'] ) && class_exists( 'wp_easycart_account_lists' ) ) {
+		wp_easycart_account_lists::set_posted( wp_unslash( $_POST['list'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only the lists' arguments are kept, each cleaned where read.
 	}
 
 	//Get the variables from the AJAX call
@@ -11529,6 +11999,53 @@ function wp_easycart_reset_rewrite_check() {
 }
 
 /**
+ * The store's status for a Stripe subscription ( 6.0.6 ). Stripe keeps a subscription "active" while its payments are paused
+ * ( pause_collection ) or while it is set to end with its period ( cancel_at_period_end ); the store keeps those as paused and
+ * canceling, as WP EasyCart PRO's subscription screen writes them ( ec_stripe_subscriptions::local_status() ). Before, the next
+ * customer.subscription.updated mapped active back to Active: a pause was undone ( and members-only content opened again ) and
+ * so was a cancellation at the period's end.
+ *
+ * @since 6.0.6
+ * @param object $subscription Stripe subscription ( a webhook's data object ).
+ * @return string|null The store's status, or null for a Stripe status the store does not keep ( incomplete ).
+ */
+function wp_easycart_stripe_subscription_local_status( $subscription ) {
+	if ( ! is_object( $subscription ) || ! isset( $subscription->status ) ) {
+		return null;
+	}
+	$status_map = array(
+		'active'             => 'Active',
+		'trialing'           => 'Active',
+		'past_due'           => 'Failed',
+		'unpaid'             => 'Failed',
+		'canceled'           => 'Canceled',
+		'incomplete_expired' => 'Canceled',
+	);
+	$status_map = apply_filters( 'wp_easycart_stripe_subscription_status_map', $status_map );
+	$status     = (string) $subscription->status;
+	if ( ! isset( $status_map[ $status ] ) ) {
+		return null;
+	}
+	$local = (string) $status_map[ $status ];
+	if ( 'Canceled' !== $local ) {
+		if ( ! empty( $subscription->cancel_at_period_end ) ) {
+			$local = 'canceling';
+		} elseif ( ! empty( $subscription->pause_collection ) ) {
+			$local = 'paused';
+		}
+	}
+	/**
+	 * The store's status for a Stripe subscription, as the webhook keeps it.
+	 *
+	 * @since 6.0.6
+	 *
+	 * @param string $local        Active | Failed | Canceled | canceling | paused.
+	 * @param object $subscription Stripe subscription.
+	 */
+	return (string) apply_filters( 'wp_easycart_stripe_subscription_local_status', $local, $subscription );
+}
+
+/**
  * A plan change that charged nothing ( 6.0.3 ): Stripe's invoice for a subscription update with nothing paid, such as a change
  * during a free trial ( the trial goes on ) or one covered by credit. It is not a payment, so the webhook records no order and
  * leaves the subscription's dates, price and payment count as the change left them.
@@ -11798,6 +12315,10 @@ function wp_easycart_paypal_signature_ok( $payload, $webhook_id ) {
 
 add_action( 'wp', 'wp_easycart_webhook_catch' );
 function wp_easycart_webhook_catch() {
+	/* 6.0.6: Netcash Pay Now's Notify URL is saved in the Netcash account without a query string ( wp_easycart_paynow_za_notify_url() ). */
+	if ( ! isset( $_GET['wpeasycarthook'] ) && wp_easycart_paynow_za_notify_requested() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- routing only.
+		$_GET['wpeasycarthook'] = 'sagepay-webhook';
+	}
 	if ( isset( $_GET['wpeasycarthook'] ) && $_GET['wpeasycarthook'] == 'stripe-webhook' ) {
 		$body = @file_get_contents('php://input');
 		$json = wp_easycart_stripe_webhook_event( $body ); /* 6.0.2: a signed event, or one read back from Stripe */
@@ -11894,20 +12415,13 @@ function wp_easycart_webhook_catch() {
 				} else if ( $webhook_type == "customer.subscription.updated" && isset( $webhook_data->id ) && '' != $webhook_data->id && isset( $webhook_data->status ) ) {
 					$subscription_row = $mysqli->get_stripe_subscription( $webhook_data->id );
 					if ( $subscription_row && 0 != $subscription_row->subscription_id ) {
-						$status_map = array(
-							'active'             => 'Active',
-							'trialing'           => 'Active',
-							'past_due'           => 'Failed',
-							'unpaid'             => 'Failed',
-							'canceled'           => 'Canceled',
-							'incomplete_expired' => 'Canceled',
-						);
-						$status_map = apply_filters( 'wp_easycart_stripe_subscription_status_map', $status_map );
-						if ( isset( $status_map[ $webhook_data->status ] ) && $status_map[ $webhook_data->status ] != $subscription_row->subscription_status ) {
-							$wpdb->query( $wpdb->prepare( "UPDATE ec_subscription SET subscription_status = %s WHERE stripe_subscription_id = %s", $status_map[ $webhook_data->status ], $webhook_data->id ) );
+						/* 6.0.6: paused and canceling kept ( wp_easycart_stripe_subscription_local_status() ), as WP EasyCart PRO writes them. */
+						$wpec_local_status = wp_easycart_stripe_subscription_local_status( $webhook_data );
+						if ( null !== $wpec_local_status && (string) $subscription_row->subscription_status !== $wpec_local_status ) {
+							$wpdb->query( $wpdb->prepare( 'UPDATE ec_subscription SET subscription_status = %s WHERE stripe_subscription_id = %s', $wpec_local_status, $webhook_data->id ) );
 							wp_easycart_cache::forget_subscription( $webhook_data->id, 'stripe_subscription_id' ); /* 6.0.4: the account's subscription list */
-							$mysqli->insert_response( 0, 0, "STRIPE Subscription", 'Subscription ' . $webhook_data->id . ' status synced: ' . $subscription_row->subscription_status . ' -> ' . $status_map[ $webhook_data->status ] . ' ( Stripe status ' . $webhook_data->status . ' )' );
-							do_action( 'wp_easycart_subscription_status_synced', $subscription_row, $status_map[ $webhook_data->status ], $webhook_data );
+							$mysqli->insert_response( 0, 0, 'STRIPE Subscription', 'Subscription ' . $webhook_data->id . ' status synced: ' . $subscription_row->subscription_status . ' -> ' . $wpec_local_status . ' ( Stripe status ' . $webhook_data->status . ' )' );
+							do_action( 'wp_easycart_subscription_status_synced', $subscription_row, $wpec_local_status, $webhook_data );
 						}
 						/* 6.0.3: a plan change that started at renewal, or was paid after 3-D Secure, applies here ( read again from Stripe ). */
 						if ( class_exists( 'wp_easycart_subscription_changes' ) ) {
@@ -12393,10 +12907,17 @@ function wp_easycart_webhook_catch() {
 		$ec_db_admin = new ec_db_admin();
 
 		$body = @file_get_contents('php://input');
+
+		/* 6.0.6: PayPal Standard posts its IPN to this address ( the checkout form's notify_url ). It was answered "No event type
+		   match" and every PayPal Standard order stayed at Third Party Pending; it is confirmed with PayPal and applied now. */
+		if ( class_exists( 'wp_easycart_paypal_ipn' ) && wp_easycart_paypal_ipn::is_ipn( $body ) ) {
+			wp_easycart_paypal_ipn::respond( wp_easycart_paypal_ipn::handle( $body ) );
+		}
+
 		$json = json_decode( $body );
 
-		/* 6.0.2: anything that is not a PayPal event ( no event_type: a PayPal Standard IPN post, a stray request ) is
-		   answered as before and acts on nothing; it is not an event, so it stays out of the notification log. */
+		/* 6.0.2: anything that is not a PayPal event ( no event_type: a stray request ) is answered as before and acts on
+		   nothing; it is not an event, so it stays out of the notification log. */
 		if ( ! is_object( $json ) || ! isset( $json->event_type ) || ! is_scalar( $json->event_type ) ) {
 			$ec_db_admin->insert_response( 0, 0, 'PayPal Webhook', 'No event type match! ---- ' . print_r( $json, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry, as before.
 			wp_send_json_success( array( 'success' => true ), 200 );
@@ -12570,138 +13091,21 @@ function wp_easycart_webhook_catch() {
 		wp_send_json_success( array( 'success' => true ), 200 );
 
 	} else if ( isset( $_GET['wpeasycarthook'] ) && $_GET['wpeasycarthook'] == 'redsys-webhook' ) {
-		global $wpdb;
-		$mysqli = new ec_db_admin();
-
-		try{
-			$redsys = new Tpv();
-			$key = get_option( 'ec_option_redsys_key' );
-
-			$parameters = $redsys->getMerchantParameters( sanitize_text_field( $_POST["Ds_MerchantParameters"] ) );
-			$DsResponse = (int) $parameters["Ds_Response"];
-			$DsResponse += 0;
-			if ( $redsys->check( $key, $_POST ) && $DsResponse <= 99 ) {
-				$order_id = intval( substr( $parameters['Ds_Order'], 0, -3 ) );
-				$response_code = intval( $parameters['Ds_Response'] );
-				$mysqli->insert_response( $order_id, 0, "Redsys Success", $response_code . ", " . print_r( $parameters, true ) );
-
-
-				if ( $response_code <= 99 ) {
-					$mysqli->update_order_transaction_id( $order_id, $parameters['Ds_AuthorisationCode'] );
-					$order_row = $mysqli->get_order_row_admin( $order_id );
-					$orderdetails = $mysqli->get_order_details_admin( $order_id );
-
-					if ( $order_row ) {
-						$mysqli->update_order_status( $order_id, "10" );
-						do_action( 'wpeasycart_order_paid', $order_id );
-
-						/* Update Stock Quantity */
-						foreach ( $orderdetails as $orderdetail ) {
-							$product = $wpdb->get_row( $wpdb->prepare( "SELECT ec_product.* FROM ec_product WHERE ec_product.product_id = %d", $orderdetail->product_id ) );
-							if ( $product ) {
-								if ( $product->use_optionitem_quantity_tracking ) {
-									$mysqli->update_quantity_value( $orderdetail->quantity, $orderdetail->product_id, $orderdetail->optionitem_id_1, $orderdetail->optionitem_id_2, $orderdetail->optionitem_id_3, $orderdetail->optionitem_id_4, $orderdetail->optionitem_id_5 );
-								}
-								$mysqli->update_product_stock( $orderdetail->product_id, $orderdetail->quantity );
-								$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log( order_id, order_log_key ) VALUES( %d, "order-stock-update" )', $order_id ) );
-								$order_log_id = $wpdb->insert_id;
-								$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "product_id", %s )', $order_log_id, $order_id, $orderdetail->product_id ) );
-								$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "quantity", %s )', $order_log_id, $order_id, '-' . $orderdetail->quantity ) );
-							}
-						}
-
-						// send email
-						$order_display = new ec_orderdisplay( $order_row, true, true );
-						$order_display->send_email_receipt();
-						$order_display->send_gift_cards();
-					}
-				}
-			} else {
-				$mysqli->insert_response( 0, 1, "Redsys Failed", "response was invalid." );
-			}
-		}
-		catch( Exception $e ) {
-			$mysqli->insert_response( 0, 1, "Redsys Try Failed", $e->getMessage() );
-		}
+		/* 6.0.6: wp_easycart_redsys_notification() ( once, for the order's amount, through wp_easycart_third_party_payment::paid() ). */
+		wp_easycart_redsys_notification( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Redsys's notification, checked by its signature.
 		wp_send_json_success( array( 'success' => true ), 200 );
 
 	} else if ( isset( $_GET['wpeasycarthook'] ) && $_GET['wpeasycarthook'] == 'sagepay-webhook' ) {
-		global $wpdb;
-		$mysqli = new ec_db_admin();
-
 		/*
-		 * 6.0.2: the post only supplies the RequestTrace. The order, the amount and whether the payment was accepted
-		 * all come from Netcash's own record of that transaction ( wp_easycart_paynow_za_lookup() ). The order is
-		 * named by the reference checkout sent as p2, "<random>-<order id>".
+		 * 6.0.2: the post only supplies the RequestTrace. The order, the amount and whether the payment was accepted all come from
+		 * Netcash's own record of that transaction ( wp_easycart_paynow_za_lookup() ). 6.0.6: wp_easycart_paynow_za_notification().
 		 */
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- server-to-server notification from Netcash; its content is confirmed with Netcash below.
-		$mysqli->insert_response( 0, 0, 'SagePay PayNow South Africa', print_r( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ), true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry.
-		$request_trace = ( isset( $_POST['RequestTrace'] ) ) ? sanitize_text_field( wp_unslash( $_POST['RequestTrace'] ) ) : '';
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- server-to-server notification from Netcash; its content is confirmed with Netcash.
+		$wpec_paynow = wp_easycart_paynow_za_notification( wp_unslash( $_POST ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
-		if ( '' === $request_trace ) {
-			wp_send_json_error( array( 'message' => 'missing trace' ), 400 );
-		}
-
-		$transaction = wp_easycart_paynow_za_lookup( $request_trace );
-		if ( is_wp_error( $transaction ) ) {
-			$mysqli->insert_response( 0, 1, 'SagePay PayNow South Africa', 'Error: ' . $transaction->get_error_message() );
-			// Not answered with a 200, so a resent notification can still complete the order.
-			wp_send_json_error( array( 'message' => 'transaction not confirmed' ), ( 'paynow_unreachable' === $transaction->get_error_code() ) ? 503 : 400 );
-		}
-
-		$order_id = 0;
-		if ( isset( $transaction['Reference'] ) && preg_match( '/-(\d+)$/', (string) $transaction['Reference'], $reference_match ) ) {
-			$order_id = (int) $reference_match[1];
-		}
-		$order_row = ( $order_id ) ? $mysqli->get_order_row_admin( $order_id ) : false;
-		$accepted  = ( isset( $transaction['TransactionAccepted'] ) && ( true === $transaction['TransactionAccepted'] || 'true' === strtolower( (string) $transaction['TransactionAccepted'] ) ) );
-		$amount    = ( isset( $transaction['Amount'] ) ) ? (float) str_replace( array( ',', ' ' ), '', (string) $transaction['Amount'] ) : -1;
-		$reason    = ( isset( $transaction['Reason'] ) ) ? (string) $transaction['Reason'] : '';
-
-		if ( ! $order_row || ( 'sagepay_paynow_za' !== $order_row->payment_method && 'sagepay' !== $order_row->order_gateway ) ) {
-			$mysqli->insert_response( $order_id, 1, 'SagePay PayNow South Africa', 'Error: No Pay Now order matches this transaction reference.' );
-
-		} elseif ( ! in_array( (int) $order_row->orderstatus_id, array( 5, 7, 8, 9 ), true ) ) {
-			// Already paid, or moved on by the store ( refunded, cancelled ): a repeat of the notification changes nothing.
-			$mysqli->insert_response( $order_id, 0, 'SagePay PayNow South Africa', 'Notice: The order is no longer awaiting payment, so this notification was not applied.' );
-
-		} elseif ( $accepted && abs( round( $amount, 2 ) - round( (float) $order_row->grand_total, 2 ) ) < 0.005 ) {
-			$mysqli->update_order_status( $order_id, '10' );
-			do_action( 'wpeasycart_order_paid', $order_id );
-
-			/* Update Stock Quantity: Pay Now orders are not taken out of stock until paid. */
-			$orderdetails = $mysqli->get_order_details_admin( $order_id );
-			foreach ( $orderdetails as $orderdetail ) {
-				if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT stock_adjusted FROM ec_orderdetail WHERE orderdetail_id = %d', $orderdetail->orderdetail_id ) ) ) {
-					continue;
-				}
-				$product = $wpdb->get_row( $wpdb->prepare( 'SELECT ec_product.* FROM ec_product WHERE ec_product.product_id = %d', $orderdetail->product_id ) );
-				if ( $product ) {
-					if ( $product->use_optionitem_quantity_tracking ) {
-						$mysqli->update_quantity_value( $orderdetail->quantity, $orderdetail->product_id, $orderdetail->optionitem_id_1, $orderdetail->optionitem_id_2, $orderdetail->optionitem_id_3, $orderdetail->optionitem_id_4, $orderdetail->optionitem_id_5 );
-					}
-					$mysqli->update_product_stock( $orderdetail->product_id, $orderdetail->quantity );
-					$mysqli->update_details_stock_adjusted( $orderdetail->orderdetail_id );
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log( order_id, order_log_key ) VALUES( %d, "order-stock-update" )', $order_id ) );
-					$order_log_id = $wpdb->insert_id;
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "product_id", %s )', $order_log_id, $order_id, $orderdetail->product_id ) );
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "quantity", %s )', $order_log_id, $order_id, '-' . $orderdetail->quantity ) );
-				}
-			}
-
-			// Send the receipt and any gift cards.
-			$order_display = new ec_orderdisplay( $mysqli->get_order_row_admin( $order_id ), true, true );
-			$order_display->send_email_receipt();
-			$order_display->send_gift_cards();
-
-		} elseif ( $accepted ) {
-			$mysqli->insert_response( $order_id, 1, 'SagePay PayNow South Africa', 'Error: Transaction total does not match that in the order table.' );
-
-		} elseif ( 'Denied' === $reason ) {
-			$mysqli->update_order_status( $order_id, '7' );
-
-		} else {
-			$mysqli->insert_response( $order_id, 0, 'SagePay PayNow South Africa', 'Warning: Transaction not accepted, but also not denied. ' . $reason );
+		if ( 200 !== $wpec_paynow['status'] ) {
+			/* Not answered with a 200, so a resent notification can still complete the order. */
+			wp_send_json_error( array( 'message' => $wpec_paynow['result'] ), $wpec_paynow['status'] );
 		}
 		wp_send_json_success( array( 'success' => true ), 200 );
 
@@ -13276,12 +13680,98 @@ function ec_call_hook( $hook_array, $class_args ) {
 	$hook_array[0]( $hook_array[1], $class_args );
 }
 
-function ec_dwolla_verify_signature( $proposedSignature, $checkoutId, $amount ) {
-	$apiSecret = get_option( 'ec_option_dwolla_thirdparty_secret' );
-	$amount = number_format( $amount, 2 );
-	$signature = hash_hmac("sha1", "{$checkoutId}&{$amount}", $apiSecret);
+/**
+ * Does Dwolla's return carry its signature ( hex HMAC-SHA1 of "<checkoutId>&<amount>" with the store's secret )?
+ *
+ * 6.0.6: the amount is signed with two decimals and no thousands separator ( number_format()'s default comma made every total of
+ * 1,000 or more fail ), or with the comma as Dwolla's own PHP sample wrote it; compared with hash_equals().
+ *
+ * @param string $proposed_signature The signature Dwolla sent.
+ * @param string $checkout_id        Dwolla's checkout.
+ * @param string $amount             The amount Dwolla sent.
+ * @return bool
+ */
+function ec_dwolla_verify_signature( $proposed_signature, $checkout_id, $amount ) {
+	$secret = (string) get_option( 'ec_option_dwolla_thirdparty_secret' );
+	$amount = str_replace( array( ',', ' ' ), '', (string) $amount );
+	if ( '' === $secret || '' === (string) $checkout_id || ! is_numeric( $amount ) ) {
+		return false;
+	}
+	foreach ( array_unique( array( number_format( (float) $amount, 2, '.', '' ), number_format( (float) $amount, 2 ) ) ) as $text ) {
+		if ( hash_equals( hash_hmac( 'sha1', $checkout_id . '&' . $text, $secret ), strtolower( (string) $proposed_signature ) ) ) {
+			return true;
+		}
+	}
+	return false;
+}
 
-	return $signature == $proposedSignature;
+/**
+ * The shopper back from Dwolla's off-site gateway ( the redirect address checkout sent: the cart page, ec_page=checkout_success ).
+ *
+ * 6.0.6: Dwolla's signature covers only its checkout and the amount, never the order or the status, so the order is marked paid
+ * through wp_easycart_third_party_payment::paid(): the order must still wait, must have been placed with Dwolla, Dwolla's amount must
+ * be its total, the status Completed, and the checkout pays one order once ( it is kept on the order ). Before, any signed return,
+ * replayed with another order_id or with status=Failed, marked that order paid, and a reload paid it again ( stock and the receipt twice ).
+ *
+ * @since 6.0.6
+ * @param array $query The return's query ( unslashed ).
+ * @return array result ( paid, paid_already, busy, cancelled, invalid, refused ), order_id, url ( where to send the shopper ).
+ */
+function wp_easycart_dwolla_return( $query ) {
+	$query    = array_map( 'strval', array_filter( (array) $query, 'is_scalar' ) );
+	$order_id = isset( $query['order_id'] ) ? (int) $query['order_id'] : 0;
+	$failed   = wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'thirdparty_failed' ) );
+	$summary  = wp_json_encode( array_intersect_key( $query, array_flip( array( 'order_id', 'orderId', 'checkoutId', 'amount', 'status', 'transaction', 'test', 'error', 'error_description' ) ) ) );
+	$answer   = function ( $result, $url ) use ( $order_id ) {
+		return array(
+			'result'   => $result,
+			'order_id' => $order_id,
+			'url'      => $url,
+		);
+	};
+	if ( isset( $query['error_description'] ) || isset( $query['error'] ) ) {
+		wp_easycart_third_party_payment::log( $order_id, 'Dwolla Third Party', 'The payment was not completed: ' . $summary, true );
+		return $answer( 'cancelled', $failed );
+	}
+	if ( ! isset( $query['signature'], $query['checkoutId'], $query['amount'] ) || ! ec_dwolla_verify_signature( $query['signature'], $query['checkoutId'], $query['amount'] ) ) {
+		wp_easycart_third_party_payment::log( $order_id, 'Dwolla Third Party', 'A return without a valid Dwolla signature was ignored: ' . $summary, true );
+		return $answer( 'invalid', $failed );
+	}
+	if ( isset( $query['orderId'] ) && '' !== $query['orderId'] && (int) $query['orderId'] !== $order_id ) {
+		wp_easycart_third_party_payment::log( $order_id, 'Dwolla Third Party', 'The return named another order than the one Dwolla was paid for, so it was ignored: ' . $summary, true );
+		return $answer( 'invalid', $failed );
+	}
+	if ( ! isset( $query['status'] ) || 'completed' !== strtolower( $query['status'] ) ) {
+		wp_easycart_third_party_payment::log( $order_id, 'Dwolla Third Party', 'Dwolla did not say the payment was completed, so the order was not marked paid: ' . $summary, true );
+		$order = wp_easycart_third_party_payment::order( $order_id );
+		if ( wp_easycart_third_party_payment::placed_with( $order, 'dwolla_thirdparty' ) && wp_easycart_third_party_payment::awaiting( $order ) ) {
+			/* translators: %s: the status Dwolla gave, e.g. Pending. */
+			wp_easycart_third_party_payment::note( $order_id, sprintf( __( 'Dwolla sent the shopper back with the payment status "%s", so the order was not marked paid. Check the payment in your Dwolla account and mark the order paid once it is completed.', 'wp-easycart' ), isset( $query['status'] ) ? sanitize_text_field( $query['status'] ) : '' ) );
+		}
+		return $answer( 'refused', $failed );
+	}
+	$paid = wp_easycart_third_party_payment::paid(
+		$order_id,
+		array(
+			'gateway'   => 'dwolla_thirdparty',
+			'label'     => 'Dwolla',
+			'amount'    => str_replace( array( ',', ' ' ), '', $query['amount'] ),
+			'reference' => preg_replace( '/[^A-Za-z0-9-]/', '', $query['checkoutId'] ),
+			'claim'     => true,
+		)
+	);
+
+	$success = wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => $order_id ) );
+	if ( true === $paid ) {
+		return $answer( 'paid', $success );
+	}
+	if ( false === $paid ) {
+		return $answer( 'paid_already', $success );
+	}
+	if ( 'wpec_mark_paid_busy' === $paid->get_error_code() ) {
+		return $answer( 'busy', $success ); /* another request is marking it paid now */
+	}
+	return $answer( 'refused', $failed );
 }
 
 add_filter( 'wp_nav_menu_items', 'ec_custom_cart_in_menu', 10, 2 );

@@ -245,7 +245,7 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			if ( '' !== $card && '0' !== $card && ! in_array( $card, array( 'stripe', 'stripe_connect', 'square' ), true ) ) {
 				$out[] = self::gateway_label( $card );
 			}
-			$third = (string) get_option( 'ec_option_payment_third_party' );
+			$third = wp_easycart_third_party_payment::gateway(); /* 6.0.6: never a retired third party ( Dwolla, PayPal Advanced ) */
 			if ( '' !== $third && '0' !== $third && ! isset( $methods['paypal'] ) ) {
 				$out[] = self::gateway_label( $third );
 			}
@@ -426,6 +426,246 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			return round( (float) $order->grand_total, 2 );
 		}
 
+		/* ------------------------------------------------------------------ */
+		/* Flex-Fees                                                           */
+		/* ------------------------------------------------------------------ */
+
+		/**
+		 * The payment type a pay link payment is for the Flex-Fee rules: a Square card, PayPal, or the type Stripe's Payment
+		 * Element reports ( a card, a wallet or Link is a card, as at checkout: ec_tax::fee_type_for() ).
+		 *
+		 * @since 6.0.6
+		 * @param string $gateway      stripe | square | paypal.
+		 * @param string $element_type The Payment Element's type, for Stripe ( card, klarna, paypal, … ).
+		 * @return string
+		 */
+		public static function fee_type( $gateway, $element_type = '' ) {
+			if ( ! class_exists( 'ec_tax' ) || ! method_exists( 'ec_tax', 'fee_type_for' ) ) {
+				return '';
+			}
+			if ( 'paypal' === $gateway ) {
+				return ec_tax::fee_type_for( 'third_party' );
+			}
+			if ( 'square' === $gateway ) {
+				return ec_tax::fee_type_for( 'credit_card', 'card' );
+			}
+			return ec_tax::fee_type_for( 'credit_card', preg_replace( '/[^a-z0-9_]/', '', strtolower( (string) $element_type ) ) );
+		}
+
+		/**
+		 * 6.0.6 ( FREE #496 ): the Flex-Fees a pay link adds for the way the customer pays. Only rules limited to payment types
+		 * count: the order already has the fees everyone pays ( checkout, or the store when it built the order ). A fee the order
+		 * already has ( the same label ) is not added again, and a payment toward the balance of an order already paid adds none.
+		 * The rules see the order as checkout saw the cart: its shipping address ( else billing ), the customer's role, its lines
+		 * and subtotal, and its total before fees and tips for a percentage of the order total.
+		 *
+		 * @since 6.0.6
+		 * @param object $order    Order row ( ec_order.* ).
+		 * @param string $fee_type Payment type ( fee_type() ); '' adds none.
+		 * @return array Fees: label, rate, amount.
+		 */
+		public static function fees( $order, $fee_type ) {
+			global $wpdb;
+			static $cache = array();
+
+			$fee_type = (string) $fee_type;
+			if ( '' === $fee_type || ! is_object( $order ) || empty( $order->order_id ) || ! class_exists( 'ec_tax' ) || ! method_exists( 'ec_tax', 'fee_lines' ) || ! class_exists( 'ec_db' ) || self::is_balance( $order ) ) {
+				return array();
+			}
+			$key = (int) $order->order_id . '|' . $fee_type . '|' . (string) $order->grand_total;
+			if ( isset( $cache[ $key ] ) ) {
+				return $cache[ $key ];
+			}
+			new ec_db();
+			$rules = array();
+			foreach ( (array) ec_db::get_fees() as $rule ) {
+				if ( isset( $rule->fee_payment_type ) && '' !== (string) $rule->fee_payment_type && '[]' !== (string) $rule->fee_payment_type ) {
+					$rules[] = $rule;
+				}
+			}
+			$fees = array();
+			if ( $rules ) {
+				$order_id = (int) $order->order_id;
+				$on_order = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT fee_label, fee_total FROM ec_order_fee WHERE order_id = %d', $order_id ) );
+				$labels   = array();
+				$fee_sum  = 0.0;
+				foreach ( $on_order as $row ) {
+					$labels[] = strtolower( trim( (string) $row->fee_label ) );
+					$fee_sum += (float) $row->fee_total;
+				}
+				$side     = ( '' !== trim( (string) $order->shipping_country ) ) ? 'shipping' : 'billing';
+				$user     = (int) $order->user_id > 0 ? $wpdb->get_var( $wpdb->prepare( 'SELECT user_level FROM ec_user WHERE user_id = %d', (int) $order->user_id ) ) : null;
+				$subtotal = (float) $order->sub_total;
+				/* The order's total before fees and tips is what checkout's basis 'order_total' adds up ( shipping, taxes, VAT on
+				   top, less discounts ): the part above the subtotal goes on a category's subtotal the same way. */
+				$extra = (float) $order->grand_total - $fee_sum - ( isset( $order->tip_total ) ? (float) $order->tip_total : 0 ) - $subtotal;
+				$lines = ec_tax::fee_lines(
+					$rules,
+					array(
+						'country'      => (string) $order->{$side . '_country'},
+						'state'        => (string) $order->{$side . '_state'},
+						'zip'          => (string) $order->{$side . '_zip'},
+						'city'         => (string) $order->{$side . '_city'},
+						'payment_type' => $fee_type,
+						'user_level'   => ( null === $user ) ? '' : (string) $user,
+						'items'        => (array) $wpdb->get_results( $wpdb->prepare( 'SELECT product_id, total_price FROM ec_orderdetail WHERE order_id = %d', $order_id ) ),
+						'subtotal'     => $subtotal,
+						'basis'        => function ( $part ) use ( $extra ) {
+							$basis = (float) $part + $extra;
+							return ( $basis > 0 ) ? $basis : 0;
+						},
+					)
+				);
+				foreach ( $lines as $line ) {
+					if ( ! in_array( strtolower( trim( (string) $line->label ) ), $labels, true ) ) {
+						$fees[] = $line;
+					}
+				}
+			}
+			/**
+			 * The Flex-Fees a pay link adds for a way to pay.
+			 *
+			 * @since 6.0.6
+			 * @param array  $fees     Fees: label, rate, amount.
+			 * @param object $order    Order.
+			 * @param string $fee_type Payment type ( card, third_party, klarna, … ).
+			 */
+			$fees = (array) apply_filters( 'wp_easycart_order_pay_fees', $fees, $order, $fee_type );
+			$out  = array();
+			foreach ( $fees as $fee ) {
+				$fee    = (object) $fee;
+				$amount = isset( $fee->amount ) ? round( (float) $fee->amount, 2 ) : 0.0;
+				if ( abs( $amount ) >= 0.005 && isset( $fee->label ) && '' !== trim( (string) $fee->label ) ) {
+					$out[] = (object) array(
+						'label'  => substr( wp_strip_all_tags( (string) $fee->label ), 0, 512 ),
+						'rate'   => isset( $fee->rate ) ? (float) $fee->rate : 0.0,
+						'amount' => $amount,
+					);
+				}
+			}
+			/* A discount for a way to pay never takes the payment to nothing. */
+			if ( $out && self::amount_due( $order ) + self::fee_total( $out ) < 0.01 ) {
+				$out = array();
+			}
+			$cache[ $key ] = $out;
+			return $out;
+		}
+
+		/**
+		 * The sum of fees.
+		 *
+		 * @since 6.0.6
+		 * @param array $fees Fees ( fees() ).
+		 * @return float
+		 */
+		public static function fee_total( $fees ) {
+			$total = 0.0;
+			foreach ( (array) $fees as $fee ) {
+				$total += is_object( $fee ) ? (float) $fee->amount : (float) $fee['amount'];
+			}
+			return round( $total, 2 );
+		}
+
+		/**
+		 * What a pay link charges with these fees: the amount due plus them.
+		 *
+		 * @since 6.0.6
+		 * @param object $order Order.
+		 * @param array  $fees  Fees ( fees() ).
+		 * @return float
+		 */
+		public static function charge_total( $order, $fees ) {
+			return round( self::amount_due( $order ) + self::fee_total( $fees ), 2 );
+		}
+
+		/**
+		 * What the page shows for a way to pay: its fee lines, and the amount due and order total with them.
+		 *
+		 * @since 6.0.6
+		 * @param object $order Order.
+		 * @param array  $fees  Fees ( fees() ).
+		 * @return array lines ( label, display ), total, charge, owed ( display ), grand ( display ).
+		 */
+		public static function fee_view( $order, $fees ) {
+			$money = function ( $amount ) {
+				return isset( $GLOBALS['currency'] ) && is_object( $GLOBALS['currency'] ) ? wp_strip_all_tags( html_entity_decode( (string) $GLOBALS['currency']->get_currency_display( (float) $amount ), ENT_QUOTES, 'UTF-8' ) ) : number_format( (float) $amount, 2 );
+			};
+			$lines = array();
+			foreach ( (array) $fees as $fee ) {
+				$lines[] = array(
+					'label'   => (string) $fee->label,
+					'display' => $money( $fee->amount ),
+				);
+			}
+			$total = self::fee_total( $fees );
+			return array(
+				'lines'  => $lines,
+				'total'  => $total,
+				'charge' => number_format( self::charge_total( $order, $fees ), 2, '.', '' ),
+				'owed'   => $money( self::charge_total( $order, $fees ) ),
+				'grand'  => $money( round( (float) $order->grand_total + $total, 2 ) ),
+			);
+		}
+
+		/**
+		 * The page's fees for each way to pay it shows: Square's card, PayPal, and for Stripe the card and every payment type a
+		 * Flex-Fee rule names ( with the Payment Element's types that count as one of them ).
+		 *
+		 * @since 6.0.6
+		 * @param object $order Order.
+		 * @return array types ( fee type => fee_view() ), alias ( Payment Element type => fee type ), square and paypal ( their
+		 *               fee types ).
+		 */
+		public static function fee_options( $order ) {
+			$methods = self::methods();
+			$types   = array();
+			$alias   = array();
+			if ( isset( $methods['square'] ) ) {
+				$types[] = self::fee_type( 'square' );
+			}
+			if ( isset( $methods['paypal'] ) ) {
+				$types[] = self::fee_type( 'paypal' );
+			}
+			if ( isset( $methods['stripe'] ) && class_exists( 'ec_tax' ) && class_exists( 'ec_db' ) ) {
+				new ec_db();
+				$element = array_merge( array( 'card', 'paypal', 'amazon_pay' ), ec_tax::card_payment_types() );
+				foreach ( (array) ec_db::get_fees() as $rule ) {
+					if ( isset( $rule->fee_payment_type ) && '' !== (string) $rule->fee_payment_type && '[]' !== (string) $rule->fee_payment_type ) {
+						$element = array_merge( $element, array_map( 'trim', explode( ',', (string) $rule->fee_payment_type ) ) );
+					}
+				}
+				foreach ( array_unique( $element ) as $raw ) {
+					$raw = preg_replace( '/[^a-z0-9_]/', '', strtolower( (string) $raw ) );
+					if ( '' !== $raw ) {
+						$alias[ $raw ] = self::fee_type( 'stripe', $raw );
+						$types[]       = $alias[ $raw ];
+					}
+				}
+			}
+			$out = array();
+			foreach ( array_unique( array_filter( $types ) ) as $type ) {
+				$out[ $type ] = self::fee_view( $order, self::fees( $order, $type ) );
+			}
+			return array(
+				'types'  => $out,
+				'alias'  => $alias,
+				'square' => isset( $methods['square'] ) ? self::fee_type( 'square' ) : '',
+				'paypal' => isset( $methods['paypal'] ) ? self::fee_type( 'paypal' ) : '',
+			);
+		}
+
+		/**
+		 * Did the page ask for the fees of the way it pays? Its script posts pay_type; a copy of ec_order_pay.php made before
+		 * 6.0.6 does not, and charges the amount due as it shows it.
+		 *
+		 * @since 6.0.6
+		 * @return string The posted type ( '' when none ).
+		 */
+		private static function posted_pay_type() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- every caller ran wp_easycart_order_pay_guard() first.
+			return isset( $_POST['pay_type'] ) ? preg_replace( '/[^a-z0-9_]/', '', strtolower( sanitize_text_field( wp_unslash( $_POST['pay_type'] ) ) ) ) : '';
+		}
+
 		/**
 		 * Is a payment on this order toward the balance of an order that was already paid ( its status and payment details
 		 * stay as they are; the payment is added to what it was paid )? Already paid: its status counts as paid, or a payment
@@ -580,6 +820,7 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 					'location' => $square['location'],
 				) : null,
 				'paypal'   => isset( $methods['paypal'] ),
+				'fees'     => self::fee_options( $order ), /* 6.0.6: the Flex-Fees of each way to pay */
 				'text'     => array(
 					'processing' => wp_strip_all_tags( self::text( 'pay_processing', __( 'Processing your payment…', 'wp-easycart' ) ) ),
 					'error'      => wp_strip_all_tags( self::text( 'pay_error', __( 'The payment could not be completed. Please try again, or use another payment method.', 'wp-easycart' ) ) ),
@@ -864,7 +1105,8 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 		 * @param object $order   Order.
 		 * @param array  $payment gateway, status ( approved status id ), and any of method, transaction, charge, last4,
 		 *                        exp_month, exp_year, amount ( what was charged; default the amount due ), reference ( the
-		 *                        gateway's payment id, for the timeline, when transaction is not given ).
+		 *                        gateway's payment id, for the timeline, when transaction is not given ), fees ( 6.0.6: the
+		 *                        Flex-Fees charged with it, fees(), added to the order; amount includes them ).
 		 * @return bool Whether the order is paid now.
 		 */
 		public static function complete( $order, $payment ) {
@@ -939,6 +1181,12 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				}
 				return true;
 			}
+			/* 6.0.6 ( FREE #496 ): the Flex-Fees of the way it was paid join the order before the payment is recorded, so it is
+			   paid in full and every receipt, invoice and report shows them. */
+			$fees = ! empty( $payment['fees'] ) ? self::add_fees( $order_id, (array) $payment['fees'] ) : array();
+			if ( $fees ) {
+				$log_meta['fees'] = (string) self::fee_total( $fees );
+			}
 			$columns = array(
 				'method'      => 'payment_method',
 				'transaction' => 'gateway_transaction_id',
@@ -968,6 +1216,16 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			wp_cache_delete( 'wpeasycart-order-list-' . (int) $order->user_id, 'wpeasycart-orders' );
 			wp_cache_delete( 'wpeasycart-order-' . (int) $order->user_id . '-' . $order_id, 'wpeasycart-orders' );
 
+			if ( $fees ) {
+				/**
+				 * Flex-Fees were added to an order paid from its pay link ( for the way it was paid ).
+				 *
+				 * @since 6.0.6
+				 * @param int   $order_id Order.
+				 * @param array $fees     Fees: label, rate, amount.
+				 */
+				do_action( 'wp_easycart_order_pay_fees_added', $order_id, $fees );
+			}
 			if ( $recorded ) {
 				wp_easycart_order_payments::announce( $order_id, $amount, $args );
 			}
@@ -994,6 +1252,44 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				}
 			}
 			return true;
+		}
+
+		/**
+		 * Add a pay link payment's Flex-Fees to the order ( its fee lines and grand total ). Called under the order's lock.
+		 *
+		 * @since 6.0.6
+		 * @param int   $order_id Order.
+		 * @param array $fees     Fees ( fees() ).
+		 * @return array The fees added.
+		 */
+		private static function add_fees( $order_id, $fees ) {
+			global $wpdb;
+			$added = array();
+			foreach ( (array) $fees as $fee ) {
+				$fee    = (object) $fee;
+				$amount = isset( $fee->amount ) ? round( (float) $fee->amount, 2 ) : 0.0;
+				if ( abs( $amount ) < 0.005 || ! isset( $fee->label ) ) {
+					continue;
+				}
+				$wpdb->insert(
+					'ec_order_fee',
+					array(
+						'order_id'  => (int) $order_id,
+						'fee_label' => substr( (string) $fee->label, 0, 512 ),
+						'fee_rate'  => isset( $fee->rate ) ? (float) $fee->rate : 0.0,
+						'fee_total' => $amount,
+					)
+				);
+				$added[] = (object) array(
+					'label'  => (string) $fee->label,
+					'rate'   => isset( $fee->rate ) ? (float) $fee->rate : 0.0,
+					'amount' => $amount,
+				);
+			}
+			if ( $added ) {
+				$wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET grand_total = grand_total + %s WHERE order_id = %d', (string) self::fee_total( $added ), (int) $order_id ) );
+			}
+			return $added;
 		}
 
 		/**
@@ -1182,7 +1478,19 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			if ( self::stripe_description( $order->order_id ) !== (string) ( isset( $pi->description ) ? $pi->description : '' ) ) {
 				return new WP_Error( 'intent', 'mismatch' );
 			}
-			if ( self::cents( self::amount_due( $order ) ) !== (int) $pi->amount || strtolower( (string) $pi->currency ) !== strtolower( (string) get_option( 'ec_option_stripe_currency' ) ) ) {
+			$stripe    = self::stripe();
+			$charge_id = isset( $pi->latest_charge ) && is_string( $pi->latest_charge ) ? $pi->latest_charge : '';
+			$charge    = ( $stripe && '' !== $charge_id ) ? $stripe->get_charge( $charge_id ) : false;
+			/* 6.0.6 ( FREE #496 ): the amount due plus the Flex-Fees of the way it was actually paid, or the amount due alone ( a
+			   copy of the page from before 6.0.6, or a page whose fee never reached Stripe ). */
+			$fees = array();
+			if ( self::cents( self::amount_due( $order ) ) !== (int) $pi->amount ) {
+				$fees = self::fees( $order, self::fee_type( 'stripe', self::stripe_payment_type( $pi, $charge ) ) );
+				if ( ! $fees || self::cents( self::charge_total( $order, $fees ) ) !== (int) $pi->amount ) {
+					$fees = null;
+				}
+			}
+			if ( null === $fees || strtolower( (string) $pi->currency ) !== strtolower( (string) get_option( 'ec_option_stripe_currency' ) ) ) {
 				/* This order's payment, but for another amount ( the order changed after the page loaded ): never drop it silently. */
 				if ( 'succeeded' === $pi->status && ! get_transient( 'wpec_pay_noted_' . md5( $pi->id ) ) ) {
 					set_transient( 'wpec_pay_noted_' . md5( $pi->id ), 1, 30 * DAY_IN_SECONDS );
@@ -1199,11 +1507,10 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				'status'      => 6,
 				'method'      => 'credit_card',
 				'transaction' => $pi->id,
-				'charge'      => isset( $pi->latest_charge ) && is_string( $pi->latest_charge ) ? $pi->latest_charge : '',
+				'charge'      => $charge_id,
 				'amount'      => round( (int) $pi->amount / 100, 2 ),
+				'fees'        => $fees,
 			);
-			$stripe  = self::stripe();
-			$charge  = ( $stripe && '' !== $payment['charge'] ) ? $stripe->get_charge( $payment['charge'] ) : false;
 			if ( $charge && isset( $charge->payment_method_details ) ) {
 				$details = $charge->payment_method_details;
 				if ( isset( $details->card ) ) {
@@ -1216,6 +1523,24 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				}
 			}
 			return self::complete( $order, $payment );
+		}
+
+		/**
+		 * The Payment Element type a Stripe payment was made with: its charge's, else the intent's only type, else card.
+		 *
+		 * @since 6.0.6
+		 * @param object      $pi     PaymentIntent.
+		 * @param object|bool $charge Its charge.
+		 * @return string
+		 */
+		private static function stripe_payment_type( $pi, $charge ) {
+			if ( is_object( $charge ) && isset( $charge->payment_method_details->type ) ) {
+				return (string) $charge->payment_method_details->type;
+			}
+			if ( isset( $pi->payment_method_types ) && is_array( $pi->payment_method_types ) && 1 === count( $pi->payment_method_types ) ) {
+				return (string) $pi->payment_method_types[0];
+			}
+			return 'card';
 		}
 
 		/**
@@ -1318,9 +1643,13 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				wp_send_json_error( array( 'message' => wp_strip_all_tags( self::text( 'pay_unavailable', __( 'Online payment is not available for this order. Please contact us to arrange payment.', 'wp-easycart' ) ) ) ) );
 			}
 			self::protect( $order, 'stripe' );
+			/* 6.0.6 ( FREE #496 ): the Flex-Fees of the type the Payment Element shows ( the page posts it as it changes ). */
 			$transient = 'wpec_pay_pi_' . (int) $order->order_id;
 			$saved     = get_transient( $transient );
-			$due       = self::amount_due( $order ); /* 6.0.2: the balance of an order changed after it was paid */
+			$pay_type  = self::posted_pay_type();
+			$fees      = ( '' !== $pay_type ) ? self::fees( $order, self::fee_type( 'stripe', $pay_type ) ) : array();
+			$view      = ( '' !== $pay_type ) ? self::fee_view( $order, $fees ) : null;
+			$due       = self::charge_total( $order, $fees ); /* 6.0.2: the balance of an order changed after it was paid */
 			$totals    = (object) array(
 				'grand_total' => $due,
 				'sub_total'   => min( (float) $order->sub_total, $due ),
@@ -1364,7 +1693,12 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 						$pi      = ( is_object( $updated ) && ! isset( $updated->error ) && isset( $updated->amount ) ) ? $updated : $pi;
 					}
 					if ( self::cents( $due ) === (int) $pi->amount ) {
-						wp_send_json_success( array( 'client_secret' => $pi->client_secret ) );
+						wp_send_json_success(
+							array(
+								'client_secret' => $pi->client_secret,
+								'fees'          => $view,
+							)
+						);
 					}
 				}
 			}
@@ -1390,7 +1724,12 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				),
 				DAY_IN_SECONDS
 			);
-			wp_send_json_success( array( 'client_secret' => $pi->client_secret ) );
+			wp_send_json_success(
+				array(
+					'client_secret' => $pi->client_secret,
+					'fees'          => $view,
+				)
+			);
 		}
 
 		/** AJAX: after the browser confirmed the payment. */
@@ -1443,7 +1782,8 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				require_once EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-order-pay-square.php';
 			}
 			$square  = new wp_easycart_order_pay_square();
-			$cents   = self::cents( self::amount_due( $order ) );
+			$fees    = ( '' !== self::posted_pay_type() ) ? self::fees( $order, self::fee_type( 'square' ) ) : array(); /* 6.0.6 ( FREE #496 ) */
+			$cents   = self::cents( self::charge_total( $order, $fees ) );
 			$balance = self::is_balance( $order ); /* 6.0.2: the first payment's Square ids and card stay on the order */
 			$result  = $square->charge_order( $order, $token, $verify, $cents, $balance );
 			if ( is_wp_error( $result ) ) {
@@ -1458,6 +1798,7 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 					'status'    => 6,
 					'amount'    => round( $cents / 100, 2 ),
 					'reference' => isset( $square->payment_id ) ? (string) $square->payment_id : '',
+					'fees'      => $fees,
 				)
 			);
 			wp_send_json_success( array( 'paid' => true ) );
@@ -1528,7 +1869,8 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			$paypal = new ec_paypal();
 			$paypal->handle_token();
 			$currency = strtoupper( (string) get_option( 'ec_option_paypal_currency_code' ) );
-			$due      = self::amount_due( $order ); /* 6.0.2: the balance of an order changed after it was paid */
+			$fees     = ( '' !== self::posted_pay_type() ) ? self::fees( $order, self::fee_type( 'paypal' ) ) : array(); /* 6.0.6 ( FREE #496 ) */
+			$due      = self::charge_total( $order, $fees ); /* 6.0.2: the balance of an order changed after it was paid */
 			$value    = number_format( $due, 2, '.', '' );
 			$unit     = array(
 				'reference_id' => 'WPEASYCART_PAYLINK_' . (int) $order->order_id,
@@ -1596,6 +1938,7 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 					'id'       => (string) $json->id,
 					'value'    => $value,
 					'currency' => $currency,
+					'fees'     => array_map( 'get_object_vars', $fees ),
 				),
 				DAY_IN_SECONDS
 			);
@@ -1608,9 +1951,17 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			if ( 'paid' === self::state( $order ) ) {
 				wp_send_json_success( array( 'paid' => true ) );
 			}
+			/* 6.0.6 ( FREE #496 ): the PayPal order carries the Flex-Fees it was made with. */
 			$paypal_id = isset( $_POST['paypal_order'] ) ? preg_replace( '/[^A-Za-z0-9\-]/', '', sanitize_text_field( wp_unslash( $_POST['paypal_order'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- wp_easycart_order_pay_guard() verified the nonce.
 			$created   = get_transient( 'wpec_pay_pp_' . (int) $order->order_id );
-			if ( '' === $paypal_id || ! is_array( $created ) || empty( $created['id'] ) || ! hash_equals( (string) $created['id'], $paypal_id ) || number_format( self::amount_due( $order ), 2, '.', '' ) !== (string) $created['value'] ) {
+			$fees      = ( is_array( $created ) && ! empty( $created['fees'] ) && is_array( $created['fees'] ) ) ? array_map(
+				function ( $fee ) {
+					return (object) $fee;
+				},
+				$created['fees']
+			) : array();
+			$expected  = number_format( self::charge_total( $order, $fees ), 2, '.', '' );
+			if ( '' === $paypal_id || ! is_array( $created ) || empty( $created['id'] ) || ! hash_equals( (string) $created['id'], $paypal_id ) || $expected !== (string) $created['value'] ) {
 				wp_send_json_error( array( 'message' => wp_strip_all_tags( self::text( 'pay_error', __( 'The payment could not be completed. Please try again, or use another payment method.', 'wp-easycart' ) ) ) ) );
 			}
 			$sandbox = (bool) get_option( 'ec_option_paypal_use_sandbox' );
@@ -1632,7 +1983,7 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			$ours    = $capture && isset( $capture->custom_id ) ? (string) $capture->custom_id === (string) (int) $order->order_id : ( $json && isset( $json->purchase_units[0]->custom_id ) && (string) $json->purchase_units[0]->custom_id === (string) (int) $order->order_id );
 			$amount  = ( $capture && isset( $capture->amount->value ) ) ? number_format( (float) $capture->amount->value, 2, '.', '' ) : '';
 			$paid_in = ( $capture && isset( $capture->amount->currency_code ) ) ? strtoupper( (string) $capture->amount->currency_code ) : '';
-			if ( ! $capture || ! $ours || number_format( self::amount_due( $order ), 2, '.', '' ) !== $amount || (string) $created['currency'] !== $paid_in ) {
+			if ( ! $capture || ! $ours || $expected !== $amount || (string) $created['currency'] !== $paid_in ) {
 				if ( ! $capture ) {
 					self::protect_decline( $order, 'paypal', 'capture_failed' );
 				}
@@ -1652,8 +2003,12 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				wp_send_json_success( array( 'pending' => true ) );
 			}
 			if ( 'COMPLETED' !== strtoupper( (string) $capture->status ) ) {
-				/* Held by PayPal for review: the order waits ( Third Party Pending ) until PayPal releases it. */
+				/* Held by PayPal for review: the order waits ( Third Party Pending ) until PayPal releases it. 6.0.6: with the Flex-Fees
+				   it was charged, so the payment PayPal releases pays it in full. */
 				global $wpdb;
+				if ( $fees ) {
+					self::add_fees( (int) $order->order_id, $fees );
+				}
 				$wpdb->update(
 					'ec_order',
 					array(
@@ -1674,6 +2029,7 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 					'method'      => 'PayPal',
 					'transaction' => (string) $capture->id,
 					'amount'      => (float) $amount,
+					'fees'        => $fees,
 				)
 			);
 			wp_send_json_success( array( 'paid' => true ) );

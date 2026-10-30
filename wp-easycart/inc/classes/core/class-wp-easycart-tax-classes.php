@@ -3,7 +3,7 @@
  * WP EasyCart — VAT / GST rates by product ( tax classes, 6.0.5, admin review M6 ).
  *
  * A product charges VAT at the standard rate ( the VAT settings: one rate, or a rate per country ) unless its tax class says
- * otherwise ( ec_product.tax_class, the product editor's Tax card ):
+ * otherwise ( ec_product.tax_class, the product editor's Tax section ):
  *   reduced   the reduced rate ( books, food … ): ec_option_tax_class_reduced_rate, by country in ec_option_tax_class_reduced_countries
  *   reduced2  a second reduced rate: ec_option_tax_class_reduced2_rate / _reduced2_countries
  *   zero      0% ( children's clothes in the UK … )

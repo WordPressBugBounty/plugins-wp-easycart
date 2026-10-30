@@ -129,6 +129,11 @@ if ( ! class_exists( 'wp_easycart_admin_user_import' ) ) :
 				$data = array(); $any = false;
 				foreach ( self::address_columns() as $a ) { $k = $kind . '_' . $a; if ( array_key_exists( $k, $r ) ) { $data[ $a ] = sanitize_text_field( (string) $r[ $k ] ); if ( '' !== $data[ $a ] ) { $any = true; } } }
 				if ( ! $any ) { continue; }
+				/* 6.0.6: the country's and region's codes, as checkout keeps them ( a file may name them ). */
+				if ( isset( $data['country'] ) && class_exists( 'wp_easycart_address' ) && method_exists( 'wp_easycart_address', 'country_code' ) ) {
+					$data['country'] = wp_easycart_address::country_code( $data['country'] );
+					if ( isset( $data['state'] ) ) { $data['state'] = wp_easycart_address::region_code( $data['country'], $data['state'] ); }
+				}
 				$col = 'default_' . $kind . '_address_id';
 				$existing = $is_new ? 0 : (int) $wpdb->get_var( $wpdb->prepare( "SELECT $col FROM ec_user WHERE user_id = %d", $uid ) );
 				if ( $existing && $wpdb->get_var( $wpdb->prepare( 'SELECT address_id FROM ec_address WHERE address_id = %d AND user_id = %d', $existing, $uid ) ) ) { $wpdb->update( 'ec_address', $data, array( 'address_id' => $existing ) ); }

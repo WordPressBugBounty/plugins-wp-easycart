@@ -45,10 +45,14 @@ trait StreamDecoratorTrait
             }
             return $this->getContents();
         } catch (\Exception $e) {
-            // Really, PHP? https://bugs.php.net/bug.php?id=53648
-            trigger_error('StreamDecorator::__toString exception: '
-                . (string) $e, E_USER_ERROR);
-            return '';
+            // WP EasyCart 6.0.6: PHP 7.4+ can throw from __toString(), and PHP 8.4 deprecates E_USER_ERROR ( as guzzlehttp/psr7 2.x ).
+            if (PHP_VERSION_ID < 70400) {
+                // Really, PHP? https://bugs.php.net/bug.php?id=53648
+                trigger_error('StreamDecorator::__toString exception: '
+                    . (string) $e, E_USER_ERROR);
+                return '';
+            }
+            throw $e;
         }
     }
 

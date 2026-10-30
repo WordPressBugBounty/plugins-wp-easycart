@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 include_once( EC_PLUGIN_DIRECTORY . '/admin/template/products/shared/editor-lite-parts.php' );
 $r = $this->role; $list_url = admin_url( 'admin.php?page=wp-easycart-users&subpage=user-roles' );
 $upgrade = apply_filters( 'wp_easycart_admin_upgrade_url', 'https://www.wpeasycart.com/wordpress-shopping-cart-pricing/?upsell=roles' );
+$upgrade_click = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::onclick_soft( 'default' ) : ''; /* 6.0.6: the popup, which offers the Free plan the trial */
 ecv2_lite_open( $this->js_data(), 'ecrl-wrap' );
 ecv2_lite_header( array(
 	'back_url' => $list_url, 'back_title' => __( 'Back to roles', 'wp-easycart' ), 'title' => wp_unslash( $r->role_label ),
@@ -24,7 +25,7 @@ ecv2_lite_header( array(
 			<div class="ecdv2-field">
 				<label class="ecdv2-label"><?php esc_html_e( 'Remote admin access', 'wp-easycart' ); ?><?php if ( ! $this->pro ) { ?> <span class="ecv2-chip ecv2-chip-blue"><?php echo esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span><?php } ?></label>
 				<?php echo ecv2_lite_toggle_row( 'eclite_access', 'admin_access', (bool) $r->admin_access, __( 'Members can sign in to the EasyCart mobile admin', 'wp-easycart' ), $this->pro ? __( 'Choose which panels they can open below.', 'wp-easycart' ) : wp_easycart_admin_edition::included_text( 'pro' ) ); ?>
-				<?php if ( ! $this->pro ) { ?><script>document.getElementById('eclite_access').disabled=true;</script><span class="ecdv2-field-desc"><a href="<?php echo esc_url( $upgrade ); ?>" target="_blank" rel="noopener"><?php echo esc_html( sprintf( /* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */ __( 'Learn about %s', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ) ); ?></a></span><?php } ?>
+				<?php if ( ! $this->pro ) { ?><script>document.getElementById('eclite_access').disabled=true;</script><span class="ecdv2-field-desc"><a href="<?php echo esc_url( $upgrade ); ?>" target="_blank" rel="noopener" onclick="<?php echo esc_attr( $upgrade_click ); ?>"><?php echo esc_html( sprintf( /* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */ __( 'Learn about %s', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ) ); ?></a></span><?php } ?>
 			</div>
 			<?php if ( $this->pro ) { ?>
 			<div class="ecdv2-field ecdv2-field-full" id="rlv2_panels" <?php echo $r->admin_access ? '' : 'style="display:none"'; ?>>
@@ -35,6 +36,8 @@ ecv2_lite_header( array(
 			</div>
 			<?php } ?>
 		</div>
+		<?php /* 6.0.6 ( FREE #511 ): after a rename, the pages whose members-only shortcodes or blocks still name the old name ( settings-lists-v2.js ). */ ?>
+		<div class="ecos-note ecrl-rename-note" id="ecrl_rename_note" role="status" style="display:none;margin:12px 0 0"></div>
 		<?php ecv2_lite_card_close(); ?>
 
 		<?php

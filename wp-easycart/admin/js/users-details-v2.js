@@ -332,11 +332,72 @@
 	/* Actions: copy address, approve, reset, delete                       */
 	/* ------------------------------------------------------------------ */
 
+	/* ------------------------------------------------------------------ */
+	/* Country and region ( 6.0.6 )                                        */
+	/* ------------------------------------------------------------------ */
+
+	/* The countries' regions ( #ecudv2_address_data ): the region text box is what is saved; where the country has regions a
+	 * list shows over it and writes the region's code into it, as checkout keeps it. */
+	var address_data = null;
+	function regions_for( country ) {
+		if ( null === address_data ) {
+			try { address_data = JSON.parse( $( '#ecudv2_address_data' ).text() || '{}' ); } catch ( e ) { address_data = {}; }
+		}
+		var list = ( address_data.regions || {} )[ String( country || '' ).toUpperCase() ];
+		return ( list && list.length ) ? list : null;
+	}
+
+	/* changed: the person chose another country, so a region that is not the new country's is let go. */
+	function region_sync( prefix, changed ) {
+		var $text = $( '#ecudv2_' + prefix + '_state' );
+		var $sel = $( '#ecudv2_' + prefix + '_state_select' );
+		var $label = $( '[data-ecudv2-region-label="' + prefix + '"]' );
+		if ( ! $text.length || ! $sel.length ) { return; }
+		var list = regions_for( $( '#ecudv2_' + prefix + '_country' ).val() );
+		if ( ! list ) {
+			$sel.prop( 'hidden', true ).empty();
+			$text.prop( 'hidden', false );
+			$label.attr( 'for', $text.attr( 'id' ) );
+			return;
+		}
+		var cur = $.trim( $text.val() );
+		var lc = cur.toLowerCase();
+		var found = '';
+		$sel.empty().append( $( '<option/>' ).val( '' ).text( ( address_data && address_data.choose ) || 'Choose…' ) );
+		$.each( list, function( i, r ) {
+			if ( '' !== cur && ! found && ( String( r[0] ).toLowerCase() === lc || String( r[1] ).toLowerCase() === lc ) ) {
+				found = r[0];
+			}
+			$sel.append( $( '<option/>' ).val( r[0] ).text( r[1] ) );
+		} );
+		if ( found ) {
+			$text.val( found );
+		} else if ( '' !== cur && changed ) {
+			$text.val( '' );
+		} else if ( '' !== cur ) {
+			/* a saved region the list lacks stays a choice */
+			$sel.append( $( '<option/>' ).val( cur ).text( cur ) );
+			found = cur;
+		}
+		$sel.val( found );
+		$sel.prop( 'hidden', false );
+		$text.prop( 'hidden', true );
+		$label.attr( 'for', $sel.attr( 'id' ) );
+	}
+
+	$( document ).on( 'change', '.ecudv2-country', function() {
+		region_sync( $( this ).attr( 'data-ecudv2-country' ), true );
+	} );
+	$( document ).on( 'change', '.ecudv2-region-select', function() {
+		$( '#ecudv2_' + $( this ).attr( 'data-ecudv2-region' ) + '_state' ).val( $( this ).val() );
+	} );
+
 	function copy_to_shipping() {
 		var fields = [ 'first_name', 'last_name', 'company_name', 'address_line_1', 'address_line_2', 'city', 'state', 'zip', 'country', 'phone' ];
 		$.each( fields, function( i, field ) {
 			$( '#ecudv2_shipping_' + field ).val( $( '#ecudv2_billing_' + field ).val() );
 		} );
+		region_sync( 'shipping', false );
 		mark_dirty( 'shipping' );
 		toast( _t( 'copied', 'Billing address copied to shipping.' ), 'info' );
 	}
@@ -410,6 +471,8 @@
 		if ( hash && $( '.ecdv2-panel[data-ecdv2-panel="' + hash + '"]' ).length && ! is_new() ) {
 			go_tab( hash );
 		}
+		region_sync( 'billing', false );
+		region_sync( 'shipping', false );
 	} );
 
 	window.ecudv2 = {

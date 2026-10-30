@@ -43,6 +43,9 @@ if ( ! class_exists( 'wp_easycart_subscription_gateway' ) ) :
 		public static function status() {
 			$method = self::option_key( 'ec_option_payment_process_method' );
 			$third  = self::option_key( 'ec_option_payment_third_party' );
+			if ( class_exists( 'wp_easycart_third_party_payment' ) && method_exists( 'wp_easycart_third_party_payment', 'is_retired' ) && wp_easycart_third_party_payment::is_retired( $third ) ) {
+				$third = ''; /* 6.0.6: a retired third party ( Dwolla, PayPal Advanced ) takes no payments */
+			}
 			$reason = '';
 			if ( ! in_array( $method, array( 'stripe', 'stripe_connect' ), true ) ) {
 				$reason = 'gateway';

@@ -155,7 +155,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Badges_Widget' ) && class_ex
 					'default'   => 'text',
 					'options'   => array(
 						'text'    => __( 'A word ( Sale )', 'wp-easycart' ),
-						'percent' => __( 'The discount ( -20% )', 'wp-easycart' ),
+						'percent' => __( 'The discount ( 20% OFF )', 'wp-easycart' ),
 					),
 					'condition' => array(
 						'show_sale' => 'yes',
@@ -182,7 +182,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Badges_Widget' ) && class_ex
 					'label'       => __( 'Discount text', 'wp-easycart' ),
 					'type'        => \Elementor\Controls_Manager::TEXT,
 					'default'     => '',
-					'placeholder' => '-[percent]%',
+					'placeholder' => '[percent]% OFF',
 					'description' => __( '[percent] is the discount, e.g. "Save [percent]%".', 'wp-easycart' ),
 					'condition'   => array(
 						'show_sale'  => 'yes',
@@ -544,7 +544,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Badges_Widget' ) && class_ex
 			}
 			if ( $on( 'show_sale' ) && $price['percent'] > 0 ) {
 				if ( isset( $settings['sale_style'] ) && 'percent' === $settings['sale_style'] ) {
-					$format = $this->text_setting( $settings, 'sale_percent_format', 'badge_sale_percent', '-[percent]%' );
+					/* 6.0.6: worded as the offer badge ( "50% OFF" ); the store's own badge_sale_percent first. */
+					$format = $this->text_setting( $settings, 'sale_percent_format', 'badge_sale_percent', '[percent]% OFF' );
 					$text   = str_replace( '[percent]', (string) $price['percent'], $format );
 				} else {
 					$text = $this->text_setting( $settings, 'sale_text', 'badge_sale', __( 'Sale', 'wp-easycart' ) );

@@ -57,7 +57,7 @@ $has_square = ( '' != get_option( 'ec_option_square_access_token' ) );
 			</div>
 			<?php } ?>
 
-			<?php if ( $upsell ) { ?>
+			<?php if ( $upsell && $wizard->show_trial() ) { /* 6.0.6: only where the trial can start */ ?>
 			<div class="ecwz-ncard">
 				<h4><?php esc_html_e( 'Try Pro free for 14 days', 'wp-easycart' ); ?> <span class="ecwz-badge ecwz-badge-amber">PRO</span></h4>
 				<p><?php esc_html_e( 'Live shipping rates, 30+ gateways with no EasyCart fees, subscriptions, gift cards and more.', 'wp-easycart' ); ?></p>

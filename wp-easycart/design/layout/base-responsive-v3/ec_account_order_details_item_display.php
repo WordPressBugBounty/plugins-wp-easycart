@@ -42,7 +42,7 @@
 
 			<div class="ec_account_order_details_item_display_option">
 
-				<?php $order_item->display_option1( ); ?><?php if( $order_item->has_option1_price( ) ){ ?> (<?php $order_item->display_option1_price( ); ?>)<?php }?>
+				<?php if ( '' !== (string) $order_item->optionitem_label_1 ) { ?><span class="ec_option_label"><?php $order_item->display_option1_label( ); ?>:</span> <?php } ?><?php $order_item->display_option1( ); ?><?php if( $order_item->has_option1_price( ) ){ ?> (<?php $order_item->display_option1_price( ); ?>)<?php }?>
 
 			</div>
 
@@ -52,7 +52,7 @@
 
 			<div class="ec_account_order_details_item_display_option">
 
-				<?php $order_item->display_option2( ); ?><?php if( $order_item->has_option2_price( ) ){ ?> (<?php $order_item->display_option2_price( ); ?>)<?php }?>
+				<?php if ( '' !== (string) $order_item->optionitem_label_2 ) { ?><span class="ec_option_label"><?php $order_item->display_option2_label( ); ?>:</span> <?php } ?><?php $order_item->display_option2( ); ?><?php if( $order_item->has_option2_price( ) ){ ?> (<?php $order_item->display_option2_price( ); ?>)<?php }?>
 
 			</div>
 
@@ -62,7 +62,7 @@
 
 			<div class="ec_account_order_details_item_display_option">
 
-			<?php $order_item->display_option3( ); ?><?php if( $order_item->has_option3_price( ) ){ ?> (<?php $order_item->display_option3_price( ); ?>)<?php }?>
+			<?php if ( '' !== (string) $order_item->optionitem_label_3 ) { ?><span class="ec_option_label"><?php $order_item->display_option3_label( ); ?>:</span> <?php } ?><?php $order_item->display_option3( ); ?><?php if( $order_item->has_option3_price( ) ){ ?> (<?php $order_item->display_option3_price( ); ?>)<?php }?>
 
 			</div>
 
@@ -72,7 +72,7 @@
 
 			<div class="ec_account_order_details_item_display_option">
 
-				<?php $order_item->display_option4( ); ?><?php if( $order_item->has_option4_price( ) ){ ?> (<?php $order_item->display_option4_price( ); ?>)<?php }?>
+				<?php if ( '' !== (string) $order_item->optionitem_label_4 ) { ?><span class="ec_option_label"><?php $order_item->display_option4_label( ); ?>:</span> <?php } ?><?php $order_item->display_option4( ); ?><?php if( $order_item->has_option4_price( ) ){ ?> (<?php $order_item->display_option4_price( ); ?>)<?php }?>
 
 			</div>
 
@@ -82,7 +82,7 @@
 
 			<div class="ec_account_order_details_item_display_option">
 
-				<?php $order_item->display_option5( ); ?><?php if( $order_item->has_option5_price( ) ){ ?> (<?php $order_item->display_option5_price( ); ?>)<?php }?>
+				<?php if ( '' !== (string) $order_item->optionitem_label_5 ) { ?><span class="ec_option_label"><?php $order_item->display_option5_label( ); ?>:</span> <?php } ?><?php $order_item->display_option5( ); ?><?php if( $order_item->has_option5_price( ) ){ ?> (<?php $order_item->display_option5_price( ); ?>)<?php }?>
 
 			</div>
 

@@ -93,7 +93,8 @@ if ( ! class_exists( 'wp_easycart_subscription_levels' ) ) :
 		 *     @type float  $min    units style: the fewest units ( 1 or more ).
 		 *     @type float  $max    units style: the most units ( 0 = no limit ).
 		 *     @type float  $step   units style: units come in steps of this.
-		 *     @type string $change both ( more or fewer ) | up ( more only ) | off: what customers may change in My Account.
+		 *     @type string $change both ( more or fewer ) | up ( more only ) | off: what customers may change in My Account ( the level,
+		 *                          and since 6.0.6 the number of units: units_change() ).
 		 *     @type int    $plan   The pricing table ( subscription plan ) the levels come from, 0 for none.
 		 *     @type int    $tier   The tier.
 		 * } null when the product sells no levels.
@@ -758,6 +759,226 @@ if ( ! class_exists( 'wp_easycart_subscription_levels' ) ) :
 				);
 			}
 			return $out;
+		}
+
+		/* ------------------------------------------------------------------ 6.0.6: the number of units in My Account */
+
+		/**
+		 * 6.0.6 ( FREE #514 ): what My Account lets a subscriber do with the number of units of a plan priced per unit ( seats ): the
+		 * plan's change setting, as for levels. both = more or fewer ( the quantity, as before 6.0.6 ), up = more only, off = not in
+		 * My Account. Staff changes ( WP EasyCart PRO's subscription screen ) are not limited.
+		 *
+		 * @since 6.0.6
+		 * @param object|array|int $product The product ( ec_product, a row ) or its id.
+		 * @return string both | up | off; '' when the product is not priced per unit ( the normal quantity rules apply ).
+		 */
+		public static function units_change( $product ) {
+			$levels = self::of( $product );
+			return ( $levels && 'units' === $levels['style'] ) ? (string) $levels['change'] : '';
+		}
+
+		/**
+		 * 6.0.6: the numbers of units a customer may choose in My Account on a plan priced per unit ( seats ): the plan's fewest and
+		 * most units and its step, as the subscription page's checkout counts them ( units_in_range(): steps start at the fewest );
+		 * from the units the subscription has on a "more only" plan; only the units it has on a plan whose units are not changed
+		 * there. Keeping the units a subscription has on its own plan always may, even outside these ( staff can set any number ).
+		 *
+		 * @since 6.0.6
+		 * @param object|array|int $product The plan ( ec_product, a row ) or its id.
+		 * @param int              $have    The units the subscription has.
+		 * @return array|null {
+		 *     @type int    $min    The fewest a customer may choose ( a step of the plan ).
+		 *     @type int    $max    The most ( the last step at or under the plan's most ), 0 for no limit.
+		 *     @type int    $step   Units come in steps of this, counted from the plan's fewest.
+		 *     @type string $change both | up | off.
+		 *     @type bool   $none   No number fits ( more only with more units than the plan's most, or not in My Account with a number
+		 *                          the plan does not sell ).
+		 *     @type array  $levels of().
+		 * } null when the plan is not priced per unit.
+		 */
+		public static function units_limits( $product, $have = 0 ) {
+			$levels = self::of( $product );
+			if ( ! $levels || 'units' !== $levels['style'] ) {
+				return null;
+			}
+			$have   = max( 0, (int) $have );
+			$change = (string) $levels['change'];
+			$step   = max( 1, (int) $levels['step'] );
+			$min    = max( 1, (int) $levels['min'] );
+			$max    = ( (int) $levels['max'] > 0 ) ? self::units_in_range( $levels, (int) $levels['max'] ) : 0;
+			$none   = false;
+			if ( 'off' === $change ) {
+				/* only the number it has, when the plan sells it ( a tier change that keeps the units ) */
+				$none = ( $have < 1 || self::units_in_range( $levels, $have ) !== $have );
+				$min  = $none ? $min : $have;
+				$max  = $none ? $max : $have;
+			} elseif ( 'up' === $change && $have > $min ) {
+				$min  = $min + (int) ( ceil( ( $have - $min ) / $step ) * $step ); /* the first step at or over the units it has */
+				$none = ( $max > 0 && $min > $max );
+			}
+			return array(
+				'min'    => $min,
+				'max'    => $max,
+				'step'   => $step,
+				'change' => $change,
+				'none'   => $none,
+				'levels' => $levels,
+			);
+		}
+
+		/**
+		 * 6.0.6: the quantity My Account offers a subscription, on its own plan or on another one it may move to: whether the field
+		 * shows ( sold by quantity, and a per-seat plan that lets the subscriber choose a number other than the one they have ), the
+		 * fewest, the most and the step a customer may choose ( units_limits() for a per-seat plan, else 1 to 1,000,000 ), the note
+		 * under the field ( more only, or ask the store ) and the words for a number outside the plan's fewest and most.
+		 *
+		 * @since 6.0.6
+		 * @param object $row        ec_subscription row or ec_subscription ( product_id, quantity ).
+		 * @param int    $product_id The plan ( 0 = the subscription's; another plan for its choice in Change plan ).
+		 * @return array { show ( bool ), min ( int ), max ( int ), step ( int ), change ( both | up | off | '' ), none ( bool: no number
+		 *               fits ), note ( plain text, '' for none ), range ( plain text: the plan's fewest and most, '' when it has no
+		 *               limits ), refused ( plain text: why a number outside these is refused ) }
+		 */
+		public static function account_quantity( $row, $product_id = 0 ) {
+			$current    = ( is_object( $row ) && isset( $row->product_id ) ) ? (int) $row->product_id : 0;
+			$product_id = ( (int) $product_id > 0 ) ? (int) $product_id : $current;
+			$have       = ( is_object( $row ) && isset( $row->quantity ) ) ? max( 1, (int) $row->quantity ) : 1;
+			$change     = self::units_change( $product_id );
+			$sold       = function_exists( 'wp_easycart_subscription_quantity_allowed' ) ? wp_easycart_subscription_quantity_allowed( $product_id ) : ! get_option( 'ec_option_subscription_one_only' );
+			$limits     = self::units_limits( $product_id, $have );
+			$out        = array(
+				'show'    => ( $sold && 'off' !== $change ),
+				'min'     => ( 'up' === $change ) ? $have : 1,
+				'max'     => 1000000,
+				'step'    => 1,
+				'change'  => $change,
+				'none'    => false,
+				'note'    => ( 'up' === $change || 'off' === $change ) ? self::units_text( $change, $product_id ) : '',
+				'range'   => '',
+				'refused' => '',
+			);
+			if ( $limits ) {
+				$out['min']   = (int) $limits['min'];
+				$out['max']   = ( (int) $limits['max'] > 0 ) ? (int) $limits['max'] : 1000000;
+				$out['step']  = (int) $limits['step'];
+				$out['none']  = (bool) $limits['none'];
+				$out['range'] = ( 'off' === $change || $limits['none'] ) ? '' : self::units_text( 'range', $product_id, $have );
+				/* a plan that leaves the subscriber no number but the one they have changes nothing here: ask the store ( as "not in My Account" ) */
+				$other = ! $limits['none'] && ( (int) $limits['max'] <= 0 || (int) $limits['min'] < (int) $limits['max'] || (int) $limits['min'] !== $have );
+				if ( 'off' !== $change && ! $other ) {
+					$out['show'] = false;
+					$out['note'] = self::units_text( 'off', $product_id );
+				}
+			}
+			/* no number fits, or none but the one it has: only the store can change it */
+			$out['refused'] = ( 'off' === $change || $out['none'] ) ? self::units_text( 'off', $product_id ) : $out['range'];
+			return $out;
+		}
+
+		/**
+		 * 6.0.6: the data a plan's choice in Change plan carries for ec-account-subscriptions.js ( data-qty-min, -max, -step, -none,
+		 * -text, -up-text ), so the quantity follows the plan chosen. Only when the plan or the subscription's own is priced per unit.
+		 *
+		 * @since 6.0.6
+		 * @param object $row        ec_subscription row or ec_subscription.
+		 * @param int    $product_id The plan of the choice.
+		 * @return string Attributes ( escaped ), with a leading space; '' for none.
+		 */
+		public static function choice_attributes( $row, $product_id ) {
+			$current = ( is_object( $row ) && isset( $row->product_id ) ) ? (int) $row->product_id : 0;
+			if ( '' === self::units_change( (int) $product_id ) && '' === self::units_change( $current ) ) {
+				return '';
+			}
+			$q   = self::account_quantity( $row, (int) $product_id );
+			$out = ' data-qty-min="' . esc_attr( (int) $q['min'] ) . '" data-qty-max="' . esc_attr( (int) $q['max'] ) . '" data-qty-step="' . esc_attr( (int) $q['step'] ) . '"';
+			if ( $q['none'] ) {
+				$out .= ' data-qty-none="1"';
+			}
+			if ( '' !== $q['refused'] ) {
+				$out .= ' data-qty-text="' . esc_attr( $q['refused'] ) . '"';
+			}
+			if ( 'up' === $q['change'] ) {
+				$out .= ' data-qty-up-text="' . esc_attr( self::units_text( 'up', (int) $product_id ) ) . '"';
+			}
+			return $out;
+		}
+
+		/**
+		 * 6.0.6: why a customer may not move a subscription to a number of units in My Account, '' when they may. Only a plan priced
+		 * per unit limits it ( the plan asked for: a pricing table's tiers share the setting ). Keeping the number on the subscription's
+		 * own plan always may; another plan takes it only within that plan's fewest and most units and its step.
+		 *
+		 * @since 6.0.6
+		 * @param object $row        ec_subscription row ( product_id, quantity ).
+		 * @param int    $product_id The plan asked for ( 0 = the subscription's ).
+		 * @param int    $quantity   The quantity asked for ( 0 = keep ).
+		 * @return string '' | up ( fewer units on a "more only" plan ) | off ( another number on a plan whose units are not changed in My
+		 *                Account, or no number fits ) | range ( outside the plan's fewest and most units, or not on its step ).
+		 */
+		public static function units_refusal( $row, $product_id, $quantity ) {
+			$have       = ( is_object( $row ) && isset( $row->quantity ) ) ? max( 1, (int) $row->quantity ) : 1;
+			$current    = ( is_object( $row ) && isset( $row->product_id ) ) ? (int) $row->product_id : 0;
+			$product_id = ( (int) $product_id > 0 ) ? (int) $product_id : $current;
+			$quantity   = ( (int) $quantity > 0 ) ? (int) $quantity : $have;
+			if ( $product_id === $current && $quantity === $have ) {
+				return '';
+			}
+			$limits = self::units_limits( $product_id, $have );
+			if ( ! $limits ) {
+				return '';
+			}
+			$change = $limits['change'];
+			if ( $quantity !== $have ) {
+				if ( 'off' === $change ) {
+					return 'off';
+				}
+				if ( 'up' === $change && $quantity < $have ) {
+					return 'up';
+				}
+			}
+			if ( self::units_in_range( $limits['levels'], $quantity ) !== $quantity ) {
+				return ( 'off' === $change || $limits['none'] ) ? 'off' : 'range'; /* none: more units than the plan's most on "more only" */
+			}
+			return '';
+		}
+
+		/**
+		 * 6.0.6: the words for a per-seat plan in My Account. up: more only ( the note under the quantity, and why fewer is refused );
+		 * off: the number is not changed there; range: the fewest and most units a customer may choose, and the step.
+		 *
+		 * @since 6.0.6
+		 * @param string $change     up | off | range.
+		 * @param int    $product_id Product ( the name of its units ).
+		 * @param int    $have       range: the units the subscription has ( a "more only" plan starts there ).
+		 * @return string Plain text, '' when the plan does not name its units ( or, for range, has no limits ).
+		 */
+		public static function units_text( $change, $product_id, $have = 0 ) {
+			$levels = self::of( (int) $product_id );
+			$many   = $levels ? (string) $levels['unit']['many'] : '';
+			if ( '' === $many ) {
+				return '';
+			}
+			if ( 'off' === $change ) {
+				return self::text( 'account_subscriptions', 'subscription_units_off', 'To change the number of [unit], please contact us.', array( 'unit' => $many ) );
+			}
+			if ( 'range' === $change ) {
+				$limits = self::units_limits( (int) $product_id, (int) $have );
+				if ( ! $limits || ( (int) $limits['max'] <= 0 && 1 === (int) $limits['min'] && 1 === (int) $limits['step'] ) ) {
+					return '';
+				}
+				$fill = array(
+					'min'  => self::number( $limits['min'] ),
+					'max'  => self::number( $limits['max'] ),
+					'step' => self::number( $limits['step'] ),
+					'unit' => $many,
+				);
+				if ( (int) $limits['max'] <= 0 ) {
+					$fill['unit'] = self::unit( $levels, $limits['min'] );
+					return ( (int) $limits['step'] > 1 ) ? self::text( 'account_subscriptions', 'subscription_units_at_least_step', 'Choose [min] [unit] or more, in steps of [step].', $fill ) : self::text( 'account_subscriptions', 'subscription_units_at_least', 'Choose [min] [unit] or more.', $fill );
+				}
+				return ( (int) $limits['step'] > 1 ) ? self::text( 'account_subscriptions', 'subscription_units_between_step', 'Choose from [min] to [max] [unit], in steps of [step].', $fill ) : self::text( 'account_subscriptions', 'subscription_units_between', 'Choose from [min] to [max] [unit].', $fill );
+			}
+			return self::text( 'account_subscriptions', 'subscription_units_hint_up', 'You can add more [unit] here. To have fewer, please contact us.', array( 'unit' => $many ) );
 		}
 
 		/**

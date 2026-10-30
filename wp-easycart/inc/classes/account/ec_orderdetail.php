@@ -103,11 +103,11 @@ class ec_orderdetail{
 		$this->optionitem_name_3 = $orderdetail_row->optionitem_name_3;
 		$this->optionitem_name_4 = $orderdetail_row->optionitem_name_4;
 		$this->optionitem_name_5 = $orderdetail_row->optionitem_name_5;
-		$this->optionitem_label_1 = $orderdetail_row->optionitem_label_1;
-		$this->optionitem_label_2 = $orderdetail_row->optionitem_label_2;
-		$this->optionitem_label_3 = $orderdetail_row->optionitem_label_3;
-		$this->optionitem_label_4 = $orderdetail_row->optionitem_label_4;
-		$this->optionitem_label_5 = $orderdetail_row->optionitem_label_5;
+		$this->optionitem_label_1 = wp_easycart_option_names::recorded( $orderdetail_row->optionitem_label_1, $orderdetail_row->orderdetail_id );
+		$this->optionitem_label_2 = wp_easycart_option_names::recorded( $orderdetail_row->optionitem_label_2, $orderdetail_row->orderdetail_id );
+		$this->optionitem_label_3 = wp_easycart_option_names::recorded( $orderdetail_row->optionitem_label_3, $orderdetail_row->orderdetail_id );
+		$this->optionitem_label_4 = wp_easycart_option_names::recorded( $orderdetail_row->optionitem_label_4, $orderdetail_row->orderdetail_id );
+		$this->optionitem_label_5 = wp_easycart_option_names::recorded( $orderdetail_row->optionitem_label_5, $orderdetail_row->orderdetail_id );
 		$this->optionitem_price_1 = $orderdetail_row->optionitem_price_1;
 		$this->optionitem_price_2 = $orderdetail_row->optionitem_price_2;
 		$this->optionitem_price_3 = $orderdetail_row->optionitem_price_3;

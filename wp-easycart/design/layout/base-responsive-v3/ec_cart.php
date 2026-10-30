@@ -16,13 +16,18 @@
 	</div>
 	<?php }?>
 
+	<?php if ( isset( $_GET['ec_page'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: which step the address names.
+		/* 6.0.6: the checkout steps line ( display_checkout_steps() ). */
+		$this->display_checkout_steps( sanitize_key( wp_unslash( $_GET['ec_page'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only.
+	} else { ?>
 	<div class="ec_cart_breadcrumbs">
-		<div class="ec_cart_breadcrumb<?php if( isset( $_GET['ec_page'] ) ){?> ec_inactive<?php }?>"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_title' ); ?></div>
+		<div class="ec_cart_breadcrumb"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_title' ); ?></div>
 		<div class="ec_cart_breadcrumb_divider"></div>
-		<div class="ec_cart_breadcrumb<?php if( !isset( $_GET['ec_page'] ) || ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] != "checkout_info" ) ){?> ec_inactive<?php }?>"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_checkout_details_title' ); ?></div>
+		<div class="ec_cart_breadcrumb ec_inactive"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_checkout_details_title' ); ?></div>
 		<div class="ec_cart_breadcrumb_divider"></div>
-		<div class="ec_cart_breadcrumb<?php if( !isset( $_GET['ec_page'] ) || ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] != "checkout_payment" ) ){?> ec_inactive<?php }?>"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_submit_payment_title' ); ?></div>
+		<div class="ec_cart_breadcrumb ec_inactive"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_submit_payment_title' ); ?></div>
 	</div>
+	<?php } ?>
 
 	<?php if( !isset( $_GET['ec_page'] ) || ( (float) apply_filters( 'wpeasycart_minimum_order_total', get_option( 'ec_option_minimum_order_total' ) ) > 0 && (float) apply_filters( 'wpeasycart_minimum_order_total', get_option( 'ec_option_minimum_order_total' ) ) > $this->cart->subtotal ) ){ ?>
 
@@ -243,6 +248,11 @@
 		<?php do_action( 'wp_easycart_totals_after' ); ?>
 
 		<?php if ( ! $this->cart->has_restaurant_items() || $this->cart->is_restaurant_open() ) { ?>
+			<?php /* 6.0.6: the express buttons below ( Apple Pay, Google Pay, PayPal ) skip the checkout: the store's terms box, and a phone box
+			   where PayPal is among them, sit above them ( wp_easycart_checkout_needs::print_express(); shown once a button shows ). */
+			if ( class_exists( 'wp_easycart_checkout_needs' ) ) {
+				wp_easycart_checkout_needs::print_express( ( get_option( 'ec_option_payment_third_party' ) == 'paypal' && apply_filters( 'wp_easycart_allow_paypal_express', false ) && get_option( 'ec_option_paypal_express_page1_checkout' ) && ( get_option( 'ec_option_paypal_enable_credit' ) == '1' || get_option( 'ec_option_paypal_enable_pay_now' ) == '1' ) && $this->order_totals->grand_total > 0 && ( $GLOBALS['ec_cart_data']->cart_data->user_id != "" || ( get_option( 'ec_option_allow_guest' ) && !$this->has_downloads ) ) && ! $this->cart->has_preorder_items() && ! $this->cart->has_restaurant_items() ), 'cart' );
+			} ?>
 			<?php if( get_option( 'ec_option_payment_process_method' ) == 'stripe' || get_option( 'ec_option_payment_process_method' ) == 'stripe_connect' ){ $this->print_stripe_payment_button( ); } ?>
 
 			<?php if( get_option( 'ec_option_payment_process_method' ) == 'square' ){ $this->print_square_payment_button( ); } ?>

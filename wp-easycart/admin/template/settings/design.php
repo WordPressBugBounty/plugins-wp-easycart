@@ -106,6 +106,42 @@ if ( ! function_exists( 'ecv2_design_sanitize_px' ) ) {
 	}
 }
 
+if ( ! function_exists( 'ecv2_design_cart_look_note' ) ) {
+	/**
+	 * 6.0.6: the Cart page look row's note, only while the store draws its own copy of the cart table ( ec_cart.php in
+	 * wp-easycart-data ) or of the stylesheet made before 6.0.6, which keep the table ( ec_cartpage::cart_page_template() ). Nothing
+	 * otherwise, so the row hides.
+	 */
+	function ecv2_design_cart_look_note() {
+		if ( ! class_exists( 'ec_cartpage' ) || ! method_exists( 'ec_cartpage', 'cart_template_copy' ) || ! class_exists( 'wp_easycart_admin' ) ) {
+			return;
+		}
+		$copy = ec_cartpage::cart_template_copy();
+		if ( '' !== $copy ) {
+			$text = __( 'Your store draws its own copy of the cart page, so it keeps its table whichever look is chosen here.', 'wp-easycart' );
+			/* translators: %s: the template copy's path. */
+			$detail = sprintf( __( 'Remove or rename %s to use WP EasyCart’s cart page and this setting.', 'wp-easycart' ), wp_normalize_path( $copy ) );
+		} else {
+			$copy = method_exists( 'ec_cartpage', 'cart_style_copy' ) ? ec_cartpage::cart_style_copy() : '';
+			if ( '' === $copy ) {
+				return;
+			}
+			$text = __( 'Your store uses its own copy of WP EasyCart’s stylesheet, made before the modern cart page, so the cart page keeps its table.', 'wp-easycart' );
+			/* translators: %s: the stylesheet copy's path. */
+			$detail = sprintf( __( 'Update %s from WP EasyCart’s ec-store.css, or remove it, to use the modern look.', 'wp-easycart' ), wp_normalize_path( $copy ) );
+		}
+		$html = wp_easycart_admin::notice_html(
+			'warning',
+			$text,
+			array(
+				'detail'      => $detail,
+				'dismissible' => false,
+			)
+		);
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- notice_html() escapes its parts.
+	}
+}
+
 $ecv2_design_columns_1_2 = array(
 	'1' => __( '1 column', 'wp-easycart' ),
 	'2' => __( '2 columns', 'wp-easycart' ),
@@ -528,9 +564,30 @@ return array(
 
 		'cart-checkout' => array(
 			'title'   => __( 'Cart & checkout look', 'wp-easycart' ),
-			'hint'    => __( 'Fit the cart to your theme, and the order summary beside or below the checkout form per screen size', 'wp-easycart' ),
+			'hint'    => __( 'The cart page’s look, fitting the cart to your theme, and the order summary beside or below the cart and checkout form per screen size', 'wp-easycart' ),
 			'enqueue' => array( 'wp_easycart_admin_cart_fit', 'enqueue' ),
 			'fields'  => array(
+				/* 6.0.6 ( Matt: "the one on the single page layout looks so much better, we can just use that design by default" ): the classic
+				   checkout's cart page in the one-page checkout's cart look ( ec_cart_modern.php ), or the table ( ec_cart.php ). Never saved = modern,
+				   so every store gets it; ec_cartpage::cart_page_look(). A copy of ec_cart.php in wp-easycart-data keeps the table; the Elementor Cart widget
+				   has its own Look. Two columns as the table has, by the columns per screen size below ( 6.0.6-cart-two-columns ). */
+				'ec_option_cart_page_look' => array(
+					'type'     => 'pills',
+					'label'    => __( 'Cart page look', 'wp-easycart' ),
+					'desc'     => __( 'Modern lists each item as a card with a − / + quantity stepper, as the one-page checkout’s cart does, with the coupon and gift card under the items and the totals beside them ( below them on the screen sizes set to one column ). Classic table keeps the columns and Update buttons. The one-page checkout always uses the modern cart; Elementor’s Cart widget has a Look setting of its own.', 'wp-easycart' ),
+					'default'  => 'modern',
+					'options'  => array(
+						'modern'  => __( 'Modern', 'wp-easycart' ),
+						'classic' => __( 'Classic table', 'wp-easycart' ),
+					),
+					'keywords' => array( 'cart page', 'cart table', 'modern cart', 'classic cart', 'cart design', 'quantity', 'stepper', 'cards', 'look' ),
+					'legacy'   => array( 'page' => 'design', 'section' => 'Cart Design Options', 'label' => '( new in 6.0.6 )' ),
+				),
+				'ecst_cart_page_look_copy' => array(
+					'type'   => 'html',
+					'label'  => __( 'Your cart page copy', 'wp-easycart' ),
+					'render' => 'ecv2_design_cart_look_note',
+				),
 				/* 6.0.5: the cart laid out for the space the theme gives it ( wp_easycart_cart_fit; Matt: a customer's OceanWP site gave the cart about 830px of a 1400px screen ).
 				   On for a new store ( wp_easycart_cart_fit::seed_new_store() ); never saved = off, so a store set up before keeps its layout. */
 				'ec_option_cart_fit' => array(
@@ -558,7 +615,7 @@ return array(
 				'ec_option_cart_columns_desktop' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on desktop', 'wp-easycart' ),
-					'desc'     => __( '2 columns shows the order summary beside the checkout form; 1 column stacks them.', 'wp-easycart' ),
+					'desc'     => __( '2 columns shows the order summary beside the cart and the checkout form; 1 column stacks them.', 'wp-easycart' ),
 					'default'  => '2',
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'cart', 'checkout', 'columns', 'desktop' ),

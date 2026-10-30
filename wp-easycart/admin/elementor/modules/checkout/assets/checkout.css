@@ -21,50 +21,60 @@
 /* Buttons ( round 11: the kit's button colours, corners and font come before EasyCart's own ) */
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_button, .ec_cart_button_row input[type="submit"], .ec_cart_button_row input[type="button"]):not(.ec_cart_button_checkout) {
 	--wpec-el-font-base: var(--wpec-button-font-family, var(--wpec-font-main, inherit));
-	background-color: var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222))) !important;
+	--wpec-el-fill: var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)));
+	background-color: var(--wpec-el-fill) !important;
 	background-image: none !important;
-	color: var(--wpec-el-btn-color, var(--wpec-button-color, #ffffff)) !important;
+	color: var(--wpec-el-btn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_button, .ec_cart_button_row input[type="submit"], .ec_cart_button_row input[type="button"]):not(.ec_cart_button_checkout):is(:hover, :focus-visible) {
-	background-color: var(--wpec-el-btn-hover-bg, var(--wpec-el-btn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666))))) !important;
-	color: var(--wpec-el-btn-hover-color, var(--wpec-el-btn-color, var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff)))) !important;
+	--wpec-el-fill: var(--wpec-el-btn-hover-bg, var(--wpec-el-btn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666)))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-btn-hover-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-hover-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff))))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_button_checkout, .ec_cart_table_checkout_button) {
 	--wpec-el-font-base: var(--wpec-button-font-family, var(--wpec-font-main, inherit));
-	background-color: var(--wpec-el-cta-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)))) !important;
+	--wpec-el-fill: var(--wpec-el-cta-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222))));
+	background-color: var(--wpec-el-fill) !important;
 	background-image: none !important;
-	color: var(--wpec-el-cta-color, var(--wpec-el-btn-color, var(--wpec-button-color, #ffffff))) !important;
+	color: var(--wpec-el-cta-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_button_checkout, .ec_cart_table_checkout_button):is(:hover, :focus-visible) {
-	background-color: var(--wpec-el-cta-hover-bg, var(--wpec-el-cta-bg, var(--wpec-el-btn-hover-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666)))))) !important;
-	color: var(--wpec-el-cta-hover-color, var(--wpec-el-cta-color, var(--wpec-el-btn-color, var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff))))) !important;
+	--wpec-el-fill: var(--wpec-el-cta-hover-bg, var(--wpec-el-cta-bg, var(--wpec-el-btn-hover-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666))))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-cta-hover-color, var(--wpec-el-cta-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-hover-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(a.ec_cart_empty_button, .wpec-cart-empty__button) {
 	--wpec-el-font-base: var(--wpec-button-font-family, var(--wpec-font-main, inherit));
-	background-color: var(--wpec-el-empty-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)))) !important;
-	color: var(--wpec-el-empty-color, var(--wpec-el-btn-color, var(--wpec-button-color, #ffffff))) !important;
+	--wpec-el-fill: var(--wpec-el-empty-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-empty-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(a.ec_cart_empty_button, .wpec-cart-empty__button):is(:hover, :focus-visible) {
-	background-color: var(--wpec-el-empty-hover-bg, var(--wpec-el-empty-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666))))) !important;
-	color: var(--wpec-el-empty-hover-color, var(--wpec-el-empty-color, var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff)))) !important;
+	--wpec-el-fill: var(--wpec-el-empty-hover-bg, var(--wpec-el-empty-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666)))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-empty-hover-color, var(--wpec-el-empty-color, var(--wpec-chosen-button-hover-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff))))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_success_continue_shopping_button > a, .wpec-thank-you__button) {
 	--wpec-el-font-base: var(--wpec-button-font-family, var(--wpec-font-main, inherit));
-	background-color: var(--wpec-el-tybtn-bg, var(--wpec-button-bg, #333333)) !important;
-	color: var(--wpec-el-tybtn-color, var(--wpec-button-color, #ffffff)) !important;
+	--wpec-el-fill: var(--wpec-el-tybtn-bg, var(--wpec-button-bg, #333333));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-tybtn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_success_continue_shopping_button > a, .wpec-thank-you__button):is(:hover, :focus-visible) {
-	background-color: var(--wpec-el-tybtn-hover-bg, var(--wpec-el-tybtn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, #555555)))) !important;
-	color: var(--wpec-el-tybtn-hover-color, var(--wpec-el-tybtn-color, var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff)))) !important;
+	--wpec-el-fill: var(--wpec-el-tybtn-hover-bg, var(--wpec-el-tybtn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, #555555))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-tybtn-hover-color, var(--wpec-el-tybtn-color, var(--wpec-chosen-button-hover-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff))))) !important;
 }
 /* The order confirmation's last link ( Continue shopping ) beside another one: its own colours, the other buttons' by default. */
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_success_continue_shopping_button > a:last-child:not(:first-child) {
-	background-color: var(--wpec-el-tybtn2-bg, var(--wpec-el-tybtn-bg, var(--wpec-button-bg, #333333))) !important;
-	color: var(--wpec-el-tybtn2-color, var(--wpec-el-tybtn-color, var(--wpec-button-color, #ffffff))) !important;
+	--wpec-el-fill: var(--wpec-el-tybtn2-bg, var(--wpec-el-tybtn-bg, var(--wpec-button-bg, #333333)));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-tybtn2-color, var(--wpec-el-tybtn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_success_continue_shopping_button > a:last-child:not(:first-child):is(:hover, :focus-visible) {
-	background-color: var(--wpec-el-tybtn2-hover-bg, var(--wpec-el-tybtn2-bg, var(--wpec-el-tybtn-hover-bg, var(--wpec-el-tybtn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, #555555)))))) !important;
-	color: var(--wpec-el-tybtn2-hover-color, var(--wpec-el-tybtn2-color, var(--wpec-el-tybtn-hover-color, var(--wpec-el-tybtn-color, var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff)))))) !important;
+	--wpec-el-fill: var(--wpec-el-tybtn2-hover-bg, var(--wpec-el-tybtn2-bg, var(--wpec-el-tybtn-hover-bg, var(--wpec-el-tybtn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, #555555))))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-tybtn2-hover-color, var(--wpec-el-tybtn2-color, var(--wpec-el-tybtn-hover-color, var(--wpec-el-tybtn-color, var(--wpec-chosen-button-hover-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff))))))) !important;
 }
 
 /*
@@ -105,58 +115,78 @@
  * inputs in a button row already took the buttons' colours ( the rule above matches them ), so they keep them by default.
  */
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_button_column, .ec_cart_button_row) > div.ec_cart_button_working {
-	background-color: var(--wpec-el-btn-working-bg, #aaaaaa) !important;
-	color: var(--wpec-el-btn-working-color, #ffffff) !important;
+	--wpec-el-fill: var(--wpec-el-btn-working-bg, #aaaaaa);
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-btn-working-color, var(--wpec-el-on, #ffffff)) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_button_row > input.ec_cart_button_working:not(#ec_cart_submit_order_working) {
-	background-color: var(--wpec-el-btn-working-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)))) !important;
-	color: var(--wpec-el-btn-working-color, var(--wpec-el-btn-color, var(--wpec-button-color, #ffffff))) !important;
+	--wpec-el-fill: var(--wpec-el-btn-working-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-btn-working-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))) !important;
 }
 
 /* Place order ( round 11 ): its own colours, the Buttons section's until they are set */
 .wpec-el-cart-page.wpec-el-cart-page :is(#ec_cart_submit_order, .wpec-el-place-order) {
-	background-color: var(--wpec-el-place-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)))) !important;
-	color: var(--wpec-el-place-color, var(--wpec-el-btn-color, var(--wpec-button-color, #ffffff))) !important;
+	--wpec-el-fill: var(--wpec-el-place-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-place-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(#ec_cart_submit_order, .wpec-el-place-order):is(:hover, :focus-visible) {
-	background-color: var(--wpec-el-place-hover-bg, var(--wpec-el-place-bg, var(--wpec-el-btn-hover-bg, var(--wpec-el-btn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666))))))) !important;
-	color: var(--wpec-el-place-hover-color, var(--wpec-el-place-color, var(--wpec-el-btn-hover-color, var(--wpec-el-btn-color, var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff))))))) !important;
+	--wpec-el-fill: var(--wpec-el-place-hover-bg, var(--wpec-el-place-bg, var(--wpec-el-btn-hover-bg, var(--wpec-el-btn-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666)))))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-place-hover-color, var(--wpec-el-place-color, var(--wpec-el-btn-hover-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-hover-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))))))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(#ec_cart_submit_order, .wpec-el-place-order):is(:disabled, .wpec-protect-blocked) {
-	background-color: var(--wpec-el-place-disabled-bg, var(--wpec-el-place-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222))))) !important;
-	color: var(--wpec-el-place-disabled-color, var(--wpec-el-place-color, var(--wpec-el-btn-color, var(--wpec-button-color, #ffffff)))) !important;
+	--wpec-el-fill: var(--wpec-el-place-disabled-bg, var(--wpec-el-place-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-place-disabled-color, var(--wpec-el-place-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff))))) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_button_column > #ec_cart_submit_order_working {
-	background-color: var(--wpec-el-place-working-bg, #aaaaaa) !important;
-	color: var(--wpec-el-place-working-color, #ffffff) !important;
+	--wpec-el-fill: var(--wpec-el-place-working-bg, #aaaaaa);
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-place-working-color, var(--wpec-el-on, #ffffff)) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_button_row > #ec_cart_submit_order_working {
-	background-color: var(--wpec-el-place-working-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)))) !important;
-	color: var(--wpec-el-place-working-color, var(--wpec-el-btn-color, var(--wpec-button-color, #ffffff))) !important;
+	--wpec-el-fill: var(--wpec-el-place-working-bg, var(--wpec-el-btn-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222))));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-place-working-color, var(--wpec-el-btn-color, var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff)))) !important;
 }
 
-/* Cart line titles, checkout steps, quantity buttons, remove, print link */
+/*
+ * Cart line titles, checkout steps, quantity buttons, remove, print link. 6.0.6 ( kit-proof ): names and steps nobody coloured take
+ * the colour of the text around them ( they took the kit's Primary, a brand colour that can be dark on a dark page ); the classic
+ * table's names keep EasyCart's #222222 on its white rows ( section 1b ).
+ */
 .wpec-el-cart-page.wpec-el-cart-page .ec_cartitem_title {
-	color: var(--wpec-el-title-color, var(--wpec-main-color, #222222)) !important;
+	color: var(--wpec-el-title-color, currentColor) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cartitem_title:is(:hover, :focus-visible) {
-	color: var(--wpec-el-title-color-hover, var(--wpec-el-title-color, var(--wpec-second-color, #666666))) !important;
+	color: var(--wpec-el-title-color-hover, var(--wpec-el-title-color, currentColor)) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_breadcrumb:not(.ec_inactive), .ec_cart_breadcrumb_item_v2) {
-	color: var(--wpec-el-steps-color, var(--wpec-main-color, #222222)) !important;
+	color: var(--wpec-el-steps-color, currentColor) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_breadcrumb_item_v2:is(:hover, :focus-visible) {
-	color: var(--wpec-el-steps-color-hover, var(--wpec-el-steps-color, var(--wpec-second-color, #666666))) !important;
+	color: var(--wpec-el-steps-color-hover, var(--wpec-el-steps-color, currentColor)) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_breadcrumb:not(.ec_inactive) > a:is(:hover, :focus-visible) {
-	color: var(--wpec-el-steps-color-hover, var(--wpec-el-steps-color, var(--wpec-main-color, #222222))) !important;
+	color: var(--wpec-el-steps-color-hover, var(--wpec-el-steps-color, currentColor)) !important;
+}
+/* 6.0.6: the classic checkout's steps line on phones ( "‹ Shopping cart   Step 2 of 4 · Checkout details" ) takes the steps' colour. */
+.wpec-el-cart-page.wpec-el-cart-page .ec_checkout_steps_phone {
+	color: var(--wpec-el-steps-color, currentColor);
+}
+.wpec-el-cart-page.wpec-el-cart-page .ec_checkout_steps_phone > .ec_checkout_steps_back:is(:hover, :focus-visible) {
+	color: var(--wpec-el-steps-color-hover, var(--wpec-el-steps-color, currentColor));
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cartitem_quantity_table > tbody > tr > td > :is(.ec_minus, .ec_plus, .ec_cartitem_update_button) {
-	background-color: var(--wpec-el-qty-bg, var(--wpec-main-color, #b9b9b9)) !important;
-	color: var(--wpec-el-qty-color, #ffffff) !important;
+	--wpec-el-fill: var(--wpec-el-qty-bg, var(--wpec-main-color, #b9b9b9));
+	background-color: var(--wpec-el-fill) !important;
+	color: var(--wpec-el-qty-color, var(--wpec-el-on, #ffffff)) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cartitem_quantity_table > tbody > tr > td > :is(.ec_minus, .ec_plus, .ec_cartitem_update_button):is(:hover, :focus-visible) {
-	background-color: var(--wpec-el-qty-bg-hover, var(--wpec-el-qty-bg, var(--wpec-second-color, #a9a9a9))) !important;
+	--wpec-el-fill: var(--wpec-el-qty-bg-hover, var(--wpec-el-qty-bg, var(--wpec-second-color, #a9a9a9)));
+	background-color: var(--wpec-el-fill) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cartitem_delete {
 	color: var(--wpec-el-remove-color, #cccccc);
@@ -166,22 +196,248 @@
 	color: var(--wpec-el-remove-hover-color, #bd9292) !important;
 	border-color: var(--wpec-el-remove-hover-color, #bd9292) !important;
 }
+/*
+ * 6.0.6: the card list ( the Modern look of the Cart widget, the classic-checkout cart page the Checkout widget draws, the one-page
+ * cart screen ): the − / + stepper's buttons take the + and − buttons' colours and Remove ( a word there ) the Remove colours,
+ * each falling back to ec-store.css's own look ( no fill, the text's colour; Remove red when pointed at ). Above ec-store.css's
+ * !important rules ( 0,3,0 / 0,4,0 ).
+ */
+.wpec-el-cart-page.wpec-el-cart-page .ec_cart_table_qty .ec_cart_table_qty_step {
+	background-color: var(--wpec-el-qty-bg, transparent) !important;
+	color: var(--wpec-el-qty-color, inherit) !important;
+}
+.wpec-el-cart-page.wpec-el-cart-page .ec_cart_table_qty .ec_cart_table_qty_step:is(:hover, :focus-visible) {
+	background-color: var(--wpec-el-qty-bg-hover, var(--wpec-el-qty-bg, rgba(127,127,127,.13))) !important;
+}
+.wpec-el-cart-page.wpec-el-cart-page .ec_cart_table .ec_cartitem_delete {
+	color: var(--wpec-el-remove-color, inherit);
+}
+.wpec-el-cart-page.wpec-el-cart-page .ec_cart_table .ec_cartitem_delete:is(:hover, :focus-visible) {
+	color: var(--wpec-el-remove-hover-color, #b91c1c) !important;
+}
+/* 6.0.6 ( kit-proof ): the print link in the colour of the text around it ( it was #333333, unreadable on a dark page ). */
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_success_print_button_v2 > a {
-	color: var(--wpec-el-print-color, #333333) !important;
+	color: var(--wpec-el-print-color, currentColor) !important;
 }
 .wpec-el-cart-page.wpec-el-cart-page .ec_cart_success_print_button_v2 > a:is(:hover, :focus-visible) {
-	color: var(--wpec-el-print-color-hover, var(--wpec-el-print-color, #555555)) !important;
+	color: var(--wpec-el-print-color-hover, var(--wpec-el-print-color, currentColor)) !important;
 }
 /* The * of a required field's label ( checkout.js wraps it ) keeps the label's colour until a colour is chosen. */
 .wpec-el-cart-page .wpec-required {
 	color: inherit;
 }
 
+/*
+ * 1b. Kit-proof defaults ( 6.0.6 ) ----------------------------------------------------------------------------------------
+ *
+ * Matt: on a dark template kit ( page #14231D, light text, a white Accent, Primary type 80px uppercase and 4px apart ) the Cart
+ * widget's grand total came out at headline size, the product names, the steppers' numbers and Remove dark on dark, and the
+ * Apply and Checkout buttons white on white. The widgets' typography and text colour controls no longer default to the kit's
+ * globals ( the controls trait's file header ). An untouched widget now:
+ * - takes the colour of the text around it ( the page's, or the container's it sits in ): EasyCart's own text, muted text, line
+ *   and box colours ( head_content.php: #222222, #666666 ... for the store's light or dark Design ) follow it inside the widgets;
+ *   surfaces EasyCart paints itself ( the classic table's white rows, fields ) keep their own dark words;
+ * - keeps its own sizes, the kit's font families ( then sans-serif: Elementor loads a kit font only where something on the page uses
+ *   it, so the kit's Primary font can be missing ), and none of the letter spacing or capitals of the kit's body text. The kit's
+ *   Theme Style is printed under .elementor-kit-<id>: headings, labels and links 0,1,1, buttons 0,2,1, form fields 0,3,1 ( focused
+ *   0,4,1 ); the rules here sit above those;
+ * - writes every button's words in black or white, whichever reads better on that button ( --wpec-el-on, worked out by the
+ *   browser from the button's background, --wpec-el-fill ): the kit's Accent is a fine button colour, but white words on a white
+ *   or light Accent could not be read. A text colour set in the widget or in Site Settings › WP EasyCart › Buttons ( the kit tab
+ *   writes --wpec-chosen-button-color beside --wpec-button-color, whose #FFFFFF default sits in wpeasycart-elementor.css ) is drawn as
+ *   set. Browsers without relative colours ( before 2024 ) keep the white words;
+ * - keeps its fields light ( white, #222222 words, a #6B6B6B placeholder: 5.3:1 ) whatever the kit's Form Fields say.
+ * Every control still wins: Elementor prints them under {{WRAPPER}} ( 0,3,0 ) and their own selector, above every rule here.
+ */
+.wpec-el-cart-page,
+.wpec-summary {
+	--wpec-text-color: currentColor;
+	--wpec-muted-color: currentColor;
+	--wpec-border-color: rgba(127,127,127,.32);
+	--wpec-panel-color: transparent;
+	font-size: clamp( 14px, 1em, 16px );
+	letter-spacing: normal;
+	text-transform: none;
+}
+@supports ( color: color-mix( in srgb, red 50%, blue ) ) {
+	.wpec-el-cart-page,
+	.wpec-summary {
+		--wpec-muted-color: color-mix( in srgb, currentColor 80%, transparent );
+		--wpec-border-color: color-mix( in srgb, currentColor 22%, transparent );
+		--wpec-panel-color: color-mix( in srgb, currentColor 5%, transparent );
+	}
+}
+/* Words that read on a button: black under lab() lightness 49.4 ( where black and white have the same contrast ), else white. */
+@supports ( color: lab( from red l a b ) ) {
+	:where(.wpec-el-cart-page) :where(.ec_cart_button, .ec_cart_button_row input[type="submit"], .ec_cart_button_row input[type="button"], .ec_cart_button_checkout, .ec_cart_table_checkout_button, a.ec_cart_empty_button, .wpec-cart-empty__button, .ec_cart_success_continue_shopping_button > a, .wpec-thank-you__button, #ec_cart_submit_order, .wpec-el-place-order, div.ec_cart_button_working, .ec_cartitem_quantity_table > tbody > tr > td > :is(.ec_minus, .ec_plus, .ec_cartitem_update_button)),
+	:where(.wpec-mini-cart) :where(.wpec-mini-cart__button--checkout) {
+		--wpec-el-on: lab( from var(--wpec-el-fill, #222222) clamp( 0, ( 49.4 - l ) * 1000, 100 ) 0 0 );
+	}
+}
+/* Boxes that float over the page ( the checkout's "enter your email" notes ) keep a solid box. */
+.wpec-el-cart-page :is(.ec_checkout_waiting_note, .ec_subscription_preview_note) {
+	--wpec-panel-color: #ffffff;
+	--wpec-text-color: #222222;
+}
+/* The classic table's rows are white ( ec-store.css, !important ): EasyCart's own words on them. */
+.wpec-el-cart-page table.ec_cart > tbody {
+	--wpec-text-color: #222222;
+	--wpec-muted-color: #666666;
+	--wpec-border-color: rgba(0,0,0,.12);
+	color: #222222;
+}
+.wpec-el-cart-page.wpec-el-cart-page table.ec_cart .ec_cartitem_title {
+	color: var(--wpec-el-title-color, #222222) !important;
+}
+/*
+ * EasyCart's text is #222222 on the store's own light pages ( ec-store.css at 0,1,0 / 0,1,1; links the Design main colour,
+ * head_content.php, 0,1,1 ): in the widgets, the text around them ( 0,3,0 / 0,3,1, under every control: 0,4,0 ). Labels that
+ * float inside a field ( Settings › Checkout › floating labels ) stay on the white field.
+ */
+.wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_header, .ec_cart_price_row_label, .ec_cart_price_row_total, .ec_cart_price_row_label_v2, .ec_cart_price_row_total_v2, .ec_cart_address_display_line, .ec_cart_no_shipping_address, .ec_cart_empty, .ec_cart_review_info, .ec_cart_checkout_link),
+.wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_input_row label):where(:not(.wp-easycart-label-type-floating *)),
+.wpec-el-cart-page.wpec-el-cart-page :is(a):where(:not(table.ec_cart > tbody *)) {
+	color: inherit;
+}
+.wpec-el-cart-page .wp-easycart-label-type-floating .ec_cart_input_row label:not(.ec_cart_check_label) {
+	color: #6b6b6b;
+}
+/* The classic table's options ( #999999: 2.6:1 on its rows ) and, on a phone, its names at 1.5em ( 21px ). */
+.wpec-el-cart-page table.ec_cart td.ec_cartitem_details > dl > dt {
+	color: #666666;
+}
+@media only screen and ( max-width: 599px ) {
+	.wpec-el-cart-page table.ec_cart .ec_cartitem_title {
+		font-size: 18px;
+	}
+}
+/* The one-page checkout's summary on a narrow screen ( #F8F8F8 in ec-store.css ): a tint of the page. */
+@media only screen and ( max-width: 989px ) {
+	.wpec-el-cart-page .ec_cart_right.ec_cart_right_v2 {
+		background-color: var(--wpec-panel-color);
+	}
+}
+/* Steps not reached yet ( #999999 !important: 2.8:1 on white ): the steps' colour, lighter. */
+.wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_breadcrumb.ec_inactive, .ec_cart_breadcrumb_item_v2.wpeasycart-deactivated-link) {
+	color: currentColor !important;
+	color: color-mix( in srgb, currentColor 70%, transparent ) !important;
+}
+/* The card list's quantity box sits on the page ( ec-store.css gives every number box #222222 !important ). 0,3,1: under the box's
+   Quantity text color ( 0,4,0 ). */
+.wpec-el-cart-page .ec_cart_table_qty input.ec_quantity {
+	color: currentColor !important;
+}
+/* ... and none of the kit's Form Fields box inside the stepper ( 0,3,1; ec-store.css's border: 0 ties it ). 0,3,2. */
+.wpec-el-cart-page div.ec_cart_table_qty input.ec_quantity {
+	border-width: 0;
+	background-color: transparent;
+	box-shadow: none;
+}
+/* Fields: their own light look. 0,4,0: above the kit's Form Fields ( 0,3,1 ), under the fields' controls ( 0,4,1 ); focused 0,5,0,
+   above the kit's focused fields ( 0,4,1 ), under the Focus controls ( 0,5,1 ). The steppers' quantity boxes stay on the page. */
+.wpec-el-cart-page.wpec-el-cart-page.wpec-el-cart-page :where(input, select, textarea):where(:not(.ec_cart_table_qty *, .ec_cart_summary_qty *, .ec_subscription_stepper *)):not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="hidden"], [type="image"], [type="range"], [type="color"]) {
+	background-color: #ffffff;
+	color: #222222;
+	letter-spacing: normal;
+	text-transform: none;
+}
+.wpec-el-cart-page.wpec-el-cart-page.wpec-el-cart-page :where(input, select, textarea):where(:not(.ec_cart_table_qty *, .ec_cart_summary_qty *, .ec_subscription_stepper *)):not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="hidden"], [type="image"], [type="range"], [type="color"]):focus {
+	background-color: #ffffff;
+	color: #222222;
+}
+.wpec-el-cart-page.wpec-el-cart-page :where(input, textarea)::placeholder {
+	color: #6b6b6b !important;
+	opacity: 1;
+}
+/* The kit's buttons are spread out ( 0,2,1 ): EasyCart's input buttons keep their own spacing ( 0,3,1; Typography: 0,5,1 ). */
+.wpec-el-cart-page.wpec-el-cart-page :is(input[type="submit"], input[type="button"], button) {
+	letter-spacing: normal;
+}
+/*
+ * Headings: the kit's Theme Style sizes every h1–h6 for the page ( 0,1,1: 80px and uppercase on Matt's kit ). In the widgets the
+ * kit's heading font, EasyCart's sizes ( ec-store.css's for the order confirmation, at 0,1,1 too ), no capitals or spacing.
+ */
+.wpec-el-cart-page.wpec-el-cart-page :is(h1, h2, h3, h4, h5, h6),
+.wpec-summary .wpec-summary__heading {
+	--wpec-el-font-base: var(--e-global-typography-primary-font-family), sans-serif;
+	color: inherit;
+	font-size: 1.2em;
+	line-height: 1.3;
+	letter-spacing: normal;
+	text-transform: none;
+}
+.wpec-summary .wpec-summary__heading {
+	font-family: var(--e-global-typography-primary-font-family), sans-serif;
+	font-size: 18px;
+	font-weight: 700;
+}
+/* The thank-you heading: the store's main colour with !important ( head_content.php ), here the text's ( the Thank You widget's
+   heading colour, 0,4,0 !important, still wins ). */
+.wpec-el-cart-page.wpec-el-cart-page .ec_cart_success_title {
+	color: currentColor !important;
+}
+.wpec-el-cart-page.wpec-el-cart-page h2.ec_cart_success_title {
+	font-size: 26px;
+	font-size: clamp( 22px, 5cqi, 30px );
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -.01em;
+}
+.wpec-el-cart-page.wpec-el-cart-page :is(h3.ec_order_success_card_title, .wpec-thank-you__heading) {
+	font-size: 17px;
+	font-weight: 700;
+}
+.wpec-el-cart-page.wpec-el-cart-page h4.ec_order_success_address_title {
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+/* The kit's heading font on the names, box headings and the grand total ( their typography controls set their own ). */
+.wpec-el-cart-page.wpec-el-cart-page :is(.ec_cartitem_title, .ec_cart_header, .ec_cart_price_row.ec_order_total > *, #ec_cart_total) {
+	--wpec-el-font-base: var(--e-global-typography-primary-font-family), sans-serif;
+}
+/* Buttons: the kit's button ( Accent ) font. */
+.wpec-el-cart-page.wpec-el-cart-page :is(.ec_cart_button, .ec_cart_button_row input[type="submit"], .ec_cart_button_row input[type="button"], .ec_cart_button_checkout, .ec_cart_table_checkout_button, a.ec_cart_empty_button, .ec_cart_success_continue_shopping_button > a, #ec_cart_submit_order) {
+	--wpec-el-font-base: var(--wpec-button-font-family, var(--e-global-typography-accent-font-family)), sans-serif;
+}
+/* The grand total: a total, not a headline ( 0,5,0: under Grand total › Typography, 0,6,0 ). */
+.wpec-el-cart-page.wpec-el-cart-page .ec_cart_price_row.ec_order_total :is(.ec_cart_price_row_label, .ec_cart_price_row_total) {
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+.wpec-el-cart-page.wpec-el-cart-page .ec_cart_price_row.ec_order_total .ec_cart_price_row_total {
+	font-size: 20px;
+}
+/* The mini carts' panels ( Menu Cart, Side Cart ): their own box, size and words. */
+.wpec-mini-cart__inner {
+	font-size: clamp( 14px, 1em, 16px );
+	letter-spacing: normal;
+	text-transform: none;
+}
+.wpec-mini-cart .wpec-mini-cart__title {
+	font-family: var(--e-global-typography-primary-font-family), sans-serif;
+	font-size: 18px;
+	line-height: 1.3;
+}
+/*
+ * The cart icons' counts ( Menu Cart, Side Cart ): their numbers are white ( the Menu Cart's Count › Text color starts at #FFFFFF,
+ * the Side Cart's at --wpec-badge-color ), so until a background is chosen the badge is the kit's Accent, darkened until white
+ * reads on it ( lab() lightness 45 at most: 5.3:1 ). 0,3,0: above the Side Cart's Accent default, which Elementor prints for the
+ * widget type ( 0,2,0 ), under the Count › Background color control ( 0,4,0 ).
+ */
+@supports ( color: lab( from red l a b ) ) {
+	.wpec-menu-cart .wpec-menu-cart__count.wpec-menu-cart__count,
+	.wpec-side-cart .wpec-side-cart__count.wpec-side-cart__count {
+		background-color: lab( from var(--wpec-badge-bg, var(--e-global-color-accent, #1d1d1d)) min( l, 45 ) a b );
+	}
+}
+
 /* 2. Hidden parts and the empty cart ------------------------------------------------------------------------------------ */
 
-.wpec-hide-coupon :is(.ec_cart_coupon_part, .ec_offer_codes_container),
-.wpec-hide-giftcard .ec_cart_giftcard_part,
-.wpec-hide-estimate .ec_cart_estimate_part,
+.wpec-hide-coupon :is(.ec_cart_coupon_part, .ec_offer_codes_container, .ec_cart_modern_tool_coupon, .ec_cart_modern_tool_offers, .ec_checkout_code_coupon, .ec_checkout_code_offers),
+.wpec-hide-giftcard :is(.ec_cart_giftcard_part, .ec_cart_modern_tool_giftcard, .ec_checkout_code_giftcard),
+.wpec-hide-estimate :is(.ec_cart_estimate_part, .ec_cart_modern_tool_estimate),
 .wpec-hide-continue :is(.ec_cart_button_row_shopping, .ec_cart_table_shopping_button),
 .wpec-hide-steps :is(.ec_cart_breadcrumbs, .ec_cart_breadcrumbs_v2),
 .wpec-hide-cart-express :is(#ec-stripe-wallet-button, #paypal-button-container, #wp-easycart-square-apple-pay-button, #wp-easycart-square-google-pay-button),
@@ -204,6 +460,12 @@
 .wpec-hide-line-remove td.ec_cartitem_remove_column {
 	width: 0 !important;
 	padding: 0 !important;
+}
+/* 6.0.6: the card list without its price column keeps its columns in place ( below 990px the column is hidden already ). */
+@media ( min-width: 990px ) {
+	.wpec-hide-line-price .ec_cart_page:not([data-wpec-fit~="w989"]) :is(.ec_cart_table_headers, .ec_cart_table_row) {
+		grid-template-columns: minmax(0,1fr) 150px 110px;
+	}
 }
 .wpec-cart--no-title-link .ec_cartitem_title {
 	pointer-events: none;
@@ -467,6 +729,23 @@ body:has( .elementor-widget-wp_easycart_checkout ) .wpec-cart-note--alone {
 	outline-offset: 3px;
 	border-radius: 2px;
 }
+/*
+ * 6.0.6: the theme's link and button states never reach the cart icon ( Hello Elementor fills a focused or hovered button with
+ * #CC3366 and turns hovered links #336 ). Its own look in every state: no fill unless the Icon section sets one, a ring for the
+ * keyboard. Above theme and kit rules ( at most 0,2,1 ), below the widget's controls ( {{WRAPPER}} .x: 0,4,0 ).
+ *
+ * The colour is the Icon section's ( it also writes --wpec-mc-icon ), else the inherited one. With the kit's default colours on,
+ * Elementor prints that control at its default once for the widget type ( .elementor-widget-wp_easycart_menu_cart .x: 0,2,0 ),
+ * which ties the normal rule here: both give the same colour, whichever prints last.
+ */
+.wpec-menu-cart .wpec-menu-cart__toggle,
+.wpec-menu-cart .wpec-menu-cart__toggle:is(:hover, :focus, :active) {
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+	color: var(--wpec-mc-icon, currentColor);
+	text-decoration: none;
+}
 .wpec-menu-cart__icon {
 	position: relative;
 	display: inline-flex;
@@ -624,28 +903,70 @@ body.admin-bar .wpec-menu-cart--panel .wpec-mini-cart {
 	font-weight: 700;
 	font-size: 1.1em;
 }
-.wpec-mini-cart__close,
-.wpec-mini-cart__remove {
+/*
+ * The close and remove buttons ( 6.0.6 ): round icon buttons of their own in every state, whatever the theme does to buttons
+ * ( Hello Elementor: a #CC3366 border and padding, and a #CC3366 fill on focus, so the close button the panel focuses as it opens
+ * was a pink blob with the × off centre ). A true circle ( width = height, no padding, never squeezed by the title ), the panel's
+ * text colour, a light tint of it on hover and a ring for the keyboard. Normal at 0,2,0 and states at 0,3,0: above theme and kit
+ * button rules ( at most 0,2,1 ), below the Close button / Products controls ( 0,4,0, hover 0,5,0 ).
+ */
+.wpec-mini-cart :is(.wpec-mini-cart__close, .wpec-mini-cart__remove) {
+	box-sizing: border-box;
 	display: inline-flex;
+	flex: 0 0 auto;
 	align-items: center;
 	justify-content: center;
 	width: 32px;
 	height: 32px;
+	min-width: 0;
+	min-height: 0;
+	max-width: none;
+	max-height: none;
 	margin: 0;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	background: transparent;
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
 	color: inherit;
 	font-size: 22px;
+	font-weight: 400;
 	line-height: 1;
+	letter-spacing: normal;
+	text-transform: none;
+	text-decoration: none;
+	text-shadow: none;
+	white-space: nowrap;
+	vertical-align: middle;
 	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+	transition: background-color .15s ease, color .15s ease;
 }
-.wpec-mini-cart__remove {
+.wpec-mini-cart .wpec-mini-cart__remove {
 	width: 28px;
 	height: 28px;
 	font-size: 18px;
 	color: var(--wpec-muted-color, #666666);
+}
+.wpec-mini-cart :is(.wpec-mini-cart__close, .wpec-mini-cart__remove):is(:hover, :focus, :active) {
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+	color: inherit;
+	text-decoration: none;
+}
+.wpec-mini-cart .wpec-mini-cart__remove:is(:hover, :focus, :active) {
+	color: var(--wpec-muted-color, #666666);
+}
+.wpec-mini-cart :is(.wpec-mini-cart__close, .wpec-mini-cart__remove):is(:hover, :focus-visible) {
+	background-color: rgba(127,127,127,.14);
+	background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+.wpec-mini-cart :is(.wpec-mini-cart__close, .wpec-mini-cart__remove):active {
+	background-color: rgba(127,127,127,.24);
+	background-color: color-mix(in srgb, currentColor 20%, transparent);
 }
 :is(.wpec-mini-cart__close, .wpec-mini-cart__remove) > span {
 	display: inline-flex;
@@ -657,9 +978,22 @@ body.admin-bar .wpec-menu-cart--panel .wpec-mini-cart {
 	height: 1em;
 	fill: currentColor;
 }
-.wpec-mini-cart__close:is(:hover, :focus-visible),
-.wpec-mini-cart__remove:is(:hover, :focus-visible) {
-	background: rgba(127,127,127,.14);
+/*
+ * The default × ( a text glyph sits on the font's maths axis, two or three pixels below the middle ): a centred cross drawn in the
+ * button's colour, the glyph kept in the markup and hidden. Only a span holding text alone: an icon chosen in the widget is left as it is.
+ */
+@supports ( selector( :has( * ) ) ) and ( ( -webkit-mask-image: none ) or ( mask-image: none ) ) {
+	.wpec-mini-cart :is(.wpec-mini-cart__close, .wpec-mini-cart__remove) > span:not(:has(*)) {
+		display: block;
+		width: 1em;
+		height: 1em;
+		overflow: hidden;
+		text-indent: 2em;
+		white-space: nowrap;
+		background-color: currentColor;
+		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7 7 17' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7 7 17' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+	}
 }
 .wpec-mini-cart__close:focus-visible,
 .wpec-mini-cart__remove:focus-visible,
@@ -721,6 +1055,25 @@ body.admin-bar .wpec-menu-cart--panel .wpec-mini-cart {
 	text-decoration: none !important;
 	overflow-wrap: anywhere;
 }
+/* 6.0.6 ( kit-proof ): the panel's words, not the kit's link colour ( 0,1,1: white on Matt's kit, on the white panel ). */
+.wpec-mini-cart .wpec-mini-cart__name {
+	color: inherit;
+}
+/* 6.0.6 ( kit-proof ): the quantity box stays in the panel, not in the kit's Form Fields look ( 0,3,1 ). 0,4,0 / 0,5,0 focused. */
+.wpec-mini-cart .wpec-mini-cart__inner .wpec-mini-cart__qty :where(input):not([type="radio"]),
+.wpec-mini-cart .wpec-mini-cart__inner .wpec-mini-cart__qty :where(input):not([type="radio"]):focus {
+	background-color: transparent;
+	color: inherit;
+	box-shadow: none;
+}
+/*
+ * 6.0.6: the theme's link states stay out ( Hello: a:hover #336 ): the name keeps its colour. At 0,1,2: above a theme's a:hover
+ * ( 0,1,1 ) and below the Products section's name colours, also where Elementor prints them for the widget type ( 0,2,0 ).
+ */
+html a.wpec-mini-cart__name:where(:hover, :focus, :active) {
+	color: inherit;
+	box-shadow: none;
+}
 .wpec-mini-cart__options,
 .wpec-mini-cart__meta {
 	font-size: .85em;
@@ -741,19 +1094,48 @@ body.admin-bar .wpec-menu-cart--panel .wpec-mini-cart {
 	border-radius: var(--wpec-button-radius, 4px);
 	overflow: hidden;
 }
-.wpec-mini-cart__qty button {
+/*
+ * 6.0.6: − and + keep their own look in every state ( Hello filled a focused button #CC3366: the one a shopper just pressed, which
+ * keeps focus while the line is drawn again ). Normal at 0,2,1 and states at 0,3,1: above theme and kit button rules, below the
+ * Quantity buttons controls ( {{WRAPPER}} .wpec-mini-cart__qty button: 0,4,1 ).
+ */
+.wpec-mini-cart .wpec-mini-cart__qty button {
+	box-sizing: border-box;
 	width: 30px;
+	min-width: 0;
+	min-height: 0;
 	margin: 0;
 	padding: 0;
 	border: 0;
-	background: transparent;
+	border-radius: 0;
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
 	color: inherit;
 	font-size: 15px;
+	font-weight: 400;
 	line-height: 28px;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: nowrap;
 	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+	transition: background-color .15s ease;
 }
-.wpec-mini-cart__qty button:is(:hover, :focus-visible) {
-	background: rgba(127,127,127,.14);
+.wpec-mini-cart .wpec-mini-cart__qty button:is(:hover, :focus, :active) {
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+	color: inherit;
+}
+.wpec-mini-cart .wpec-mini-cart__qty button:is(:hover, :focus-visible):where(:not(:disabled)) {
+	background-color: rgba(127,127,127,.14);
+	background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+.wpec-mini-cart .wpec-mini-cart__qty button:active:where(:not(:disabled)) {
+	background-color: rgba(127,127,127,.24);
+	background-color: color-mix(in srgb, currentColor 20%, transparent);
 }
 .wpec-mini-cart__qty button:focus-visible,
 .wpec-mini-cart__qty input:focus-visible {
@@ -764,12 +1146,16 @@ body.admin-bar .wpec-menu-cart--panel .wpec-mini-cart {
 	opacity: .4;
 	cursor: default;
 }
-.wpec-mini-cart__qty input {
+.wpec-mini-cart .wpec-mini-cart__qty input {
+	box-sizing: border-box;
 	width: 40px;
+	min-height: 0;
 	margin: 0;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: transparent;
+	box-shadow: none;
 	color: inherit;
 	text-align: center;
 	-moz-appearance: textfield;
@@ -804,6 +1190,8 @@ body.admin-bar .wpec-menu-cart--panel .wpec-mini-cart {
 	gap: 8px;
 }
 .wpec-mini-cart__button {
+	position: relative;
+	isolation: isolate;
 	flex: 1 1 120px;
 	box-sizing: border-box;
 	padding: 11px 16px;
@@ -823,12 +1211,65 @@ body.admin-bar .wpec-menu-cart--panel .wpec-mini-cart {
 	color: inherit;
 }
 .wpec-mini-cart__button--checkout {
-	background: var(--wpec-button-bg, var(--e-global-color-accent, #1d1d1d));
-	color: var(--wpec-button-color, #ffffff);
+	--wpec-el-fill: var(--wpec-button-bg, var(--e-global-color-accent, #1d1d1d));
+	background: var(--wpec-el-fill);
+	color: var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff));
 }
-.wpec-mini-cart__button--checkout:is(:hover, :focus-visible) {
-	background: var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--e-global-color-accent, #000000)));
-	color: var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff));
+/*
+ * View cart and Checkout ( 6.0.6 ): the theme's link colours stay out ( Hello: a:hover #336, the white ring of a:focus-visible ) in
+ * every state, at 0,2,0 / 0,3,0, under the button sections' controls ( 0,4,0, hover 0,5,0 ). Checkout's background is --wpec-el-fill:
+ * Site Settings › WP EasyCart › Buttons ( the kit's Accent unless chosen there; 6.0.6 kit-proof: the Background color control no longer
+ * defaults to the Accent itself ), or the colour its control sets, which writes --wpec-el-fill too; its words are black or white,
+ * whichever reads on it ( section 1b ), until a text colour is chosen.
+ */
+.wpec-mini-cart .wpec-mini-cart__button--cart,
+.wpec-mini-cart .wpec-mini-cart__button--cart:is(:hover, :focus, :active) {
+	border-color: var(--wpec-border-color, rgba(0,0,0,.2));
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+	color: inherit;
+}
+.wpec-mini-cart .wpec-mini-cart__button--checkout,
+.wpec-mini-cart .wpec-mini-cart__button--checkout:is(:hover, :focus, :active) {
+	background-image: none;
+	box-shadow: none;
+	color: var(--wpec-chosen-button-color, var(--wpec-el-on, #ffffff));
+}
+/*
+ * Hover, keyboard focus and press, from the button's own colours ( 6.0.6: the Background color control paints the button in every
+ * state, so neither button changed under the pointer ): a shade laid between the button's background and its words, darker on
+ * Checkout, a tint of the words on View cart, deeper while pressed. A Hover background colour chosen in the widget is shown as chosen
+ * ( its control sets --wpec-el-btn-shade: 0 ). The ring sits outside the button in the panel's text colour.
+ */
+.wpec-mini-cart .wpec-mini-cart__button::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background-color: #000000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity .15s ease;
+}
+.wpec-mini-cart .wpec-mini-cart__button--cart::after {
+	background-color: currentColor;
+}
+.wpec-mini-cart .wpec-mini-cart__button:is(:hover, :focus-visible)::after {
+	opacity: calc( .14 * var(--wpec-el-btn-shade, 1) );
+}
+.wpec-mini-cart .wpec-mini-cart__button:active::after {
+	opacity: calc( .24 * var(--wpec-el-btn-shade, 1) );
+}
+.wpec-mini-cart .wpec-mini-cart__button--cart:is(:hover, :focus-visible)::after {
+	opacity: calc( .08 * var(--wpec-el-btn-shade, 1) );
+}
+.wpec-mini-cart .wpec-mini-cart__button--cart:active::after {
+	opacity: calc( .14 * var(--wpec-el-btn-shade, 1) );
+}
+.wpec-mini-cart .wpec-mini-cart__button--checkout:focus-visible {
+	outline-color: var(--wpec-text-color, #222222);
 }
 .wpec-mini-cart .screen-reader-text,
 .wpec-side-cart .screen-reader-text {
@@ -851,7 +1292,11 @@ html.wpec-mini-cart-locked {
 	.wpec-mini-cart__overlay,
 	.wpec-summary.is-updating .wpec-summary__body,
 	.wpec-cart-loading,
-	.wpec-menu-cart__toggle {
+	.wpec-menu-cart__toggle,
+	.wpec-mini-cart__close,
+	.wpec-mini-cart__remove,
+	.wpec-mini-cart__qty button,
+	.wpec-mini-cart__button::after {
 		transition: none !important;
 		animation: none !important;
 	}

@@ -110,6 +110,20 @@ if ( ! class_exists( 'wp_easycart_page_access' ) ) :
 		 */
 		private static $as = null;
 
+		/**
+		 * Product titles read this request ( product_titles() ), product id => title, false for a product that no longer exists.
+		 *
+		 * @var array
+		 */
+		private static $titles = array();
+
+		/**
+		 * What the last role rename changed this request ( role_renamed() ), null before one.
+		 *
+		 * @var array|null
+		 */
+		private static $renamed = null;
+
 		/** Query argument: staff preview a limited page as signed_out | no_access | member. */
 		const PREVIEW_PARAM = 'wpec_access_preview';
 
@@ -133,6 +147,7 @@ if ( ! class_exists( 'wp_easycart_page_access' ) ) :
 			add_action( 'wp_footer', array( __CLASS__, 'staff_footer' ), 50 );
 			add_action( 'wpeasycart_dashboard_top', array( __CLASS__, 'account_pages' ), 20 );
 			add_action( 'wpeasycart_success_page_content_middle', array( __CLASS__, 'order_pages' ), 18, 2 );
+			add_action( 'wpeasycart_user_role_renamed', array( __CLASS__, 'role_renamed' ), 10, 3 );
 		}
 
 		/* ------------------------------------------------------------------ The rule */
@@ -549,6 +564,7 @@ if ( ! class_exists( 'wp_easycart_page_access' ) ) :
 			self::$decisions = array();
 			self::$members   = array();
 			self::$pages     = array();
+			self::$titles    = array();
 		}
 
 		/* ------------------------------------------------------------------ The page itself */
@@ -1357,6 +1373,207 @@ if ( ! class_exists( 'wp_easycart_page_access' ) ) :
 			return self::save_rule( $post_id, $rule );
 		}
 
+		/* ------------------------------------------------------------------ A role renamed ( 6.0.6, FREE #511 ) */
+
+		/**
+		 * Whether two role names are the same role. A rename moves customers with MySQL's own comparison ( UPDATE ec_user SET
+		 * user_level … WHERE user_level = the old name: letter case and surrounding spaces ignored ), so the rules follow the same way,
+		 * as WP EasyCart PRO's Customer role offer conditions do.
+		 *
+		 * @param string $a A role name.
+		 * @param string $b Another.
+		 * @return bool
+		 */
+		public static function same_role( $a, $b ) {
+			$a = trim( (string) $a );
+			$b = trim( (string) $b );
+			if ( '' === $a || '' === $b ) {
+				return false;
+			}
+			if ( function_exists( 'mb_strtolower' ) ) {
+				return mb_strtolower( $a, 'UTF-8' ) === mb_strtolower( $b, 'UTF-8' );
+			}
+			return strtolower( $a ) === strtolower( $b );
+		}
+
+		/**
+		 * Whether a list of role names names a role ( same_role() ).
+		 *
+		 * @param mixed  $roles Role names.
+		 * @param string $label The role.
+		 * @return bool
+		 */
+		public static function names_role( $roles, $label ) {
+			foreach ( (array) $roles as $role ) {
+				if ( is_scalar( $role ) && self::same_role( $role, $label ) ) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * A list of role names with the old name put as the new one ( once, in its place ).
+		 *
+		 * @param string[] $roles     Role names.
+		 * @param string   $old_label The old name.
+		 * @param string   $new_label The new name.
+		 * @return array { 0: string[] the roles, 1: bool the old name was there }
+		 */
+		private static function swap_role( $roles, $old_label, $new_label ) {
+			$out   = array();
+			$found = false;
+			foreach ( (array) $roles as $role ) {
+				if ( ! is_scalar( $role ) ) {
+					continue;
+				}
+				if ( self::same_role( $role, $old_label ) ) {
+					$role  = $new_label;
+					$found = true;
+				}
+				$role = (string) $role;
+				if ( ! in_array( $role, $out, true ) ) {
+					$out[] = $role;
+				}
+			}
+			return array( $out, $found );
+		}
+
+		/**
+		 * The action wpeasycart_user_role_renamed ( Users › User Roles, after the role's customers and role prices moved ): every Limit
+		 * Access rule naming the old name names the new one, so the role's customers keep their pages. A deleted role is left in the
+		 * rules on purpose: its customers move to another role, which must not inherit its pages.
+		 *
+		 * @param int    $role_id   ec_role id.
+		 * @param string $new_label The new name.
+		 * @param string $old_label The old name.
+		 */
+		public static function role_renamed( $role_id, $new_label, $old_label ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- the action's signature.
+			self::$renamed = self::rename_role( $old_label, $new_label );
+		}
+
+		/**
+		 * What the last rename changed this request ( the role editor's answer ), null when nothing was renamed.
+		 *
+		 * @return array|null See rename_role().
+		 */
+		public static function last_rename() {
+			return self::$renamed;
+		}
+
+		/**
+		 * Put a renamed role into every rule that names it: a rule saved by 6.0.5 is saved again through save_rule() ( which writes the
+		 * six keys 6.0.4 reads too ), a page set up before keeps its six keys with the new name in its role key. Rules that name the role
+		 * only in the keys written for 6.0.4 ( any signed-in customer = every role ) are saved again as well. Members-only shortcodes and
+		 * the WP EasyCart block in the content are never rewritten: content_naming_role() lists them for the store owner.
+		 *
+		 * @param string $old_label The old name.
+		 * @param string $new_label The new name.
+		 * @return array old, new, rules ( post ids whose rule named the old name ), content ( content_naming_role() of the old name ).
+		 */
+		public static function rename_role( $old_label, $new_label ) {
+			global $wpdb;
+			$old_label = trim( (string) $old_label );
+			$new_label = trim( (string) $new_label );
+			$out       = array(
+				'old'     => $old_label,
+				'new'     => $new_label,
+				'rules'   => array(),
+				'content' => array(),
+			);
+			if ( '' === $old_label || '' === $new_label || $old_label === $new_label || ! is_object( $wpdb ) ) {
+				return $out;
+			}
+			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE meta_key IN ( %s, %s ) ORDER BY meta_id ASC", self::META, self::LEGACY_ROLES ) );
+			$posts = array();
+			foreach ( (array) $rows as $row ) {
+				$post_id = (int) $row->post_id;
+				if ( $post_id > 0 && ! isset( $posts[ $post_id ][ $row->meta_key ] ) ) {
+					$posts[ $post_id ][ $row->meta_key ] = maybe_unserialize( $row->meta_value );
+				}
+			}
+			foreach ( $posts as $post_id => $meta ) {
+				$stored    = isset( $meta[ self::META ] ) ? $meta[ self::META ] : null;
+				$legacy    = isset( $meta[ self::LEGACY_ROLES ] ) ? $meta[ self::LEGACY_ROLES ] : null;
+				$in_legacy = self::names_role( self::labels( $legacy, false ), $old_label );
+				if ( is_array( $stored ) && ! empty( $stored['version'] ) ) {
+					list( $roles, $named ) = self::swap_role( self::labels( isset( $stored['roles'] ) ? $stored['roles'] : array() ), $old_label, $new_label );
+					if ( ! $named && ! $in_legacy ) {
+						continue;
+					}
+					$stored['roles'] = $roles;
+					self::save_rule( $post_id, $stored );
+				} else {
+					if ( ! $in_legacy ) {
+						continue;
+					}
+					/* As 6.0.4 saved it ( a list, or one name ), with only the name changed. */
+					if ( is_array( $legacy ) ) {
+						list( $value ) = self::swap_role( $legacy, $old_label, $new_label );
+					} else {
+						$value = $new_label;
+					}
+					update_post_meta( $post_id, self::LEGACY_ROLES, $value );
+					$named = true;
+				}
+				if ( $named ) {
+					$out['rules'][] = $post_id;
+				}
+			}
+			self::forget_products();
+			$out['content'] = self::content_naming_role( $old_label );
+			/**
+			 * Limit Access followed a renamed customer role.
+			 *
+			 * @since 6.0.6
+			 * @param array $out old, new, rules ( post ids updated ), content ( post ids whose members-only shortcodes or blocks
+			 *                   still name the old name ).
+			 */
+			do_action( 'wp_easycart_page_access_role_renamed', $out );
+			return $out;
+		}
+
+		/**
+		 * The posts whose content shows members-only content to a role by name: [ec_membership userroles="…"] / [ec_membership_alt …],
+		 * which the WP EasyCart block's Membership content also saves. Read only: content is never rewritten.
+		 *
+		 * @param string $label Role name.
+		 * @return int[] Post ids, by title.
+		 */
+		public static function content_naming_role( $label ) {
+			global $wpdb;
+			$label = trim( (string) $label );
+			if ( '' === $label || ! is_object( $wpdb ) || ! function_exists( 'get_shortcode_regex' ) ) {
+				return array();
+			}
+			$rows  = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT ID, post_content FROM {$wpdb->posts} WHERE post_status NOT IN ( 'trash', 'auto-draft', 'inherit' ) AND post_content LIKE %s AND post_content LIKE %s ORDER BY post_title ASC, ID ASC",
+					'%' . $wpdb->esc_like( '[ec_membership' ) . '%',
+					'%' . $wpdb->esc_like( 'userroles' ) . '%'
+				)
+			);
+			$regex = '/' . get_shortcode_regex( array( 'ec_membership', 'ec_membership_alt' ) ) . '/s';
+			$out   = array();
+			foreach ( (array) $rows as $row ) {
+				if ( ! preg_match_all( $regex, (string) $row->post_content, $found, PREG_SET_ORDER ) ) {
+					continue;
+				}
+				foreach ( $found as $shortcode ) {
+					if ( '[' === $shortcode[1] && ']' === $shortcode[6] ) {
+						continue; // [[ec_membership …]] is printed as text, never run.
+					}
+					$atts  = shortcode_parse_atts( $shortcode[3] );
+					$roles = ( is_array( $atts ) && isset( $atts['userroles'] ) ) ? explode( ',', (string) $atts['userroles'] ) : array();
+					if ( self::names_role( $roles, $label ) ) {
+						$out[] = (int) $row->ID;
+						break;
+					}
+				}
+			}
+			return $out;
+		}
+
 		/* ------------------------------------------------------------------ Checking and describing a rule ( Phase 2 ) */
 
 		/**
@@ -1386,6 +1603,13 @@ if ( ! class_exists( 'wp_easycart_page_access' ) ) :
 			if ( self::exempt( $post_id ) ) {
 				$out[] = self::problem( 'warn', 'exempt', '', __( 'The account and cart pages are never limited, so signing in and buying always work.', 'wp-easycart' ) );
 				return $out;
+			}
+			// 6.0.6 ( FREE #512 ): products deleted from the store. Their buyers keep access ( wp_easycart_user_has_membership() reads
+			// their orders and subscriptions ), but nobody can buy their way in through them any more.
+			$gone = count( self::missing_products( $rule['products'] ) );
+			if ( $gone > 0 ) {
+				/* translators: %d: number of products */
+				$out[] = self::problem( 'warn', 'deleted_products', '', sprintf( _n( '%d product that opens this page was deleted from your store. Customers who bought it keep access, but nobody can buy it any more.', '%d products that open this page were deleted from your store. Customers who bought them keep access, but nobody can buy them any more.', $gone, 'wp-easycart' ), $gone ) );
 			}
 			$labels = array(
 				'signed_out' => __( 'Signed-out visitors', 'wp-easycart' ),
@@ -1501,29 +1725,35 @@ if ( ! class_exists( 'wp_easycart_page_access' ) ) :
 		}
 
 		/**
-		 * Who can see the page, in a few words ( "Bought Gold Membership or role Wholesale" ).
+		 * Who can see the page, in a few words ( "Bought Gold Membership or role Wholesale" ). 6.0.6 ( FREE #512 ): the products named
+		 * are the first three that still exist and "and N more" counts only products that exist ( a rule set up before 6.0.5 that names
+		 * deleted products read "Bought and 21 more" ); when every product was deleted it says so ( problems() explains it ).
 		 *
 		 * @param array $rule Rule.
 		 * @return string
 		 */
 		public static function who_text( $rule ) {
-			global $wpdb;
 			$parts = array();
 			if ( ! empty( $rule['signed_in'] ) ) {
 				$parts[] = __( 'Any signed-in customer', 'wp-easycart' );
 			}
 			if ( ! empty( $rule['products'] ) ) {
-				$ids    = array_slice( $rule['products'], 0, 3 );
-				$titles = (array) $wpdb->get_col( 'SELECT title FROM ec_product WHERE product_id IN ( ' . implode( ',', array_map( 'intval', $ids ) ) . ' ) ORDER BY FIELD( product_id, ' . implode( ',', array_map( 'intval', $ids ) ) . ' )' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer ids cast with intval.
-				$titles = array_map( 'wp_unslash', $titles );
-				$more   = count( $rule['products'] ) - count( $titles );
-				/* translators: %s: product names */
-				$text = sprintf( __( 'Bought %s', 'wp-easycart' ), implode( ', ', $titles ) );
-				if ( $more > 0 ) {
-					/* translators: %d: number of other products */
-					$text .= ' ' . sprintf( _n( 'and %d more', 'and %d more', $more, 'wp-easycart' ), $more );
+				$titles = array_values( self::product_titles( $rule['products'] ) );
+				if ( empty( $titles ) ) {
+					$gone = count( self::ids( $rule['products'] ) );
+					/* translators: %d: number of products deleted from the store */
+					$parts[] = sprintf( _n( 'Bought %d product that was deleted', 'Bought one of %d products that were deleted', $gone, 'wp-easycart' ), $gone );
+				} else {
+					$shown = array_slice( $titles, 0, 3 );
+					$more  = count( $titles ) - count( $shown );
+					/* translators: %s: product names */
+					$text = sprintf( __( 'Bought %s', 'wp-easycart' ), implode( ', ', $shown ) );
+					if ( $more > 0 ) {
+						/* translators: %d: number of other products */
+						$text .= ' ' . sprintf( _n( 'and %d more', 'and %d more', $more, 'wp-easycart' ), $more );
+					}
+					$parts[] = $text;
 				}
-				$parts[] = $text;
 			}
 			if ( ! empty( $rule['roles'] ) ) {
 				/* translators: %s: role names */
@@ -2003,6 +2233,57 @@ if ( ! class_exists( 'wp_easycart_page_access' ) ) :
 				}
 			}
 			return $ids;
+		}
+
+		/**
+		 * The products of a list that still exist, in the list's order, product id => title ( "#id" for one without a title ). Read
+		 * once a request for every id asked about ( 6.0.6, FREE #512 ).
+		 *
+		 * @param mixed $product_ids Product ids ( see ids() ).
+		 * @return array product id => title.
+		 */
+		public static function product_titles( $product_ids ) {
+			global $wpdb;
+			$product_ids = self::ids( $product_ids );
+			$ask         = array();
+			foreach ( $product_ids as $product_id ) {
+				if ( ! array_key_exists( $product_id, self::$titles ) ) {
+					$ask[] = $product_id;
+				}
+			}
+			foreach ( array_chunk( $ask, 500 ) as $chunk ) {
+				foreach ( $chunk as $product_id ) {
+					self::$titles[ $product_id ] = false;
+				}
+				if ( ! is_object( $wpdb ) ) {
+					continue;
+				}
+				$rows = $wpdb->get_results( 'SELECT product_id, title FROM ec_product WHERE product_id IN ( ' . implode( ',', array_map( 'intval', $chunk ) ) . ' )' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integer ids cast with intval.
+				foreach ( (array) $rows as $row ) {
+					$title = trim( wp_strip_all_tags( wp_unslash( (string) $row->title ) ) );
+					if ( '' === $title ) {
+						$title = '#' . (int) $row->product_id;
+					}
+					self::$titles[ (int) $row->product_id ] = $title;
+				}
+			}
+			$out = array();
+			foreach ( $product_ids as $product_id ) {
+				if ( false !== self::$titles[ $product_id ] ) {
+					$out[ $product_id ] = self::$titles[ $product_id ];
+				}
+			}
+			return $out;
+		}
+
+		/**
+		 * The products of a list that were deleted from the store ( 6.0.6, FREE #512 ).
+		 *
+		 * @param mixed $product_ids Product ids ( see ids() ).
+		 * @return int[]
+		 */
+		public static function missing_products( $product_ids ) {
+			return array_values( array_diff( self::ids( $product_ids ), array_keys( self::product_titles( $product_ids ) ) ) );
 		}
 
 		/**

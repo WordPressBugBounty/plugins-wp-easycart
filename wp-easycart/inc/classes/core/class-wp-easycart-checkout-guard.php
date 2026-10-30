@@ -727,6 +727,42 @@ if ( ! class_exists( 'wp_easycart_checkout_guard' ) ) :
 			return substr( $digits, 0, 6 ) . substr( $digits, -4 ) . '|' . (int) $exp_month . '|' . substr( (string) $exp_year, -2 );
 		}
 
+		/**
+		 * The card a gateway took in the shopper's browser ( WP EasyCart PRO's NMI secure fields ), named as card_material() names a
+		 * typed card ( first six, last four, expiry ), so the card's own daily limit counts it the same way. The browser says it, so
+		 * the visitor and session limits still do the real work.
+		 *
+		 * @since 6.0.6
+		 * @param string $gateway Gateway.
+		 * @return array { material, display }, or empty when the gateway names no card.
+		 */
+		public static function tokenized_card( $gateway ) {
+			/**
+			 * The card a gateway tokenized in the browser for this payment.
+			 *
+			 * @since 6.0.6
+			 * @param array  $card    Empty, or { bin, last4, exp_month, exp_year, brand }.
+			 * @param string $gateway Gateway ( ec_option_payment_process_method ).
+			 */
+			$card = apply_filters( 'wp_easycart_checkout_tokenized_card', array(), (string) $gateway );
+			if ( ! is_array( $card ) || empty( $card['bin'] ) || empty( $card['last4'] ) ) {
+				return array();
+			}
+			$bin   = preg_replace( '/\D/', '', (string) $card['bin'] );
+			$last4 = preg_replace( '/\D/', '', (string) $card['last4'] );
+			if ( strlen( $bin ) < 6 || 4 !== strlen( $last4 ) ) {
+				return array();
+			}
+			$material = self::card_material( substr( $bin, 0, 6 ) . '00' . $last4, isset( $card['exp_month'] ) ? $card['exp_month'] : '', isset( $card['exp_year'] ) ? $card['exp_year'] : '' );
+			if ( '' === $material ) {
+				return array();
+			}
+			return array(
+				'material' => $material,
+				'display'  => self::card_display( isset( $card['brand'] ) ? (string) $card['brand'] : '', $last4 ),
+			);
+		}
+
 		// ------------------------------------------------------------------
 		// Trust and blocks.
 		// ------------------------------------------------------------------
@@ -1496,6 +1532,14 @@ if ( ! class_exists( 'wp_easycart_checkout_guard' ) ) :
 				if ( ! empty( $card->card_number ) ) {
 					$card_material = self::card_material( $card->card_number, isset( $card->expiration_month ) ? $card->expiration_month : '', isset( $card->expiration_year ) ? $card->expiration_year : '' );
 					$card_display  = self::card_display( isset( $card->payment_method ) ? $card->payment_method : '', substr( preg_replace( '/\D/', '', (string) $card->card_number ), -4 ) );
+				}
+			}
+			if ( '' === $card_material ) {
+				/* 6.0.6: a card the gateway took in the browser ( no card number reached the store ). */
+				$tokenized = self::tokenized_card( $gateway );
+				if ( $tokenized ) {
+					$card_material = $tokenized['material'];
+					$card_display  = $tokenized['display'];
 				}
 			}
 			$context = ( '' !== $card_material ) ? self::context(

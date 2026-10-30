@@ -29,6 +29,20 @@ class ec_accountpage {
 	 */
 	private $personal_subscriber_input_shown = false;
 
+	/**
+	 * The Downloads page was drawn in this request ( 6.0.6: once, whichever path drew it ).
+	 *
+	 * @var bool
+	 */
+	protected $downloads_drawn = false;
+
+	/**
+	 * The Payment methods page was drawn in this request ( 6.0.6: once, whichever path drew it ).
+	 *
+	 * @var bool
+	 */
+	protected $payment_methods_drawn = false;
+
 	function __construct( $redirect_login = false ) {
 		$this->user =& $GLOBALS['ec_user'];
 		$this->mysqli = new ec_db();
@@ -129,8 +143,14 @@ class ec_accountpage {
 			} else if ( $account_page == 'orders' ) {
 				$this->display_orders_page();
 
+			} else if ( 'downloads' === $account_page ) { // 6.0.6: the dashboard where the account has no Downloads page.
+				$this->display_downloads_page();
+
 			} else if ( $account_page == 'subscriptions' ) {
 				$this->display_subscriptions_page();
+
+			} else if ( 'payment_methods' === $account_page ) { // 6.0.6: the dashboard where the account has no Payment methods page.
+				$this->display_payment_methods_page();
 
 			} else if ( $account_page == 'password' ) {
 				$this->display_password_page();
@@ -255,8 +275,10 @@ class ec_accountpage {
 				echo "<div class=\"ec_account_page\">";
 				if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_page.php' ) )	
 					include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_page.php' );
-				else	
+				else
 					include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_page.php' );
+				$this->display_account_downloads(); // 6.0.6: for a store's copy of ec_account_page.php that does not draw it ( once ).
+				$this->display_account_payment_methods(); // 6.0.6: the same for the Payment methods page.
 				echo "<input type=\"hidden\" name=\"ec_account_base_path\" id=\"ec_account_base_path\" value=\"" . esc_url( plugins_url() ) . "\" />";
 				echo "<input type=\"hidden\" name=\"ec_account_session_id\" id=\"ec_account_session_id\" value=\"" . esc_attr( $GLOBALS['ec_cart_data']->ec_cart_id ) . "\" />";
 				echo "<input type=\"hidden\" name=\"ec_account_email\" id=\"ec_account_email\" value=\"" . esc_attr( htmlspecialchars( ( isset( $this->user->email ) ) ? $this->user->email : '', ENT_QUOTES ) ) . "\" />";
@@ -711,8 +733,14 @@ class ec_accountpage {
 		$this->print_account_navigation_item( 'dashboard', self::account_phrase( 'account_navigation', 'account_navigation_dashboard', 'Account dashboard' ), wpeasycart_links()->get_account_page(), $current );
 		do_action( 'wpeasycart_account_links' );
 		$this->print_account_navigation_item( 'orders', self::account_phrase( 'account_navigation', 'account_navigation_orders', 'View orders' ), wpeasycart_links()->get_account_page( 'orders' ), $current );
+		if ( $this->downloads_listed() ) { // 6.0.6
+			$this->print_account_navigation_item( 'downloads', self::account_phrase( 'account_navigation', 'account_navigation_downloads', 'Downloads' ), wpeasycart_links()->get_account_page( 'downloads' ), $current );
+		}
 		if ( $this->using_subscriptions() ) {
 			$this->print_account_navigation_item( 'subscriptions', self::account_phrase( 'account_navigation', 'account_navigation_subscriptions', 'Manage subscriptions' ), wpeasycart_links()->get_account_page( 'subscriptions' ), $current );
+		}
+		if ( $this->payment_methods_listed() ) { // 6.0.6
+			$this->print_account_navigation_item( 'payment_methods', wp_easycart_payment_methods::text( 'account_navigation_payment_methods_page' ), wpeasycart_links()->get_account_page( 'payment_methods' ), $current );
 		}
 		do_action( 'wpeasycart_account_links_after_subscriptions' );
 		echo '<div class="ec_account_nav_divider" aria-hidden="true"></div>';
@@ -761,10 +789,16 @@ class ec_accountpage {
 		$this->display_password_link( wp_easycart_language()->get_text( 'account_navigation', 'account_navigation_password' ) );
 		echo '</div>';
 		do_action( 'wpeasycart_account_links_after_password' );
+		if ( $this->downloads_listed() ) { // 6.0.6
+			echo '<div class="ec_cart_input_row"><a href="' . esc_url( wpeasycart_links()->get_account_page( 'downloads' ) ) . '" class="ec_account_downloads_link">' . esc_html( self::account_phrase( 'account_navigation', 'account_navigation_downloads', 'Downloads' ) ) . '</a></div>';
+		}
 		if ( $this->using_subscriptions() ) {
 			echo '<div class="ec_cart_input_row">';
 			$this->display_subscriptions_link( wp_easycart_language()->get_text( 'account_navigation', 'account_navigation_subscriptions' ) );
 			echo '</div>';
+		}
+		if ( $this->payment_methods_listed() ) { // 6.0.6
+			echo '<div class="ec_cart_input_row"><a href="' . esc_url( wpeasycart_links()->get_account_page( 'payment_methods' ) ) . '" class="ec_account_payment_methods_link">' . esc_html( wp_easycart_payment_methods::text( 'account_navigation_payment_methods_page' ) ) . '</a></div>';
 		}
 		do_action( 'wpeasycart_account_links_after_subscriptions' );
 		echo '<div class="ec_cart_input_row">';
@@ -825,6 +859,12 @@ class ec_accountpage {
 		if ( 'subscriptions' === $page ) {
 			return array( $subscriptions );
 		}
+		if ( 'downloads' === $page ) { // 6.0.6
+			return array( array( self::account_phrase( 'account_navigation', 'account_navigation_downloads', 'Downloads' ), '' ) );
+		}
+		if ( 'payment_methods' === $page ) { // 6.0.6
+			return array( array( wp_easycart_payment_methods::text( 'account_navigation_payment_methods_page' ), '' ) );
+		}
 		if ( 'subscription_details' === $page ) {
 			return array( $subscriptions, array( (string) $detail, '' ) );
 		}
@@ -848,7 +888,266 @@ class ec_accountpage {
 		else
 			include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_orders.php' );
 	}
+
+	/**
+	 * Orders on a page of the orders list ( 6.0.6; 0 = wp_easycart_account_lists::per_page( 'orders' ), 10 ). The Elementor
+	 * account widgets may set their own.
+	 *
+	 * @var int
+	 */
+	public $orders_per_page = 0;
+
+	/**
+	 * The orders page's view, worked out once ( orders_view() ).
+	 *
+	 * @var object|null
+	 */
+	protected $orders_view_cache = null;
+
+	/**
+	 * The page of the orders list this request shows, after its search ( 6.0.6 ): `orders_page` and `orders_search` in the address.
+	 *
+	 * @since 6.0.6
+	 * @return object ec_orderlist::view().
+	 */
+	public function orders_view() {
+		$per_page = ( (int) $this->orders_per_page > 0 ) ? (int) $this->orders_per_page : wp_easycart_account_lists::per_page( 'orders' );
+		if ( null === $this->orders_view_cache || (int) $this->orders_view_cache->per_page !== $per_page ) {
+			$args = array(
+				'page'     => wp_easycart_account_lists::page( 'orders' ),
+				'search'   => wp_easycart_account_lists::search( 'orders' ),
+				'per_page' => $per_page,
+			);
+			if ( is_object( $this->orders ) && method_exists( $this->orders, 'view' ) ) {
+				$this->orders_view_cache = $this->orders->view( $args );
+			} else {
+				/* A list made some other way: every order on one page, as before. */
+				$orders                  = ( is_object( $this->orders ) && isset( $this->orders->orders ) ) ? array_values( (array) $this->orders->orders ) : array();
+				$this->orders_view_cache = (object) array_merge(
+					wp_easycart_account_lists::slice( count( $orders ), 1, max( 1, count( $orders ) ) ),
+					array(
+						'orders' => $orders,
+						'search' => '',
+						'all'    => count( $orders ),
+					)
+				);
+			}
+		}
+		return $this->orders_view_cache;
+	}
+
+	/**
+	 * The orders list's address for a page and a search ( 6.0.6 ).
+	 *
+	 * @since 6.0.6
+	 * @param int    $page   Page.
+	 * @param string $search Search.
+	 * @return string
+	 */
+	public function orders_url( $page, $search = '' ) {
+		return wp_easycart_account_lists::url(
+			wpeasycart_links()->get_account_page( 'orders' ),
+			array(
+				'orders_page'   => (int) $page,
+				'orders_search' => (string) $search,
+			)
+		) . '#ec_account_orders';
+	}
+
+	/**
+	 * The search box above the orders, and what is shown ( "Showing 11–20 of 312", the search, Show all orders ). Only for an
+	 * account with more orders than one page holds, or while a search is on ( 6.0.6 ).
+	 *
+	 * @since 6.0.6
+	 * @param object $view orders_view().
+	 */
+	public function display_orders_tools( $view ) {
+		if ( ! is_object( $view ) || ( (int) $view->all <= (int) $view->per_page && '' === (string) $view->search ) ) {
+			return;
+		}
+		$base  = wpeasycart_links()->get_account_page( 'orders' );
+		$field = 'ec_account_orders_search_' . wp_rand( 1000, 999999 );
+		echo '<div class="ec_account_orders_tools">';
+		echo '<form class="ec_account_orders_search" role="search" method="get" action="' . esc_url( wp_easycart_account_lists::form_action( $base ) . '#ec_account_orders' ) . '">';
+		echo wp_easycart_account_lists::hidden_fields( $base ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by hidden_fields().
+		echo '<label class="ec_account_sr" for="' . esc_attr( $field ) . '">' . esc_html( self::account_phrase( 'account_orders', 'account_orders_search_label', 'Search your orders' ) ) . '</label>';
+		echo '<span class="ec_account_orders_search_box">';
+		echo '<input type="search" class="ec_account_orders_search_input" id="' . esc_attr( $field ) . '" name="orders_search" value="' . esc_attr( $view->search ) . '" placeholder="' . esc_attr( self::account_phrase( 'account_orders', 'account_orders_search_placeholder', 'Order number, product or tracking number' ) ) . '" maxlength="' . (int) wp_easycart_account_lists::SEARCH_LENGTH . '" autocomplete="off" />';
+		echo '<button type="submit" class="ec_account_orders_search_button">' . esc_html( self::account_phrase( 'account_orders', 'account_orders_search_button', 'Search' ) ) . '</button>';
+		echo '</span>';
+		echo '</form>';
+		echo '<p class="ec_account_orders_summary">';
+		if ( '' !== (string) $view->search ) {
+			echo '<span class="ec_account_orders_summary_search">' . esc_html( str_replace( '[search]', (string) $view->search, self::account_phrase( 'account_orders', 'account_orders_search_results', 'Results for “[search]”' ) ) ) . '</span>';
+		}
+		if ( (int) $view->total > 0 ) {
+			echo '<span class="ec_account_orders_summary_range">' . esc_html( wp_easycart_account_lists::range_text( (array) $view ) ) . '</span>';
+		}
+		if ( '' !== (string) $view->search ) {
+			echo '<a class="ec_account_orders_summary_clear" href="' . esc_url( $this->orders_url( 1, '' ) ) . '">' . esc_html( self::account_phrase( 'account_orders', 'account_orders_search_clear', 'Show all orders' ) ) . '</a>';
+		}
+		echo '</p>';
+		echo '</div>';
+	}
+
+	/**
+	 * What a search that found no order says ( 6.0.6 ).
+	 *
+	 * @since 6.0.6
+	 * @param object $view orders_view().
+	 */
+	public function display_orders_no_match( $view ) {
+		echo '<div class="ec_account_orders_v2_empty ec_account_orders_no_match">';
+		echo '<div class="ec_account_orders_v2_empty_text">' . esc_html( self::account_phrase( 'account_orders', 'account_orders_search_none', 'No orders match your search.' ) ) . '</div>';
+		echo '<a class="ec_account_orders_v2_shop" href="' . esc_url( $this->orders_url( 1, '' ) ) . '">' . esc_html( self::account_phrase( 'account_orders', 'account_orders_search_clear', 'Show all orders' ) ) . '</a>';
+		echo '</div>';
+	}
+
+	/**
+	 * The page links under the orders ( 6.0.6; none for one page ).
+	 *
+	 * @since 6.0.6
+	 * @param object $view orders_view().
+	 */
+	public function display_orders_paging( $view ) {
+		if ( ! is_object( $view ) ) {
+			return;
+		}
+		$search = (string) $view->search;
+		$html   = wp_easycart_account_lists::paging_html(
+			(array) $view,
+			function ( $page ) use ( $search ) {
+				return $this->orders_url( $page, $search );
+			},
+			self::account_phrase( 'account_orders', 'account_orders_paging_label', 'Order pages' )
+		);
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by paging_html().
+	}
 	/* END ORDERS FUNCTIONS*/
+
+	/**
+	 * The page of the customer's downloads the dashboard shows ( 6.0.6: `downloads_page` in the address, 10 a page ).
+	 *
+	 * @since 6.0.6
+	 * @param array|null $items The downloads ( default: the account's, ec_db::get_download_list() ).
+	 * @return object wp_easycart_account_lists::slice() keys, plus items ( this page's ).
+	 */
+	public function downloads_view( $items = null ) {
+		$items = array_values( is_array( $items ) ? $items : ( is_array( $this->downloads ) ? $this->downloads : array() ) );
+		$slice = wp_easycart_account_lists::slice( count( $items ), wp_easycart_account_lists::page( 'downloads' ), wp_easycart_account_lists::per_page( 'downloads' ) );
+		return (object) array_merge( $slice, array( 'items' => array_slice( $items, $slice['offset'], $slice['per_page'] ) ) );
+	}
+
+	/**
+	 * Under a page of downloads: what is shown and the page links ( 6.0.6; nothing for one page ).
+	 *
+	 * @since 6.0.6
+	 * @param object $view   downloads_view().
+	 * @param string $base   The list's page ( default: the account dashboard ).
+	 * @param string $anchor Where the links land on the page.
+	 */
+	public function display_downloads_paging( $view, $base = '', $anchor = 'ec_account_dashboard_downloads' ) {
+		if ( ! is_object( $view ) || (int) $view->pages < 2 ) {
+			return;
+		}
+		$base   = ( '' !== $base ) ? $base : wpeasycart_links()->get_account_page( 'dashboard' );
+		$anchor = ( '' !== $anchor ) ? '#' . $anchor : '';
+		echo '<div class="ec_account_list_foot">';
+		echo '<p class="ec_account_list_range">' . esc_html( wp_easycart_account_lists::range_text( (array) $view ) ) . '</p>';
+		$html = wp_easycart_account_lists::paging_html(
+			(array) $view,
+			function ( $page ) use ( $base, $anchor ) {
+				return wp_easycart_account_lists::url( $base, array( 'downloads_page' => (int) $page ) ) . $anchor;
+			},
+			self::account_phrase( 'account_dashboard', 'account_dashboard_downloads_paging_label', 'Download pages' )
+		);
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by paging_html().
+		echo '</div>';
+	}
+
+	/**
+	 * My Account has a Downloads page ( 6.0.6 ): the store sells downloads ( wp_easycart_account_lists::store_sells_downloads(), a kept
+	 * answer, never a product query on every page ), or this customer bought one ( their downloads are read for every account page
+	 * anyway, so a download whose product the store deleted keeps the page ).
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	public function downloads_listed() {
+		$listed = ( is_array( $this->downloads ) && count( $this->downloads ) > 0 ) || ( class_exists( 'wp_easycart_account_lists' ) && wp_easycart_account_lists::store_sells_downloads() );
+		/**
+		 * Whether My Account lists the Downloads page.
+		 *
+		 * @since 6.0.6
+		 * @param bool           $listed The store sells downloads, or the customer has some.
+		 * @param ec_accountpage $page   The account page.
+		 */
+		return (bool) apply_filters( 'wp_easycart_account_downloads_listed', $listed, $this );
+	}
+
+	/**
+	 * The Downloads page where the address asks for it ( ec_page=downloads ), once a page; the dashboard where the account has no
+	 * Downloads page. Also called after a store's copy of ec_account_page.php from before 6.0.6, which does not call it.
+	 *
+	 * @since 6.0.6
+	 */
+	public function display_account_downloads() {
+		if ( $this->downloads_drawn || ! $this->is_page_visible( 'downloads' ) ) {
+			return;
+		}
+		$this->display_downloads_page();
+	}
+
+	/**
+	 * The Downloads page ( ec_account_downloads.php, a store's copy first ), or the dashboard where the account has none.
+	 *
+	 * @since 6.0.6
+	 */
+	public function display_downloads_page() {
+		$this->downloads_drawn = true;
+		if ( ! $this->downloads_listed() ) {
+			$this->display_dashboard_page();
+			return;
+		}
+		if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_downloads.php' ) ) {
+			include EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_downloads.php';
+		} else {
+			include EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_downloads.php';
+		}
+	}
+
+	/**
+	 * My Account has a Payment methods page ( 6.0.6 ): the store bills Stripe subscriptions and shows them in the account, and this
+	 * customer has one ( wp_easycart_payment_methods::listed(), the subscriptions the page already read ).
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	public function payment_methods_listed() {
+		if ( ! class_exists( 'wp_easycart_payment_methods' ) ) {
+			return false;
+		}
+		$list = ( is_object( $this->subscriptions ) && isset( $this->subscriptions->subscription_list ) ) ? (array) $this->subscriptions->subscription_list : null;
+		return wp_easycart_payment_methods::listed( $this->user, $list );
+	}
+
+	/**
+	 * The Payment methods page ( ec_account_payment_methods.php, a store's copy first ), or the dashboard where the account has none.
+	 *
+	 * @since 6.0.6
+	 */
+	public function display_payment_methods_page() {
+		$this->payment_methods_drawn = true;
+		if ( ! $this->payment_methods_listed() ) {
+			$this->display_dashboard_page();
+			return;
+		}
+		if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_payment_methods.php' ) ) {
+			include EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_payment_methods.php';
+		} else {
+			include EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_payment_methods.php';
+		}
+	}
 
 	/* START ORDER DETAILS FUNCTIONS */
 	public function display_account_order_details() {
@@ -1396,6 +1695,91 @@ class ec_accountpage {
 			include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_subscriptions.php' );
 	}
 
+	/**
+	 * The subscriptions page shown ( 6.0.6 ): Active or Canceled ( `subscriptions_view` = ended in the address, only while some have
+	 * ended ), ten a page ( `subscriptions_page` ).
+	 *
+	 * @since 6.0.6
+	 * @return object ec_subscription_list::view() plus active and ended ( the counts of each part ).
+	 */
+	public function subscriptions_view() {
+		$active = (int) $this->subscriptions->get_active_count();
+		$ended  = (int) $this->subscriptions->get_ended_count();
+		$part   = wp_easycart_account_lists::view( 'subscriptions', array( 'active', 'ended' ), 'active' );
+		if ( $ended < 1 ) {
+			$part = 'active';
+		}
+		$view         = $this->subscriptions->view( $part, wp_easycart_account_lists::page( 'subscriptions' ), wp_easycart_account_lists::per_page( 'subscriptions' ) );
+		$view->active = $active;
+		$view->ended  = $ended;
+		return $view;
+	}
+
+	/**
+	 * The address of a part and page of the subscriptions, landing on the list.
+	 *
+	 * @since 6.0.6
+	 * @param string $part active | ended.
+	 * @param int    $page Page.
+	 * @return string
+	 */
+	public function subscriptions_url( $part, $page = 1 ) {
+		return wp_easycart_account_lists::url(
+			wpeasycart_links()->get_account_page( 'subscriptions' ),
+			array(
+				'subscriptions_view' => ( 'ended' === $part ) ? 'ended' : '',
+				'subscriptions_page' => (int) $page,
+			)
+		) . '#ec_account_subscriptions';
+	}
+
+	/**
+	 * The Active / Canceled pills above the subscriptions, each with its count ( only while some have ended ).
+	 *
+	 * @since 6.0.6
+	 * @param object $view subscriptions_view().
+	 */
+	public function display_subscriptions_tabs( $view ) {
+		if ( ! is_object( $view ) || (int) $view->ended < 1 ) {
+			return;
+		}
+		echo '<nav class="ec_account_list_pills" aria-label="' . esc_attr( self::account_phrase( 'account_navigation', 'account_navigation_subscriptions_short', 'Subscriptions' ) ) . '">';
+		foreach ( array(
+			'active' => array( self::account_phrase( 'account_subscriptions', 'subscription_status_active', 'Active' ), (int) $view->active ),
+			'ended'  => array( self::account_phrase( 'account_subscriptions', 'subscription_status_canceled', 'Canceled' ), (int) $view->ended ),
+		) as $part => $pill ) {
+			$current = ( $part === $view->part );
+			echo '<a class="ec_account_list_pill' . ( $current ? ' is-current' : '' ) . '" href="' . esc_url( $this->subscriptions_url( $part ) ) . '"' . ( $current ? ' aria-current="page"' : '' ) . '>';
+			echo '<span class="ec_account_list_pill_text">' . esc_html( $pill[0] ) . '</span> <span class="ec_account_list_pill_count">' . esc_html( number_format_i18n( $pill[1] ) ) . '</span>';
+			echo '</a>';
+		}
+		echo '</nav>';
+	}
+
+	/**
+	 * Under a page of subscriptions: what is shown and the page links ( nothing for one page ).
+	 *
+	 * @since 6.0.6
+	 * @param object $view subscriptions_view().
+	 */
+	public function display_subscriptions_paging( $view ) {
+		if ( ! is_object( $view ) || (int) $view->pages < 2 ) {
+			return;
+		}
+		$part = $view->part;
+		echo '<div class="ec_account_list_foot">';
+		echo '<p class="ec_account_list_range">' . esc_html( wp_easycart_account_lists::range_text( (array) $view ) ) . '</p>';
+		$html = wp_easycart_account_lists::paging_html(
+			(array) $view,
+			function ( $page ) use ( $part ) {
+				return $this->subscriptions_url( $part, $page );
+			},
+			self::account_phrase( 'account_subscriptions', 'account_subscriptions_paging_label', 'Subscription pages' )
+		);
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by paging_html().
+		echo '</div>';
+	}
+
 	public function using_subscriptions() {
 		if ( ( get_option( 'ec_option_payment_process_method' ) == "stripe" || get_option( 'ec_option_payment_process_method' ) == "stripe_connect" ) && get_option( 'ec_option_show_account_subscriptions_link' ) ) {
 			return true;
@@ -1431,13 +1815,15 @@ class ec_accountpage {
 	/* END SUBSCRIPTION DETAILS FUNCTIONS */
 
 	/* START PAYMENT METHODS FUNCTIONS */
+	/**
+	 * The Payment methods page where the address asks for it ( ec_page=payment_methods ), once a page ( 6.0.6: the page exists; the
+	 * template this looked for never shipped ). Also called after a store's copy of ec_account_page.php from before 6.0.6.
+	 */
 	public function display_account_payment_methods() {
-		if ( $this->is_page_visible( "payment_methods" ) ) {
-			if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_payment_methods.php' ) )	
-				include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_payment_methods.php' );
-			else if ( file_exists( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_payment_methods.php' ) )
-				include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_payment_methods.php' );
+		if ( $this->payment_methods_drawn || ! $this->is_page_visible( 'payment_methods' ) ) {
+			return;
 		}
+		$this->display_payment_methods_page();
 	}
 	/* END PAYMENT METHODS FUNCTIONS*/
 
@@ -2349,7 +2735,8 @@ class ec_accountpage {
 		global $wpdb;
 		$products = $this->mysqli->get_product_list( $wpdb->prepare( " WHERE product.product_id = %d", (int) $_POST['ec_selected_plan'] ), "", "", "" );
 		if ( count( $products ) > 0 ) {
-			$quantity = ( isset( $_POST['ec_quantity'] ) ) ? (int) $_POST['ec_quantity'] : 1;
+			/* 6.0.6: no quantity posted keeps the subscription's ( it was 1: a per-seat plan whose units are not changed in My Account shows none ). */
+			$quantity = ( isset( $_POST['ec_quantity'] ) ) ? (int) $_POST['ec_quantity'] : 0;
 			if ( ! ( function_exists( 'wp_easycart_subscription_quantity_allowed' ) ? wp_easycart_subscription_quantity_allowed( $products[0] ) : ! get_option( 'ec_option_subscription_one_only' ) ) || $quantity < 1 ) {
 				$quantity = max( 1, (int) $subscription_check->quantity );
 			}

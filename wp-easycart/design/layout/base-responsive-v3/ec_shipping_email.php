@@ -259,7 +259,7 @@ foreach ( $ec_ship_items as $ec_ship_item ) {
 			} elseif ( $ec_ship_opt_price > 0 ) {
 				$ec_ship_opt_price_text = ' (+' . $ec_ship_currency->get_currency_display( $ec_ship_opt_price ) . ')';
 			}
-			$ed::detail( wp_kses_post( $ec_ship_opt_name ) . esc_html( $ec_ship_opt_price_text ) );
+			$ed::option_detail( esc_html( wp_easycart_option_names::order_label( $ec_ship_item, $ec_ship_n ) ), wp_kses_post( $ec_ship_opt_name ) . esc_html( $ec_ship_opt_price_text ) ); /* 6.0.6: the option's name with the choice */
 		}
 	}
 	if ( ( $ec_ship_use_advanced || $ec_ship_use_both ) && $ec_ship_db ) {

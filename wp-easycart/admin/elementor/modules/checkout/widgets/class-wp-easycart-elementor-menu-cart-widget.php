@@ -396,7 +396,11 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Menu_Cart_Widget' ) && class_exists(
 					'label'     => __( 'Color', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
 					'global'    => array( 'default' => \Elementor\Core\Kits\Documents\Tabs\Global_Colors::COLOR_TEXT ),
-					'selectors' => array( '{{WRAPPER}} .wpec-menu-cart__toggle' => 'color: {{VALUE}};' ),
+					/* 6.0.6: --wpec-mc-icon too, which checkout.css gives the icon in every state ( a theme's button and link states stay out ). */
+					'selectors' => array(
+						'{{WRAPPER}} .wpec-menu-cart__toggle' => 'color: {{VALUE}};',
+						'{{WRAPPER}}' => '--wpec-mc-icon: {{VALUE}};',
+					),
 				)
 			);
 			$this->add_control(
@@ -511,7 +515,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Menu_Cart_Widget' ) && class_exists(
 				array(
 					'label'     => __( 'Background color', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'global'    => array( 'default' => \Elementor\Core\Kits\Documents\Tabs\Global_Colors::COLOR_ACCENT ),
+					/* 6.0.6 ( kit-proof ): no kit Accent default: checkout.css draws the badge in the Accent, darkened until the white count reads. */
 					'selectors' => array( '{{WRAPPER}} .wpec-menu-cart__count' => 'background-color: {{VALUE}};' ),
 				)
 			);

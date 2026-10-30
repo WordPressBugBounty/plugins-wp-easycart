@@ -1343,6 +1343,20 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 		}
 
 		/**
+		 * A filter group's title as the heading of its list: without the colon a label phrase ends with ( the store's
+		 * "Categories:" and "Manufacturer:", "Kategorien:", "catégories :", "種類：" ), so the phrases stay as stores saved them.
+		 *
+		 * @since 6.0.6
+		 * @param string $title Group title.
+		 * @return string
+		 */
+		public static function filter_title_text( $title ) {
+			$title = trim( (string) $title );
+			$clean = preg_replace( '/[\s\x{00A0}]*[:\x{FF1A}\x{FE55}\x{FE13}]+$/u', '', $title );
+			return ( is_string( $clean ) && '' !== trim( $clean ) ) ? trim( $clean ) : $title;
+		}
+
+		/**
 		 * One filter group.
 		 *
 		 * @param string $title Group title.
@@ -1352,7 +1366,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 			if ( empty( $links ) ) {
 				return;
 			}
-			echo '<div class="wpec-shop__filter"><h3 class="wpec-shop__filter-title">' . esc_html( $title ) . '</h3><ul class="wpec-shop__filter-list" role="list">';
+			echo '<div class="wpec-shop__filter"><h3 class="wpec-shop__filter-title">' . esc_html( self::filter_title_text( $title ) ) . '</h3><ul class="wpec-shop__filter-list" role="list">';
 			foreach ( $links as $link ) {
 				if ( ! $this->ec_filter_counts ) {
 					$link['count'] = null;

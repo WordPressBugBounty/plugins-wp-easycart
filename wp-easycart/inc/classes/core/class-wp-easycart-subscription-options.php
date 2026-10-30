@@ -98,6 +98,27 @@ if ( ! class_exists( 'wp_easycart_subscription_options' ) ) :
 		}
 
 		/**
+		 * The subscription page shows this product, after guard() checked the session's choices for it. A session that does not
+		 * yet say which product its choices are for ( the page was opened from a link or a pricing table, not Sign Up ) now names
+		 * it, so the checkout can be followed after the shopper leaves ( ec_abandoned_carts snapshots it ). Nothing is cleared:
+		 * the choices left are the ones guard() kept for this product. Saves the session when it changed.
+		 *
+		 * @since 6.0.6
+		 * @param int $product_id Product.
+		 */
+		public static function viewing( $product_id ) {
+			$data = self::session();
+			if ( ! $data || ! self::ready() || (int) $product_id <= 0 || ! property_exists( $data, 'subscription_product_id' ) || 0 !== self::owner() ) {
+				return;
+			}
+			$data->subscription_product_id = (int) $product_id;
+			self::$answers                 = array();
+			if ( isset( $GLOBALS['ec_cart_data'] ) && method_exists( $GLOBALS['ec_cart_data'], 'save_session_to_db' ) ) {
+				$GLOBALS['ec_cart_data']->save_session_to_db();
+			}
+		}
+
+		/**
 		 * Forget every choice ( after a subscription is bought, or when they belong to another product ). The caller saves the session.
 		 */
 		public static function clear() {

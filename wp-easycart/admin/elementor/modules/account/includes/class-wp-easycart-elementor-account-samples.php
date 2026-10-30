@@ -414,7 +414,13 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Samples' ) ) :
 		 * @return ec_orderlist|object
 		 */
 		public function order_list() {
-			$list         = class_exists( 'ec_orderlist' ) ? new ec_orderlist( 0 ) : new stdClass();
+			if ( class_exists( 'WP_EasyCart_Elementor_Account_Sample_Order_List' ) ) {
+				/* 6.0.6: the order cards read their lines from the samples. */
+				$list               = new WP_EasyCart_Elementor_Account_Sample_Order_List( 0 );
+				$list->wpec_samples = $this;
+			} else {
+				$list = class_exists( 'ec_orderlist' ) ? new ec_orderlist( 0 ) : new stdClass();
+			}
 			$list->orders = array();
 			foreach ( $this->orders as $row ) {
 				$list->orders[] = new ec_orderdisplay( $row );
@@ -551,6 +557,43 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Samples' ) ) :
 					'order_id' => $order_id,
 				),
 			);
+		}
+	}
+
+endif;
+
+if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Sample_Order_List' ) && class_exists( 'ec_orderlist' ) ) :
+
+	/**
+	 * The sample orders' list ( 6.0.6 ): the account's order cards name each order's items and show the first one's picture,
+	 * read here from the samples rather than from ec_orderdetail, where the sample orders are not.
+	 */
+	class WP_EasyCart_Elementor_Account_Sample_Order_List extends ec_orderlist {
+
+		/**
+		 * The samples the orders come from.
+		 *
+		 * @var WP_EasyCart_Elementor_Account_Samples|null
+		 */
+		public $wpec_samples = null;
+
+		/**
+		 * A sample order's lines for its card: title, quantity and picture.
+		 *
+		 * @param int $order_id Order.
+		 * @return array[]
+		 */
+		public function order_lines( $order_id ) {
+			$lines = array();
+			$rows  = $this->wpec_samples ? $this->wpec_samples->detail_rows( $order_id ) : null;
+			foreach ( (array) $rows as $row ) {
+				$lines[] = array(
+					'title'    => trim( wp_strip_all_tags( wp_easycart_language()->convert_text( (string) $row->title ) ) ),
+					'quantity' => max( 1, (int) $row->quantity ),
+					'image'    => class_exists( 'wp_easycart_order_confirmation' ) ? wp_easycart_order_confirmation::line_image( $row ) : '',
+				);
+			}
+			return $lines;
 		}
 	}
 

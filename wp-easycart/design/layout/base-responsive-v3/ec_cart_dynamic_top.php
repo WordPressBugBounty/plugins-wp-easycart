@@ -143,11 +143,6 @@ function ec_admin_save_cart_options( ){
 		</div>
 	</div>
 
-	<div class="ec_cart_breadcrumbs">
-		<div class="ec_cart_breadcrumb<?php if( $page_num < 1 ){ ?> ec_inactive<?php }?>"><a href="<?php echo esc_url( $this->cart_page ); ?>"><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_title' ); ?></a></div>
-		<div class="ec_cart_breadcrumb_divider"></div>
-		<div class="ec_cart_breadcrumb<?php if( $page_num < 2 ){ ?> ec_inactive<?php }?>"><?php if( $page_num > 1 ){ ?><a href="<?php echo esc_url( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>"><?php }?><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_checkout_details_title' ); ?><?php if( $page_num > 1 ){ ?></a><?php }?></div>
-		<div class="ec_cart_breadcrumb_divider"></div>
-		<div class="ec_cart_breadcrumb<?php if( $page_num < 3 ){ ?> ec_inactive<?php }?>"><?php if( $page_num > 2 ){ ?><a href="<?php echo esc_url( wpeasycart_links()->get_cart_page( 'checkout_payment' ) ); ?>"><?php }?><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_submit_payment_title' ); ?></div>
-	</div>
+	<?php /* 6.0.6: every step, Shipping when the order has one, finished steps as links; one small line on phones ( display_checkout_steps() ). */
+	$this->display_checkout_steps(); ?>
 <?php } ?>

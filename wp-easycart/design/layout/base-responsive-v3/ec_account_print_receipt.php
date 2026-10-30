@@ -212,7 +212,7 @@ foreach ( $ec_pr_items as $ec_pr_item ) {
 			} elseif ( $ec_pr_opt_price > 0 ) {
 				$ec_pr_opt_text = ' (+' . $ec_pr_curr->get_currency_display( $ec_pr_opt_price ) . ')';
 			}
-			$ed::detail( wp_kses_post( $ec_pr_opt_name ) . esc_html( $ec_pr_opt_text ) );
+			$ed::option_detail( esc_html( wp_easycart_option_names::order_label( $ec_pr_item, $ec_pr_n ) ), wp_kses_post( $ec_pr_opt_name ) . esc_html( $ec_pr_opt_text ) ); /* 6.0.6: the option's name with the choice */
 		}
 	}
 

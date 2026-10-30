@@ -9,7 +9,8 @@ class ec_db{
 	/**
 	 * Why the last add_to_cart() / quick_add_to_cart() added nothing: '' when it ran, else a code of
 	 * wp_easycart_storefront_access::can_add_to_cart() ( catalog_mode, login_for_pricing … ), donation_amount ( a donation below
-	 * the product's price, or not a number ) or product_missing. Callers send the shopper to the product page, which says why.
+	 * the product's price, or not a number ), subscription ( 6.0.6: a subscription is bought from its sign-up page, never from the cart )
+	 * or product_missing. Callers send the shopper to the product page, which says why.
 	 *
 	 * @since 6.0.2
 	 * @var string
@@ -2067,7 +2068,7 @@ class ec_db{
 		// Get the limit on this product
 		$hours = ( get_option( 'ec_option_tempcart_stock_hours' ) ) ? get_option( 'ec_option_tempcart_stock_hours' ) : 1;
 		/* 6.0.2: plus the columns the add to cart rule and the donation minimum read ( wp_easycart_storefront_access::ACCESS_COLUMNS ). */
-		$product_sql = "SELECT product_id, model_number, post_id, price, stock_quantity, use_optionitem_quantity_tracking, show_stock_quantity, allow_backorders, max_purchase_quantity, min_purchase_quantity, is_donation, activate_in_store, role_id, login_for_pricing, login_for_pricing_user_level, catalog_mode, inquiry_mode FROM ec_product WHERE product_id = %d";
+		$product_sql = "SELECT product_id, model_number, post_id, price, stock_quantity, use_optionitem_quantity_tracking, show_stock_quantity, allow_backorders, max_purchase_quantity, min_purchase_quantity, is_donation, is_subscription_item, activate_in_store, role_id, login_for_pricing, login_for_pricing_user_level, catalog_mode, inquiry_mode FROM ec_product WHERE product_id = %d";
 		$optionitem_sql = "SELECT * FROM ec_optionitemquantity WHERE product_id = %d AND optionitem_id_1 = %d AND optionitem_id_2 = %d AND optionitem_id_3 = %d AND optionitem_id_4 = %d AND optionitem_id_5 = %d";
 		$tempcart_optionitem_sql = "SELECT quantity FROM ec_tempcart WHERE session_id = '%s' AND product_id = %d AND optionitem_id_1 = %d AND optionitem_id_2 = %d AND optionitem_id_3 = %d AND optionitem_id_4 = %d AND optionitem_id_5 = %d";
 		$tempcart_optionitem_other_sql = "SELECT quantity FROM ec_tempcart WHERE session_id != '%s' AND product_id = %d AND optionitem_id_1 = %d AND optionitem_id_2 = %d AND optionitem_id_3 = %d AND optionitem_id_4 = %d AND optionitem_id_5 = %d AND last_changed_date >= NOW( ) - INTERVAL %d " . get_option( 'ec_option_tempcart_stock_timeframe' );
@@ -2092,6 +2093,15 @@ class ec_db{
 				self::$add_to_cart_refused = is_wp_error( $can_add ) ? (string) $can_add->get_error_code() : 'product_refused';
 				return false;
 			}
+		}
+
+		/*
+		 * 6.0.6: a subscription is sold from its sign-up page ( the subscription checkout ), never as a cart line: a crafted add to cart
+		 * post or ?ec_action=addtocart link put one in the cart as a one-time purchase at its price.
+		 */
+		if ( ! empty( $product->is_subscription_item ) ) {
+			self::$add_to_cart_refused = 'subscription';
+			return false;
 		}
 		/* 6.0.2: a donation is a number above 0 and at least the product's price ( the product page checked it only in the browser,
 		 * so a negative amount lowered the order total ). */
@@ -3315,7 +3325,7 @@ class ec_db{
 
 		$download_id = ( isset( $advanced_option->download_id ) ) ? $advanced_option->download_id : 0;
 		
-		self::$mysqli->query( self::$mysqli->prepare( $sql, $orderdetail_id, $advanced_option->option_name, $advanced_option->optionitem_name, $advanced_option_data->option_type, $option_value, $optionitem_price, $advanced_option_details->optionitem_allow_download, $advanced_option_data->option_label, $advanced_option->option_to_product_id, $advanced_option->option_order, $advanced_option_details->optionitem_download_override_file, $download_id, $advanced_option_details->optionitem_price, $advanced_option_details->optionitem_price_onetime, $advanced_option_details->optionitem_price_override, $advanced_option_details->optionitem_price_multiplier, $advanced_option_details->optionitem_price_per_character, $advanced_option_details->optionitem_weight, $advanced_option_details->optionitem_weight_onetime, $advanced_option_details->optionitem_weight_override, $advanced_option_details->optionitem_weight_multiplier, $advanced_option_details->optionitem_disallow_shipping, $advanced_option_details->optionitem_enable_custom_price_label, $advanced_option_details->optionitem_custom_price_label ) );
+		self::$mysqli->query( self::$mysqli->prepare( $sql, $orderdetail_id, $advanced_option->option_name, $advanced_option->optionitem_name, $advanced_option_data->option_type, $option_value, $optionitem_price, $advanced_option_details->optionitem_allow_download, wp_easycart_option_names::raw( $advanced_option_data ), $advanced_option->option_to_product_id, $advanced_option->option_order, $advanced_option_details->optionitem_download_override_file, $download_id, $advanced_option_details->optionitem_price, $advanced_option_details->optionitem_price_onetime, $advanced_option_details->optionitem_price_override, $advanced_option_details->optionitem_price_multiplier, $advanced_option_details->optionitem_price_per_character, $advanced_option_details->optionitem_weight, $advanced_option_details->optionitem_weight_onetime, $advanced_option_details->optionitem_weight_override, $advanced_option_details->optionitem_weight_multiplier, $advanced_option_details->optionitem_disallow_shipping, $advanced_option_details->optionitem_enable_custom_price_label, $advanced_option_details->optionitem_custom_price_label ) );
 	}
 	
 	public static function insert_response( $order_id, $is_error, $processor, $response_text ){
@@ -4596,7 +4606,14 @@ class ec_db{
 	}
 	
 	public static function get_order_options( $orderdetail_id ){
-		return self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT * FROM ec_order_option WHERE orderdetail_id = %d ORDER BY order_option_id ASC', $orderdetail_id ) );
+		$rows = self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT * FROM ec_order_option WHERE orderdetail_id = %d ORDER BY order_option_id ASC', $orderdetail_id ) );
+		/* 6.0.6: an add-on recorded before option names prints its label without the product page prompt. */
+		foreach ( (array) $rows as $row ) {
+			if ( is_object( $row ) && isset( $row->option_label ) ) {
+				$row->option_label = wp_easycart_option_names::recorded( $row->option_label, isset( $row->order_option_id ) ? $row->order_option_id : 0, 'order_option' );
+			}
+		}
+		return $rows;
 	}
 	
 	public static function get_order_fees( $order_id ) {
@@ -6514,6 +6531,10 @@ class ec_db{
 				self::$add_to_cart_refused = is_wp_error( $can_add ) ? (string) $can_add->get_error_code() : 'product_refused';
 				return false;
 			}
+		}
+		if ( ! empty( $product->is_subscription_item ) ) {
+			self::$add_to_cart_refused = 'subscription'; /* 6.0.6: from its sign-up page only ( see add_to_cart() ) */
+			return false;
 		}
 		if ( ! empty( $product->is_donation ) ) {
 			self::$add_to_cart_refused = 'donation_amount';

@@ -151,9 +151,10 @@ return array(
 			'fields' => array(
 				'ec_option_show_account_subscriptions_link' => array(
 					'type'     => 'toggle',
-					'label'    => __( 'Let shoppers manage their subscriptions', 'wp-easycart' ),
-					'desc'     => __( 'Adds a Subscriptions item to the account menu where shoppers can update cards or cancel.', 'wp-easycart' ),
-					'keywords' => array( 'subscription', 'recurring', 'cancel' ),
+					/* 6.0.6: the same switch shows the Payment methods page ( wp_easycart_payment_methods::enabled() ). */
+					'label'    => __( 'Let shoppers manage their subscriptions and payment methods', 'wp-easycart' ),
+					'desc'     => __( 'Adds Subscriptions and Payment methods to the account menu, where shoppers with Stripe subscriptions change plans, manage their saved cards or cancel.', 'wp-easycart' ),
+					'keywords' => array( 'subscription', 'recurring', 'cancel', 'payment methods', 'saved cards', 'card on file' ),
 					'legacy'   => array( 'page' => 'account', 'section' => 'Account Options', 'label' => 'Manage Subscriptions' ),
 				),
 				'ec_subscriptions_use_first_order_details' => array(

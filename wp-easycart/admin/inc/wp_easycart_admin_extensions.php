@@ -314,7 +314,7 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 						'schedule'  => array( __( 'On a schedule', 'wp-easycart' ), __( 'No exports and no retyping.', 'wp-easycart' ) ),
 					),
 				),
-				/* 6.0.2: announced, not released yet ( status coming ). */
+				/* 6.0.6: released ( WP EasyCart Premium's manifest offers 1.0.0 since 2026-10-20 ). */
 				'xero' => array(
 					'name'     => 'Xero',
 					'category' => 'accounting',
@@ -325,28 +325,27 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 					'folders'  => array( 'wp-easycart-xero' ),
 					'file'     => 'wp-easycart-xero.php',
 					'docs'     => $guide . '?section=xero',
-					'status'   => 'coming',
 					'features' => array(
 						'invoices' => array( __( 'Orders become invoices', 'wp-easycart' ), __( 'Each order goes to Xero as an invoice with its customer and the tax your store charged.', 'wp-easycart' ) ),
 						'payments' => array( __( 'Payments and refunds', 'wp-easycart' ), __( 'Payments are recorded on the invoice, and refunds become credit notes.', 'wp-easycart' ) ),
 						'paid'     => array( __( 'Paid in Xero, paid here', 'wp-easycart' ), __( 'When an invoice is paid in Xero, the order is marked paid.', 'wp-easycart' ) ),
 					),
 				),
+				/* 6.0.6: released ( WP EasyCart Premium's manifest offers 1.0.0 since 2026-10-20 ). */
 				'quickbooks-online' => array(
 					'name'     => 'QuickBooks Online',
 					'category' => 'accounting',
-					'summary'  => __( 'Sends each paid order to QuickBooks Online as a sales receipt ( an unpaid one as an invoice ), with your products as items and your store\'s own tax amount. Refunds become refund receipts, and invoices paid in QuickBooks and stock counts come back.', 'wp-easycart' ),
+					'summary'  => __( 'Sends each paid order to QuickBooks Online as a sales receipt ( an unpaid one as an invoice ), with your products as items and your store\'s own tax amount. Refunds become refund receipts, and an invoice paid in QuickBooks marks the order paid.', 'wp-easycart' ),
 					'headline' => __( 'Keep QuickBooks Online in step with your store', 'wp-easycart' ),
 					'logo'     => 'QB',
 					'color'    => '#108000',
 					'folders'  => array( 'wp-easycart-quickbooks-online' ),
 					'file'     => 'wp-easycart-quickbooks-online.php',
-					'docs'     => $guide . '?section=quickbooks-online',
-					'status'   => 'coming',
+					'docs'     => 'https://docs.wpeasycart.com/docs/extension-guides/quickbooks-online-extension/',
 					'features' => array(
 						'orders' => array( __( 'Orders in QuickBooks Online', 'wp-easycart' ), __( 'A paid order becomes a sales receipt and an unpaid one an invoice, with the tax your store charged.', 'wp-easycart' ) ),
 						'items'  => array( __( 'Products and refunds', 'wp-easycart' ), __( 'Your products become QuickBooks items, and refunds become refund receipts.', 'wp-easycart' ) ),
-						'back'   => array( __( 'Payments and stock come back', 'wp-easycart' ), __( 'An invoice paid in QuickBooks marks the order paid, and stock counts follow QuickBooks.', 'wp-easycart' ) ),
+						'paid'   => array( __( 'Paid in QuickBooks, paid here', 'wp-easycart' ), __( 'When an invoice is paid in QuickBooks, the order is marked paid.', 'wp-easycart' ) ),
 					),
 				),
 				'facebook' => array(
@@ -1629,7 +1628,7 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 					$text  = __( 'Premium is everything in Pro, plus every extension on this page.', 'wp-easycart' );
 				} else {
 					$title = __( 'Premium includes every extension, plus everything in Pro.', 'wp-easycart' );
-					$text  = __( 'One license installs and updates ShipStation, Stamps.com, AvaTax, QuickBooks Desktop and the rest from this page, with QuickBooks Online and Xero coming soon.', 'wp-easycart' );
+					$text  = __( 'One license installs and updates ShipStation, Stamps.com, AvaTax, QuickBooks Online, QuickBooks Desktop, Xero and the rest from this page.', 'wp-easycart' );
 				}
 				$html = '<div class="ecext-banner is-premium"><span class="ecv2-cl-pro-badge ecv2-cl-pro-badge-lg">' . esc_html__( 'Premium', 'wp-easycart' ) . '</span><div class="ecext-banner-text"><b>' . esc_html( $title ) . '</b><span>' . esc_html( $text ) . '</span></div><div class="ecext-banner-actions">' . self::action_html( array( 'label' => $offer['cta'], 'url' => $offer['url'], 'target' => '_blank', 'primary' => true ) ) . '</div></div>';
 			} elseif ( 'lapsed' === $prem ) {
@@ -1950,14 +1949,14 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 			$general = array(
 				'shipping'   => $f( 'dashicons-airplane', __( 'Shipping labels', 'wp-easycart' ), __( 'ShipStation, Stamps.com and Shippo, from the order screen.', 'wp-easycart' ) ),
 				'tax'        => $f( 'dashicons-media-spreadsheet', __( 'Automated tax', 'wp-easycart' ), __( 'Avalara AvaTax rates at checkout.', 'wp-easycart' ) ),
-				'accounting' => $f( 'dashicons-chart-bar', __( 'Accounting', 'wp-easycart' ), __( 'Orders and customers synced to QuickBooks Desktop, with QuickBooks Online and Xero coming soon.', 'wp-easycart' ) ),
+				'accounting' => $f( 'dashicons-chart-bar', __( 'Accounting', 'wp-easycart' ), __( 'Orders sent to QuickBooks Online or Xero, or synced with QuickBooks Desktop.', 'wp-easycart' ) ),
 				'fulfillment' => $f( 'dashicons-art', __( 'Print on demand', 'wp-easycart' ), __( 'Printful and Printify products made and shipped for you, coming soon.', 'wp-easycart' ) ),
 				'install'    => $f( 'dashicons-admin-plugins', __( 'Installed from your dashboard', 'wp-easycart' ), __( 'One click to install, and updates like any other plugin.', 'wp-easycart' ) ),
 			);
 			$catalog['extensions'] = array(
 				'title'    => __( 'Extensions', 'wp-easycart' ),
 				'headline' => __( 'Every extension, included with Premium', 'wp-easycart' ),
-				'lede'     => __( 'Premium adds ShipStation, Stamps.com, AvaTax, QuickBooks Desktop and the rest to everything in Pro, installed and updated from your dashboard. QuickBooks Online and Xero are coming soon.', 'wp-easycart' ),
+				'lede'     => __( 'Premium adds ShipStation, Stamps.com, AvaTax, QuickBooks Online, QuickBooks Desktop, Xero and the rest to everything in Pro, installed and updated from your dashboard.', 'wp-easycart' ),
 				'plan'     => 'premium',
 				'icon'     => 'dashicons-admin-plugins',
 				'docs'     => self::DOCS,

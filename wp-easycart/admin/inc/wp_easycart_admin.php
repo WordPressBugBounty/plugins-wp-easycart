@@ -37,6 +37,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		const PRO_PACKAGE_URL_LEGACY = 'https://connect.wpeasycart.com/downloads/professional-admin/wp-easycart-pro.zip';
 		const PRO_BASENAME           = 'wp-easycart-pro/wp-easycart-admin-pro.php';
 		const PRO_NONCE       = 'wp-easycart-pro-install';
+		const TRIAL_SIGNUP_URL       = 'https://connect.wpeasycart.com/trial_signup/';
+		const TRIAL_SIGNUP_NONCE     = 'wp-easycart-trial-signup';
 
 		/** @since 6.0.2 The install step being run ( trial|install|trial-key ): its URL is where the credentials form posts. */
 		private $pro_install_step = 'trial';
@@ -184,7 +186,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			add_action( 'wp_easycart_admin_messages', array( $this, 'print_admin_message' ) );
 			add_filter( 'wp_easycart_admin_error_messages', array( $this, 'pro_install_messages' ) ); // 6.0.2
 			add_filter( 'wp_easycart_admin_success_messages', array( $this, 'pro_install_success_message' ) ); // 6.0.2
-			add_action( 'wp_dashboard_setup', array( $this, 'add_ec_nag_widget' ) );
+			add_action( 'admin_footer', array( $this, 'print_trial_popup_script' ) ); // 6.0.6
+			add_filter( 'plugin_action_links_' . plugin_basename( EC_PLUGIN_DIRECTORY . '/wpeasycart.php' ), array( $this, 'plugin_action_links' ) ); // 6.0.6: Start free trial
 			/* 6.0.5 ( admin review M12 ): WordPress's own menu folds to icons on EasyCart screens, beside EasyCart's menu. */
 			add_filter( 'admin_body_class', array( $this, 'wp_menu_body_class' ) );
 			add_action( 'in_admin_header', array( $this, 'wp_menu_open_script' ), 0 );
@@ -193,6 +196,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			add_action( 'admin_init', array( $this, 'create_user_role' ) );
 			/* 6.0.5: a symbol the setup wizard saved as an HTML entity ( &pound; ) is saved as characters. */
 			add_action( 'admin_init', array( 'ec_currency', 'repair_saved_symbol' ), 1 );
+			/* 6.0.6: customers' addresses saved with a country's name ( the customer editor's ) keep its code, once. */
+			add_action( 'admin_init', array( 'wp_easycart_address', 'repair_saved_codes' ), 2 );
 			add_filter( 'ure_capabilities_groups_tree', array( $this, 'add_user_role_editor_group' ) );
 			add_filter( 'ure_custom_capability_groups', array( $this, 'add_user_role_editor_cap_to_group' ), 10, 2 );
 			add_action( 'admin_init', array( $this, 'save_perpage' ) );
@@ -534,6 +539,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		 *   @type string $class       Extra classes for the search input.
 		 *   @type int    $exclude     Mode page ( 6.0.5, Limit Access ): a post left out of the results.
 		 *   @type bool   $any         Mode page: drafts and private posts too.
+		 *   @type array  $missing     6.0.6: ids of $selected that no longer exist ( a deleted product ): their chips carry
+		 *                             data-missing="1" and the class is-missing.
 		 * }
 		 */
 		public static function print_picker( $args ) {
@@ -550,7 +557,9 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				'class'       => '',
 				'exclude'     => 0,
 				'any'         => false,
+				'missing'     => array(),
 			) );
+			$missing = array_map( 'strval', (array) $a['missing'] );
 			/* 6.0.5: mode page searches posts of every type Limit Access covers ( ecv2_page_access_search ). */
 			$mode  = in_array( $a['mode'], array( 'user', 'page' ), true ) ? $a['mode'] : 'product';
 			$id    = ( '' !== $a['id'] ) ? $a['id'] : 'wpec-pick-' . $mode . '-' . wp_rand( 1000, 999999 );
@@ -559,7 +568,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			echo '<div class="wpec-pick" id="' . esc_attr( $id ) . '" data-mode="' . esc_attr( $mode ) . '" data-multiple="' . ( $a['multiple'] ? '1' : '0' ) . '" data-name="' . esc_attr( $a['name'] ) . '" data-target="' . esc_attr( $a['target'] ) . '" data-nonce="' . esc_attr( $nonce ) . '" data-onchange="' . esc_attr( $a['on_change'] ) . '" data-exclude="' . esc_attr( (int) $a['exclude'] ) . '" data-any="' . ( $a['any'] ? '1' : '0' ) . '" data-empty="' . esc_attr__( 'No matches.', 'wp-easycart' ) . '" data-remove="' . esc_attr__( 'Remove', 'wp-easycart' ) . '">';
 			echo '<div class="wpec-pick-chips">';
 			foreach ( (array) $a['selected'] as $value => $label ) {
-				echo '<span class="wpec-pick-chip" data-id="' . esc_attr( $value ) . '"><span>' . esc_html( $label ) . '</span><button type="button" class="wpec-pick-x" aria-label="' . esc_attr__( 'Remove', 'wp-easycart' ) . '">&times;</button>';
+				$gone = in_array( (string) $value, $missing, true );
+				echo '<span class="wpec-pick-chip' . ( $gone ? ' is-missing' : '' ) . '" data-id="' . esc_attr( $value ) . '"' . ( $gone ? ' data-missing="1"' : '' ) . '><span>' . esc_html( $label ) . '</span><button type="button" class="wpec-pick-x" aria-label="' . esc_attr__( 'Remove', 'wp-easycart' ) . '">&times;</button>';
 				if ( '' !== $a['name'] ) {
 					echo '<input type="hidden" name="' . esc_attr( $a['name'] ) . '" value="' . esc_attr( $value ) . '" />';
 				}
@@ -585,6 +595,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 .wpec-pick-chips:empty{margin:0}
 .wpec-pick-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 4px 2px 8px;border:1px solid #c3c4c7;border-radius:12px;background:#f0f0f1;font-size:12px;line-height:18px}
 .wpec-pick-chip > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wpec-pick-chip.is-missing{border-style:dashed;background:#fff;color:#646970}
 .wpec-pick-x{border:0;background:transparent;color:#646970;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
 .wpec-pick-x:hover{color:#d63638}
 .wpec-pick-input{width:100%;box-sizing:border-box}
@@ -672,22 +683,6 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			<?php
 		}
 
-		public function add_ec_nag_widget( ){
-			wp_add_dashboard_widget( 'ec_free_dashboard_widget', esc_attr__( 'WP EasyCart FREE Edition', 'wp-easycart' ), array( $this, 'ec_dashboard_nag_widget' ) );
-			global $wp_meta_boxes;
-			$normal_dashboard = $wp_meta_boxes['dashboard']['normal']['core'];
-			$widget_backup = array( 'ec_free_dashboard_widget' => $normal_dashboard['ec_free_dashboard_widget'] );
-			unset( $normal_dashboard['ec_free_dashboard_widget'] );
-			$sorted_dashboard = array_merge( $widget_backup, $normal_dashboard );
-			$wp_meta_boxes['dashboard']['normal']['core'] = $sorted_dashboard;
-		}
-
-		public function ec_dashboard_nag_widget( $post, $callback_args ){
-			echo "<div style='text-align:center;font-size: 1.3em;'>" . esc_attr__( 'Are you enjoying your FREE Shopping Cart?', 'wp-easycart' ) . '<br>' . esc_attr__( 'Want to unlock more awesome features?', 'wp-easycart' ) . '<br/><br/>' . esc_attr__( 'Upgrade to', 'wp-easycart' ) . ' <strong>' . esc_attr__( 'Pro', 'wp-easycart' ) . '</strong> & <strong>' . esc_attr__( 'Premium', 'wp-easycart' ) . '</strong> ' . esc_attr__( 'editions!', 'wp-easycart' ) . '<br/>';
-			echo "<a href='https://www.wpeasycart.com/wordpress-shopping-cart-pricing/?upsell=9' target='_blank'><img src='" . esc_attr( plugins_url( "wp-easycart/admin/images/ec_dashboard_nag_image.jpg", EC_PLUGIN_DIRECTORY ) ) . "' style='max-width:100%;margin: 10px;'/></a>";
-			echo "<a class='button button-primary' href='https://www.wpeasycart.com/wordpress-shopping-cart-pricing/?upsell=9' target='_blank'>" . esc_attr__( 'Upgrade Today!', 'wp-easycart' ) . "</a></div>";
-		}
-
 		public function delete_gateway_log( ){ 
 			if( ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_manager' ) ) && isset( $_GET['ec_admin_form_action'])  && $_GET['ec_admin_form_action'] == 'ec_delete_gateway_log' ){
 				wp_easycart_admin_miscellaneous( )->delete_gateway_log( );
@@ -731,8 +726,9 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 
 			/* 6.0.2: capability, nonce and every outcome are handled in handle_pro_install(). */
 			$ec_trial = isset( $_GET['ec_trial'] ) ? sanitize_key( wp_unslash( $_GET['ec_trial'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- handle_pro_install() verifies the nonce.
-			if ( 'start' === $ec_trial || 'key' === $ec_trial ) {
-				$this->handle_pro_install( 'key' === $ec_trial ? 'trial-key' : 'trial' );
+			if ( 'start' === $ec_trial || 'key' === $ec_trial || 'signup' === $ec_trial ) {
+				$steps = array( 'start' => 'trial', 'key' => 'trial-key', 'signup' => 'trial-signup' );
+				$this->handle_pro_install( $steps[ $ec_trial ] );
 			}
 			if ( isset( $_GET['ec_install'] ) && 'pro' === sanitize_key( wp_unslash( $_GET['ec_install'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- handle_pro_install() verifies the nonce.
 				$this->handle_pro_install( 'install' );
@@ -2939,13 +2935,21 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				}else if( isset( $license_data->support_end_date ) && $license_data->model_number == 'ec400' ){ // Pro User
 					$this->add_license_menu_item( 'wp-easycart-license-upgrade', __( 'Upgrade to Premium', 'wp-easycart' ), '#c0fc14' );
 
+				}else if( $this->menu_offers_trial() ){ // 6.0.6: WP EasyCart PRO active with no license yet
+					$this->add_license_menu_item( 'wp-easycart-trial', __( 'Try Pro free', 'wp-easycart' ), '#c0fc14' );
+
 				}
 				/* 6.0.2: no item for a current Premium license or unreadable license data. "Check License Status" only sent the
 				   store to the wpeasycart.com account page ( or a blank page ) with nothing to do; Registration's badge already
 				   flags a license that is not active, and Store Status one that ends within 70 days. */
 
-			} else if( current_user_can( 'manage_options' ) || current_user_can( 'wpec_reports' ) ) { // FREE USER 
-				$this->add_license_menu_item( 'wp-easycart-premium', __( 'Upgrade to Premium', 'wp-easycart' ), '#c0fc14' );
+			} else if( current_user_can( 'manage_options' ) || current_user_can( 'wpec_reports' ) ) { // FREE USER
+				/* 6.0.6: the Free plan leads with the trial ( wp_easycart_admin_edition::offers_trial() ), else the plans. */
+				if ( $this->menu_offers_trial() ) {
+					$this->add_license_menu_item( 'wp-easycart-trial', __( 'Try Pro free', 'wp-easycart' ), '#c0fc14' );
+				} else {
+					$this->add_license_menu_item( 'wp-easycart-premium', __( 'Upgrade to Premium', 'wp-easycart' ), '#c0fc14' );
+				}
 			}
 
 		}
@@ -2990,7 +2994,6 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			if( file_exists( $pro_plugin_file ) || file_exists( $pro_plugin_file_legacy ) ){
 				remove_action( 'wp_easycart_admin_messages', array( wp_easycart_admin( ), 'load_upsell_image' ) );
 				remove_filter( 'wp_easycart_admin_advanced_option_type', array( $this, 'filter_option_type' ) );
-				remove_action( 'wp_dashboard_setup', array( $this, 'add_ec_nag_widget' ) );
 			}
 
 			/* 6.0.0: a PRO older than wp_easycart_admin_pro_gate::MIN_PRO_VERSION still calls admin controllers this
@@ -3111,7 +3114,37 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				/* 6.0.2: the store's own Premium offer ( wp_easycart_admin_edition::premium_offer() ). */
 				return wp_easycart_admin_edition::premium_url();
 			}
+			if ( 'wp-easycart-trial' === $slug ) {
+				/* 6.0.6: the Free plan's Try Pro free starts the trial ( the sign-up window opens over the page ). */
+				return $this->pro_install_url( 'trial' );
+			}
 			return '';
+		}
+
+		/**
+		 * The license menu item, the Plugins screen and the admin search offer the Pro trial ( 6.0.6 ): the rule every trial button
+		 * follows ( wp_easycart_admin_edition::offers_trial() ).
+		 *
+		 * @since 6.0.6
+		 * @return bool
+		 */
+		public function menu_offers_trial() {
+			return class_exists( 'wp_easycart_admin_edition' ) && method_exists( 'wp_easycart_admin_edition', 'offers_trial' ) && wp_easycart_admin_edition::offers_trial();
+		}
+
+		/**
+		 * The Plugins screen's links under WP EasyCart ( 6.0.6 ): Start free trial on the Free plan, where the store can start one.
+		 *
+		 * @since 6.0.6
+		 * @param array $links Action links.
+		 * @return array
+		 */
+		public function plugin_action_links( $links ) {
+			if ( ! is_array( $links ) || ! $this->menu_offers_trial() ) {
+				return $links;
+			}
+			$links['wpec_trial'] = '<a href="' . esc_url( $this->pro_install_url( 'trial' ) ) . '" style="color:#008a20;font-weight:600;">' . esc_html__( 'Start free trial', 'wp-easycart' ) . '</a>';
+			return $links;
 		}
 
 		/**
@@ -3130,20 +3163,24 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		/**
 		 * The license menu item's address as the menu prints ( clean_url ). 6.0.3: only the item this request added. Any address
 		 * ending like one of the four slugs used to take the rewrite, and the filter with it, so the menu item could be left
-		 * pointing at its empty page.
+		 * pointing at its empty page. 6.0.6: every address of the item is rewritten, the filter stays: WordPress 6.9+ builds its
+		 * command palette from the admin menu first ( admin_enqueue_scripts ), which took the one rewrite, so the sidebar link went
+		 * to the item's page and only its redirect reached the address. A display address is escaped as esc_url() does.
 		 *
 		 * @param string $url          The escaped address.
 		 * @param string $original_url The address before escaping.
 		 * @param string $_context     display or db.
 		 * @return string
 		 */
-		public function upgrade_premium( $url, $original_url, $_context ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- clean_url passes three.
+		public function upgrade_premium( $url, $original_url, $_context ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- clean_url passes three.
 			if ( '' === $this->license_menu_slug || ! preg_match( '/[?&;]page=' . preg_quote( $this->license_menu_slug, '/' ) . '$/i', (string) $url ) ) {
 				return $url;
 			}
-			remove_filter( 'clean_url', array( $this, 'upgrade_premium' ), 10 );
 			$to = $this->license_menu_url( $this->license_menu_slug );
-			return '' !== $to ? $to : $url;
+			if ( '' === $to ) {
+				return $url;
+			}
+			return ( 'display' === $_context ) ? str_replace( array( '&', "'" ), array( '&#038;', '&#039;' ), $to ) : $to;
 		}
 
 		public function load_extensions_page( ){
@@ -4087,6 +4124,10 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				'cat_assigned'       => esc_html__( 'Assigned Categories', 'wp-easycart' ),
 				'cat_none_assigned'  => esc_html__( 'No categories assigned.', 'wp-easycart' ),
 				'cat_added'          => esc_html__( 'Category added.', 'wp-easycart' ),
+				/* translators: %s: the category name typed in the products list's category cell. */
+				'cat_create'         => esc_html__( 'Create “%s”', 'wp-easycart' ),
+				'cat_new'            => esc_html__( 'New', 'wp-easycart' ),
+				'cat_created'        => esc_html__( 'Category created and added.', 'wp-easycart' ),
 				'cat_removed'        => esc_html__( 'Category removed.', 'wp-easycart' ),
 				'cat_already_assigned' => esc_html__( 'Already assigned', 'wp-easycart' ),
 				'bulk_none_selected' => esc_html__( 'Please select products first.', 'wp-easycart' ),
@@ -4325,7 +4366,17 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 					echo '<div class="notice notice-warning"><p><strong>' . esc_html( $text ) . '</strong> ' . esc_html( $more ) . ' <a href="' . esc_url( $this->get_pro_activation_link() ) . '">' . esc_html__( 'Update and activate WP EasyCart PRO', 'wp-easycart' ) . '</a></p></div>';
 				}
 			} elseif( file_exists( $pro_plugin_file ) && !is_plugin_active( $pro_plugin_base ) ) {
-				if ( $in_shell ) {
+				if ( $in_shell && $this->menu_offers_trial() ) {
+					/* 6.0.6: no key here yet: the trial switches WP EasyCart PRO on and starts the license in one step ( nothing is
+					   downloaded ); Activate stays for a key bought elsewhere. */
+					echo '<div id="ec_pro_activate_message" class="wpec-pro-notice wpec-pro-notice--brand">';
+					echo '<span class="wpec-pro-notice-icon dashicons dashicons-admin-plugins"></span>';
+					echo '<div class="wpec-pro-notice-body"><strong>' . esc_html__( 'WP EasyCart PRO is installed but not activated.', 'wp-easycart' ) . '</strong> ' . esc_html__( 'Try Pro free for 14 days: no credit card, remove any time. Bought a license? Activate WP EasyCart PRO and enter your key.', 'wp-easycart' ) . '</div>';
+					echo '<span class="wpec-pro-notice-actions">';
+					echo '<a class="wpec-pro-notice-button is-secondary" href="' . esc_url( $this->get_pro_activation_link( ) ) . '">' . esc_html__( 'Activate WP EasyCart PRO', 'wp-easycart' ) . '</a>';
+					echo '<a class="wpec-pro-notice-button" href="' . esc_url( $this->pro_install_url( 'trial' ) ) . '">' . esc_html__( 'Start free trial', 'wp-easycart' ) . '</a>';
+					echo '</span></div>';
+				} elseif ( $in_shell ) {
 					echo '<div id="ec_pro_activate_message" class="wpec-pro-notice wpec-pro-notice--brand">';
 					echo '<span class="wpec-pro-notice-icon dashicons dashicons-admin-plugins"></span>';
 					echo '<div class="wpec-pro-notice-body"><strong>' . esc_html__( 'WP EasyCart PRO is installed but not activated.', 'wp-easycart' ) . '</strong> ' . esc_html__( 'It runs both Pro and Premium licenses. Activate it to unlock your features.', 'wp-easycart' ) . '</div>';
@@ -4702,7 +4753,12 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			if ( class_exists( 'wp_easycart_admin_upsell' ) ) {
 				echo '<button type="button" class="ecv2-btn ecv2-btn-sm" onclick="ecdv2_upsell( { context: \'default\' } ); return false;">' . esc_html__( "See what's included", 'wp-easycart' ) . '</button>';
 			}
-			echo '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="' . esc_url( $this->pro_install_url( 'trial' ) ) . '">' . esc_html__( 'Try Pro free', 'wp-easycart' ) . '</a>';
+			if ( $this->menu_offers_trial() ) {
+				echo '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="' . esc_url( $this->pro_install_url( 'trial' ) ) . '">' . esc_html__( 'Try Pro free', 'wp-easycart' ) . '</a>';
+			} else {
+				/* 6.0.6: a site that had a key, or a person who cannot install plugins, cannot start the trial: the plans. */
+				echo '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="' . esc_url( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::plan_url( 'pro', 'default' ) : 'https://www.wpeasycart.com/wordpress-shopping-cart-pricing/' ) . '" target="_blank" rel="noopener">' . esc_html__( 'See plans', 'wp-easycart' ) . '</a>';
+			}
 			echo '</div>';
 		}
 
@@ -4869,7 +4925,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			if ( 'install' === $step ) {
 				$args['ec_install'] = 'pro';
 			} else {
-				$args['ec_trial'] = ( 'trial-key' === $step ) ? 'key' : 'start';
+				$args['ec_trial'] = ( 'trial-key' === $step ) ? 'key' : ( 'trial-signup' === $step ? 'signup' : 'start' );
 			}
 			$args['_wpnonce'] = wp_create_nonce( self::PRO_NONCE );
 			return add_query_arg( $args, $relative ? 'admin.php' : self_admin_url( 'admin.php' ) );
@@ -4887,7 +4943,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		 * plugins, and a site that forbids plugin installs was written to anyway.
 		 *
 		 * @since 6.0.2
-		 * @param string $step trial|install|trial-key.
+		 * @param string $step trial|install|trial-key|trial-signup.
 		 */
 		private function handle_pro_install( $step ) {
 			$this->pro_install_step = $step;
@@ -4903,6 +4959,12 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			}
 			if ( 'trial-key' === $step ) {
 				$this->finish_pro_trial();
+			}
+			if ( 'trial-signup' === $step ) {
+				$this->finish_trial_signup(); // the merchant back from connect.wpeasycart.com/trial_signup/
+			}
+			if ( 'trial' === $step ) {
+				$this->maybe_start_trial_signup(); // 6.0.6: the signup page first, then WP EasyCart PRO is installed
 			}
 			$result = $this->ensure_pro_active();
 			if ( 'credentials' === $result ) {
@@ -4924,7 +4986,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		 * needed ), creating the trial key once PRO is active needs the registration page's capability.
 		 *
 		 * @since 6.0.2
-		 * @param string $step trial|install|trial-key.
+		 * @param string $step trial|install|trial-key|trial-signup.
 		 * @return bool
 		 */
 		private function pro_install_allowed( $step ) {
@@ -5154,11 +5216,23 @@ body { background:#f0f0f1; margin:0; padding:40px 16px; }
 				$name = $user->display_name;
 			}
 			$email = $user->user_email;
+			/* 6.0.6: the name and email the merchant gave on connect.wpeasycart.com/trial_signup/ win. */
+			$signup = get_transient( 'wpec_trial_signup_' . get_current_user_id() );
+			if ( is_array( $signup ) ) {
+				if ( ! empty( $signup['email'] ) && is_email( $signup['email'] ) ) {
+					$email = $signup['email'];
+				}
+				if ( ! empty( $signup['name'] ) ) {
+					$name = $signup['name'];
+				}
+			}
 
 			$key = $this->create_trial_license( $name, $email );
 			if ( is_wp_error( $key ) ) {
+				/* The signup is kept, so Try again asks the licensing server again without the form. */
 				$this->pro_install_redirect( 'pro-trial-failed', 'trial', $key->get_error_message() );
 			}
+			delete_transient( 'wpec_trial_signup_' . get_current_user_id() );
 			if ( 'key_exists' === $key ) {
 				$this->pro_install_redirect( 'pro-trial-exists', 'trial' );
 			}
@@ -5219,13 +5293,215 @@ body { background:#f0f0f1; margin:0; padding:40px 16px; }
 		 * @param string $detail The reason, shown under the notice.
 		 */
 		private function pro_install_redirect( $code, $step, $detail = '' ) {
+			wp_safe_redirect( $this->pro_install_notice_url( $code, $step, $detail ) );
+			exit;
+		}
+
+		/**
+		 * The registration page address that shows the notice for $code ( pro_install_redirect() without the redirect ).
+		 *
+		 * @since 6.0.6
+		 * @param string $code   pro-* code.
+		 * @param string $step   The step to try again.
+		 * @param string $detail The reason, shown under the notice.
+		 * @return string
+		 */
+		private function pro_install_notice_url( $code, $step, $detail = '' ) {
 			$known = array( 'pro-permission', 'pro-confirm', 'pro-file-mods', 'pro-install-failed', 'pro-activate-failed', 'pro-trial-failed', 'pro-trial-exists', 'pro-trial-activate' );
 			if ( ! in_array( $code, $known, true ) ) {
 				$code = 'pro-install-failed';
 			}
 			set_transient( 'wpec_pro_install_' . get_current_user_id(), array( 'code' => $code, 'step' => $step, 'detail' => wp_strip_all_tags( (string) $detail ) ), 10 * MINUTE_IN_SECONDS );
-			wp_safe_redirect( add_query_arg( array( 'page' => 'wp-easycart-registration', 'ec_pro_error' => $code ), self_admin_url( 'admin.php' ) ) );
+			return add_query_arg( array( 'page' => 'wp-easycart-registration', 'ec_pro_error' => $code ), self_admin_url( 'admin.php' ) );
+		}
+
+		/**
+		 * Start free trial goes to connect.wpeasycart.com/trial_signup/ first ( 6.0.6 ): the merchant gives the email for the
+		 * trial and WP EasyCart's tags record the sign-up, then the page sends them back to the trial-signup step. When
+		 * Connect does not answer, the trial goes on as before. A signup already made ( the transient ) or a request that
+		 * asks for the old way ( ec_trial_direct ) goes straight on.
+		 *
+		 * @since 6.0.6
+		 */
+		private function maybe_start_trial_signup() {
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- handle_pro_install() checked the nonce.
+			$direct = isset( $_GET['ec_trial_direct'] );
+			$popup  = isset( $_GET['ec_trial_popup'] );
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+			if ( $direct || false !== get_transient( 'wpec_trial_signup_' . get_current_user_id() ) ) {
+				return;
+			}
+			$url = $this->trial_signup_begin( $popup );
+			if ( '' !== $url ) {
+				wp_redirect( $url ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Connect's own address, checked in trial_signup_begin().
+				exit;
+			}
+			if ( $popup ) {
+				$this->trial_signup_bridge( add_query_arg( 'ec_trial_direct', '1', $this->pro_install_url( 'trial' ) ), true );
+			}
+		}
+
+		/**
+		 * Ask Connect for a signup page. The verifier stays here; Connect only gets its challenge, so only this site can
+		 * collect the answer ( the square-v3 / stripe-v2 claim pattern ).
+		 *
+		 * @since 6.0.6
+		 * @param bool $popup Opened in the small window.
+		 * @return string The signup page's address, or '' when there is none.
+		 */
+		private function trial_signup_begin( $popup ) {
+			$endpoint = $this->trial_signup_endpoint();
+			if ( '' === $endpoint ) {
+				return '';
+			}
+			$verifier  = wp_generate_password( 64, false );
+			$challenge = rtrim( strtr( base64_encode( hash( 'sha256', $verifier, true ) ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- base64url of a hash, PKCE S256.
+			$return    = $this->pro_install_url( 'trial-signup' );
+			if ( $popup ) {
+				$return = add_query_arg( 'ec_trial_popup', '1', $return );
+			}
+			$user = wp_get_current_user();
+			$name = trim( $user->user_firstname . ' ' . $user->user_lastname );
+			if ( '' === $name ) {
+				$name = $user->display_name;
+			}
+			$response = wp_remote_post(
+				$endpoint . 'api.php?action=begin',
+				array(
+					'timeout' => 8,
+					'body'    => array(
+						'site'      => str_replace( array( 'http://', 'https://', 'www.' ), '', site_url() ), // as create_trial_license() sends it
+						'email'     => $user->user_email,
+						'name'      => $name,
+						'return'    => $return,
+						'state'     => wp_create_nonce( self::TRIAL_SIGNUP_NONCE ),
+						'challenge' => $challenge,
+						'free'      => str_replace( '_', '.', EC_CURRENT_VERSION ),
+						'wp'        => get_bloginfo( 'version' ),
+						'php'       => PHP_VERSION,
+					),
+				)
+			);
+			$answer = $this->trial_signup_answer( $response );
+			if ( ! isset( $answer['url'] ) || ! is_string( $answer['url'] ) || 0 !== strpos( $answer['url'], $endpoint ) ) {
+				return '';
+			}
+			set_transient( 'wpec_trial_verifier_' . get_current_user_id(), $verifier, 30 * MINUTE_IN_SECONDS );
+			return $answer['url'];
+		}
+
+		/**
+		 * Back from the signup page ( ec_trial=signup ): collect the email the merchant gave, then go on to install the
+		 * trial ( claim ), or show why not ( key_exists = this site had a trial, cancelled = Not now ).
+		 *
+		 * @since 6.0.6
+		 */
+		private function finish_trial_signup() {
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- handle_pro_install() checked the install nonce; the state is checked below.
+			$popup  = isset( $_GET['ec_trial_popup'] );
+			$state  = isset( $_GET['wpec_trial_state'] ) ? sanitize_text_field( wp_unslash( $_GET['wpec_trial_state'] ) ) : '';
+			$claim  = isset( $_GET['wpec_trial_claim'] ) ? sanitize_key( wp_unslash( $_GET['wpec_trial_claim'] ) ) : '';
+			$failed = isset( $_GET['wpec_trial_failed'] ) ? sanitize_key( wp_unslash( $_GET['wpec_trial_failed'] ) ) : '';
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+			$user_id = get_current_user_id();
+			$direct  = add_query_arg( 'ec_trial_direct', '1', $this->pro_install_url( 'trial' ) );
+			if ( ! wp_verify_nonce( $state, self::TRIAL_SIGNUP_NONCE ) ) {
+				$this->trial_signup_bridge( $direct, $popup );
+			}
+			if ( 'key_exists' === $failed ) {
+				delete_transient( 'wpec_trial_verifier_' . $user_id );
+				$this->trial_signup_bridge( $this->pro_install_notice_url( 'pro-trial-exists', 'trial' ), $popup );
+			}
+			if ( 'cancelled' === $failed ) {
+				delete_transient( 'wpec_trial_verifier_' . $user_id );
+				$this->trial_signup_bridge( add_query_arg( 'page', 'wp-easycart-registration', self_admin_url( 'admin.php' ) ), $popup );
+			}
+			$verifier = get_transient( 'wpec_trial_verifier_' . $user_id );
+			delete_transient( 'wpec_trial_verifier_' . $user_id );
+			$endpoint = $this->trial_signup_endpoint();
+			if ( '' !== $claim && is_string( $verifier ) && '' !== $endpoint ) {
+				$answer = $this->trial_signup_answer(
+					wp_remote_post(
+						$endpoint . 'api.php?action=claim',
+						array(
+							'timeout' => 8,
+							'body'    => array(
+								'claim'    => $claim,
+								'verifier' => $verifier,
+							),
+						)
+					)
+				);
+				if ( isset( $answer['email'] ) && is_email( $answer['email'] ) ) {
+					$signup = array(
+						'email' => sanitize_email( $answer['email'] ),
+						'name'  => isset( $answer['name'] ) ? sanitize_text_field( $answer['name'] ) : '',
+					);
+					set_transient( 'wpec_trial_signup_' . $user_id, $signup, 30 * MINUTE_IN_SECONDS );
+					$this->trial_signup_bridge( $this->pro_install_url( 'trial' ), $popup );
+				}
+			}
+			/* No claim to collect: the trial goes on with the WordPress account's email ( Connect already recorded the sign-up ). */
+			$this->trial_signup_bridge( $direct, $popup );
+		}
+
+		/**
+		 * Connect's /trial_signup/ address with a trailing slash, or '' ( filter wp_easycart_trial_signup_url, '' switches the page off ).
+		 *
+		 * @since 6.0.6
+		 * @return string
+		 */
+		private function trial_signup_endpoint() {
+			$endpoint = apply_filters( 'wp_easycart_trial_signup_url', self::TRIAL_SIGNUP_URL );
+			return ( is_string( $endpoint ) && 0 === strpos( $endpoint, 'https://' ) ) ? trailingslashit( $endpoint ) : '';
+		}
+
+		/**
+		 * Connect's JSON answer, or an empty array ( not reached, not 200, or not the signup API's own answer ).
+		 *
+		 * @since 6.0.6
+		 * @param array|WP_Error $response wp_remote_post()'s answer.
+		 * @return array
+		 */
+		private function trial_signup_answer( $response ) {
+			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				return array();
+			}
+			$answer = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+			return ( is_array( $answer ) && isset( $answer['api'] ) && 1 === (int) $answer['api'] ) ? $answer : array();
+		}
+
+		/**
+		 * Go to $url. In the small signup window the store's own tab goes there and the window closes.
+		 *
+		 * @since 6.0.6
+		 * @param string $url   Where to go next ( this site ).
+		 * @param bool   $popup Opened in the small window.
+		 */
+		private function trial_signup_bridge( $url, $popup ) {
+			if ( ! $popup ) {
+				wp_safe_redirect( $url );
+				exit;
+			}
+			nocache_headers();
+			header( 'Content-Type: text/html; charset=utf-8' );
+			echo '<!doctype html><html><head><meta charset="utf-8"><title>' . esc_html__( 'WP EasyCart PRO trial', 'wp-easycart' ) . '</title></head><body>';
+			echo '<p><a href="' . esc_url( $url ) . '">' . esc_html__( 'Continue', 'wp-easycart' ) . '</a></p>';
+			echo '<script>(function(u){try{if(window.opener&&!window.opener.closed){window.opener.location.href=u;window.close();return;}}catch(e){}window.location.href=u;})(' . wp_json_encode( esc_url_raw( $url ) ) . ');</script>';
+			echo '</body></html>';
 			exit;
+		}
+
+		/**
+		 * Start free trial opens the signup page in a small window ( 6.0.6 ). A blocked window falls back to the link.
+		 *
+		 * @since 6.0.6
+		 */
+		public function print_trial_popup_script() {
+			if ( ! current_user_can( 'activate_plugins' ) || '' === $this->trial_signup_endpoint() ) {
+				return;
+			}
+			echo "<script>document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('a[href*=\"ec_trial=start\"]'):null;if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey){return;}var w=Math.min(480,screen.availWidth),h=Math.min(720,screen.availHeight);var p=window.open(a.href+'&ec_trial_popup=1','wpec_trial','popup=yes,width='+w+',height='+h+',left='+Math.max(0,(screen.availWidth-w)/2)+',top='+Math.max(0,(screen.availHeight-h)/2));if(p){e.preventDefault();p.focus();}});</script>\n";
 		}
 
 		/**

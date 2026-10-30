@@ -214,7 +214,7 @@ document.addEventListener( 'DOMContentLoaded', function() {
 
 			<form class="ecsh-tb-search" method="GET" action="https://docs.wpeasycart.com/" target="_blank" id="wpeasycart_search_form">
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-				<input type="text" name="s" placeholder="<?php esc_attr_e( 'Search orders, products, settings…', 'wp-easycart' ); ?>" autocomplete="off" aria-label="<?php esc_attr_e( 'Search everything', 'wp-easycart' ); ?>" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" />
+				<input type="text" name="s" placeholder="<?php esc_attr_e( 'Search orders, products, settings…', 'wp-easycart' ); ?>" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="<?php esc_attr_e( 'Search everything', 'wp-easycart' ); ?>" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" /><?php /* 6.0.6: password managers ( LastPass, 1Password, Bitwarden, Dashlane ) leave the box alone */ ?>
 				<kbd class="ecsh-tb-search-kbd" data-wpec-search-kbd>⌘K</kbd>
 			</form>
 			<button class="ecsh-tb-search-btn" type="button" aria-label="<?php esc_attr_e( 'Search everything', 'wp-easycart' ); ?>" aria-haspopup="dialog">

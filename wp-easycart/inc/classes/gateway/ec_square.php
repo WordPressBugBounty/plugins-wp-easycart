@@ -14,6 +14,23 @@ class ec_square extends ec_gateway{
 	public $refund_error = '';
 
 	/**
+	 * Modifier lists Square sent with the catalog page or item being synced ( related_objects ), by id, so a product's lists
+	 * are brought up to date without asking Square for each one. Filled by get_catalog() and get_catalog_object().
+	 *
+	 * @since 6.0.6
+	 * @var array
+	 */
+	private $modifier_lists = array();
+
+	/**
+	 * Option ids of the modifier lists already brought up to date in this request ( list id => option id, 0 = none ).
+	 *
+	 * @since 6.0.6
+	 * @var array
+	 */
+	private $synced_modifier_lists = array();
+
+	/**
 	 * Whether a Square account is connected for the mode the store runs in ( sandbox or live ): its access token and the
 	 * location that takes the payments. The same rule as Store Status ( ec_live_payment_missing() ). WP EasyCart PRO's
 	 * hourly inventory and product syncs run only while this is true ( 6.0.2 ), whatever the payment gateway is. A saved '0'
@@ -198,7 +215,7 @@ class ec_square extends ec_gateway{
 		$json_arr = array(
 			"source_id" => ( isset( $_POST['sourceId'] ) ) ? sanitize_text_field( $_POST['sourceId'] ) : sanitize_text_field( $_POST['nonce'] ),
 			"amount_money" => array(
-				"amount" => (integer) number_format( $this->order_totals->grand_total * 100, 0, "", "" ),
+				"amount" => (int) number_format( $this->order_totals->grand_total * 100, 0, "", "" ),
 				"currency" => get_option( 'ec_option_square_currency' )
 			),
 			"idempotency_key" => uniqid( ),
@@ -497,6 +514,36 @@ class ec_square extends ec_gateway{
 		return false;
 	}
 
+	/**
+	 * The name a cart line's option goes to Square with, as an order line modifier ( at most 255 characters ). A choice is its
+	 * name, as before; a box the customer typed into ( text, text area, number, date ) is "Label: value", the way the cart
+	 * shows it, and '' when it was left empty. Square's Orders API has no field for a text modifier's value, so it travels as
+	 * an ad hoc modifier's name ( Square's order, its dashboard and receipts show it under the item ). Filter
+	 * wp_easycart_square_order_modifier_name.
+	 *
+	 * @since 6.0.6
+	 * @param object $advanced_option A cart line's advanced option ( option_type, option_label, optionitem_name, optionitem_value ).
+	 * @return string
+	 */
+	public static function order_modifier_name( $advanced_option ) {
+		$type = isset( $advanced_option->option_type ) ? (string) $advanced_option->option_type : '';
+		$name = isset( $advanced_option->optionitem_name ) ? (string) $advanced_option->optionitem_name : '';
+		if ( in_array( $type, array( 'text', 'textarea', 'number', 'date' ), true ) ) {
+			$value = isset( $advanced_option->optionitem_value ) ? trim( preg_replace( '/\s+/u', ' ', (string) $advanced_option->optionitem_value ) ) : '';
+			$label = isset( $advanced_option->option_label ) ? (string) $advanced_option->option_label : '';
+			if ( '' !== $label && function_exists( 'wp_easycart_language' ) ) {
+				$label = wp_easycart_language()->convert_text( $label );
+			}
+			$label = trim( html_entity_decode( wp_strip_all_tags( $label ), ENT_QUOTES, 'UTF-8' ) );
+			$name  = ( '' === $value ) ? '' : ( ( '' !== $label ) ? $label . ': ' . $value : $value );
+		}
+		$name = (string) apply_filters( 'wp_easycart_square_order_modifier_name', $name, $advanced_option );
+		if ( function_exists( 'mb_substr' ) ) {
+			return mb_substr( $name, 0, 255, 'UTF-8' );
+		}
+		return substr( $name, 0, 255 );
+	}
+
 	function get_order_data( ){
 		$location_id = $this->payment_location_id();
 
@@ -625,13 +672,18 @@ class ec_square extends ec_gateway{
 			if( ( $this->cart->cart[$i]->use_advanced_optionset || $this->cart->cart[$i]->use_both_option_types ) && count( $this->cart->cart[$i]->advanced_options ) > 0 ){
 
 				foreach( $this->cart->cart[$i]->advanced_options as $advanced_option ){
-					$line_item['modifiers'][]  = array(
-						'base_price_money'      => array(
-							'amount'            => (int) 0,
-							'currency'          => (string) get_option( 'ec_option_square_currency' )
-						),
-						'name'                  => (string) $advanced_option->optionitem_name
-					);
+					/* 6.0.6: a text box ( a name to print … ) reaches Square as "Label: what the customer typed", one left empty not at all;
+					 * before, Square's order showed the box's hidden choice and never the customer's words. */
+					$modifier_name = self::order_modifier_name( $advanced_option );
+					if ( '' !== $modifier_name ) {
+						$line_item['modifiers'][]  = array(
+							'base_price_money'      => array(
+								'amount'            => (int) 0,
+								'currency'          => (string) get_option( 'ec_option_square_currency' )
+							),
+							'name'                  => $modifier_name
+						);
+					}
 
 					if( $advanced_option->optionitem_price_onetime != 0 ){
 						$line_item_modifier = array(
@@ -640,7 +692,7 @@ class ec_square extends ec_gateway{
 								'amount'        => (int) number_format( $advanced_option->optionitem_price_onetime * 100, 0, '', '' ),
 								'currency'      => (string) get_option( 'ec_option_square_currency' )
 							),
-							'name'              => (string) $advanced_option->optionitem_name,
+							'name'              => ( '' !== $modifier_name ) ? $modifier_name : (string) $advanced_option->optionitem_name,
 							'applied_taxes'     => $line_item['applied_taxes']
 						);
 						$line_items[]           =  $line_item_modifier;
@@ -823,7 +875,7 @@ class ec_square extends ec_gateway{
 			return false;
 
 		// Check for problems between totals
-		}else if( $response_arr->order->total_money->amount != (integer) number_format( $this->order_totals->grand_total * 100, 0, "", "" ) ){
+		}else if( $response_arr->order->total_money->amount != (int) number_format( $this->order_totals->grand_total * 100, 0, "", "" ) ){
 			return false;
 
 		// Success, send back order id
@@ -1010,7 +1062,7 @@ class ec_square extends ec_gateway{
 		$gateway_data = array( 	"idempotency_key"	=> uniqid( ),
 								"tender_id"			=> $ids->tender_id,
 								"amount_money"		=> array(
-									"amount"			=> (integer) number_format( $refund_amount * 100, 0, "", "" ),
+									"amount"			=> (int) number_format( $refund_amount * 100, 0, "", "" ),
 									"currency"			=> get_option( 'ec_option_square_currency' )
 								)
 						);
@@ -1044,7 +1096,7 @@ class ec_square extends ec_gateway{
 		$gateway_data = array( 	"idempotency_key"	=> uniqid( ),
 								"payment_id"			=> $payment_id,
 								"amount_money"		=> array(
-									"amount"			=> (integer) number_format( $refund_amount * 100, 0, "", "" ),
+									"amount"			=> (int) number_format( $refund_amount * 100, 0, "", "" ),
 									"currency"			=> get_option( 'ec_option_square_currency' )
 								)
 						);
@@ -1260,6 +1312,10 @@ class ec_square extends ec_gateway{
 			'object_types'  => $types,
 			'limit'         => $limit
 		);
+		/* 6.0.6: items come with the modifier lists they use ( related_objects ), so a sync brings each list up to date. */
+		if ( in_array( 'ITEM', (array) $types, true ) ) {
+			$gateway_data['include_related_objects'] = true;
+		}
 		if( $cursor ){
 			 $gateway_data['cursor'] = $cursor;
 		}
@@ -1290,17 +1346,25 @@ class ec_square extends ec_gateway{
 
 		if( $response == 'error' && $depth < 5 ){
 			sleep(3);
-			return $this->get_catalog( $cursor, $depth+1 );
+			return $this->get_catalog( $cursor, $depth + 1, $types, $limit );
 		}else if( $response == 'error' ){
 			return false;
 		}
 
-		return json_decode( $response['body'] );
+		$catalog = json_decode( $response['body'] );
+		if ( is_object( $catalog ) && isset( $catalog->related_objects ) ) {
+			$this->remember_modifier_lists( $catalog->related_objects );
+		}
+		return $catalog;
 
 	}
 
 	function insert_option( $object, $sync = true, $skip_existing = false ){
-		if ( $this->allowed_at_location( $object ) && ! $object->is_deleted ){
+		/* 6.0.6: an answer without a modifier list ( Square did not answer, or the id is gone ) changes nothing. */
+		if ( ! is_object( $object ) || empty( $object->id ) || ! isset( $object->modifier_list_data ) || ! is_object( $object->modifier_list_data ) ) {
+			return array( 'error' => 'option-missing' );
+		}
+		if ( $this->allowed_at_location( $object ) && empty( $object->is_deleted ) ){
 			global $wpdb;
 			/* 6.0.3: looked up always ( with "Update items already imported" off, a run made everything again ); found = skipped unless updating. */
 			$option = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM ec_option WHERE square_id = %s", $object->id ) );
@@ -1312,6 +1376,15 @@ class ec_square extends ec_gateway{
 			}
 
 			$option_name = ( isset( $object->modifier_list_data->name ) ) ? $object->modifier_list_data->name : '';
+
+			/* 6.0.6: a text modifier ( Square's "Text modifier", e.g. a name to print on a shirt ) is a text box. Square sends no
+			 * modifiers for one, so before 6.0.6 it arrived as an empty drop down the product page never drew. */
+			if ( self::is_text_modifier_list( $object ) ) {
+				$wpdb->query( $wpdb->prepare( "INSERT INTO ec_option( option_name, option_label, option_type, option_required, option_meta, square_id ) VALUES( %s, %s, 'text', %d, %s, %s )", $option_name . ' Modifier', $option_name, self::text_modifier_required( $object ), maybe_serialize( self::text_modifier_meta( $object ) ), $object->id ) );
+				$this->save_text_modifier_item( $object, (int) $wpdb->insert_id );
+				return array( 'success' => 'option-inserted' );
+			}
+
 			$selection_type = ( isset( $object->modifier_list_data->selection_type ) ) ? $object->modifier_list_data->selection_type : 'SINGLE';
 			$option_type = 'combo';
 			if( $selection_type == 'MULTIPLE' ){
@@ -1320,11 +1393,113 @@ class ec_square extends ec_gateway{
 
 			$wpdb->query( $wpdb->prepare( "INSERT INTO ec_option( option_name, option_label, option_type, square_id ) VALUES( %s, %s, %s, %s )", $option_name . " Variation", $option_name, $option_type, $object->id ) );
 			$option_id = $wpdb->insert_id;
-			foreach( $object->modifier_list_data->modifiers as $modifier ){
+			foreach( self::list_modifiers( $object ) as $modifier ){
 				$this->insert_option_item( $modifier, $option_id, $sync, $skip_existing );
 			}
 
 			return array( 'success' => 'option-inserted' );
+		}
+	}
+
+	/**
+	 * Whether a Square modifier list is a text modifier ( modifier_type TEXT ): the customer types a value, up to max_length
+	 * characters, which text_required says they must fill in. Every other list ( LIST, or no modifier_type ) has modifiers.
+	 *
+	 * @since 6.0.6
+	 * @param object $object A MODIFIER_LIST catalog object.
+	 * @return bool
+	 */
+	public static function is_text_modifier_list( $object ) {
+		return is_object( $object ) && isset( $object->modifier_list_data->modifier_type ) && 'TEXT' === strtoupper( (string) $object->modifier_list_data->modifier_type );
+	}
+
+	/**
+	 * A list's modifiers ( none for a text modifier, or an answer without them ).
+	 *
+	 * @since 6.0.6
+	 * @param object $object A MODIFIER_LIST catalog object.
+	 * @return array
+	 */
+	public static function list_modifiers( $object ) {
+		if ( ! is_object( $object ) || ! isset( $object->modifier_list_data->modifiers ) || ! is_array( $object->modifier_list_data->modifiers ) ) {
+			return array();
+		}
+		$modifiers = array();
+		foreach ( $object->modifier_list_data->modifiers as $modifier ) {
+			if ( is_object( $modifier ) && ! empty( $modifier->id ) && isset( $modifier->modifier_data ) && is_object( $modifier->modifier_data ) ) {
+				$modifiers[] = $modifier;
+			}
+		}
+		return $modifiers;
+	}
+
+	/**
+	 * Whether the customer must fill in a text modifier ( Square's text_required, off unless set ).
+	 *
+	 * @since 6.0.6
+	 * @param object $object A MODIFIER_LIST catalog object.
+	 * @return int 1 | 0, ec_option.option_required.
+	 */
+	public static function text_modifier_required( $object ) {
+		return ( isset( $object->modifier_list_data->text_required ) && $object->modifier_list_data->text_required ) ? 1 : 0;
+	}
+
+	/**
+	 * A text box's option_meta for a Square text modifier: the keys the option editor saves, with Square's character limit
+	 * ( max_length ) as the box's. A box already saved keeps everything else the store set on it ( placeholder, letter case ).
+	 *
+	 * @since 6.0.6
+	 * @param object $object   A MODIFIER_LIST catalog object.
+	 * @param mixed  $existing The option's option_meta as saved, if it has one.
+	 * @return array
+	 */
+	public static function text_modifier_meta( $object, $existing = null ) {
+		$meta = array(
+			'min'          => '',
+			'max'          => '',
+			'min_length'   => '',
+			'max_length'   => '',
+			'step'         => '',
+			'url_var'      => '',
+			'swatch_size'  => 30,
+			'text_case'    => 'none',
+			'text_allowed' => 'any',
+			'placeholder'  => '',
+		);
+		$saved = is_string( $existing ) ? maybe_unserialize( $existing ) : $existing;
+		if ( is_array( $saved ) ) {
+			$meta = array_merge( $meta, $saved );
+		}
+		$max                = isset( $object->modifier_list_data->max_length ) ? (int) $object->modifier_list_data->max_length : 0;
+		$meta['max_length'] = ( $max > 0 ) ? (string) $max : '';
+		return $meta;
+	}
+
+	/**
+	 * The one hidden choice a text box keeps ( the product page and the cart read the box through it, as for a text box made in
+	 * the option editor ), named for the list, priced 0. Its Square id is the list's with ":text", since Square has no modifier
+	 * for it. Any other choice the option had ( a list turned into a text modifier, or the empty drop down 6.0.5 made ) goes.
+	 *
+	 * @since 6.0.6
+	 * @param object $object    A MODIFIER_LIST catalog object.
+	 * @param int    $option_id The option.
+	 */
+	private function save_text_modifier_item( $object, $option_id ) {
+		global $wpdb;
+		if ( $option_id <= 0 ) {
+			return;
+		}
+		$name   = isset( $object->modifier_list_data->name ) ? (string) $object->modifier_list_data->name : '';
+		$items  = $wpdb->get_col( $wpdb->prepare( 'SELECT optionitem_id FROM ec_optionitem WHERE option_id = %d ORDER BY optionitem_order ASC, optionitem_id ASC', $option_id ) );
+		$square = $object->id . ':text';
+		if ( count( $items ) ) {
+			$keep = (int) array_shift( $items );
+			$wpdb->query( $wpdb->prepare( 'UPDATE ec_optionitem SET optionitem_name = %s, optionitem_price = 0, optionitem_initially_selected = 0, optionitem_order = 1, square_id = %s WHERE optionitem_id = %d', $name, $square, $keep ) );
+			foreach ( $items as $item_id ) {
+				$wpdb->query( $wpdb->prepare( 'DELETE FROM ec_optionitem WHERE optionitem_id = %d', $item_id ) );
+			}
+		} else {
+			$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_optionitem( optionitem_name, optionitem_price, optionitem_initially_selected, optionitem_order, option_id, square_id ) VALUES( %s, 0, 0, 1, %d, %s )', $name, $option_id, $square ) );
 		}
 	}
 
@@ -1423,8 +1598,22 @@ class ec_square extends ec_gateway{
 
 	function update_option( $object, $option, $sync ) {
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( "UPDATE ec_option SET option_name = %s, option_label = %s WHERE option_id = %d", $object->modifier_list_data->name . " Modifier", $object->modifier_list_data->name, $option->option_id ) );
-		foreach( $object->modifier_list_data->modifiers as $modifier ){
+		$name = isset( $object->modifier_list_data->name ) ? (string) $object->modifier_list_data->name : '';
+
+		/* 6.0.6: a text modifier is a text box ( and one imported before 6.0.6 as an empty drop down becomes one ). */
+		if ( self::is_text_modifier_list( $object ) ) {
+			$wpdb->query( $wpdb->prepare( "UPDATE ec_option SET option_name = %s, option_label = %s, option_type = 'text', option_required = %d, option_meta = %s WHERE option_id = %d", $name . ' Modifier', $name, self::text_modifier_required( $object ), maybe_serialize( self::text_modifier_meta( $object, isset( $option->option_meta ) ? $option->option_meta : null ) ), $option->option_id ) );
+			$this->save_text_modifier_item( $object, (int) $option->option_id );
+			return array( 'success' => 'option-updated' );
+		}
+
+		$wpdb->query( $wpdb->prepare( "UPDATE ec_option SET option_name = %s, option_label = %s WHERE option_id = %d", $name . " Modifier", $name, $option->option_id ) );
+		/* 6.0.6: a text modifier Square turned back into a list is a drop down again, without the text box's hidden choice. */
+		if ( isset( $option->option_type ) && 'text' === $option->option_type ) {
+			$wpdb->query( $wpdb->prepare( "UPDATE ec_option SET option_type = 'combo' WHERE option_id = %d", $option->option_id ) );
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM ec_optionitem WHERE option_id = %d AND square_id = %s', $option->option_id, $object->id . ':text' ) );
+		}
+		foreach( self::list_modifiers( $object ) as $modifier ){
 			$this->insert_option_item( $modifier, $option->option_id, $sync );
 		}
 		return array( 'success' => 'option-updated' );
@@ -1474,7 +1663,7 @@ class ec_square extends ec_gateway{
 	}
 
 	function insert_option_item( $object, $option_id, $sync = true, $skip_existing = false ) {
-		if( $this->allowed_at_location( $object ) && !$object->is_deleted ){
+		if( $this->allowed_at_location( $object ) && empty( $object->is_deleted ) ){
 			global $wpdb;
 			/* 6.0.3: looked up always ( with "Update items already imported" off, a run made everything again ); found = skipped unless updating. */
 			$optionitem = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM ec_optionitem WHERE square_id = %s", $object->id ) );
@@ -1486,8 +1675,8 @@ class ec_square extends ec_gateway{
 			}
 			$optionitem_name = $object->modifier_data->name;
 			$optionitem_price = ( isset( $object->modifier_data->price_money ) ) ? $object->modifier_data->price_money->amount : 0;
-			$initially_selected = $object->modifier_data->on_by_default;
-			$sort_order = $object->modifier_data->ordinal;
+			$initially_selected = ! empty( $object->modifier_data->on_by_default );
+			$sort_order = isset( $object->modifier_data->ordinal ) ? (int) $object->modifier_data->ordinal : 0;
 
 			$wpdb->query( $wpdb->prepare( "INSERT INTO ec_optionitem( optionitem_name, optionitem_price, optionitem_initially_selected, optionitem_order, option_id, square_id ) VALUES( %s, %s, %d, %d, %d, %s )", $optionitem_name, $optionitem_price / 100, $initially_selected, $sort_order, $option_id, $object->id ) );
 			return array( 'success' => 'optionitem-inserted' );
@@ -1515,8 +1704,8 @@ class ec_square extends ec_gateway{
 		global $wpdb;
 		$optionitem_name = $object->modifier_data->name;
 		$optionitem_price = ( isset( $object->modifier_data->price_money ) ) ? $object->modifier_data->price_money->amount : 0;
-		$initially_selected = $object->modifier_data->on_by_default;
-		$sort_order = $object->modifier_data->ordinal;
+		$initially_selected = ! empty( $object->modifier_data->on_by_default );
+		$sort_order = isset( $object->modifier_data->ordinal ) ? (int) $object->modifier_data->ordinal : 0;
 		$wpdb->query( $wpdb->prepare( "UPDATE ec_optionitem SET optionitem_name = %s, optionitem_price = %s, optionitem_initially_selected = %d, optionitem_order = %d WHERE optionitem_id = %d", $optionitem_name, $optionitem_price / 100, $initially_selected, $sort_order, $optionitem->optionitem_id ) );
 		return array( 'success' => 'optionitem-updated' );
 	}
@@ -1748,22 +1937,7 @@ class ec_square extends ec_gateway{
 			$this->save_variations( $object, $product_id, array( $option_id_1, $option_id_2, $option_id_3, $option_id_4, $option_id_5 ), $sync_inventory, $location_id, true );
 
 			// Maybe add Modifiers
-			if( isset( $object->item_data->modifier_list_info ) ){
-				$options = array( );
-				$advanced_option_sort = 1;
-				foreach ( $object->item_data->modifier_list_info as $modifier ) {
-					if ( $modifier->enabled ) {
-						$option_id = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM ec_option WHERE square_id = %s", $modifier->modifier_list_id ) );
-						if ( ! $option_id ) {
-							$modifier_object = $this->get_catalog_object( $modifier->modifier_list_id );
-							$this->insert_option( $modifier_object );
-							$option_id = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM ec_option WHERE square_id = %s", $modifier->modifier_list_id ) );
-						}
-						$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_option_to_product( option_id, product_id, option_order ) VALUES( %d, %d, %d )', $option_id, $product_id, $advanced_option_sort ) );
-						$advanced_option_sort++;
-					}
-				}
-			}
+			$this->link_modifier_lists( $object, $product_id );
 
 			// Maybe add product to category
 			$categories = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_categoryitem.category_id FROM ec_categoryitem, ec_category WHERE ec_categoryitem.product_id = %d AND ec_category.category_id = ec_categoryitem.category_id AND ec_category.square_id != ""', $product_id ) );
@@ -1778,6 +1952,92 @@ class ec_square extends ec_gateway{
 					}
 				}
 			}
+		}
+	}
+
+	/**
+	 * Keeps the modifier lists among catalog objects Square answered ( a search's or a retrieve's related_objects ).
+	 *
+	 * @since 6.0.6
+	 * @param mixed $objects Catalog objects.
+	 */
+	public function remember_modifier_lists( $objects ) {
+		if ( ! is_array( $objects ) ) {
+			return;
+		}
+		foreach ( $objects as $object ) {
+			if ( is_object( $object ) && isset( $object->type ) && 'MODIFIER_LIST' === $object->type && ! empty( $object->id ) && isset( $object->modifier_list_data ) ) {
+				$this->modifier_lists[ (string) $object->id ] = $object;
+			}
+		}
+	}
+
+	/**
+	 * The option for a Square modifier list, made or brought up to date once a request. A list Square sent with the item is
+	 * saved as it is now ( a text modifier, a new name or price ); one it did not send is asked for only when the store does
+	 * not have it yet, or has it without a single choice ( a text modifier imported before 6.0.6 ). Before 6.0.6 a list the
+	 * store had was never updated by a product sync, so such a list stayed an empty drop down.
+	 *
+	 * @since 6.0.6
+	 * @param string $list_id The modifier list's Square id.
+	 * @return int The option id, 0 when there is none.
+	 */
+	public function sync_modifier_list( $list_id ) {
+		global $wpdb;
+		$list_id = (string) $list_id;
+		if ( '' === $list_id ) {
+			return 0;
+		}
+		if ( isset( $this->synced_modifier_lists[ $list_id ] ) ) {
+			return $this->synced_modifier_lists[ $list_id ];
+		}
+		$option = $wpdb->get_row( $wpdb->prepare( 'SELECT option_id, option_type FROM ec_option WHERE square_id = %s', $list_id ) );
+		$list   = isset( $this->modifier_lists[ $list_id ] ) ? $this->modifier_lists[ $list_id ] : null;
+		$asked  = false;
+		if ( ! $list ) {
+			$empty = $option && ! (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_optionitem WHERE option_id = %d', $option->option_id ) );
+			if ( ! $option || $empty ) {
+				$list  = $this->get_catalog_object( $list_id );
+				$asked = true;
+			}
+		}
+		if ( is_object( $list ) && isset( $list->modifier_list_data ) ) {
+			$this->insert_option( $list, true );
+		}
+		$option_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT option_id FROM ec_option WHERE square_id = %s', $list_id ) );
+		if ( $list || $asked ) {
+			$this->synced_modifier_lists[ $list_id ] = $option_id; /* Square asked once a request, its copy saved once */
+		}
+		return $option_id;
+	}
+
+	/**
+	 * Links an item's modifier lists to its product, in the item's order. A list's link is on unless Square says enabled is
+	 * false ( Square's default is true and it may leave the field out: before 6.0.6 such a list was never linked ); a list the
+	 * store does not have and Square could not give is left out ( before, a link to no option was saved ).
+	 *
+	 * @since 6.0.6
+	 * @param object $object     An ITEM catalog object.
+	 * @param int    $product_id Its product.
+	 */
+	public function link_modifier_lists( $object, $product_id ) {
+		global $wpdb;
+		if ( ! isset( $object->item_data->modifier_list_info ) || ! is_array( $object->item_data->modifier_list_info ) ) {
+			return;
+		}
+		$advanced_option_sort = 1;
+		$linked               = array();
+		foreach ( $object->item_data->modifier_list_info as $modifier ) {
+			if ( ! is_object( $modifier ) || empty( $modifier->modifier_list_id ) || ( isset( $modifier->enabled ) && ! $modifier->enabled ) ) {
+				continue;
+			}
+			$option_id = $this->sync_modifier_list( $modifier->modifier_list_id );
+			if ( ! $option_id || isset( $linked[ $option_id ] ) ) {
+				continue;
+			}
+			$linked[ $option_id ] = true;
+			$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_option_to_product( option_id, product_id, option_order ) VALUES( %d, %d, %d )', $option_id, $product_id, $advanced_option_sort ) );
+			++$advanced_option_sort;
 		}
 	}
 
@@ -1934,22 +2194,7 @@ class ec_square extends ec_gateway{
 		foreach ( $modifiers as $modifier_item ) {
 			$wpdb->query( $wpdb->prepare( 'DELETE FROM ec_option_to_product WHERE product_id = %d AND option_id = %d', $product_id, $modifier_item->option_id ) );
 		}
-		if( isset( $object->item_data->modifier_list_info ) ){
-			$options = array( );
-			$advanced_option_sort = 1;
-			foreach ( $object->item_data->modifier_list_info as $modifier ) {
-				if ( $modifier->enabled ) {
-					$option_id = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM ec_option WHERE square_id = %s", $modifier->modifier_list_id ) );
-					if ( ! $option_id ) {
-						$modifier_object = $this->get_catalog_object( $modifier->modifier_list_id );
-						$this->insert_option( $modifier_object );
-						$option_id = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM ec_option WHERE square_id = %s", $modifier->modifier_list_id ) );
-					}
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_option_to_product( option_id, product_id, option_order ) VALUES( %d, %d, %d )', $option_id, $product_id, $advanced_option_sort ) );
-					$advanced_option_sort++;
-				}
-			}
-		}
+		$this->link_modifier_lists( $object, $product_id );
 
 		// Maybe add product to category
 		$categories = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_categoryitem.category_id FROM ec_categoryitem, ec_category WHERE ec_categoryitem.product_id = %d AND ec_category.category_id = ec_categoryitem.category_id AND ec_category.square_id != ""', $product_id ) );
@@ -2166,7 +2411,8 @@ class ec_square extends ec_gateway{
 	function get_catalog_object( $id ){
 
 		$access_token = ( get_option( 'ec_option_square_is_sandbox' ) ) ? get_option( 'ec_option_square_sandbox_access_token' ) : get_option( 'ec_option_square_access_token' );
-		$gateway_url = ( get_option( 'ec_option_square_is_sandbox' ) ) ? "https://connect.squareupsandbox.com/v2/catalog/object/" . $id : "https://connect.squareup.com/v2/catalog/object/" . $id;
+		$gateway_url = ( get_option( 'ec_option_square_is_sandbox' ) ) ? "https://connect.squareupsandbox.com/v2/catalog/object/" . rawurlencode( $id ) : "https://connect.squareup.com/v2/catalog/object/" . rawurlencode( $id );
+		$gateway_url .= '?include_related_objects=true'; /* 6.0.6: an item comes with its modifier lists */
 
 		$headr = array(
 			'Accept' => 'application/json',
@@ -2195,6 +2441,10 @@ class ec_square extends ec_gateway{
 		$response_data = json_decode( $response['body'] );
 		if( isset( $response_data->object ) ){
 			$object = $response_data->object;
+			$this->remember_modifier_lists( array( $object ) );
+		}
+		if ( isset( $response_data->related_objects ) ) {
+			$this->remember_modifier_lists( $response_data->related_objects );
 		}
 		return $object;
 

@@ -340,7 +340,7 @@ class ec_cartitem {
 			$this->optionitem1_weight = $optionitem->optionitem_weight;
 			if ( 0 != $cartitem_data->option_id_1 ) {
 				$option = $GLOBALS['ec_options']->get_option( $cartitem_data->option_id_1 );
-				$this->optionitem1_label = wp_easycart_language()->convert_text( $option->option_label );
+				$this->optionitem1_label = wp_easycart_option_names::name( $option ) /* 6.0.6: the name for the cart and orders */;
 			}
 			$this->optionitem1_id = $optionitem->optionitem_id;
 			if ( '' != $optionitem->optionitem_model_number ) {
@@ -361,7 +361,7 @@ class ec_cartitem {
 			$this->optionitem2_weight = $optionitem->optionitem_weight;
 			if ( 0 != $cartitem_data->option_id_2 ) {
 				$option = $GLOBALS['ec_options']->get_option( $cartitem_data->option_id_2 );
-				$this->optionitem2_label = wp_easycart_language()->convert_text( $option->option_label );
+				$this->optionitem2_label = wp_easycart_option_names::name( $option ) /* 6.0.6: the name for the cart and orders */;
 			}
 			$this->optionitem2_id = $optionitem->optionitem_id;
 			if ( '' != $optionitem->optionitem_model_number ) {
@@ -382,7 +382,7 @@ class ec_cartitem {
 			$this->optionitem3_weight = $optionitem->optionitem_weight;
 			if ( 0 != $cartitem_data->option_id_3 ) {
 				$option = $GLOBALS['ec_options']->get_option( $cartitem_data->option_id_3 );
-				$this->optionitem3_label = wp_easycart_language()->convert_text( $option->option_label );
+				$this->optionitem3_label = wp_easycart_option_names::name( $option ) /* 6.0.6: the name for the cart and orders */;
 			}
 			$this->optionitem3_id = $optionitem->optionitem_id;
 			if ( '' != $optionitem->optionitem_model_number ) {
@@ -403,7 +403,7 @@ class ec_cartitem {
 			$this->optionitem4_weight = $optionitem->optionitem_weight;
 			if ( 0 != $cartitem_data->option_id_4 ) {
 				$option = $GLOBALS['ec_options']->get_option( $cartitem_data->option_id_4 );
-				$this->optionitem4_label = wp_easycart_language()->convert_text( $option->option_label );
+				$this->optionitem4_label = wp_easycart_option_names::name( $option ) /* 6.0.6: the name for the cart and orders */;
 			}
 			$this->optionitem4_id = $optionitem->optionitem_id;
 			if ( '' != $optionitem->optionitem_model_number ) {
@@ -424,7 +424,7 @@ class ec_cartitem {
 			$this->optionitem5_weight = $optionitem->optionitem_weight;
 			if ( 0 != $cartitem_data->option_id_5 ) {
 				$option = $GLOBALS['ec_options']->get_option( $cartitem_data->option_id_5 );
-				$this->optionitem5_label = wp_easycart_language()->convert_text( $option->option_label );
+				$this->optionitem5_label = wp_easycart_option_names::name( $option ) /* 6.0.6: the name for the cart and orders */;
 			}
 			$this->optionitem5_id = $optionitem->optionitem_id;
 			if ( '' != $optionitem->optionitem_model_number ) {

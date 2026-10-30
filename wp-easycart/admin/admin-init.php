@@ -35,6 +35,7 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_email_health.php' )
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_checkout_protection.php' );
 // 6.0.2: Settings › Search & AI ( status, crawler check ) and the product editor's Search & AI card ( save, preview ).
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_search_ai.php' );
+include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_safety.php' ); /* 6.0.6: EU product safety details ( manufacturer and product editors ) */
 // 6.0.3: Settings › Accounts › reCAPTCHA key test ( AJAX ecv2_recaptcha_* ).
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_recaptcha.php' );
 // 6.0.2: the store page is also the front page ( notice, Store Status row, the Create Store page action on admin-post ).
@@ -70,8 +71,10 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_option.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_undo.php' ); /* 6.0.1: shared 15-minute undo for list deletions */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_orders.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_packages.php' ); /* 6.0.2: Settings › Shipping › Boxes and the order screen's Packages */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_shipping_receipts.php' ); /* 6.0.6: shipping receipts on the order screen */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_order_screen.php' ); /* 6.0.2: the order screen's helpers and actions */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_withdrawals.php' ); /* 6.0.4: the EU withdrawal button's settings, order notice, orders list tile and product switch */
+include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_direct_affirm.php' ); /* 6.0.6: direct Affirm retired: the notice for a store that had it on */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_cart_fit.php' ); /* 6.0.5: Settings › Design's Fit the cart to your theme's content area: the measurement and the recommendation */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_page_access.php' ); /* 6.0.5: Limit Access: the editor box, Users › Limit Access, the Access column */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_search.php' ); /* 6.0.5: one admin search: pages, settings, help, orders, products, customers */

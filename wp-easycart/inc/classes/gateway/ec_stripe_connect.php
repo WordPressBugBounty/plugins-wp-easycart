@@ -2010,10 +2010,10 @@ class ec_stripe_connect extends ec_gateway {
 		}
 
 		if( $coupon['redeem_by'] ) {
-			$gateway_data['redeem_by'] = (integer)$coupon['redeem_by'];
+			$gateway_data['redeem_by'] = (int)$coupon['redeem_by'];
 		}
 		if( $coupon['max_redemptions'] != "999" ) {
-			$gateway_data['max_redemptions'] = (integer)$coupon['max_redemptions'];
+			$gateway_data['max_redemptions'] = (int)$coupon['max_redemptions'];
 		}
 		if( $coupon['duration'] == "repeating" ) {
 			$gateway_data[ "duration_in_months" ] = $coupon['duration_in_months'];

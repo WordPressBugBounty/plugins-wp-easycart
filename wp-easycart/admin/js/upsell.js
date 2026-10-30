@@ -60,6 +60,9 @@
 		   the trial link under .is-premium ); every other context gets the standard Premium card back. */
 		var prem = ( e.plan === 'premium' && !! e.prem_cta );
 		$panel.toggleClass( 'is-premium', prem ).toggleClass( 'is-renew', prem && e.offer_mode === 'renew' );
+		/* 6.0.6: on the Free plan a Pro feature leads with the free trial ( e.trial: wp_easycart_admin_edition::offers_trial() ), the
+		   plans a line in the foot; an update or a Premium context keeps its own look. */
+		$panel.toggleClass( 'is-trial', !! e.trial && ! update && ! prem && $panel.find( '.ecv2-upsell-trialbox' ).length > 0 );
 		$panel.find( '[data-upsell-prem-title]' ).text( prem ? e.prem_title : ( V.lang.prem_title || 'Premium' ) );
 		$panel.find( '[data-upsell-prem-desc]' ).text( prem ? ( e.prem_desc || V.lang.prem_desc || '' ) : ( V.lang.prem_desc || '' ) );
 		$panel.find( '[data-upsell-prem-cta]' ).text( prem ? e.prem_cta : ( V.lang.prem_cta || 'Get Premium' ) );

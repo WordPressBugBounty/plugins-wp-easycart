@@ -599,21 +599,10 @@ function ecv2_category_create() {
 	$active = isset( $_POST['is_active'] ) ? ( '0' !== $_POST['is_active'] ? 1 : 0 ) : 1;
 	$image  = isset( $_POST['image'] ) ? sanitize_text_field( wp_unslash( $_POST['image'] ) ) : '';
 	if ( '' === $name ) { wp_send_json_error( array( 'message' => __( 'Name is required.', 'wp-easycart' ) ) ); }
-	$priority = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE( MAX( priority ), 0 ) FROM ec_category WHERE parent_id = %d', $parent ) ) + 1;
-	$wpdb->insert( 'ec_category', array( 'is_active' => $active, 'featured_category' => 0, 'category_name' => $name, 'parent_id' => $parent, 'image' => $image, 'short_description' => '', 'priority' => $priority ) );
-	$category_id = (int) $wpdb->insert_id;
-	$post_id = wp_easycart_post_sync()->insert( 'category', $category_id, array(
-		'post_content' => '[ec_store groupid="' . $category_id . '"]',
-		'post_status'  => $active ? 'publish' : 'private',
-		'post_title'   => wp_easycart_language()->convert_text( $name ),
-		'post_type'    => 'ec_store',
-		'post_excerpt' => '',
-	) );
-	if ( $post_id ) {
-		wp_set_post_tags( $post_id, array( 'category' ), true );
-		$wpdb->update( 'ec_category', array( 'post_id' => (int) $post_id ), array( 'category_id' => $category_id ) );
-	}
-	do_action( 'wpeasycart_category_added', $category_id );
+	/* 6.0.6: one way to make a category, shared with the products list ( ecv2_category_insert(), wp_easycart_admin_product_table.php ). */
+	$made        = ecv2_category_insert( $name, $parent, $active, $image );
+	$category_id = (int) $made['category_id'];
+	$post_id     = (int) $made['post_id'];
 	wp_send_json_success( array( 'category_id' => $category_id, 'edit_url' => wp_easycart_admin_category_table::editor_url( $category_id ), 'url' => $post_id ? get_permalink( $post_id ) : '' ) );
 }
 

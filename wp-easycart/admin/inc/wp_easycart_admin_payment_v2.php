@@ -43,6 +43,9 @@ class wp_easycart_admin_payment_v2 {
 
 	const PAGE = 'payment';
 
+	/** 6.0.6: the admin-post action and nonce of retired_notice()'s Turn off. */
+	const RETIRED_OFF_ACTION = 'wp_easycart_retired_gateway_off';
+
 	private static $catalog  = null;
 	private static $status   = array();
 	private static $enqueued = false;
@@ -132,7 +135,8 @@ class wp_easycart_admin_payment_v2 {
 	 *   creds ( option names that must all be non-empty ), creds_any ( at least one non-empty ),
 	 *   test ( option name, or array( key, on, off ) ), facts ( option => label, shown on the card ),
 	 *   note ( 6.0.3: one short line in the gateway list, searched too ), min_version ( 6.0.3: the WP EasyCart PRO version that
-	 *   runs it; an older licensed PRO shows Update instead of the gateway ).
+	 *   runs it; an older licensed PRO shows Update instead of the gateway ), retired ( 6.0.6: set by catalog() on a retired gateway
+	 *   the store is still set to; every other one is left out, see retired_gateways() ).
 	 */
 	public static function catalog() {
 		if ( null !== self::$catalog ) {
@@ -159,7 +163,7 @@ class wp_easycart_admin_payment_v2 {
 			'intuit'              => 'Intuit Payments',
 			'migs'                => 'MIGS',
 			'moneris_ca'          => 'Moneris Canada',
-			'moneris_us'          => 'Moneris USA',
+			'moneris_us'          => 'Moneris USA', /* 6.0.6: retired, listed only for a store still set to it ( retired_gateways() ) */
 			'nmi'                 => 'Network Merchants (NMI)',
 			'sagepay'             => 'Opayo by Elavon (formerly Sagepay)',
 			'sagepayus'           => 'Paya (previously Sagepay US)',
@@ -178,11 +182,12 @@ class wp_easycart_admin_payment_v2 {
 		$pro_third = array(
 			'2checkout_thirdparty'      => '2Checkout',
 			'cashfree'                  => 'CashFree',
-			'dwolla_thirdparty'         => 'Dwolla',
+			'dwolla_thirdparty'         => 'Dwolla', /* 6.0.6: retired, listed only for a store still set to it ( retired_gateways() ) */
 			'nets'                      => 'Nets Nexaxept',
 			'payfast_thirdparty'        => 'PayFast',
 			'payfort'                   => 'Payfort',
 			'paymentexpress_thirdparty' => 'Payment Express PxPay 2.0',
+			'paypal_advanced'           => 'PayPal Advanced', /* 6.0.6: retired, listed only for a store still set to it ( retired_gateways() ) */
 			'realex_thirdparty'         => 'Realex (hosted)',
 			'redsys'                    => 'Redsys',
 			'sagepay_paynow_za'         => 'SagePay Pay Now South Africa',
@@ -218,7 +223,7 @@ class wp_easycart_admin_payment_v2 {
 			'intuit'                    => __( 'QuickBooks Payments, United States', 'wp-easycart' ),
 			'migs'                      => __( 'Mastercard bank gateway, Asia Pacific and Middle East', 'wp-easycart' ),
 			'moneris_ca'                => __( 'Canada', 'wp-easycart' ),
-			'moneris_us'                => __( 'United States', 'wp-easycart' ),
+			'moneris_us'                => __( 'No longer takes payments', 'wp-easycart' ),
 			'nmi'                       => __( 'United States, works with many processors', 'wp-easycart' ),
 			'sagepay'                   => __( 'United Kingdom, Ireland', 'wp-easycart' ),
 			'sagepayus'                 => __( 'United States', 'wp-easycart' ),
@@ -235,7 +240,8 @@ class wp_easycart_admin_payment_v2 {
 			'custom'                    => __( 'Set up in code', 'wp-easycart' ),
 			'2checkout_thirdparty'      => __( 'Worldwide ( now Verifone )', 'wp-easycart' ),
 			'cashfree'                  => __( 'India', 'wp-easycart' ),
-			'dwolla_thirdparty'         => __( 'United States bank transfers', 'wp-easycart' ),
+			'dwolla_thirdparty'         => __( 'No longer takes payments', 'wp-easycart' ),
+			'paypal_advanced'           => __( 'No longer takes payments', 'wp-easycart' ),
 			'nets'                      => __( 'Nordic countries', 'wp-easycart' ),
 			'payfast_thirdparty'        => __( 'South Africa', 'wp-easycart' ),
 			'payfort'                   => __( 'Middle East ( Amazon Payment Services )', 'wp-easycart' ),
@@ -261,6 +267,20 @@ class wp_easycart_admin_payment_v2 {
 			}
 		}
 		$catalog = apply_filters( 'wp_easycart_payment_gateway_catalog', $catalog );
+		/* 6.0.6: a gateway that no longer takes payments stays only for a store still set to it, after the filter, so an older WP EasyCart
+		 * PRO that lists it adds nothing ( retired_gateways() ). */
+		$chosen = array( (string) get_option( 'ec_option_payment_process_method' ), wp_easycart_third_party_payment::saved() );
+		foreach ( array_keys( self::retired_gateways() ) as $key ) {
+			if ( ! isset( $catalog[ $key ] ) || ! is_array( $catalog[ $key ] ) ) {
+				continue;
+			}
+			if ( in_array( (string) $key, $chosen, true ) ) {
+				$catalog[ $key ]['retired'] = true;
+				$catalog[ $key ]['note']    = __( 'No longer takes payments', 'wp-easycart' );
+			} else {
+				unset( $catalog[ $key ] );
+			}
+		}
 		$pro_active = self::pro_active();
 		$clean = array();
 		foreach ( (array) $catalog as $key => $gw ) {
@@ -287,6 +307,7 @@ class wp_easycart_admin_payment_v2 {
 				'note'        => '',
 				'min_version' => '',
 				'countries'   => array(),
+				'retired'     => false,
 			) );
 			if ( ! in_array( $gw['role'], array( 'live', 'third_party', 'manual', 'wallet' ), true ) ) {
 				$gw['role'] = 'live';
@@ -594,7 +615,9 @@ class wp_easycart_admin_payment_v2 {
 
 		$s['ready']  = $s['connected'] || $s['live_ready'] || $s['test_ready'];
 		$s['update'] = self::needs_update( $gw );
-		if ( $s['locked'] ) {
+		if ( ! empty( $gw['retired'] ) && $s['enabled'] ) {
+			$s['state'] = 'retired'; /* 6.0.6: nothing makes it work again ( retired_gateways() ) */
+		} elseif ( $s['locked'] ) {
 			$s['state'] = 'locked';
 		} elseif ( $s['update'] ) {
 			$s['state'] = 'update';
@@ -684,7 +707,7 @@ class wp_easycart_admin_payment_v2 {
 		$keys = array();
 		foreach ( self::catalog() as $key => $gw ) {
 			$s = self::status( $key );
-			if ( $s && $s['enabled'] && $s['test'] && ! $s['locked'] ) {
+			if ( $s && $s['enabled'] && $s['test'] && ! $s['locked'] && 'retired' !== $s['state'] ) {
 				$keys[] = $key;
 			}
 		}
@@ -1013,7 +1036,6 @@ class wp_easycart_admin_payment_v2 {
 			'goemerchant'               => array( 'US' ),
 			'intuit'                    => array( 'US' ),
 			'moneris_ca'                => array( 'CA' ),
-			'moneris_us'                => array( 'US' ),
 			'nmi'                       => array( 'US', 'CA' ),
 			'sagepay'                   => array( 'GB', 'IE' ),
 			'sagepayus'                 => array( 'US' ),
@@ -1302,9 +1324,271 @@ class wp_easycart_admin_payment_v2 {
 		return array_values( array_filter( array_map( 'sanitize_key', array_map( 'strval', (array) $keys ) ), 'strlen' ) );
 	}
 
+	/**
+	 * Gateways that no longer take payments. catalog() leaves them out unless the store is still set to one, which then shows as
+	 * "No longer takes payments" with a notice here and on Store Status. Their payment classes stay, so a saved choice never breaks a
+	 * page: they decline.
+	 *
+	 * Moneris USA: Moneris sold its United States business to Vantiv ( closed 2016-12-21 ) and its US hosts ( esplus.moneris.com,
+	 * esplusqa.moneris.com ) no longer exist in DNS.
+	 *
+	 * Dwolla and PayPal Advanced ( third parties, wp_easycart_third_party_payment::retired() ): checkout treats a store still set to one
+	 * as having no third-party gateway, so shoppers see its other ways to pay, and a notice on WP EasyCart screens says so
+	 * ( retired_notice() ). Dwolla switched off the off-site gateway this connection posts to ( its v1 API, 2019-01-07 ); PayPal
+	 * Advanced's Payflow Link form was never tied to an order and ran in PayPal's test mode, so it could never make or pay one.
+	 *
+	 * @since 6.0.6
+	 * @return array gateway key => why, in one or two sentences for the store owner.
+	 */
+	public static function retired_gateways() {
+		$retired = array(
+			'moneris_us'        => __( 'Moneris no longer runs its United States gateway, so every card payment through it is declined. Choose another card gateway to keep taking card payments.', 'wp-easycart' ),
+			'dwolla_thirdparty' => __( 'Dwolla switched off the payment page this connection sends shoppers to, so it cannot take a payment. Checkout no longer offers it; shoppers see your other ways to pay. Choose another gateway in its place.', 'wp-easycart' ),
+			'paypal_advanced'   => __( 'PayPal Advanced could never finish an order: its payment form was not tied to your orders. Checkout no longer offers it; shoppers see your other ways to pay. Set up PayPal in its place.', 'wp-easycart' ),
+		);
+		/**
+		 * Gateways that no longer take payments ( key => why ).
+		 *
+		 * @since 6.0.6
+		 * @param array $retired
+		 */
+		$retired = apply_filters( 'wp_easycart_payment_retired_gateways', $retired );
+		$clean   = array();
+		foreach ( (array) $retired as $key => $why ) {
+			$key = sanitize_key( (string) $key );
+			if ( '' !== $key ) {
+				$clean[ $key ] = (string) $why;
+			}
+		}
+		return $clean;
+	}
+
+	/**
+	 * What the store is still set to that no longer works as it did: a retired gateway it takes card payments with ( error ), and NMI's
+	 * Cardinal Centinel 3-D Secure ( ec_option_nmi_3ds 2, warning: cards are charged through NMI Direct Post since 6.0.6 ). Shown on
+	 * Settings › Payments and on Store Status.
+	 *
+	 * @since 6.0.6
+	 * @return array key => array( tone error | warning, title, text, and for a retired gateway: role live | third_party, label ( its
+	 *               name ), link + url ( where to go from another screen: PayPal's place in the list for PayPal Advanced, else
+	 *               Settings › Payments ) ).
+	 */
+	public static function retired_notes() {
+		$notes    = array();
+		$retired  = self::retired_gateways();
+		$settings = admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' );
+		$saved    = array(
+			'live'        => (string) get_option( 'ec_option_payment_process_method' ),
+			'third_party' => wp_easycart_third_party_payment::saved(), /* the store's choice, a retired one too */
+		);
+		foreach ( $saved as $role => $key ) {
+			if ( '' === $key || '0' === $key || ! isset( $retired[ $key ] ) ) {
+				continue;
+			}
+			$gw            = self::gateway( $key );
+			$names         = wp_easycart_third_party_payment::retired();
+			$label         = ( $gw && ! empty( $gw['label'] ) ) ? $gw['label'] : ( isset( $names[ $key ] ) ? $names[ $key ] : $key );
+			$notes[ $key ] = array(
+				'tone'  => 'error',
+				/* translators: %s: payment gateway name, e.g. Moneris USA. */
+				'title' => sprintf( __( '%s no longer takes payments', 'wp-easycart' ), $label ),
+				'text'  => $retired[ $key ],
+				'role'  => $role,
+				'label' => $label,
+				'link'  => __( 'Open Settings › Payments', 'wp-easycart' ),
+				'url'   => $settings,
+			);
+			if ( 'paypal_advanced' === $key ) {
+				/* PayPal's place in the gateway list ( the page's ?gateway= deep link brings it into view ). */
+				$notes[ $key ]['link'] = __( 'Set up PayPal', 'wp-easycart' );
+				$notes[ $key ]['url']  = add_query_arg( 'gateway', 'paypal', $settings );
+			} elseif ( 'third_party' === $role ) {
+				$notes[ $key ]['link'] = __( 'Choose another gateway', 'wp-easycart' );
+				$notes[ $key ]['url']  = $settings . '#ecst-sec-more';
+			}
+		}
+		if ( 'nmi' === (string) get_option( 'ec_option_payment_process_method' ) && '2' === (string) get_option( 'ec_option_nmi_3ds' ) ) {
+			$notes['nmi_cardinal'] = array(
+				'tone'  => 'warning',
+				'title' => __( 'NMI now charges cards without Cardinal Centinel', 'wp-easycart' ),
+				'text'  => __( 'Cardinal Centinel ran an older version of 3-D Secure that card networks have retired, so it is no longer offered. Cards are charged through NMI Direct Post. Open NMI’s settings and save them to stop seeing this.', 'wp-easycart' ),
+			);
+		}
+		/* 6.0.6: NMI retires username and password sign-in at the end of 2026; WP EasyCart PRO 6.0.6 ( ec_nmi::security_key() ) signs in with a security key. */
+		if ( 'nmi' === (string) get_option( 'ec_option_payment_process_method' ) && '' === trim( (string) get_option( 'ec_option_nmi_security_key' ) ) && '' !== trim( (string) get_option( 'ec_option_nmi_username' ) ) && class_exists( 'ec_nmi' ) && method_exists( 'ec_nmi', 'security_key' ) ) {
+			$notes['nmi_login'] = array(
+				'tone'  => 'warning',
+				'title' => __( 'NMI is retiring username and password sign-in', 'wp-easycart' ),
+				'text'  => __( 'NMI asks every merchant to sign in with an API key by the end of 2026. Create a security key in your NMI merchant portal ( Settings › Security Keys, with API permission ) and add it to NMI’s settings on Settings › Payments.', 'wp-easycart' ),
+			);
+		}
+		return $notes;
+	}
+
+	/** 6.0.6: the notices for retired_notes(), under the page's own messages. */
+	private static function render_retired_notes() {
+		foreach ( self::retired_notes() as $key => $note ) {
+			$actions = array();
+			if ( 'error' === $note['tone'] && 'paypal_advanced' === $key ) {
+				/* 6.0.6: PayPal's place in the gateway list below. */
+				$actions[] = array(
+					'label'   => $note['link'],
+					'url'     => $note['url'],
+					'primary' => true,
+				);
+			} elseif ( 'error' === $note['tone'] ) {
+				/* The gateway list below, filtered to that way to pay by the retired line's own Choose another gateway button. */
+				$actions[] = array(
+					'label'   => ( isset( $note['role'] ) && 'third_party' === $note['role'] ) ? __( 'Choose another gateway', 'wp-easycart' ) : __( 'Choose another card gateway', 'wp-easycart' ),
+					'url'     => '#ecst-sec-more',
+					'onclick' => 'var b = document.querySelector( \'.ecpay-line.is-retired[data-gateway="' . sanitize_key( $key ) . '"] [data-ecpay-choose]\' ) || document.querySelector( \'.ecpay-line.is-retired [data-ecpay-choose]\' ); if ( b ) { b.click(); return false; }',
+					'primary' => true,
+				);
+			}
+			$html = wp_easycart_admin::notice_html(
+				$note['tone'],
+				$note['title'],
+				array(
+					'detail'      => $note['text'],
+					'actions'     => $actions,
+					'dismissible' => false,
+					'class'       => 'ecpay-flash ecpay-retired ecpay-retired-' . sanitize_html_class( $key ),
+				)
+			);
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- notice_html() escapes every part.
+		}
+	}
+
+	/**
+	 * Whether the store can change the payment settings ( as ecv2_payment_settings_guard() allows ).
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	private static function can_manage_payments() {
+		return current_user_can( 'manage_options' ) || ( current_user_can( 'wpec_settings' ) && current_user_can( 'wpec_manager' ) );
+	}
+
+	/**
+	 * Whether checkout has a way to pay besides the third party: a card gateway that still takes payments, or Bill later.
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	private static function other_way_to_pay() {
+		$live = (string) get_option( 'ec_option_payment_process_method' );
+		if ( '' !== $live && '0' !== $live && ! array_key_exists( $live, self::retired_gateways() ) ) {
+			return true;
+		}
+		return (bool) get_option( 'ec_option_use_direct_deposit' );
+	}
+
+	/**
+	 * 6.0.6: on WP EasyCart screens ( wp_easycart_admin_messages ) while the store is still set to a third party checkout no longer
+	 * offers ( Dwolla, PayPal Advanced: wp_easycart_third_party_payment::retired() ): what changed, where to go instead and Turn off.
+	 * Settings › Payments says it itself ( render_retired_notes() ) and is skipped. Stronger while checkout has no other way to pay.
+	 *
+	 * @since 6.0.6
+	 */
+	public static function retired_notice() {
+		if ( ! self::can_manage_payments() ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only which screen this is; nothing is read or saved from it.
+		$page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$subpage = isset( $_GET['subpage'] ) ? sanitize_key( wp_unslash( $_GET['subpage'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( 'wp-easycart-settings' === $page && 'payment' === $subpage ) {
+			return;
+		}
+		$key = wp_easycart_third_party_payment::saved();
+		if ( ! wp_easycart_third_party_payment::is_retired( $key ) ) {
+			return;
+		}
+		$notes = self::retired_notes();
+		if ( ! isset( $notes[ $key ] ) ) {
+			return;
+		}
+		$note   = $notes[ $key ];
+		$other  = self::other_way_to_pay();
+		$detail = $note['text'] . ( $other ? '' : ' ' . __( 'Until you do, shoppers have no way to pay at checkout.', 'wp-easycart' ) );
+		$args   = array(
+			'action'  => self::RETIRED_OFF_ACTION,
+			'gateway' => $key,
+		);
+		$off    = wp_nonce_url( add_query_arg( $args, admin_url( 'admin-post.php' ) ), self::RETIRED_OFF_ACTION );
+		$html   = wp_easycart_admin::notice_html(
+			$other ? 'warning' : 'error',
+			$note['title'],
+			array(
+				'detail'      => $detail,
+				'dismissible' => false,
+				'class'       => 'ecpay-retired-notice ecpay-retired-notice-' . sanitize_html_class( $key ),
+				'actions'     => array(
+					array(
+						'label'   => $note['link'],
+						'url'     => $note['url'],
+						'primary' => true,
+					),
+					array(
+						/* translators: %s: payment gateway name, e.g. Dwolla. */
+						'label' => sprintf( __( 'Turn off %s', 'wp-easycart' ), $note['label'] ),
+						'url'   => $off,
+					),
+				),
+			)
+		);
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- notice_html() escapes every part.
+	}
+
+	/**
+	 * Turn off a retired third party the store is still set to ( retired_notice()'s Turn off; Settings › Payments' ⋯ menu does the same
+	 * through set_enabled() ). Nothing else changes: its saved details stay.
+	 *
+	 * @since 6.0.6
+	 * @param string $key Gateway key.
+	 * @return bool Whether it was turned off.
+	 */
+	public static function turn_off_retired( $key ) {
+		$key = sanitize_key( (string) $key );
+		if ( '' === $key || ! wp_easycart_third_party_payment::is_retired( $key ) || wp_easycart_third_party_payment::saved() !== $key ) {
+			return false;
+		}
+		if ( self::gateway( $key ) ) {
+			$result = self::set_enabled( $key, false );
+			if ( ! is_wp_error( $result ) && '0' === wp_easycart_third_party_payment::saved() ) {
+				return true;
+			}
+		}
+		update_option( 'ec_option_payment_third_party', '0' );
+		do_action( 'wpeasycart_third_party_payment_updated', '0' );
+		self::$status = array();
+		return true;
+	}
+
+	/**
+	 * The admin-post handler of retired_notice()'s Turn off ( nonce and capability: ecv2_payment_link_guard() ), then back to the screen.
+	 *
+	 * @since 6.0.6
+	 */
+	public static function retired_off() {
+		ecv2_payment_link_guard( self::RETIRED_OFF_ACTION );
+		$key = isset( $_GET['gateway'] ) ? sanitize_key( wp_unslash( $_GET['gateway'] ) ) : '';
+		self::turn_off_retired( $key );
+		$back = wp_get_referer();
+		wp_safe_redirect( $back ? $back : admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' ) );
+		exit;
+	}
+
 	/** Customer words for a gateway's state, the dot beside them, and the line's one-sentence detail. */
 	private static function line_state( $key, $s, $gw ) {
 		switch ( $s['state'] ) {
+			case 'retired':
+				if ( wp_easycart_third_party_payment::is_retired( $key ) ) {
+					/* 6.0.6: Dwolla, PayPal Advanced: checkout no longer offers it ( wp_easycart_third_party_payment::gateway() ). */
+					return array( 'dot' => 'bad', 'text' => __( 'No longer takes payments', 'wp-easycart' ), 'detail' => ( 'paypal_advanced' === $key ) ? __( 'Checkout no longer offers it. Set up PayPal in its place.', 'wp-easycart' ) : __( 'Checkout no longer offers it. Choose another gateway.', 'wp-easycart' ) );
+				}
+				return array( 'dot' => 'bad', 'text' => __( 'No longer takes payments', 'wp-easycart' ), 'detail' => __( 'Every payment through it is declined. Choose another gateway.', 'wp-easycart' ) );
 			case 'locked':
 				/* translators: %s: plan name, Pro or Premium ( Pro/Premium when no license is known ). */
 				return array( 'dot' => 'bad', 'text' => sprintf( __( '%s license needed', 'wp-easycart' ), self::plan_name() ), 'detail' => sprintf( __( 'This gateway is still selected but needs an active %s license to process payments.', 'wp-easycart' ), self::plan_name() ) );
@@ -1484,6 +1768,7 @@ class wp_easycart_admin_payment_v2 {
 	public static function render_active( $page, $section ) {
 		$gate = self::terms_gate();
 		self::render_flash();
+		self::render_retired_notes();
 		self::render_summary();
 		self::render_test_notice();
 		echo '<div class="ecpay-lines" role="list">';
@@ -1526,7 +1811,9 @@ class wp_easycart_admin_payment_v2 {
 			</div>
 			<div class="ecpay-line-act">
 				<?php
-				if ( 'locked' === $s['state'] ) {
+				if ( 'retired' === $s['state'] ) {
+					echo '<button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" data-ecpay-choose="' . esc_attr( $role ) . '">' . esc_html__( 'Choose another gateway', 'wp-easycart' ) . '</button>';
+				} elseif ( 'locked' === $s['state'] ) {
 					echo '<button type="button" class="ecst-pro-btn" onclick="ecst.upsell( \'' . esc_js( $key ) . '\' ); return false;">' . self::svg( 'lock' ) . ' ' . esc_html( self::pro_badge() ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG, escaped parts.
 				} elseif ( 'update' === $s['state'] ) {
 					echo '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="' . esc_url( self_admin_url( 'plugins.php' ) ) . '">' . esc_html__( 'Update WP EasyCart PRO →', 'wp-easycart' ) . '</a>';
@@ -1542,7 +1829,7 @@ class wp_easycart_admin_payment_v2 {
 
 				if ( 'manual' === $role ) {
 					$items[] = self::menu_button( $s['enabled'] ? __( 'Turn off', 'wp-easycart' ) : __( 'Turn on', 'wp-easycart' ), 'data-ecpay-toggle="manual" data-on="' . ( $s['enabled'] ? '0' : '1' ) . '"' );
-				} elseif ( 'locked' === $s['state'] || 'update' === $s['state'] ) {
+				} elseif ( 'locked' === $s['state'] || 'update' === $s['state'] || 'retired' === $s['state'] ) {
 					if ( 'wallet' !== $role ) {
 						$items[] = self::menu_button( __( 'Replace with another gateway', 'wp-easycart' ), 'data-ecpay-choose="' . esc_attr( $role ) . '"' );
 					}
@@ -1857,6 +2144,7 @@ class wp_easycart_admin_payment_v2 {
 			'paypal'              => array( '#003087', 'PP' ),
 			'paypal_pro'          => array( '#3b5998', 'PF' ),
 			'paypal_payments_pro' => array( '#3b5998', 'PP' ),
+			'paypal_advanced'     => array( '#3b5998', 'PA' ),
 			'manual'              => array( '#475569', '$' ),
 			'amazonpay'           => array( '#232f3e', 'a' ),
 			'authorize'           => array( '#1b5e9c', 'AN' ),
@@ -2990,5 +3278,8 @@ add_action( 'wp_ajax_ecv2_payment_manual_save', array( 'wp_easycart_admin_paymen
 add_action( 'wp_ajax_ecv2_payment_toggle', array( 'wp_easycart_admin_payment_v2', 'ajax_toggle' ) );
 add_action( 'wp_ajax_ecv2_payment_test_off', array( 'wp_easycart_admin_payment_v2', 'ajax_test_off' ) );
 add_action( 'wp_ajax_ecv2_payment_square_apple_pay', array( 'wp_easycart_admin_payment_v2', 'ajax_square_apple_pay' ) );
+/* 6.0.6: a retired third party the store is still set to ( Dwolla, PayPal Advanced ): the notice on WP EasyCart screens and its Turn off. */
+add_action( 'wp_easycart_admin_messages', array( 'wp_easycart_admin_payment_v2', 'retired_notice' ), 16 );
+add_action( 'admin_post_' . wp_easycart_admin_payment_v2::RETIRED_OFF_ACTION, array( 'wp_easycart_admin_payment_v2', 'retired_off' ) );
 
 endif;

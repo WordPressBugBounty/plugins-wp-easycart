@@ -220,6 +220,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Carousel_Widget' ) && class_exi
 		/**
 		 * Per-device values of a responsive setting, for the script ( device => value; missing devices inherit ).
 		 *
+		 * 6.0.6: a device left empty takes its own control's default ( Products in view: 3 on tablets, 2 on phones, as the editor
+		 * shows them ): the settings of a widget nobody changed hold only the desktop value, so a phone showed four products in a row,
+		 * each too narrow for its name.
+		 *
 		 * @param array  $settings Widget settings.
 		 * @param string $id       Control id.
 		 * @param bool   $size     The value is a slider ( { size } ).
@@ -236,10 +240,23 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Carousel_Widget' ) && class_exi
 				'_mobile_extra' => 'mobile_extra',
 				'_mobile'       => 'mobile',
 			) as $suffix => $device ) {
-				if ( ! isset( $settings[ $id . $suffix ] ) ) {
+				$value = isset( $settings[ $id . $suffix ] ) ? $settings[ $id . $suffix ] : null;
+				if ( '' === $value || null === $value || ( $size && is_array( $value ) && ( ! isset( $value['size'] ) || '' === $value['size'] ) ) ) {
+					$value = null;
+					if ( '' !== $suffix && method_exists( $this, 'get_controls' ) ) {
+						/* The device's own control, else the <device>_default Elementor keeps on the control itself. */
+						$control = $this->get_controls( $id . $suffix );
+						$base    = $this->get_controls( $id );
+						if ( is_array( $control ) && isset( $control['default'] ) ) {
+							$value = $control['default'];
+						} elseif ( is_array( $base ) && isset( $base[ $device . '_default' ] ) ) {
+							$value = $base[ $device . '_default' ];
+						}
+					}
+				}
+				if ( null === $value ) {
 					continue;
 				}
-				$value = $settings[ $id . $suffix ];
 				if ( $size ) {
 					$value = ( is_array( $value ) && isset( $value['size'] ) && '' !== $value['size'] ) ? $value['size'] : '';
 				}

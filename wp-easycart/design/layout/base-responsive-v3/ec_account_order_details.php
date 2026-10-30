@@ -213,7 +213,8 @@ $ec_account_nav    = $ec_account_modern && $this->account_signed_in();
 			<?php } ?>
 
 			<?php if ( $this->order->subscription_id ) {?>
-			<div class="ec_cart_input_row ec_account_order_details_info"><strong><?php $this->order->display_subscription_link( wp_easycart_language( )->get_text( 'account_order_details', 'account_orders_details_view_subscription' ) ); ?></strong> <?php $this->order->display_order_tracking_number( ); ?></div>
+			<?php /* 6.0.6: the link alone ( it printed the tracking number a second time beside it ). */ ?>
+			<div class="ec_cart_input_row ec_account_order_details_info ec_account_order_details_subscription"><strong><?php $this->order->display_subscription_link( wp_easycart_language( )->get_text( 'account_order_details', 'account_orders_details_view_subscription' ) ); ?></strong></div>
 			<?php } ?>
 
 			<?php if ( $this->order->has_membership_page() ) { ?>

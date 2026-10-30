@@ -558,6 +558,34 @@ if ( ! class_exists( 'wp_easycart_admin_edition' ) ) :
 		}
 
 		/**
+		 * The store is offered the Pro free trial where a Pro feature is locked, in place of buying ( 6.0.6, Matt: trials convert well,
+		 * so the Free plan leads with them ): the Free plan, no key ever registered here ( WP EasyCart PRO keeps the key while it is
+		 * switched off, and the licensing server gives each site one trial ), WP EasyCart PRO not taking the trial away ( an active or
+		 * lapsed trial or license: filter wp_easycart_trial_start_content ), and a person who may install and activate plugins ( the
+		 * trial installs WP EasyCart PRO ). Everyone else is offered the plans.
+		 *
+		 * @since 6.0.6
+		 * @return bool
+		 */
+		public static function offers_trial() {
+			static $offer = null;
+			if ( null === $offer || ! did_action( 'plugins_loaded' ) ) {
+				$offer = ( 'free' === self::tier() )
+					&& '' === self::license_key()
+					&& '' != apply_filters( 'wp_easycart_trial_start_content', 'true' ) // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- WP EasyCart PRO answers '' to take the trial away; any other value keeps it.
+					&& current_user_can( 'activate_plugins' );
+				/**
+				 * Whether the Free plan's locked Pro features lead with the free trial.
+				 *
+				 * @since 6.0.6
+				 * @param bool $offer The trial is offered.
+				 */
+				$offer = (bool) apply_filters( 'wp_easycart_admin_offers_trial', $offer );
+			}
+			return $offer;
+		}
+
+		/**
 		 * Labels for admin scripts ( localized as wp_easycart_edition ).
 		 *
 		 * @return array
@@ -574,6 +602,7 @@ if ( ! class_exists( 'wp_easycart_admin_edition' ) ) :
 				'included_pro'  => self::included_text( 'pro' ),
 				'included_prem' => self::included_text( 'premium' ),
 				'plugin'        => self::PLUGIN_NAME,
+				'trial'         => self::offers_trial(),
 			);
 		}
 	}

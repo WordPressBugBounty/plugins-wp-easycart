@@ -114,6 +114,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Order_Details_Widget' ) &
 		}
 
 		/**
+		 * Content › Look ( 6.0.6 ).
+		 *
+		 * @return bool
+		 */
+		protected function ec_has_look() {
+			return true;
+		}
+
+		/**
 		 * Draws the order.
 		 *
 		 * @param WP_EasyCart_Elementor_Account_Page $page    Account page.
@@ -134,11 +143,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Order_Details_Widget' ) &
 			} else {
 				return false;
 			}
-			if ( $context['customer'] && ( ! isset( $settings['show_back_link'] ) || 'yes' === $settings['show_back_link'] ) ) {
-				WP_EasyCart_Elementor_Account_Views::order_details( $page, $order, $context['views'] );
-			} else {
-				$page->wpec_display_order_details( $order );
-			}
+			WP_EasyCart_Elementor_Account_Views::order_details( $page, $order, $context['views'], $context['customer'] && ( ! isset( $settings['show_back_link'] ) || 'yes' === $settings['show_back_link'] ) );
 			return true;
 		}
 	}

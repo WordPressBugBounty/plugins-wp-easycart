@@ -407,6 +407,7 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 			return array(
 				'option_id'  => (int) $this->option->option_id,
 				'type'       => $this->option->option_type,
+				'name_prompts' => class_exists( 'wp_easycart_option_names' ) ? array_values( wp_easycart_option_names::prompts() ) : array(),
 				'is_pro'     => $this->is_pro,
 				'locked'     => $this->locked,
 				'choices'    => $models,
@@ -541,14 +542,23 @@ function ecv2_option_save() {
 	}
 
 	/* ---- Set row ---- */
-	$wpdb->update( 'ec_option', array(
+	$set_row = array(
 		'option_name'       => $name,
 		'option_label'      => $label,
 		'option_type'       => $type,
 		'option_required'   => $required,
 		'option_error_text' => isset( $set['error_text'] ) ? wp_easycart_escape_html( $set['error_text'] ) : '',
 		'option_meta'       => maybe_serialize( $meta ),
-	), array( 'option_id' => $option_id ) );
+	);
+	/* 6.0.6: the name in the cart and on orders ( empty = worked out from the label ); its column exists from EC_UPGRADE_DB 134. */
+	if ( class_exists( 'wp_easycart_option_names' ) && wp_easycart_option_names::ready() && isset( $set['cart_label'] ) ) {
+		$set_row['option_cart_label'] = trim( wp_easycart_escape_html( (string) $set['cart_label'] ) );
+	}
+	$wpdb->update( 'ec_option', $set_row, array( 'option_id' => $option_id ) );
+	wp_cache_delete( 'wpeasycart-option-' . $option_id, 'wpeasycart-options' );
+	if ( class_exists( 'wp_easycart_option_names' ) ) {
+		wp_easycart_option_names::forget();
+	}
 
 	/* ---- Choices ---- */
 	$existing_ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT optionitem_id FROM ec_optionitem WHERE option_id = %d', $option_id ) ) );

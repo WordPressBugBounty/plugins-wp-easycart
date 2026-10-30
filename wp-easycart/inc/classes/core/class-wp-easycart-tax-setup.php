@@ -512,7 +512,7 @@ if ( ! class_exists( 'wp_easycart_tax_setup' ) ) :
 				/* translators: 1: VAT or GST, 2: threshold ( £90,000 ) */
 				$rec['notes'][] = sprintf( __( 'Not registered for %1$s ( usually needed from %2$s of sales a year )? Then don\'t charge it yet: switch it off under Settings › Taxes.', 'wp-easycart' ), $name, $info['threshold'] );
 			}
-			$rec['notes'][] = __( 'Products at a reduced rate ( food, books ): set the reduced rate under Settings › Taxes and choose it in each product\'s Tax card.', 'wp-easycart' );
+			$rec['notes'][] = __( 'Products at a reduced rate ( food, books ): set the reduced rate under Settings › Taxes and choose it in the product editor\'s Tax section.', 'wp-easycart' );
 			return $rec;
 		}
 

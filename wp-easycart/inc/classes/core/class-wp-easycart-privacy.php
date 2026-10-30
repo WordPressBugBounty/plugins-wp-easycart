@@ -5,14 +5,15 @@
  * Tools › Export Personal Data gets a "WP EasyCart" exporter: the customer account, its saved addresses, the newsletter
  * subscription with its consent record, every order ( number, date, status, total, items, and since 6.0.2 its addresses,
  * phone numbers, network address, notes and gift details ), saved carts, and ( 6.0.2 ) subscriptions, reviews written,
- * back-in-stock sign-ups and the store's email log. Checkout field answers have their own exporter
- * ( wp_easycart_order_fields ), so they are not repeated here.
+ * back-in-stock sign-ups and the store's email log, and ( 6.0.6 ) EU withdrawal statements. Checkout field answers have
+ * their own exporter ( wp_easycart_order_fields ), so they are not repeated here.
  *
  * Tools › Erase Personal Data gets a "WP EasyCart" eraser: it ends the newsletter subscription ( through
  * wp_easycart_subscribers, source privacy, so a connected mailing service hears about it ), deletes saved carts and
  * back-in-stock sign-ups, stops review requests, and fires wp_easycart_privacy_erased for extensions. Customer accounts,
- * orders and reviews are kept and reported as retained: order records are needed for tax and accounting, and staff can
- * remove or anonymize an account from the customer screen.
+ * orders, reviews and withdrawal statements are kept and reported as retained: order records are needed for tax and
+ * accounting, a withdrawal statement is the store's record that the customer withdrew and when, and staff can remove or
+ * anonymize an account from the customer screen.
  *
  * @since 6.0.2
  * @package wp-easycart
@@ -106,8 +107,8 @@ if ( ! class_exists( 'wp_easycart_privacy' ) ) :
 			$data = array();
 			if ( 1 === $page ) {
 				$user_id = $user ? (int) $user->user_id : 0;
-				/* 6.0.2: also subscriptions, reviews written, back-in-stock sign-ups and the emails the store sent. */
-				$data = array_merge( self::export_account( $user ), self::export_subscription( $email ), self::export_saved_carts( $email ), self::export_subscriptions( $email, $user_id ), self::export_reviews( $email, $user_id ), self::export_stock_notices( $email ), self::export_email_log( $email ) );
+				/* 6.0.2: also subscriptions, reviews written, back-in-stock sign-ups and the emails the store sent; 6.0.6: withdrawal statements. */
+				$data = array_merge( self::export_account( $user ), self::export_subscription( $email ), self::export_saved_carts( $email ), self::export_subscriptions( $email, $user_id ), self::export_reviews( $email, $user_id ), self::export_stock_notices( $email ), self::export_withdrawals( $email, $user_id ), self::export_email_log( $email ) );
 			}
 			$orders = self::export_orders( $email, $user ? (int) $user->user_id : 0, $page );
 			return array(
@@ -378,6 +379,110 @@ if ( ! class_exists( 'wp_easycart_privacy' ) ) :
 		}
 
 		/**
+		 * EU withdrawal statements sent with this email or from this account ( the withdrawal button, 6.0.4 ): what the customer
+		 * typed, what they withdrew from, when, whether it was in time and what the store did with it.
+		 *
+		 * @since 6.0.6
+		 * @param string $email   Email address.
+		 * @param int    $user_id Account ( 0 for none ).
+		 * @return array Export groups.
+		 */
+		private static function export_withdrawals( $email, $user_id ) {
+			global $wpdb;
+			$rows = self::withdrawals( $email, $user_id, self::CARTS_LIMIT );
+			if ( ! $rows ) {
+				return array();
+			}
+			$statements = array();
+			$line_ids   = array();
+			foreach ( $rows as $row ) {
+				$what = wp_easycart_withdrawals::decode_lines( $row->withdrawn_lines );
+
+				$statements[ (int) $row->withdrawal_id ] = $what;
+				if ( ! $what['whole'] ) {
+					$line_ids = array_merge( $line_ids, array_keys( $what['lines'] ) );
+				}
+			}
+			$titles = array();
+			if ( $line_ids ) {
+				$ids = implode( ',', array_unique( array_map( 'intval', $line_ids ) ) );
+				foreach ( (array) $wpdb->get_results( "SELECT orderdetail_id, title, optionitem_name_1, optionitem_name_2, optionitem_name_3, optionitem_name_4, optionitem_name_5 FROM ec_orderdetail WHERE orderdetail_id IN ( $ids )" ) as $detail ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $ids is an intval() list.
+					$options = array();
+					for ( $i = 1; $i <= 5; $i++ ) {
+						$name = trim( wp_strip_all_tags( wp_unslash( (string) $detail->{'optionitem_name_' . $i} ) ) );
+						if ( '' !== $name ) {
+							$options[] = $name;
+						}
+					}
+					$titles[ (int) $detail->orderdetail_id ] = wp_strip_all_tags( wp_unslash( (string) $detail->title ) ) . ( $options ? ' ( ' . implode( ', ', $options ) . ' )' : '' );
+				}
+			}
+			$states = array(
+				'received'  => __( 'Received', 'wp-easycart' ),
+				'handled'   => __( 'Handled', 'wp-easycart' ),
+				'dismissed' => __( 'Dismissed', 'wp-easycart' ),
+			);
+			$groups = array();
+			foreach ( $rows as $row ) {
+				$what = $statements[ (int) $row->withdrawal_id ];
+				if ( $what['whole'] ) {
+					$items = __( 'Whole order', 'wp-easycart' );
+				} else {
+					$list = array();
+					foreach ( $what['lines'] as $line_id => $units ) {
+						/* translators: %d: the order line's ID, for a line no longer on the order. */
+						$list[] = (int) $units . ' × ' . ( isset( $titles[ (int) $line_id ] ) ? $titles[ (int) $line_id ] : sprintf( __( 'Order line %d', 'wp-easycart' ), (int) $line_id ) );
+					}
+					$items = implode( ', ', $list );
+				}
+				if ( null === $row->in_time || '' === (string) $row->in_time ) {
+					$in_time = '';
+				} else {
+					$in_time = (int) $row->in_time ? __( 'Yes', 'wp-easycart' ) : __( 'No', 'wp-easycart' );
+				}
+				$status   = (string) $row->withdrawal_status;
+				$groups[] = array(
+					'group_id'          => 'wp-easycart-withdrawals',
+					'group_label'       => __( 'Withdrawal statements', 'wp-easycart' ),
+					'group_description' => __( 'Statements you sent with the store\'s withdrawal button to withdraw from a purchase.', 'wp-easycart' ),
+					'item_id'           => 'wpec-withdrawal-' . (int) $row->withdrawal_id,
+					'data'              => self::items(
+						array(
+							array( __( 'Order number', 'wp-easycart' ), (int) $row->order_id > 0 ? (string) (int) $row->order_id : (string) $row->order_ref ),
+							array( __( 'Submitted', 'wp-easycart' ), self::utc_date( $row->submitted_at ) ),
+							array( __( 'Name', 'wp-easycart' ), (string) $row->customer_name ),
+							array( __( 'Email', 'wp-easycart' ), (string) $row->customer_email ),
+							array( __( 'Reason', 'wp-easycart' ), (string) $row->reason ),
+							array( __( 'Note', 'wp-easycart' ), (string) $row->note ),
+							array( __( 'Items withdrawn', 'wp-easycart' ), $items ),
+							array( __( 'Sent in time', 'wp-easycart' ), $in_time ),
+							array( __( 'Status', 'wp-easycart' ), isset( $states[ $status ] ) ? $states[ $status ] : $status ),
+						)
+					),
+				);
+			}
+			return $groups;
+		}
+
+		/**
+		 * The withdrawal statements sent with this email ( in any letter case ) or from this account.
+		 *
+		 * @since 6.0.6
+		 * @param string $email   Email address.
+		 * @param int    $user_id Account ( 0 for none ).
+		 * @param int    $limit   Rows at most.
+		 * @return array ec_order_withdrawal rows, oldest first.
+		 */
+		private static function withdrawals( $email, $user_id, $limit ) {
+			global $wpdb;
+			if ( ! class_exists( 'wp_easycart_withdrawals' ) || ! self::table_exists( 'ec_order_withdrawal' ) ) {
+				return array();
+			}
+			$user_id = self::column_exists( 'ec_order_withdrawal', 'user_id' ) ? (int) $user_id : 0;
+			return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT withdrawal_id, order_id, order_ref, customer_name, customer_email, reason, note, withdrawn_lines, submitted_at, in_time, withdrawal_status FROM ec_order_withdrawal WHERE LOWER( customer_email ) = LOWER( %s ) OR ( %d > 0 AND user_id = %d ) ORDER BY withdrawal_id ASC LIMIT %d', $email, $user_id, $user_id, max( 1, (int) $limit ) ) );
+		}
+
+		/**
 		 * The store's record of the emails it sent to this address ( email log ).
 		 *
 		 * @since 6.0.2
@@ -474,7 +579,7 @@ if ( ! class_exists( 'wp_easycart_privacy' ) ) :
 
 		/**
 		 * End the newsletter subscription, delete saved carts and back-in-stock sign-ups, stop review requests; keep the
-		 * account, orders and reviews ( reported as retained ).
+		 * account, orders, reviews and ( 6.0.6 ) withdrawal statements ( reported as retained ).
 		 *
 		 * @since 6.0.2
 		 * @param string $email Email address.
@@ -510,11 +615,18 @@ if ( ! class_exists( 'wp_easycart_privacy' ) ) :
 						$removed = true;
 					}
 				}
-				$has_account = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT user_id FROM ec_user WHERE email = %s LIMIT 1', $email ) );
+				$user_id     = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT user_id FROM ec_user WHERE email = %s LIMIT 1', $email ) );
+				$has_account = $user_id > 0;
 				$has_orders  = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM ec_order WHERE user_email = %s LIMIT 1', $email ) );
 				if ( $has_account || $has_orders ) {
 					$retained   = true;
 					$messages[] = __( 'WP EasyCart kept the customer account and orders for this address: order records are needed for tax and accounting. Staff can remove or anonymize the account from the customer screen.', 'wp-easycart' );
+				}
+				// 6.0.6: EU withdrawal statements are kept, as orders are: each is the store's record that the customer withdrew
+				// from a purchase, and when.
+				if ( self::withdrawals( $email, $user_id, 1 ) ) {
+					$retained   = true;
+					$messages[] = __( 'WP EasyCart kept the withdrawal statements sent with this address: each is the store\'s record that the customer withdrew from a purchase, and when.', 'wp-easycart' );
 				}
 				if ( self::table_exists( 'ec_review' ) && self::column_exists( 'ec_review', 'reviewer_email' ) && $wpdb->get_var( $wpdb->prepare( 'SELECT review_id FROM ec_review WHERE reviewer_email = %s LIMIT 1', $email ) ) ) {
 					$retained   = true;
@@ -606,6 +718,21 @@ if ( ! class_exists( 'wp_easycart_privacy' ) ) :
 				$found[ $key ] = self::table_exists( $table ) && (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM `' . esc_sql( $table ) . '` LIKE %s', $column ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- the table is one of this class's literal names, escaped.
 			}
 			return $found[ $key ];
+		}
+
+		/**
+		 * A UTC datetime column as the export shows dates, in the site's time zone.
+		 *
+		 * @since 6.0.6
+		 * @param string|null $value UTC datetime.
+		 * @return string '' when empty.
+		 */
+		private static function utc_date( $value ) {
+			$value = trim( (string) $value );
+			if ( '' === $value || 0 === strpos( $value, '0000-00-00' ) ) {
+				return '';
+			}
+			return self::date( get_date_from_gmt( $value ) );
 		}
 
 		/**

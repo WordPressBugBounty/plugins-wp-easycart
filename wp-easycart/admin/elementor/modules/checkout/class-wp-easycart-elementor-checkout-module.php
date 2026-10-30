@@ -143,6 +143,63 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Checkout_Module' ) ) :
 			add_action( 'wp_ajax_wp_easycart_elementor_cart', array( __CLASS__, 'ajax_cart' ) );
 			add_action( 'wp_ajax_nopriv_wp_easycart_elementor_cart', array( __CLASS__, 'ajax_cart' ) );
 			add_filter( 'wp_easycart_language_text', array( __CLASS__, 'language_text' ), 10, 3 );
+			add_filter( 'wp_easycart_cart_page_look', array( __CLASS__, 'cart_page_look' ) );
+		}
+
+		/**
+		 * Filter wp_easycart_cart_page_look ( 6.0.6 ): the cart a Cart widget draws follows the widget's own Look ( Content › Cart ›
+		 * Look, cart_look: '' Modern, the one-page cart's card list ( ec_cart_modern.php ), or classic, the table ( ec_cart.php ) ),
+		 * whatever the store's cart page look: on the cart page, in the cart page's later requests ( wpec_el_doc / wpec_el_ids
+		 * naming the Cart widget, sent by checkout.js: the cart drawn by AJAX with cache prevention ) and away from the cart page
+		 * ( wp_easycart_elementor_cart, display_cart_contents() ). A widget saved before the Look existed has no value: Modern. The
+		 * Checkout widget has no Look of its own: on a classic-checkout store's cart page without a Cart widget it draws the cart
+		 * the store's own setting says ( Settings › Design › Cart page look ), its Style › Cart section being written for the
+		 * card list. A store's copy of ec_cart.php, or of ec-store.css made before 6.0.6, still keeps the table
+		 * ( ec_cartpage::cart_page_template(), cart_table_forced() ).
+		 *
+		 * @param string $look modern | classic.
+		 * @return string
+		 */
+		public static function cart_page_look( $look ) {
+			if ( isset( self::$runtime['wp_easycart_cart'] ) ) {
+				return self::cart_widget_look( self::$runtime['wp_easycart_cart'] );
+			}
+			if ( self::$widget_rendered ) {
+				return $look; /* the Checkout widget drew it */
+			}
+			if ( wp_doing_ajax() ) {
+				$settings = self::context_settings( 'wp_easycart_cart' );
+				if ( is_array( $settings ) ) {
+					return self::cart_widget_look( $settings );
+				}
+			}
+			return $look;
+		}
+
+		/**
+		 * The Cart widget's Look ( 6.0.6 ): classic when chosen, else modern ( no value: a widget saved before the Look existed ).
+		 *
+		 * @param array $settings The widget's settings.
+		 * @return string modern | classic
+		 */
+		public static function cart_widget_look( $settings ) {
+			return ( is_array( $settings ) && isset( $settings['cart_look'] ) && 'classic' === $settings['cart_look'] ) ? 'classic' : 'modern';
+		}
+
+		/**
+		 * Why the cart is drawn as the table whatever the Look ( 6.0.6 ): 'template' ( the store's copy of ec_cart.php in
+		 * wp-easycart-data ), 'style' ( its copy of ec-store.css made before 6.0.6, which styles only the table ), or ''.
+		 *
+		 * @return string
+		 */
+		public static function cart_table_forced() {
+			if ( ! class_exists( 'ec_cartpage' ) || ! method_exists( 'ec_cartpage', 'cart_template_copy' ) ) {
+				return '';
+			}
+			if ( '' !== ec_cartpage::cart_template_copy() ) {
+				return 'template';
+			}
+			return ( method_exists( 'ec_cartpage', 'cart_style_copy' ) && '' !== ec_cartpage::cart_style_copy() ) ? 'style' : '';
 		}
 
 		// Registration.
@@ -1610,12 +1667,17 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Checkout_Module' ) ) :
 		 * Lines for the editor's samples: the store's first products ( title, picture, price ), else made-up ones.
 		 *
 		 * @param int $count How many.
-		 * @return array Each: title, image, price, quantity, total, options.
+		 * @return array Each: title, image, price, quantity, total, options ( the choices as one line ), option_rows ( 6.0.6: each
+		 *               choice with its option's name, as the checkout's summary lines name them ).
 		 */
 		public static function sample_lines( $count = 2 ) {
 			global $wpdb;
-			$lines = array();
-			$ids   = $wpdb->get_col( $wpdb->prepare( 'SELECT product_id FROM ec_product WHERE activate_in_store = 1 ORDER BY product_id ASC LIMIT %d', (int) $count ) );
+			$lines   = array();
+			$options = array(
+				array( __( 'Color', 'wp-easycart' ), __( 'Blue', 'wp-easycart' ) ),
+				array( __( 'Size', 'wp-easycart' ), __( 'Large', 'wp-easycart' ) ),
+			);
+			$ids     = $wpdb->get_col( $wpdb->prepare( 'SELECT product_id FROM ec_product WHERE activate_in_store = 1 ORDER BY product_id ASC LIMIT %d', (int) $count ) );
 			foreach ( (array) $ids as $n => $id ) {
 				$product = function_exists( 'wp_easycart_elementor_context' ) ? wp_easycart_elementor_context()->build_product( (int) $id, false ) : null;
 				if ( ! $product ) {
@@ -1623,34 +1685,37 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Checkout_Module' ) ) :
 				}
 				$quantity = ( 0 === $n ) ? 1 : 2;
 				$lines[]  = array(
-					'title'    => trim( wp_strip_all_tags( wp_easycart_language()->convert_text( (string) $product->title ) ) ),
-					'image'    => method_exists( $product, 'get_first_image_url' ) ? (string) $product->get_first_image_url() : '',
-					'price'    => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( $product->price ) ),
-					'quantity' => $quantity,
-					'total'    => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( $product->price * $quantity ) ),
-					'amount'   => (float) $product->price * $quantity,
-					'options'  => ( 0 === $n ) ? __( 'Blue, Large', 'wp-easycart' ) : '',
+					'title'       => trim( wp_strip_all_tags( wp_easycart_language()->convert_text( (string) $product->title ) ) ),
+					'image'       => method_exists( $product, 'get_first_image_url' ) ? (string) $product->get_first_image_url() : '',
+					'price'       => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( $product->price ) ),
+					'quantity'    => $quantity,
+					'total'       => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( $product->price * $quantity ) ),
+					'amount'      => (float) $product->price * $quantity,
+					'options'     => ( 0 === $n ) ? __( 'Blue, Large', 'wp-easycart' ) : '',
+					'option_rows' => ( 0 === $n ) ? $options : array(),
 				);
 			}
 			if ( ! $lines ) {
 				$lines = array(
 					array(
-						'title'    => __( 'Sample product', 'wp-easycart' ),
-						'image'    => '',
-						'price'    => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 24 ) ),
-						'quantity' => 1,
-						'total'    => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 24 ) ),
-						'amount'   => 24.0,
-						'options'  => __( 'Blue, Large', 'wp-easycart' ),
+						'title'       => __( 'Sample product', 'wp-easycart' ),
+						'image'       => '',
+						'price'       => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 24 ) ),
+						'quantity'    => 1,
+						'total'       => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 24 ) ),
+						'amount'      => 24.0,
+						'options'     => __( 'Blue, Large', 'wp-easycart' ),
+						'option_rows' => $options,
 					),
 					array(
-						'title'    => __( 'Another product', 'wp-easycart' ),
-						'image'    => '',
-						'price'    => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 12 ) ),
-						'quantity' => 2,
-						'total'    => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 24 ) ),
-						'amount'   => 24.0,
-						'options'  => '',
+						'title'       => __( 'Another product', 'wp-easycart' ),
+						'image'       => '',
+						'price'       => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 12 ) ),
+						'quantity'    => 2,
+						'total'       => wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( 24 ) ),
+						'amount'      => 24.0,
+						'options'     => '',
+						'option_rows' => array(),
 					),
 				);
 			}

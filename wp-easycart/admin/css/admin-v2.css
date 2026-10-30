@@ -639,6 +639,7 @@
 .ecv2-cat-result-add { color:var(--ecv2-primary); font-size:12px; font-weight:600; white-space:nowrap; }
 .ecv2-cat-result-check { color:var(--ecv2-g400); font-size:11px; }
 .ecv2-cat-hint { padding:12px; color:var(--ecv2-g400); font-size:12px; text-align:center; }
+.ecv2-cat-create { border-top:1px solid var(--ecv2-g100,#f3f4f6); font-weight:500; } /* 6.0.6: make the category typed */
 
 /* Assigned list inside popover */
 .ecv2-cat-assigned { padding:0 0 6px; }
@@ -1429,6 +1430,8 @@ body.ecv2-gate-open { overflow:hidden; }
 .ecv2-gate-actions .ecv2-gate-cta { text-decoration:none; display:inline-flex; align-items:center; }
 /* ---------- Store Status page ( V2 ) ---------- */
 .ecss .ecv2-page-header { margin-bottom:14px; }
+/* 6.0.6 ( FREE #510 ): the launch checklist at the top while items remain ( setup-wizard-v2.css draws the list ). */
+.ecss-launch { margin-bottom:22px; }
 .ecss-hero { display:grid; grid-template-columns:1.2fr 1fr; gap:14px; margin-bottom:22px; }
 .ecss-license { display:flex; gap:20px; align-items:flex-start; padding:22px; background:#fff; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-rl); }
 .ecss-ring { position:relative; width:96px; height:96px; flex-shrink:0; }

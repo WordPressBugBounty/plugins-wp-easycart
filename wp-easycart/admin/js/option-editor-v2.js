@@ -101,8 +101,34 @@ jQuery( function( $ ) {
 		$( '#ecos_h_title' ).text( this.value || '…' );
 		$( '#ecos_label' ).attr( 'placeholder', this.value );
 		if ( ! $.trim( $( '#ecos_label' ).val() ) ) { $( '#ecos_pv_label' ).text( this.value ); }
+		cart_name_hint();
 	} );
-	$( '#ecos_label' ).on( 'input', function() { $( '#ecos_pv_label' ).text( this.value || $( '#ecos_name' ).val() ); } );
+	$( '#ecos_label' ).on( 'input', function() { $( '#ecos_pv_label' ).text( this.value || $( '#ecos_name' ).val() ); cart_name_hint(); } );
+
+	/* 6.0.6: the name in the cart and on orders, when left empty, is the label without its prompt ( wp_easycart_option_names::from_label(),
+	   the same prompts ): its placeholder shows it as the label is typed. */
+	var name_prompt = null;
+	try { name_prompt = ( D.name_prompts && D.name_prompts.length ) ? new RegExp( '^(?:' + D.name_prompts.join( '|' ) + ")(?:\\s+|(?<=['’]))", 'iu' ) : null; } catch ( e ) { name_prompt = null; }
+	function name_strip( text ) {
+		var was = String( text ).trim(), name = was;
+		if ( '' === was ) { return String( text ); }
+		if ( name_prompt ) { name = name.replace( name_prompt, '' ); }
+		name = name.replace( /^(?:請|请)?(?:選擇|选择)\s*/u, '' ).replace( /\s*(?::|：|…|\.\.\.)+\s*$/u, '' ).trim();
+		if ( '' === name || ! /\p{L}/u.test( name ) || /^(?:one|an?|the|your|options?)$/iu.test( name ) ) { return was; }
+		if ( name !== was ) { var first = Array.from( name )[0]; name = first.toUpperCase() + name.slice( first.length ); }
+		return name;
+	}
+	function name_from_label( label ) {
+		label = String( label );
+		if ( /\[[a-zA-Z]{2}\]/.test( label ) ) {
+			return label.replace( /(\[([a-zA-Z]{2})\])([\s\S]*?)(\[\/\2\])/g, function( m, open, code, inner, close ) { return open + name_strip( inner ) + close; } );
+		}
+		return name_strip( label );
+	}
+	function cart_name_hint() {
+		var label = $.trim( $( '#ecos_label' ).val() ) || $.trim( $( '#ecos_name' ).val() );
+		$( '#ecos_cart_label' ).attr( 'placeholder', label ? name_from_label( label ) : '' );
+	}
 	$( '#ecos_required' ).on( 'change', function() {
 		$( '#ecos_pv_req' ).toggle( this.checked );
 		$( '#ecos_h_req' ).toggleClass( 'is-active', this.checked ).text( this.checked ? T( 'Required' ) : T( 'Optional' ) );
@@ -562,7 +588,7 @@ jQuery( function( $ ) {
 		$( '#ecos_name' ).removeClass( 'is-invalid' );
 		if ( is_listed() && ! $.grep( choices, function( c ) { return $.trim( c.name ) !== ''; } ).length ) { ecv2_toast( L.min_choices || 'Add at least one choice.', 'error' ); return; }
 		var set = {
-			name: name, label: $.trim( $( '#ecos_label' ).val() ), type: type,
+			name: name, label: $.trim( $( '#ecos_label' ).val() ), cart_label: $.trim( $( '#ecos_cart_label' ).val() || '' ), type: type,
 			required: $( '#ecos_required' ).is( ':checked' ) ? 1 : 0, error_text: $( '#ecos_error' ).val(),
 			meta: { min: $( '#ecos_meta_min' ).val(), max: $( '#ecos_meta_max' ).val(), step: $( '#ecos_meta_step' ).val(), min_length: $( '#ecos_meta_min_length' ).val(), max_length: $( '#ecos_meta_max_length' ).val(), url_var: $( '#ecos_meta_url_var' ).val(), swatch_size: $( '#ecos_meta_swatch_size' ).val(), text_case: $( '#ecos_meta_text_case' ).val(), text_allowed: $( '#ecos_meta_text_allowed' ).val(), placeholder: $( '#ecos_meta_placeholder' ).val(), file_types: file_types() }
 		};

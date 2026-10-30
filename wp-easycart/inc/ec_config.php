@@ -69,13 +69,10 @@ function wp_easycart_maybe_load_elementor( ){
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/ec_gateway.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/ec_square.php' );
 
-if( get_option( 'ec_option_payment_process_method' ) != '0' || get_option( 'ec_option_use_affirm' ) ){
-	if( file_exists( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_3ds.php' ) ){
-		include( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_3ds.php' );
-	}
-}
+/* 6.0.6: ec_3ds.php and ec_cardinal.php ( NMI's Cardinal Centinel 3-D Secure, retired ) are no longer loaded: nothing here uses them. */
 
-if( get_option( 'ec_option_use_affirm' ) ){
+/* 6.0.6: direct Affirm is retired ( wp_easycart_direct_affirm_retired() ), but the orders it took still refund through it while its keys are saved. */
+if ( '' !== (string) get_option( 'ec_option_affirm_private_key' ) ) {
 	if( file_exists( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_affirm.php' ) ){
 		include( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_affirm.php' );
 	}
@@ -139,9 +136,6 @@ if( get_option( 'ec_option_payment_process_method' ) == 'authorize' ){
 		include( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_moneris_us.php' );
 	}
 }else if( get_option( 'ec_option_payment_process_method' ) == 'nmi' ){
-	if( file_exists( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_cardinal.php' ) ){
-		include( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_cardinal.php' );
-	}
 	if( file_exists( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_nmi.php' ) ){
 	   include( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_nmi.php' );
 	}
@@ -210,6 +204,7 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-square-re
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-square-apple-pay.php' ); /* 6.0.5: Apple Pay on a live Square store: Square's domain file served or written, checked and the domain registered */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-docs-index.php' ); /* 6.0.5: the help articles the admin search looks through ( bundled, refreshed weekly ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-paypal-connect.php' ); /* 6.0.2: every call to WP EasyCart Connect's PayPal relay ( /paypal-v3/ ) and its Connect PayPal links, whatever the gateway in use */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-paypal-ipn.php' ); /* 6.0.6: PayPal Standard's IPN, confirmed with PayPal, marks its order paid */
 
 if( get_option( 'ec_option_payment_third_party' ) == '2checkout_thirdparty' ){
 	if( file_exists( EC_PLUGIN_DIRECTORY . '-pro/inc/classes/gateway/ec_2checkout_thirdparty.php' ) ){
@@ -396,6 +391,7 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-discou
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-store-activity.php' ); /* 6.0.2: daily store activity counts for Reports ( views, adds, visits, checkout steps, searches ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-reports.php' ); /* 6.0.2: the Reports engine ( tabs, kept days, the summary email on WP-Cron ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-pay.php' ); /* 6.0.2: pay an existing order from its link ( ec_page=invoice ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-third-party-payment.php' ); /* 6.0.6: what a third party's notification or return marks paid ( once, for the order's amount ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-stripe-mode.php' ); /* 6.0.4: Stripe live / test keys for each request ( test-mode customers ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-stripe-unavailable.php' ); /* 6.0.5: the card form's place when Stripe cannot start a payment ( no developer alert ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-paypal-webhooks.php' ); /* 6.0.2: PayPal notifications ( registration, status, the Payments drawer's Notifications group ) */
@@ -404,10 +400,12 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-reminders.php' ); /* 6.0.3: reminders before a yearly renewal and before a free trial ends */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-changes.php' ); /* 6.0.3: plan changes now or at renewal, previewed, paid first, cancellable */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-cards.php' ); /* 6.0.5: the card each Stripe subscription bills, shown on its page; a card change moves only the subscriptions chosen */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-payment-methods.php' ); /* 6.0.6: My Account's Payment methods page ( Stripe subscriptions ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-options.php' ); /* 6.0.3: the options a subscription is bought with belong to that product, and the required ones are there */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-email-lookups.php' ); /* 6.0.5: how often the storefront may say whether an email has an account ( limits and the human check ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-signup.php' ); /* 6.0.5: the subscription page asks for the email first; a new subscriber may choose a password after paying */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-checkout-signup.php' ); /* 6.0.5: the checkout asks for the email first when the order needs an account; the account can be made at purchase */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-checkout-needs.php' ); /* 6.0.6: the phone and terms box every order needs, the express buttons too */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-short.php' ); /* 6.0.5: the short subscription checkout ( the name, the place and the payment on one screen ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-cart-fit.php' ); /* 6.0.5: the cart and checkout laid out for the space the theme gives them */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-levels.php' ); /* 6.0.5: usage-based levels ( a flat price per level, or a price per unit ), chosen on a pricing table and changed in My Account */
@@ -417,6 +415,7 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-consent.php'
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-meta.php' ); /* 6.0.2: Meta content IDs, the browser Pixel and storefront event announcements */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-packages.php' ); /* 6.0.2: box library and packing */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipments.php' ); /* 6.0.2: an order's packages, labels, tracking and delivery */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipping-receipts.php' ); /* 6.0.6: shipping receipts on orders and packages */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-carriers.php' ); /* 6.0.3: the carriers the order screens offer, and their tracking pages */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-regions.php' ); /* 6.0.5: whether a country's region is required, and its address labels */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-address.php' ); /* 6.0.5: addresses written the way each country writes them */
@@ -430,6 +429,8 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-price-histor
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-unit-price.php' ); /* 6.0.5: the price per kg, l, m … ( unit prices ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-pricing.php' ); /* 6.0.5: what the cart charges, for the product page's price */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-currency.php' ); /* 6.0.5: an order keeps the currency it was placed in */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-safety.php' ); /* 6.0.6: EU product safety details ( GPSR ) on product pages */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-option-names.php' ); /* 6.0.6: an option's name in the cart, emails and orders */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-size-option.php' ); /* 6.0.5: the size add-on's width and height, read safely ( an empty size is no size ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-tax-setup.php' ); /* 6.0.5: recommended tax settings by store country */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-checkout-guard.php' ); /* 6.0.2: checkout protection ( card-testing defence ) */
@@ -451,6 +452,7 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-fulfillment.
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-returns.php' ); /* 6.0.3: a cancelled order's stock and gift card balance go back */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-withdrawals.php' ); /* 6.0.4: the EU withdrawal button ( Article 11a ): eligibility, statements, emails, the page */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-lookup.php' ); /* 6.0.4: guest order lookup ( order number + email, the order's link emailed ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-account-lists.php' ); /* 6.0.6: paged and searchable lists in My Account ( orders, downloads ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-confirmation.php' ); /* 6.0.4: the order confirmation page's items, totals, details and addresses */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-cart-quantity.php' ); /* 6.0.4: cart quantity limits and what the cart says about them */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipping-groups.php' ); /* 6.0.2: checkout shipping for lines a fulfillment partner ships */

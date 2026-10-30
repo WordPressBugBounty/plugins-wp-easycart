@@ -705,7 +705,22 @@ class ec_subscription{
 	 */
 	public function has_plan_choices() {
 		/* 6.0.3: another plan the change rule allows ( the plan list itself counts the current plan ). */
-		return ( count( $this->get_plan_rows() ) > 1 || ( function_exists( 'wp_easycart_subscription_quantity_allowed' ) ? wp_easycart_subscription_quantity_allowed( (int) $this->product_id ) : ! get_option( 'ec_option_subscription_one_only' ) ) || $this->has_level_choices() );
+		return ( count( $this->get_plan_rows() ) > 1 || $this->customer_quantity_allowed() || $this->has_level_choices() );
+	}
+
+	/**
+	 * Whether My Account lets the customer change the quantity: the subscription is sold by quantity, and a plan priced per unit
+	 * ( seats ) does not keep its units out of My Account ( 6.0.6: its change setting, wp_easycart_subscription_levels::account_quantity() ).
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	public function customer_quantity_allowed() {
+		if ( class_exists( 'wp_easycart_subscription_levels' ) ) {
+			$quantity = wp_easycart_subscription_levels::account_quantity( $this );
+			return (bool) $quantity['show'];
+		}
+		return function_exists( 'wp_easycart_subscription_quantity_allowed' ) ? wp_easycart_subscription_quantity_allowed( (int) $this->product_id ) : ! get_option( 'ec_option_subscription_one_only' );
 	}
 
 	/**

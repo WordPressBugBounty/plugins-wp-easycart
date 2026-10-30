@@ -69,6 +69,51 @@ class ec_subscription_list{
 		return count( $this->subscription_list ) - $this->get_active_count();
 	}
 
+	/**
+	 * A page of one part of the list ( 6.0.6: My Account's Active / Canceled pills, ten a page ).
+	 *
+	 * @since 6.0.6
+	 * @param string $part     active ( still running ) | ended ( canceled, expired ).
+	 * @param int    $page     Page asked for.
+	 * @param int    $per_page Subscriptions a page.
+	 * @return object wp_easycart_account_lists::slice() keys, plus part and items ( this page's ec_subscription ).
+	 */
+	public function view( $part, $page, $per_page ) {
+		$part  = ( 'ended' === $part ) ? 'ended' : 'active';
+		$items = array();
+		foreach ( $this->subscription_list as $subscription ) {
+			if ( ( 'ended' === $part ) === (bool) $subscription->is_canceled() ) {
+				$items[] = $subscription;
+			}
+		}
+		$slice = wp_easycart_account_lists::slice( count( $items ), $page, $per_page );
+		return (object) array_merge(
+			$slice,
+			array(
+				'part'  => $part,
+				'items' => array_slice( $items, $slice['offset'], $slice['per_page'] ),
+			)
+		);
+	}
+
+	/**
+	 * Prints ec_account_subscription_line.php ( a store's copy first ) for each subscription given.
+	 *
+	 * @since 6.0.6
+	 * @param array $items ec_subscription ( view()'s items ).
+	 */
+	public function display_subscriptions( $items ) {
+		$i = 0;
+		foreach ( (array) $items as $subscription ) {
+			if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_subscription_line.php' ) ) {
+				include EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_subscription_line.php';
+			} else {
+				include EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_subscription_line.php';
+			}
+			$i++;
+		}
+	}
+
 	///////////////////////////////////////////////////
 	// Display Functions
 	///////////////////////////////////////////////////

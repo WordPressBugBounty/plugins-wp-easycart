@@ -74,30 +74,31 @@
 			  ( $product->is_inquiry_mode && get_option( 'ec_option_hide_price_inquiry' ) ) ){ // don't show price
 		  }else{ ?>
 	<div class="ec_price_container_type1">
-		<?php if( $product->list_price > 0 ){ ?>
+		<?php $wpec_card_price = wp_easycart_offers_listing_price( $product ); /* 6.0.6: an offer the shopper is sure to get takes its price off, as on the product page */
+		if( $wpec_card_price['strike'] > 0 ){ ?>
 			<span class="ec_list_price_type1"><?php 
 
-					$list_price = $GLOBALS['currency']->get_currency_display( $product->list_price );
-					$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $product->list_price );
+					$list_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['strike'] );
+					$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $wpec_card_price['strike'] );
 					echo esc_attr( $list_price );
 
 				?></span>
 		<?php }?>
-		<span class="ec_price_type1"><?php 
+		<span class="ec_price_type1<?php echo ( $wpec_card_price['offer'] ) ? ' ec_offer_price_preview' : ''; ?>"><?php 
 
-			$display_price = $GLOBALS['currency']->get_currency_display( $product->price );
+			$display_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['price'] );
 			if( $product->pricing_per_sq_foot && !get_option( 'ec_option_enable_metric_unit_display' ) ){ 
 				$display_price .= "/sq ft";
 			}else if( $product->pricing_per_sq_foot && get_option( 'ec_option_enable_metric_unit_display' ) ){ 
 				$display_price .= "/sq m";
 			}
 
-			$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $product->price, $product->product_id );
+			$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $wpec_card_price['price'], $product->product_id );
 			echo esc_attr( $display_price );
 
 		?><?php if( $GLOBALS['ec_vat_included'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_inc_vat_text' ); ?></span><?php }else if( $GLOBALS['ec_vat_added'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_excluding_vat_text' ); ?></span><?php }?></span>
 	</div>
-	<?php }?>
+	<?php echo wp_kses_post( wp_easycart_card_savings_html( $product, $wpec_card_price, array( 'class' => 'ec_product_you_save_listing ec_product_you_save_type1 ec_product_you_save_widget' ) ) ); /* 6.0.6: what the shopper saves under a reduced price */ }?>
 
 </div>
 

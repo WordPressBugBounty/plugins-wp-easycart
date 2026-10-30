@@ -290,7 +290,7 @@ foreach ( $ec_refund_items as $ec_refund_item ) {
 			} elseif ( $ec_refund_opt_price > 0 ) {
 				$ec_refund_opt_text = ' (+' . $ec_refund_cur->get_currency_display( $ec_refund_opt_price ) . ')';
 			}
-			$ed::detail( wp_kses_post( $ec_refund_opt_name ) . esc_html( $ec_refund_opt_text ) );
+			$ed::option_detail( esc_html( wp_easycart_option_names::order_label( $ec_refund_item, $ec_refund_n ) ), wp_kses_post( $ec_refund_opt_name ) . esc_html( $ec_refund_opt_text ) ); /* 6.0.6: the option's name with the choice */
 		}
 	}
 

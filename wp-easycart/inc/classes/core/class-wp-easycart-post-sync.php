@@ -132,6 +132,7 @@ class WP_EasyCart_Post_Sync {
 			return 0;
 		}
 
+		$postarr = $this->without_nulls( $postarr );
 		unset( $postarr['ID'] ); // an insert is an insert
 		$postarr['post_type'] = 'ec_store';
 
@@ -167,6 +168,7 @@ class WP_EasyCart_Post_Sync {
 	 * Returns the final, verified post ID (which may differ from $post_id), or 0.
 	 */
 	public function update( $type, $entity_id, $post_id, array $postarr ) {
+		$postarr  = $this->without_nulls( $postarr );
 		$resolved = $this->resolve( $type, $entity_id, $post_id, $postarr );
 		if ( ! $resolved ) {
 			return 0;
@@ -613,6 +615,24 @@ class WP_EasyCart_Post_Sync {
 		$result = $wpdb->update( $wpdb->posts, $data, array( 'ID' => (int) $post_id ) );
 		clean_post_cache( (int) $post_id );
 		return false !== $result;
+	}
+
+	/**
+	 * 6.0.6: leave out fields given as NULL ( a row's NULL column ). wp_insert_post() and wp_update_post() write a
+	 * NULL as it is and wp_posts' text columns are NOT NULL ( "Column 'post_excerpt' cannot be null" ), so the page
+	 * was never made. An insert then gets WordPress's default ( '' ) and an update keeps the post's value, as the
+	 * direct path ( isset() ) always did.
+	 *
+	 * @param array $postarr Post fields.
+	 * @return array
+	 */
+	private function without_nulls( array $postarr ) {
+		foreach ( $postarr as $key => $value ) {
+			if ( null === $value ) {
+				unset( $postarr[ $key ] );
+			}
+		}
+		return $postarr;
 	}
 
 	/**

@@ -364,7 +364,7 @@ foreach ( $ec_receipt_items as $ec_receipt_item ) {
 			} elseif ( $ec_receipt_opt_price > 0 ) {
 				$ec_receipt_opt_price_text = ' (+' . $ec_receipt_currency->get_currency_display( $ec_receipt_opt_price ) . ')';
 			}
-			$ed::detail( esc_html( $ec_receipt_opt_name . $ec_receipt_opt_price_text ) );
+			$ed::option_detail( esc_html( wp_easycart_option_names::order_label( $ec_receipt_item, $ec_receipt_n ) ), esc_html( $ec_receipt_opt_name . $ec_receipt_opt_price_text ) ); /* 6.0.6: the option's name with the choice */
 		}
 	}
 

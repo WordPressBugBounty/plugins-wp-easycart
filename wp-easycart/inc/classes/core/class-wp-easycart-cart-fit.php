@@ -185,6 +185,23 @@ if ( ! class_exists( 'wp_easycart_cart_fit' ) ) :
 		}
 
 		/**
+		 * The screen sizes set to one column, as the modern cart page names them ( 6.0.6: ec_cart_modern.php prints them as
+		 * data-wpec-one-column, which ec-store.css reads per screen size and per data-wpec-fit name, as head_content.php and
+		 * head_css() do for the table's .ec_cart_left / .ec_cart_right ).
+		 *
+		 * @return string bands() keys, space separated ( "tablet_wide tablet smartphone" by default ); '' when every size has two.
+		 */
+		public static function one_column_sizes() {
+			$sizes = array();
+			foreach ( self::columns() as $key => $count ) {
+				if ( 1 === $count ) {
+					$sizes[] = $key;
+				}
+			}
+			return implode( ' ', $sizes );
+		}
+
+		/**
 		 * Whether fitting a cart of this width on a screen of that width changes its layout: a narrower screen size, and either the
 		 * narrow rules ( under 990px ) or other columns.
 		 *

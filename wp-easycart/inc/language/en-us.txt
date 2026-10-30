@@ -85,6 +85,10 @@
 					"title":"Shop Widgets, More Swatches ( [count] )",
 					"value":"+[count]"
 				},
+				"shop_more_options_label":{
+					"title":"Shop Widgets, More Swatches ( screen readers, [count] )",
+					"value":"[count] more options"
+				},
 				"shop_adding":{
 					"title":"Shop Widgets, Adding to Cart",
 					"value":"Adding\u2026"
@@ -425,6 +429,10 @@
 				"product_page_filters":{
 					"title":"Filters",
 					"value":"Filters"
+				},
+				"product_page_you_save":{
+					"title":"Store Cards, You Save ( [amount] is the saving, [percent] the percentage )",
+					"value":"You save [amount] ([percent]%)"
 				}
 			}
 		},
@@ -592,6 +600,30 @@
 				"product_details_unit_item":{
 					"title":"Product Details, Unit Price Per Item",
 					"value":"item"
+				},
+				"product_details_safety_tab":{
+					"title":"Product Details, Product Safety Tab",
+					"value":"Product safety"
+				},
+				"product_details_safety_manufacturer":{
+					"title":"Product Details, Product Safety Manufacturer",
+					"value":"Manufacturer"
+				},
+				"product_details_safety_responsible":{
+					"title":"Product Details, Product Safety Responsible Person",
+					"value":"Responsible person in the EU"
+				},
+				"product_details_safety_product":{
+					"title":"Product Details, Product Safety Product",
+					"value":"Product"
+				},
+				"product_details_safety_warnings":{
+					"title":"Product Details, Product Safety Warnings",
+					"value":"Warnings and safety information"
+				},
+				"product_details_safety_sku":{
+					"title":"Product Details, Product Safety SKU",
+					"value":"SKU"
 				},
 				"product_details_inquiry_title":{
 					"title":"Inquiry Title",
@@ -1012,7 +1044,7 @@
 				},
 				"badge_sale_percent":{
 					"title":"Badges, Discount ( [percent] is the number )",
-					"value":"-[percent]%"
+					"value":"[percent]% OFF"
 				},
 				"badge_new":{
 					"title":"Badges, New",
@@ -1401,6 +1433,22 @@
 					"title":"Checkout Page, Checkout Button",
 					"value":"Checkout"
 				},
+				"cart_express_or":{
+					"title":"Cart Page, Express Buttons Divider",
+					"value":"or pay with"
+				},
+				"cart_item_each":{
+					"title":"Cart, Unit Price Each on Phones",
+					"value":"each"
+				},
+				"cart_step_of":{
+					"title":"Checkout, Step of Count ( Phones )",
+					"value":"Step [step] of [count]"
+				},
+				"cart_steps_label":{
+					"title":"Checkout, Steps Label ( Screen Readers )",
+					"value":"Checkout steps"
+				},
 				"cart_continue_shopping":{
 					"title":"Checkout Page, Continue Shopping Link",
 					"value":"Continue Shopping"
@@ -1658,6 +1706,10 @@
 					"title":"Cart, Notice, Security Code Required",
 					"value":"Security Code"
 				},
+				"cart_field_optional":{
+					"title":"Cart, Optional Field Note",
+					"value":"(optional)"
+				},
 				"cart_notice_please_enter_your":{
 					"title":"Cart, Notice, Please Enter Your",
 					"value":"Please enter your"
@@ -1731,6 +1783,14 @@
 				"cart_gift_card_title":{
 					"title":"Cart, Gift Card Title",
 					"value":"Gift Card"
+				},
+				"cart_coupon_toggle":{
+					"title":"Cart, Coupon Link on Phones",
+					"value":"Add a coupon code"
+				},
+				"cart_gift_card_toggle":{
+					"title":"Cart, Gift Card Link on Phones",
+					"value":"Use a gift card"
 				},
 				"cart_coupon_sub_title":{
 					"title":"Cart, Coupons Sub-Title",
@@ -1909,6 +1969,14 @@
 					"title":"Product, Offer Badge Default",
 					"value":"SALE"
 				},
+				"offer_badge_percent_off":{
+					"title":"Product, Offer Badge for a Percent Off ( [percent] is the number; when the offer's badge text is empty )",
+					"value":"[percent]% OFF"
+				},
+				"offer_badge_amount_off":{
+					"title":"Product, Offer Badge for an Amount Off ( [amount] is the amount; when the offer's badge text is empty )",
+					"value":"[amount] OFF"
+				},
 				"offer_applied_label":{
 					"title":"Cart, Offer Applied Label",
 					"value":"Applied"
@@ -1961,6 +2029,10 @@
 				"cart_estimate_shipping_button":{
 					"title":"Cart, Estimate Shipping Button",
 					"value":"Estimate Shipping"
+				},
+				"cart_estimate_shipping_toggle":{
+					"title":"Cart, Estimate Shipping Link on Phones",
+					"value":"Estimate shipping"
 				},
 				"cart_estimate_shipping_standard":{
 					"title":"Cart, Standard Shipping Label",
@@ -2397,6 +2469,18 @@
 		"cart_billing_information":{
 			"label":"Cart - Billing Information",
 			"options":{
+				"cart_billing_information_title_both":{
+					"title":"Cart, Shipping and Billing Address Title",
+					"value":"Shipping and billing address"
+				},
+				"cart_add_address2":{
+					"title":"Cart, Add Apartment Link",
+					"value":"Add apartment, suite, etc."
+				},
+				"cart_add_company":{
+					"title":"Cart, Add Company Name Link",
+					"value":"Add company name"
+				},
 				"cart_billing_information_title":{
 					"title":"Cart, Billing Information Title",
 					"value":"Billing Information"
@@ -2784,7 +2868,7 @@
 				},
 				"cart_change_payment_method":{
 					"title":"Cart, Change Payment Method",
-					"value":"change payment method"
+					"value":"Change payment method"
 				},
 				"cart_payment_information_paypal_final_note":{
 					"title":"Cart, Review and Submit PayPal Note",
@@ -3748,6 +3832,34 @@
 					"title":"Breadcrumbs: Orders",
 					"value":"Orders"
 				},
+				"account_navigation_downloads":{
+					"title":"Account, Navigation, Downloads Link",
+					"value":"Downloads"
+				},
+				"account_navigation_payment_methods_page":{
+					"title":"Account, Navigation, Payment Methods Page ( 6.0.6 )",
+					"value":"Payment methods"
+				},
+				"account_paging_previous":{
+					"title":"Account, Page Links, Previous",
+					"value":"Previous"
+				},
+				"account_paging_next":{
+					"title":"Account, Page Links, Next",
+					"value":"Next"
+				},
+				"account_paging_page":{
+					"title":"Account, Page Links, Page Number",
+					"value":"Page [page]"
+				},
+				"account_paging_page_of":{
+					"title":"Account, Page Links, Page of Pages ( Phones )",
+					"value":"Page [page] of [pages]"
+				},
+				"account_paging_showing":{
+					"title":"Account, Page Links, Showing",
+					"value":"Showing [first]–[last] of [total]"
+				},
 				"account_navigation_subscriptions_short":{
 					"title":"Breadcrumbs: Subscriptions",
 					"value":"Subscriptions"
@@ -3764,6 +3876,26 @@
 				"account_dashboard_recent_orders_title":{
 					"title":"Account, Dashboard, Recent Orders Title",
 					"value":"Recent Orders"
+				},
+				"account_downloads_none":{
+					"title":"Account, Downloads, None Yet",
+					"value":"You have no downloads yet."
+				},
+				"account_downloads_expires":{
+					"title":"Account, Downloads, Available Until",
+					"value":"Available until"
+				},
+				"account_downloads_expired":{
+					"title":"Account, Downloads, Expired",
+					"value":"This download has expired."
+				},
+				"account_downloads_used_up":{
+					"title":"Account, Downloads, Limit Reached",
+					"value":"No downloads left."
+				},
+				"account_dashboard_downloads_paging_label":{
+					"title":"Account Dashboard, Download Page Links ( Screen Readers )",
+					"value":"Download pages"
 				},
 				"account_dashboard_recent_orders_none":{
 					"title":"Account, Dashboard, Recent Order, No Orders",
@@ -4074,6 +4206,34 @@
 					"title":"Order Card: Several Items",
 					"value":"[count] items"
 				},
+				"account_orders_search_label":{
+					"title":"Account, Orders, Search Label",
+					"value":"Search your orders"
+				},
+				"account_orders_search_placeholder":{
+					"title":"Account, Orders, Search Placeholder",
+					"value":"Order number, product or tracking number"
+				},
+				"account_orders_search_button":{
+					"title":"Account, Orders, Search Button",
+					"value":"Search"
+				},
+				"account_orders_search_results":{
+					"title":"Account, Orders, Search Results For",
+					"value":"Results for “[search]”"
+				},
+				"account_orders_search_clear":{
+					"title":"Account, Orders, Show All Orders",
+					"value":"Show all orders"
+				},
+				"account_orders_search_none":{
+					"title":"Account, Orders, Search Found Nothing",
+					"value":"No orders match your search."
+				},
+				"account_orders_paging_label":{
+					"title":"Account, Orders, Page Links ( Screen Readers )",
+					"value":"Order pages"
+				},
 				"account_orders_and_more":{
 					"title":"Order Card: And More Items",
 					"value":"and [count] more"
@@ -4373,6 +4533,10 @@
 					"title":"Account, Subscriptions Title",
 					"value":"Your Active Subscriptions"
 				},
+				"account_subscriptions_paging_label":{
+					"title":"Account, Subscriptions, Page Links",
+					"value":"Subscription pages"
+				},
 				"account_canceled_subscriptions_title":{
 					"title":"Account, Canceled Subscriptions Title",
 					"value":"Your Canceled Subscriptions"
@@ -4605,6 +4769,154 @@
 					"title":"Account, Subscription Details, Choose Another Subscription ( 6.0.5 )",
 					"value":"Choose at least one other subscription, or choose This subscription only."
 				},
+				"payment_methods_intro":{
+					"title":"Account, Payment Methods, Intro",
+					"value":"The cards your subscriptions are billed to."
+				},
+				"payment_methods_none":{
+					"title":"Account, Payment Methods, No Saved Cards",
+					"value":"You have no saved cards."
+				},
+				"payment_methods_default":{
+					"title":"Account, Payment Methods, Default Badge",
+					"value":"Default"
+				},
+				"payment_methods_default_hint":{
+					"title":"Account, Payment Methods, Default Card Hint",
+					"value":"Pays for any subscription without a card of its own."
+				},
+				"payment_methods_expired_badge":{
+					"title":"Account, Payment Methods, Expired Badge",
+					"value":"Expired"
+				},
+				"payment_methods_soon_badge":{
+					"title":"Account, Payment Methods, Expires Soon Badge",
+					"value":"Expires soon"
+				},
+				"payment_methods_pays_for":{
+					"title":"Account, Payment Methods, Pays For Label",
+					"value":"Pays for"
+				},
+				"payment_methods_unused":{
+					"title":"Account, Payment Methods, Card Not Used",
+					"value":"Not used by a subscription."
+				},
+				"payment_methods_payment_failed":{
+					"title":"Account, Payment Methods, Payment Failed Badge",
+					"value":"Payment failed"
+				},
+				"payment_methods_use":{
+					"title":"Account, Payment Methods, Use For Subscriptions",
+					"value":"Use for subscriptions"
+				},
+				"payment_methods_use_hint":{
+					"title":"Account, Payment Methods, Use For Subscriptions Hint",
+					"value":"Choose the subscriptions this card pays for."
+				},
+				"payment_methods_use_save":{
+					"title":"Account, Payment Methods, Use This Card Button",
+					"value":"Use this card"
+				},
+				"payment_methods_use_expired":{
+					"title":"Account, Payment Methods, Card Expired",
+					"value":"This card has expired. Add a new card instead."
+				},
+				"payment_methods_make_default":{
+					"title":"Account, Payment Methods, Make Default Button",
+					"value":"Make default"
+				},
+				"payment_methods_remove":{
+					"title":"Account, Payment Methods, Remove Button",
+					"value":"Remove"
+				},
+				"payment_methods_remove_confirm":{
+					"title":"Account, Payment Methods, Remove Question",
+					"value":"Remove [card]?"
+				},
+				"payment_methods_remove_move":{
+					"title":"Account, Payment Methods, Move Subscriptions To",
+					"value":"Move its subscriptions to"
+				},
+				"payment_methods_remove_need_card":{
+					"title":"Account, Payment Methods, Add A Card First",
+					"value":"Add a new card for the subscriptions this card pays for, then remove it."
+				},
+				"payment_methods_remove_in_use":{
+					"title":"Account, Payment Methods, Card In Use",
+					"value":"Move the subscriptions this card pays for to another card before removing it."
+				},
+				"payment_methods_remove_button":{
+					"title":"Account, Payment Methods, Remove Card Button",
+					"value":"Remove card"
+				},
+				"payment_methods_add":{
+					"title":"Account, Payment Methods, Add A Card",
+					"value":"Add a card"
+				},
+				"payment_methods_add_default":{
+					"title":"Account, Payment Methods, Make This My Default",
+					"value":"Make this my default card"
+				},
+				"payment_methods_save":{
+					"title":"Account, Payment Methods, Save Card Button",
+					"value":"Save card"
+				},
+				"payment_methods_cancel":{
+					"title":"Account, Payment Methods, Cancel Button",
+					"value":"Cancel"
+				},
+				"payment_methods_added":{
+					"title":"Account, Payment Methods, Card Added",
+					"value":"Your card was added."
+				},
+				"payment_methods_applied":{
+					"title":"Account, Payment Methods, Subscriptions Moved",
+					"value":"Your subscriptions now use this card."
+				},
+				"payment_methods_applied_one":{
+					"title":"Account, Payment Methods, Subscription Moved",
+					"value":"Your subscription now uses this card."
+				},
+				"payment_methods_moved_one":{
+					"title":"Account, Payment Methods, Card Saved For One",
+					"value":"Your card was saved and 1 subscription now uses it."
+				},
+				"payment_methods_moved_many":{
+					"title":"Account, Payment Methods, Card Saved For Many",
+					"value":"Your card was saved and [count] subscriptions now use it."
+				},
+				"payment_methods_defaulted":{
+					"title":"Account, Payment Methods, Now The Default",
+					"value":"This card is now your default."
+				},
+				"payment_methods_removed":{
+					"title":"Account, Payment Methods, Card Removed",
+					"value":"The card was removed."
+				},
+				"payment_methods_failed":{
+					"title":"Account, Payment Methods, Change Failed",
+					"value":"That did not work. Please try again."
+				},
+				"payment_methods_expired":{
+					"title":"Account, Payment Methods, Session Ended",
+					"value":"Your session has ended. Please reload the page and try again."
+				},
+				"payment_methods_offline":{
+					"title":"Account, Payment Methods, Payment Service Unreachable",
+					"value":"We could not reach the payment service, so these are the cards your subscriptions last used. Please try again in a few minutes to make changes."
+				},
+				"payment_methods_attention_expired":{
+					"title":"Account, Payment Methods, A Card Expired",
+					"value":"A card your subscriptions use has expired. Add a new card to keep them going."
+				},
+				"payment_methods_attention_soon":{
+					"title":"Account, Payment Methods, A Card Expires Soon",
+					"value":"A card your subscriptions use expires soon. Add a new card to keep them going."
+				},
+				"payment_methods_attention_failing":{
+					"title":"Account, Payment Methods, A Payment Failed",
+					"value":"A subscription payment did not go through. Add a new card, or choose another card for it."
+				},
 				"subscription_details_payments_more":{
 					"title":"Account, Subscription Details, Load More Payments ( 6.0.5 )",
 					"value":"Load more"
@@ -4632,6 +4944,30 @@
 				"subscription_level_hint_up":{
 					"title":"Subscription Details, When A Higher Usage Level Starts ( 6.0.5 )",
 					"value":"A higher amount starts now, with the rest of this period charged today."
+				},
+				"subscription_units_hint_up":{
+					"title":"Subscription Details, A Per-Seat Plan That Only Adds Units ( 6.0.6 )",
+					"value":"You can add more [unit] here. To have fewer, please contact us."
+				},
+				"subscription_units_off":{
+					"title":"Subscription Details, A Per-Seat Plan Not Changed In My Account ( 6.0.6 )",
+					"value":"To change the number of [unit], please contact us."
+				},
+				"subscription_units_between":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units ( 6.0.6 )",
+					"value":"Choose from [min] to [max] [unit]."
+				},
+				"subscription_units_between_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units, In Steps ( 6.0.6 )",
+					"value":"Choose from [min] to [max] [unit], in steps of [step]."
+				},
+				"subscription_units_at_least":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most ( 6.0.6 )",
+					"value":"Choose [min] [unit] or more."
+				},
+				"subscription_units_at_least_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most, In Steps ( 6.0.6 )",
+					"value":"Choose [min] [unit] or more, in steps of [step]."
 				},
 				"subscription_details_past_payments":{
 					"title":"Account, Subscription Details, Past Payments Title",

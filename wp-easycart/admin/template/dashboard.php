@@ -56,7 +56,8 @@ if ( ! $ecv2_rp_license ) {
 		'icon' => 'dashicons-chart-area',
 		/* translators: %s: plan name, "Pro/Premium". */
 		'text' => sprintf( __( 'Free reports cover the Overview and Taxes. %s opens Products, Customers, Codes, Carts, Sources, Profit, Fulfillment, Searches and Subscriptions, with saved views and scheduled summaries.', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ),
-		'cta'  => array( wp_easycart_admin()->pro_install_url( 'trial', true ), __( 'Try Pro free', 'wp-easycart' ) ),
+		/* 6.0.6: the trial only where it can start ( wp_easycart_admin_edition::offers_trial() ), else the plans. */
+		'cta'  => wp_easycart_admin()->menu_offers_trial() ? array( wp_easycart_admin()->pro_install_url( 'trial', true ), __( 'Try Pro free', 'wp-easycart' ) ) : array( wp_easycart_admin_upsell::plan_url( 'pro', 'reports' ), __( 'See plans', 'wp-easycart' ) ),
 		'more' => true,
 	);
 } elseif ( $ecv2_rp_is_trial && $ecv2_rp_days_left > 0 ) {

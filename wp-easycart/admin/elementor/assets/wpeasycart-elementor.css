@@ -18,8 +18,8 @@
  */
 
 :where(body) {
-	--wpec-price-color: var(--e-global-color-primary, var(--wpec-text-color, currentColor));
-	--wpec-sale-price-color: var(--e-global-color-accent, var(--wpec-main-color, #b3261e));
+	--wpec-price-color: var(--wpec-text-color, currentColor);
+	--wpec-sale-price-color: var(--wpec-main-color, #b3261e);
 	--wpec-regular-price-color: var(--e-global-color-text, var(--wpec-muted-color, #6b6b6b));
 	--wpec-badge-bg: var(--e-global-color-accent, var(--wpec-main-color, #1d1d1d));
 	--wpec-badge-color: #ffffff;
@@ -31,6 +31,22 @@
 	--wpec-radius: 6px;
 	--wpec-success-color: #1e7e34;
 	--wpec-gap: 16px;
+}
+
+/*
+ * Prices ( 6.0.6 ): the kit's colour, mixed with the text around the price so it stays readable. Elementor's default kit makes
+ * Primary #6EC1E4 and Accent #61CE70, about 2:1 on white, and prices drawn straight in them were hard to read. 40% kit colour and
+ * 60% the colour of the text around it comes out darker on a light page and lighter on a dark one ( on Hello Elementor's #333333
+ * text: #4B6C7A, 5.6:1 on white ). A sale price usually sits inside the price's own colour ( a store card's price ), so it is the
+ * Accent mixed the same way and then a quarter darker ( #3F6E58 on that card, 5.8:1; still light on a dark page ). A colour chosen
+ * in Site Settings › WP EasyCart or in a widget's Style tab replaces the variable and is drawn exactly as chosen. Without
+ * color-mix() ( browsers before 2023 ) prices take the text's colour and a sale price the store's main colour.
+ */
+@supports ( color: color-mix( in srgb, red 40%, currentColor ) ) {
+	:where(body) {
+		--wpec-price-color: color-mix( in srgb, var(--e-global-color-primary, currentColor) 40%, currentColor );
+		--wpec-sale-price-color: color-mix( in srgb, color-mix( in srgb, var(--e-global-color-accent, var(--wpec-main-color, #b3261e)) 40%, currentColor ) 75%, #000 );
+	}
 }
 
 /* 2. Building blocks ( all :where(), so any widget rule beats them ) */

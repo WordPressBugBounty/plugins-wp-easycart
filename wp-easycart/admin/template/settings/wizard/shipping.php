@@ -96,7 +96,11 @@ $ship_to = method_exists( $wizard, 'ship_to_state' ) ? $wizard->ship_to_state() 
 				<p><?php echo esc_html( $ecwz_uk ? __( 'Royal Mail prices worked out from each parcel’s size, weight and destination, and live quotes from DHL, UPS and FedEx.', 'wp-easycart' ) : __( 'Real-time quotes from the carrier at checkout, based on box weight and destination.', 'wp-easycart' ) ); ?></p>
 				<div class="ecwz-ccard-act">
 					<span class="ecwz-badge ecwz-badge-amber"><?php echo esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : __( 'Pro/Premium', 'wp-easycart' ) ); ?></span>
+					<?php if ( $wizard->show_trial() ) { ?>
 					<a class="ecwz-btn ecwz-btn-sm" href="<?php echo esc_url( wp_easycart_admin()->pro_install_url( 'trial' ) ); ?>" target="_blank"><?php esc_html_e( 'Try free for 14 days', 'wp-easycart' ); ?></a>
+					<?php } else { /* 6.0.6: a site that had a key, or a person who cannot install plugins, is shown the plans */ ?>
+					<a class="ecwz-btn ecwz-btn-sm" href="<?php echo esc_url( wp_easycart_admin_upsell::plan_url( 'pro', 'shipping_ups' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See plans', 'wp-easycart' ); ?></a>
+					<?php } ?>
 				</div>
 			</div>
 			<?php } ?>

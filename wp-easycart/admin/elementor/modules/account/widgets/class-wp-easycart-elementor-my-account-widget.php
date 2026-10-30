@@ -6,7 +6,8 @@
  * email link ). Signed-in customers get a menu ( left, top, or none when an Account Navigation widget sits elsewhere ) and
  * the view it points to: dashboard, orders and order details, downloads, subscriptions and their details, addresses,
  * account details, payment methods. Every link stays on this page ( ?ec_page= ). With no setup it is the complete account
- * area, drawn by the store's own account templates.
+ * area, drawn by the store's own account templates. 6.0.6: an order's and a subscription's page draw no menu ( the page across the
+ * width, a link back to the list ) unless "Show the menu on an order's and a subscription's page" is on.
  *
  * @package  Wp_Easycart_Elementor
  * @since    6.0.2
@@ -73,7 +74,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 		 * @return array
 		 */
 		public function get_script_depends() {
-			return array_merge( parent::get_script_depends(), array( 'wpeasycart_google_recaptcha_js', 'wpeasycart_stripe_js' ) );
+			return array_merge( parent::get_script_depends(), array( 'wpeasycart_google_recaptcha_js', 'wpeasycart_stripe_js', 'wpeasycart_account_payment_methods_js' ) ); /* 6.0.6: the Payment methods view's script */
 		}
 
 		/**
@@ -99,7 +100,11 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 				'subscriptions'        => esc_html__( 'Subscriptions', 'wp-easycart' ),
 				'subscription_details' => esc_html__( 'Subscription details', 'wp-easycart' ),
 				'addresses'            => esc_html__( 'Addresses', 'wp-easycart' ),
+				'billing_information'  => esc_html__( 'Billing information', 'wp-easycart' ),
+				'shipping_information' => esc_html__( 'Shipping information', 'wp-easycart' ),
 				'details'              => esc_html__( 'Account details', 'wp-easycart' ),
+				'personal_information' => esc_html__( 'Basic information', 'wp-easycart' ),
+				'password'             => esc_html__( 'Change password', 'wp-easycart' ),
 				'payment_methods'      => esc_html__( 'Payment methods', 'wp-easycart' ),
 				'login'                => esc_html__( 'Visitor: sign in', 'wp-easycart' ),
 				'register'             => esc_html__( 'Visitor: create an account', 'wp-easycart' ),
@@ -125,8 +130,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 					'type'    => \Elementor\Controls_Manager::SELECT,
 					'default' => 'left',
 					'options' => array(
-						'left' => esc_html__( 'Beside the content', 'wp-easycart' ),
-						'top'  => esc_html__( 'Above the content', 'wp-easycart' ),
+						'left'  => esc_html__( 'Beside the content, on the left', 'wp-easycart' ),
+						'right' => esc_html__( 'Beside the content, on the right', 'wp-easycart' ),
+						'top'   => esc_html__( 'Above the content', 'wp-easycart' ),
 						'none' => esc_html__( 'Hidden ( use the Account Navigation widget )', 'wp-easycart' ),
 					),
 				)
@@ -138,6 +144,19 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 					'type'         => \Elementor\Controls_Manager::SWITCHER,
 					'default'      => 'yes',
 					'return_value' => 'yes',
+					'condition'    => array( 'menu_position!' => 'none' ),
+				)
+			);
+			// 6.0.6: off ( every widget saved before has no value: off ), an order's and a subscription's page take the whole width and
+			// lead back to their list, as the store's own account page draws them.
+			$this->add_control(
+				'menu_on_details',
+				array(
+					'label'        => esc_html__( 'Show the menu on an order\'s and a subscription\'s page', 'wp-easycart' ),
+					'type'         => \Elementor\Controls_Manager::SWITCHER,
+					'default'      => '',
+					'return_value' => 'yes',
+					'description'  => esc_html__( 'Off: those pages take the whole width, with a link back to the orders or subscriptions.', 'wp-easycart' ),
 					'condition'    => array( 'menu_position!' => 'none' ),
 				)
 			);
@@ -205,6 +224,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 		}
 
 		/**
+		 * Content › Look ( 6.0.6 ).
+		 *
+		 * @return bool
+		 */
+		protected function ec_has_look() {
+			return true;
+		}
+
+		/**
 		 * Wording this widget can replace ( Content › Texts ): the sign-in, sign-up and lost password pages.
 		 *
 		 * @return array
@@ -247,7 +275,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 		 * @return array
 		 */
 		protected function ec_classes( $settings ) {
-			$position = isset( $settings['menu_position'] ) && in_array( $settings['menu_position'], array( 'left', 'top', 'none' ), true ) ? $settings['menu_position'] : 'left';
+			$position = isset( $settings['menu_position'] ) && in_array( $settings['menu_position'], array( 'left', 'right', 'top', 'none' ), true ) ? $settings['menu_position'] : 'left';
 			$classes  = array_merge( array( 'wpec-acc--menu-' . $position ), parent::ec_classes( $settings ) );
 			if ( isset( $settings['show_register_box'] ) && 'yes' !== $settings['show_register_box'] ) {
 				$classes[] = 'wpec-acc--no-register-box';
@@ -315,8 +343,11 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 		 * @return bool
 		 */
 		private function item_on( $settings, $key ) {
-			if ( 'downloads' === $key && ! WP_EasyCart_Elementor_Account::sells_downloads() ) {
-				return false;
+			/* 6.0.6: a page of a split item ( Billing information … ) follows its item's switch. */
+			foreach ( self::split_items() as $parent => $parts ) {
+				if ( isset( $parts[ $key ] ) ) {
+					$key = $parent;
+				}
 			}
 			if ( ( 'subscriptions' === $key || 'payment_methods' === $key ) && ! WP_EasyCart_Elementor_Account::uses_subscriptions() ) {
 				return false;
@@ -341,17 +372,17 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 				'subscriptions'        => 'subscriptions',
 				'subscription_details' => 'subscription_details',
 				'addresses'            => 'addresses',
-				'billing_information'  => 'addresses',
-				'shipping_information' => 'addresses',
+				'billing_information'  => self::is_split( $settings, 'addresses' ) ? 'billing_information' : 'addresses',
+				'shipping_information' => self::is_split( $settings, 'addresses' ) ? 'shipping_information' : 'addresses',
 				'details'              => 'details',
-				'personal_information' => 'details',
-				'password'             => 'details',
+				'personal_information' => self::is_split( $settings, 'details' ) ? 'personal_information' : 'details',
+				'password'             => self::is_split( $settings, 'details' ) ? 'password' : 'details',
 				'payment_methods'      => 'payment_methods',
 				'reset_password'       => 'reset_password',
 				'members_only'         => 'members_only', /* 6.0.5: what unlocks a page with WP EasyCart Limit Access */
 			);
 			$view      = isset( $map[ $requested ] ) ? $map[ $requested ] : 'dashboard';
-			$item      = ( 'reset_password' === $view || 'members_only' === $view ) ? '' : self::menu_key_for( 'addresses' === $view ? 'billing_information' : ( 'details' === $view ? 'personal_information' : $view ) );
+			$item      = ( 'reset_password' === $view || 'members_only' === $view ) ? '' : self::menu_key_for( 'addresses' === $view ? 'billing_information' : ( 'details' === $view ? 'personal_information' : $view ), $settings );
 			if ( '' !== $item && 'dashboard' !== $item && ! $this->item_on( $settings, $item ) ) {
 				$view = 'dashboard';
 			}
@@ -410,8 +441,13 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 			}
 
 			$view     = $this->customer_view( $settings, $context );
-			$position = ( isset( $settings['menu_position'] ) && in_array( $settings['menu_position'], array( 'left', 'top', 'none' ), true ) ) ? $settings['menu_position'] : 'left';
-			$active   = self::menu_key_for( 'addresses' === $view ? 'billing_information' : ( 'details' === $view ? 'personal_information' : $view ) );
+			$position = ( isset( $settings['menu_position'] ) && in_array( $settings['menu_position'], array( 'left', 'right', 'top', 'none' ), true ) ) ? $settings['menu_position'] : 'left';
+			$active   = self::menu_key_for( 'addresses' === $view ? 'billing_information' : ( 'details' === $view ? 'personal_information' : $view ), $settings );
+			// 6.0.6: an order's or a subscription's page draws no menu unless the widget asks for it ( Show the menu on an order's and a
+			// subscription's page ): it leads back to its list instead.
+			if ( in_array( $view, array( 'order_details', 'subscription_details' ), true ) && ! ( isset( $settings['menu_on_details'] ) && 'yes' === $settings['menu_on_details'] ) ) {
+				$position = 'none';
+			}
 
 			echo '<div class="wpec-acc__layout">';
 			if ( 'none' !== $position ) {
@@ -428,7 +464,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 					WP_EasyCart_Elementor_Account_Views::order_details( $page, $page->wpec_details_order( $context['editor'] ), $views );
 					break;
 				case 'downloads':
-					WP_EasyCart_Elementor_Account_Views::downloads( $page, true );
+					WP_EasyCart_Elementor_Account_Views::downloads( $page, true, WP_EasyCart_Elementor_Account::view_url( 'downloads' ) );
 					break;
 				case 'subscriptions':
 					$page->display_subscriptions_page();
@@ -439,8 +475,20 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Widget' ) && class_exists
 				case 'addresses':
 					WP_EasyCart_Elementor_Account_Views::addresses( $page, 'both' );
 					break;
+				case 'billing_information':
+					WP_EasyCart_Elementor_Account_Views::addresses( $page, 'billing' );
+					break;
+				case 'shipping_information':
+					WP_EasyCart_Elementor_Account_Views::addresses( $page, 'shipping' );
+					break;
 				case 'details':
 					WP_EasyCart_Elementor_Account_Views::details( $page, 'both' );
+					break;
+				case 'personal_information':
+					WP_EasyCart_Elementor_Account_Views::details( $page, 'personal' );
+					break;
+				case 'password':
+					WP_EasyCart_Elementor_Account_Views::details( $page, 'password' );
 					break;
 				case 'payment_methods':
 					WP_EasyCart_Elementor_Account_Views::payment_methods( $page, true );

@@ -163,6 +163,17 @@ function wpeasycart_onepage_text( html ) {
 
 /* The checks and saves before any payment ( Place order, and PayPal's buttons from their click ). Answers a promise of
    true when the order can be paid; otherwise it has shown what is wrong. */
+/* What the store's order check is sent: with the terms box as the page shows it ( 6.0.6: the store refuses an order whose required box is
+   unticked, wp_easycart_checkout_needs ); a page without the box ( a store's copy of the template ) sends none, as before. */
+function wpeasycart_onepage_check_data( settings ) {
+	var data = { action: 'ec_ajax_onepage_check', wpeasycart_checkout_nonce: settings.getAttribute( 'data-check-nonce' ) };
+	var box = document.getElementById( 'ec_terms_agree' );
+	if ( box ) {
+		data.ec_terms_agree = ( ( 'checkbox' === box.type && box.checked ) || '2' == box.value ) ? 1 : 0;
+	}
+	return data;
+}
+
 function wpeasycart_onepage_ready_to_pay( skip_page_checks ) {
 	var ready = jQuery.Deferred();
 	var settings = document.getElementById( 'wpeasycart_onepage_place' );
@@ -211,7 +222,7 @@ function wpeasycart_onepage_ready_to_pay( skip_page_checks ) {
 			type: 'post',
 			dataType: 'json',
 			cache: false,
-			data: { action: 'ec_ajax_onepage_check', wpeasycart_checkout_nonce: settings.getAttribute( 'data-check-nonce' ) }
+			data: wpeasycart_onepage_check_data( settings )
 		} ).done( function( response ) {
 			var result = ( response && response.data ) ? response.data : {};
 			if ( ! response || ! response.success || ( result.errors && result.errors.length ) ) {
@@ -402,214 +413,8 @@ function wpeasycart_onepage_billing_request( nonce ) {
 	} );
 }
 
-/*
- * 6.0.2: the order summary beside the checkout ( .ec_cart_right_v2, both layouts ).
- * An inline script in ec_checkout_v2.php used to push it down with padding on every scroll, with no limit: a summary taller
- * than the window made the page longer at each scroll, so it could be scrolled far past the checkout. The summary now stays
- * in view with position: sticky, which never changes the page's height and stops at the end of the checkout, and only while
- * it sits beside the checkout and fits in the window below any fixed header; otherwise it scrolls with the page. A theme's
- * copy of the template that still carries the old script has its padding cancelled on wide screens.
- */
-var wpeasycart_onepage_summary = { frame: 0, styled: false, list: null, observer: null, observed: [] };
-
-function wpeasycart_onepage_summary_style() {
-	if ( wpeasycart_onepage_summary.styled || ! document.head ) {
-		return;
-	}
-	wpeasycart_onepage_summary.styled = true;
-	var style = document.createElement( 'style' );
-	style.id = 'wpeasycart-onepage-summary-css';
-	style.appendChild( document.createTextNode(
-		'@media only screen and ( min-width:990px ){ .ec_cart_right.ec_cart_right_v2{ padding-top:0 !important; } }' +
-		'.ec_cart_right.ec_cart_right_v2.ec_cart_right_sticky{ position:-webkit-sticky; position:sticky; }'
-	) );
-	document.head.appendChild( style );
-}
-
-/* How far down a fixed or sticky header ( and the admin bar ) reaches at the top of the window, plus a gap. */
-function wpeasycart_onepage_summary_top( summary ) {
-	var top = 0;
-	var width = document.documentElement.clientWidth || window.innerWidth || 0;
-	var limit = ( window.innerHeight || 0 ) * 0.4;
-	if ( width && document.elementFromPoint && window.getComputedStyle ) {
-		[ 0.15, 0.5, 0.85 ].forEach( function( share ) {
-			var node = document.elementFromPoint( Math.round( width * share ), 1 );
-			while ( node && 1 === node.nodeType && node !== document.body && node !== document.documentElement ) {
-				if ( node === summary || summary.contains( node ) ) {
-					break;
-				}
-				var position = window.getComputedStyle( node ).position;
-				if ( 'fixed' === position || 'sticky' === position ) {
-					var rect = node.getBoundingClientRect();
-					if ( rect.top <= 1 && rect.bottom > top && rect.bottom <= limit ) {
-						top = rect.bottom;
-					}
-					break;
-				}
-				node = node.parentNode;
-			}
-		} );
-	}
-	return Math.round( top ) + 20;
-}
-
-function wpeasycart_onepage_summary_layout() {
-	var list = wpeasycart_onepage_summary.list;
-	if ( ! list ) {
-		list = wpeasycart_onepage_summary.list = document.getElementsByClassName( 'ec_cart_right_v2' ); /* live: the checkout is drawn after the page loads */
-	}
-	if ( ! list.length ) {
-		return;
-	}
-	wpeasycart_onepage_summary_style();
-	var watch = [];
-	for ( var i = 0; i < list.length; i++ ) {
-		var summary = list[ i ];
-		var left = summary.parentNode ? summary.parentNode.querySelector( '.ec_cart_left' ) : null;
-		var sticky = false;
-		var top = 0;
-		if ( left && null !== summary.offsetParent ) {
-			var a = left.getBoundingClientRect();
-			var b = summary.getBoundingClientRect();
-			/* Beside the checkout ( two columns, either side ), not below it ( one column on phones and narrow screens ). */
-			if ( a.width > 0 && b.width > 0 && ( b.left >= a.right - 2 || b.right <= a.left + 2 ) ) {
-				top = wpeasycart_onepage_summary_top( summary );
-				sticky = ( summary.offsetHeight + top + 16 <= ( window.innerHeight || document.documentElement.clientHeight || 0 ) );
-			}
-		}
-		if ( sticky ) {
-			summary.classList.add( 'ec_cart_right_sticky' );
-			summary.style.top = top + 'px';
-		} else if ( summary.classList.contains( 'ec_cart_right_sticky' ) ) {
-			summary.classList.remove( 'ec_cart_right_sticky' );
-			summary.style.top = '';
-		}
-		watch.push( summary );
-		if ( left ) {
-			watch.push( left );
-		}
-	}
-	/* Heights change without a scroll ( a coupon, the totals, a section drawn again ): look again when they do. */
-	var changed = ( watch.length !== wpeasycart_onepage_summary.observed.length ) || watch.some( function( node, n ) {
-		return node !== wpeasycart_onepage_summary.observed[ n ];
-	} );
-	if ( window.ResizeObserver && changed ) {
-		if ( ! wpeasycart_onepage_summary.observer ) {
-			wpeasycart_onepage_summary.observer = new window.ResizeObserver( wpeasycart_onepage_summary_queue );
-		}
-		wpeasycart_onepage_summary.observer.disconnect();
-		watch.forEach( function( node ) {
-			wpeasycart_onepage_summary.observer.observe( node );
-		} );
-		wpeasycart_onepage_summary.observed = watch;
-	}
-}
-
-function wpeasycart_onepage_summary_queue() {
-	if ( wpeasycart_onepage_summary.frame ) {
-		return;
-	}
-	var later = window.requestAnimationFrame || function( callback ) {
-		return window.setTimeout( callback, 16 );
-	};
-	wpeasycart_onepage_summary.frame = later( function() {
-		wpeasycart_onepage_summary.frame = 0;
-		wpeasycart_onepage_summary_layout();
-	} );
-}
-
-( function() {
-	window.addEventListener( 'scroll', wpeasycart_onepage_summary_queue, { passive: true } );
-	window.addEventListener( 'resize', wpeasycart_onepage_summary_queue );
-	window.addEventListener( 'load', wpeasycart_onepage_summary_queue );
-	if ( 'loading' === document.readyState ) {
-		document.addEventListener( 'DOMContentLoaded', wpeasycart_onepage_summary_queue );
-	} else {
-		wpeasycart_onepage_summary_queue();
-	}
-	if ( window.jQuery ) {
-		window.jQuery( document ).on( 'wpeasycart_cart_updated', wpeasycart_onepage_summary_queue );
-	}
-} )();
-
-/*
- * 6.0.5: the Express checkout strip ( .ec_cart_express_button_container, ec_cart_information_v2.php ). Its buttons ( Apple Pay, Google Pay,
- * the Stripe wallet button, each PayPal button ) share rows evenly: as many on a row as fit at the smallest button width ( 160px ), then
- * the rows balanced, so four buttons are two and two and five are three and two, never a row with one button left over beside empty
- * space; the last row's buttons stretch to fill it. Only buttons on show count ( a wallet whose script did not start it is hidden ). The
- * strip is laid out again when it changes size or a button comes or goes, and each payment script calls this once its buttons are drawn.
- * Writes --wpec-express-basis ( each button's share of a row, ec-store.css ) and data-wpec-express-count / -cols on the strip.
- */
-var wpeasycart_express = {
-	min: 160,
-	items: '#wp-easycart-square-apple-pay-button, #wp-easycart-square-google-pay-button, #payment-request-button, #paypal-button-container > .wpec-express-paypal, .ec_cart_express_button_container > #paypal-button-container:not(.wpec-express-split)',
-	frame: 0
-};
-
-function wpeasycart_express_lay( box ) {
-	var shown = 0;
-	var items = box.querySelectorAll( wpeasycart_express.items );
-	for ( var i = 0; i < items.length; i++ ) {
-		if ( items[ i ].getClientRects().length ) {
-			shown++;
-		}
-	}
-	var gap = parseFloat( window.getComputedStyle( box ).columnGap ) || 0;
-	var fit = Math.max( 1, Math.floor( ( box.clientWidth + gap ) / ( wpeasycart_express.min + gap ) ) );
-	var count = Math.max( shown, 1 );
-	var cols = Math.min( count, fit );
-	cols = Math.ceil( count / Math.ceil( count / cols ) );
-	/* Half a pixel under an exact share, so rounding never pushes a row's last button onto the next row ( the buttons grow to fill it ). */
-	var basis = 'calc( ( 100% - ' + ( ( cols - 1 ) * gap ) + 'px ) / ' + cols + ' - 0.5px )';
-	if ( box.wpecExpressBasis !== basis ) {
-		box.wpecExpressBasis = basis;
-		box.style.setProperty( '--wpec-express-basis', basis );
-	}
-	box.setAttribute( 'data-wpec-express-count', String( shown ) );
-	box.setAttribute( 'data-wpec-express-cols', String( cols ) );
-}
-
-function wpeasycart_express_queue() {
-	if ( wpeasycart_express.frame ) {
-		return;
-	}
-	var later = window.requestAnimationFrame || function( callback ) {
-		return window.setTimeout( callback, 16 );
-	};
-	wpeasycart_express.frame = later( function() {
-		wpeasycart_express.frame = 0;
-		wpeasycart_express_layout();
-	} );
-}
-
-function wpeasycart_express_layout() {
-	var boxes = document.querySelectorAll( '.ec_cart_express_button_container' );
-	for ( var i = 0; i < boxes.length; i++ ) {
-		if ( ! boxes[ i ].wpecExpressWatched ) {
-			boxes[ i ].wpecExpressWatched = true;
-			if ( window.ResizeObserver ) {
-				new window.ResizeObserver( wpeasycart_express_queue ).observe( boxes[ i ] );
-			}
-			if ( window.MutationObserver ) {
-				new window.MutationObserver( wpeasycart_express_queue ).observe( boxes[ i ], { childList: true, subtree: true, attributes: true, attributeFilter: [ 'hidden', 'class', 'style' ] } );
-			}
-		}
-		wpeasycart_express_lay( boxes[ i ] );
-	}
-}
-window.wpeasycart_express_layout = wpeasycart_express_layout;
-
-( function() {
-	window.addEventListener( 'resize', wpeasycart_express_queue );
-	if ( 'loading' === document.readyState ) {
-		document.addEventListener( 'DOMContentLoaded', wpeasycart_express_queue );
-	} else {
-		wpeasycart_express_queue();
-	}
-	if ( window.jQuery ) {
-		window.jQuery( document ).on( 'wpeasycart_cart_updated', wpeasycart_express_queue );
-	}
-} )();
+/* 6.0.2: the order summary beside the checkout stays in view while it fits the window: since 6.0.6 in ec-checkout-summary.js
+   ( wpeasycart_onepage_summary_*() ), which both checkouts load. */
 
 /* An older ec-store.js ( a theme's copy, or the minified build ) validates without handing over to Place order: wrap it. */
 ( function() {

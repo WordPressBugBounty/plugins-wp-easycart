@@ -170,8 +170,8 @@ $ssl_badge = $env['https']
 				echo esc_html( sprintf( __( 'Through Stripe: %s.', 'wp-easycart' ), implode( ', ', $pro_methods ) ) );
 			}
 			?>
-			<a href="https://docs.wpeasycart.com/wp-easycart-administrative-console-guide/?section=payment" target="_blank" rel="noopener noreferrer" class="ecwz-lnk"><?php esc_html_e( 'See the list', 'wp-easycart' ); ?></a> ·
-			<a href="<?php echo esc_url( wp_easycart_admin()->pro_install_url( 'trial' ) ); ?>" target="_blank" class="ecwz-lnk"><?php esc_html_e( 'Start 14-day trial', 'wp-easycart' ); ?></a>
+			<a href="https://docs.wpeasycart.com/wp-easycart-administrative-console-guide/?section=payment" target="_blank" rel="noopener noreferrer" class="ecwz-lnk"><?php esc_html_e( 'See the list', 'wp-easycart' ); ?></a><?php if ( $wizard->show_trial() ) { /* 6.0.6: only where the trial can start */ ?> ·
+			<a href="<?php echo esc_url( wp_easycart_admin()->pro_install_url( 'trial' ) ); ?>" target="_blank" class="ecwz-lnk"><?php esc_html_e( 'Start 14-day trial', 'wp-easycart' ); ?></a><?php } ?>
 		</div>
 		<?php } ?>
 

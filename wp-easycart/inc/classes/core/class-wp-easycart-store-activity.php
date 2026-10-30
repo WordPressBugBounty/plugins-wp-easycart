@@ -12,7 +12,10 @@
  * - Visits per source type per day ( ec_report_visit_day ): ec-order-source.js reports a new visit, so visits follow the
  *   Cookie consent setting exactly as order sources do.
  * - Checkout steps per day ( ec_report_step_day ): cart, checkout, payment, order, each counted once per cart session. The
- *   session is kept for two days as a keyed hash ( ec_report_session ), only to count a step once.
+ *   session is kept for two days as a keyed hash ( ec_report_session ), only to count a step once, and follows the cart
+ *   when its session id changes ( a sign in at checkout, 6.0.6 ). A subscription's checkout page counts as its cart and
+ *   checkout, its payment form as the payment step and its first order as the order ( 6.0.6: a store selling only
+ *   subscriptions counted nothing ).
  * - Stock sold at checkout goes into the inventory log ( ec_inventory_log, source order ) that WP EasyCart PRO's stock
  *   history shows, unless the path that took it already announced it ( wpeasycart_inventory_stock_changed ).
  *
@@ -100,6 +103,8 @@ if ( ! class_exists( 'wp_easycart_store_activity' ) ) :
 			add_action( 'wpeasycart_cart_item_added', array( __CLASS__, 'cart_item_added' ), 20, 5 );
 			add_action( 'wp_easycart_display_cart_before', array( __CLASS__, 'cart_viewed' ), 10, 1 );
 			add_action( 'wpeasycart_order_inserted', array( __CLASS__, 'order_placed' ), 60, 1 );
+			add_action( 'wpeasycart_subscription_first_order_inserted', array( __CLASS__, 'order_placed' ), 60, 1 );
+			add_action( 'wpeasycart_session_rotated', array( __CLASS__, 'session_rotated' ), 10, 2 );
 			add_action( 'wpeasycart_order_paid', array( __CLASS__, 'touch_order' ), 60, 1 );
 			add_action( 'wpeasycart_order_status_update', array( __CLASS__, 'touch_order' ), 60, 1 );
 			add_action( 'wpeasycart_inventory_stock_changed', array( __CLASS__, 'stock_announced' ), 1, 1 );
@@ -690,13 +695,56 @@ if ( ! class_exists( 'wp_easycart_store_activity' ) ) :
 		}
 
 		/**
-		 * Action wpeasycart_order_inserted: a checkout placed an order.
+		 * Actions wpeasycart_order_inserted and ( 6.0.6 ) wpeasycart_subscription_first_order_inserted: a checkout placed an order.
 		 *
 		 * @param int $order_id Order.
 		 */
 		public static function order_placed( $order_id ) {
 			self::touch_order( $order_id );
 			self::step( 'order' );
+		}
+
+		/**
+		 * The subscription page shows a subscription to buy ( ec_cartpage::display_subscription_page() ). It is the subscription's
+		 * cart and checkout in one ( a buy link counts the cart too ), and once the shopper's account or email is settled its payment
+		 * form shows, the payment step.
+		 *
+		 * @since 6.0.6
+		 * @param bool $payment_open The payment form shows ( an account is signed in, or the email was confirmed for later ).
+		 */
+		public static function subscription_page( $payment_open ) {
+			self::step( $payment_open ? 'payment' : 'checkout' );
+		}
+
+		/**
+		 * Action wpeasycart_session_rotated: the cart's session id changed ( a sign in or out, a restore link ). The steps it
+		 * already counted go with it, so the next step does not count the cart and checkout again.
+		 *
+		 * @since 6.0.6
+		 * @param string $old_id Previous session id.
+		 * @param string $new_id New session id.
+		 */
+		public static function session_rotated( $old_id, $new_id ) {
+			global $wpdb;
+			$old_id = (string) $old_id;
+			$new_id = (string) $new_id;
+			if ( '' === $old_id || '' === $new_id || $old_id === $new_id || ! self::enabled() ) {
+				return;
+			}
+			$old_key = substr( wp_hash( 'wpec-activity|' . $old_id ), 0, 32 );
+			$new_key = substr( wp_hash( 'wpec-activity|' . $new_id ), 0, 32 );
+			$old     = $wpdb->get_row( $wpdb->prepare( 'SELECT stat_date, steps FROM ec_report_session WHERE session_key = %s', $old_key ) );
+			if ( ! $old ) {
+				return;
+			}
+			$new = $wpdb->get_var( $wpdb->prepare( 'SELECT steps FROM ec_report_session WHERE session_key = %s', $new_key ) );
+			if ( null === $new ) {
+				$wpdb->query( $wpdb->prepare( 'UPDATE ec_report_session SET session_key = %s WHERE session_key = %s', $new_key, $old_key ) );
+				return;
+			}
+			$steps = array_values( array_intersect( self::STEPS, array_merge( explode( ',', (string) $old->steps ), explode( ',', (string) $new ) ) ) );
+			$wpdb->query( $wpdb->prepare( 'UPDATE ec_report_session SET steps = %s WHERE session_key = %s', implode( ',', $steps ), $new_key ) );
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM ec_report_session WHERE session_key = %s', $old_key ) );
 		}
 
 		/**

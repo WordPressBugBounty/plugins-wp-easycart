@@ -80,7 +80,35 @@ if ( ! function_exists( 'wp_easycart_elementor_upgrade_url' ) ) {
 	 */
 	function wp_easycart_elementor_upgrade_url( $feature = '' ) {
 		$url = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::PRICING_URL : 'https://www.wpeasycart.com/wordpress-shopping-cart-pricing/';
+		if ( wp_easycart_elementor_offers_trial() ) {
+			$url = wp_easycart_admin()->pro_install_url( 'trial' ); /* 6.0.6: the Free plan starts the Pro trial */
+		}
 		return (string) apply_filters( 'wp_easycart_elementor_upgrade_url', $url, $feature );
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_elementor_offers_trial' ) ) {
+	/**
+	 * A locked Elementor feature offers the Pro trial ( 6.0.6: wp_easycart_admin_edition::offers_trial(), where the admin's classes
+	 * are loaded: the editor's panel; the preview keeps the pricing page ).
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	function wp_easycart_elementor_offers_trial() {
+		return function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'menu_offers_trial' ) && wp_easycart_admin()->menu_offers_trial();
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_elementor_upgrade_label' ) ) {
+	/**
+	 * The words on a locked Elementor feature's button: Try Pro free where it starts the trial, else Upgrade.
+	 *
+	 * @since 6.0.6
+	 * @return string
+	 */
+	function wp_easycart_elementor_upgrade_label() {
+		return wp_easycart_elementor_offers_trial() ? __( 'Try Pro free', 'wp-easycart' ) : __( 'Upgrade', 'wp-easycart' );
 	}
 }
 

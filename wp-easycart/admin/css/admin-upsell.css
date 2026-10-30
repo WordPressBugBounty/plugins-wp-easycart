@@ -115,7 +115,23 @@ body.ecv2-upsell-lock { overflow:hidden; }
 .ecv2-upsell-docs { font-size:12px; font-weight:600; color:var(--ecv2-primary-dark, #15803d); text-decoration:none !important; white-space:nowrap; }
 .ecv2-upsell-docs:hover { text-decoration:underline !important; }
 
+/* 6.0.6: the Free plan's Pro features lead with the free trial ( .is-trial ): one trial card where the plans were, the plans a line
+   in the foot. The "installed but switched off" note goes too: the trial switches WP EasyCart PRO on. */
+.ecv2-upsell-trialbox, .ecv2-upsell-buy { display:none; }
+.ecv2-upsell.is-trial .ecv2-upsell-plans, .ecv2-upsell.is-trial .ecv2-upsell-trial, .ecv2-upsell.is-trial .ecv2-upsell-notice { display:none !important; }
+.ecv2-upsell.is-trial .ecv2-upsell-trialbox { display:flex; align-items:center; gap:14px; margin:16px 26px 6px; padding:16px 18px; border:1px solid var(--ecv2-primary, #16a34a); border-radius:12px; background:var(--ecv2-primary-light, #ecfdf5); }
+.ecv2-upsell-trialbox-icon { flex-shrink:0; color:var(--ecv2-primary, #16a34a); font-size:24px; width:24px; height:24px; }
+.ecv2-upsell-trialbox-copy { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.ecv2-upsell-trialbox-copy strong { font-size:15px; line-height:1.3; color:var(--ecv2-g900, #111827); }
+.ecv2-upsell-trialbox-copy span { font-size:12.5px; line-height:1.45; color:var(--ecv2-g600, #4b5563); }
+.ecv2-upsell-trialbox .ecv2-upsell-trialbox-cta { flex-shrink:0; justify-content:center; white-space:nowrap; text-decoration:none !important; }
+.ecv2-upsell.is-trial .ecv2-upsell-buy { display:inline; font-size:12px; line-height:1.45; color:var(--ecv2-g600, #4b5563); }
+.ecv2-upsell-buy a { font-weight:600; color:var(--ecv2-primary-dark, #15803d); text-decoration:underline; }
+.ecv2-upsell.is-update .ecv2-upsell-trialbox, .ecv2-upsell.is-update .ecv2-upsell-buy { display:none !important; }
+
 @media screen and (max-width:640px) {
+	.ecv2-upsell.is-trial .ecv2-upsell-trialbox { flex-wrap:wrap; margin-left:16px; margin-right:16px; }
+	.ecv2-upsell-trialbox .ecv2-upsell-trialbox-cta { width:100%; }
 	.ecv2-upsell-plans, .ecv2-locked-kpis { grid-template-columns:1fr; }
 	.ecv2-upsell-hero, .ecv2-upsell-plans, .ecv2-upsell-foot { padding-left:16px; padding-right:16px; }
 	.ecv2-upsell-stat, .ecv2-upsell-notice { margin-left:16px; margin-right:16px; }

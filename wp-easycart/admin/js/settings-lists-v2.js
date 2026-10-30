@@ -156,8 +156,12 @@ jQuery( function( $ ) {
 		$wrap.on( 'change', '#eclite_access', function() { $( '#rlv2_panels' ).toggle( this.checked ); } );
 		$( document ).on( 'mousedown', function( e ) { if ( ! $( e.target ).closest( '.ecrl-add' ).length ) { $( '#ecrl_results' ).hide(); } } );
 		$( document ).on( 'change', '.ecv2-role-access', function() { var $cb = $( this ), id = $cb.data( 'id' ), on = $cb.is( ':checked' ) ? 1 : 0; post( 'ecv2_role_toggle_access', nonce, { role_id: id, on: on }, function() { ecv2_toast( on ? T( 'Remote admin access on.' ) : T( 'Remote admin access off.' ), 'success' ); }, function( m ) { $cb.prop( 'checked', ! on ); ecv2_toast( m, 'error' ); } ); } );
-		if ( window.eclite ) {
-			var base_save = eclite.save;
+		/* 6.0.6: catalog-editor-lite-v2.js prints after this script and makes window.eclite in its own ready handler, so the role's save
+		   is put in place after that one ran ( a ready handler added from inside one runs after the rest ). Before, eclite did not
+		   exist yet here and the lite editor's own save ran: it never sent the remote admin panels ( a save cleared them ) and dropped
+		   the answer's words. */
+		$( function() {
+			if ( ! window.eclite ) { return; }
 			eclite.save = function() {
 				var $root = $( '#eclite' ); var data = {};
 				$root.find( '[data-field]' ).each( function() { data[ $( this ).data( 'field' ) ] = this.type === 'checkbox' ? ( this.checked ? 1 : 0 ) : this.value; } );
@@ -167,8 +171,20 @@ jQuery( function( $ ) {
 					$btn.prop( 'disabled', false ); $( '#eclite_dirty' ).removeClass( 'is-visible' ); $( '#eclite_h_title' ).text( d.label );
 					var $h = $( '#eclite_health .ecdv2-health-items' ).empty(); $.each( d.health || [], function( i, h ) { $h.append( '<div class="ecdv2-health-item ' + ( h.ok ? 'is-ok' : 'is-warn' ) + '"><span class="dashicons dashicons-' + ( h.ok ? 'yes' : 'warning' ) + '"></span><span class="ecdv2-health-label">' + esc( h.label ) + '</span></div>' ); } );
 					ecv2_toast( d.message, 'success' );
+					if ( Object.prototype.hasOwnProperty.call( d, 'access_note' ) ) { rename_note( d.access_note ); }
 				}, function( m ) { $btn.prop( 'disabled', false ); ecv2_toast( m, 'error' ); } );
 			};
+		} );
+		/* 6.0.6 ( FREE #511 ): a rename answers access_note ( ecv2_role_rename_answer() ): the pages whose members-only shortcodes or WP
+		   EasyCart blocks still name the old name, which only the store owner can change. Every word comes from the server. */
+		function rename_note( note ) {
+			var $n = $( '#ecrl_rename_note' );
+			if ( ! $n.length ) { return; }
+			if ( ! note || ! note.text ) { $n.hide().empty(); return; }
+			var html = '<span class="dashicons dashicons-warning" aria-hidden="true"></span><div><p style="margin:0 0 6px">' + esc( note.text ) + '</p><ul style="margin:0;padding-inline-start:18px;list-style:disc">';
+			$.each( note.pages || [], function( i, p ) { html += '<li>' + ( p.url ? '<a href="' + ea( p.url ) + '" target="_blank" rel="noopener">' + esc( p.title ) + '</a>' : esc( p.title ) ) + '</li>'; } );
+			if ( note.more ) { html += '<li>' + esc( note.more ) + '</li>'; }
+			$n.html( html + '</ul></div>' ).show();
 		}
 		window.ecrole = {
 			new_role: function( anchor ) {

@@ -676,6 +676,21 @@ if ( ! class_exists( 'wp_easycart_subscription_changes' ) ) :
 				'change_id'     => 0,
 				'at'            => 0,
 			);
+
+			/*
+			 * 6.0.6 ( #514 ): a customer's number of units follows the plan's change setting ( more only, or not in My Account ) and stays
+			 * within the plan's fewest and most units ( a number kept on another plan too ), on every path that reaches here ( My Account's
+			 * confirm, the older Save and account form ); the store's own changes are not limited.
+			 */
+			if ( 'customer' === $args['source'] ) {
+				global $wpdb;
+				$refusal = self::units_refusal_text( $wpdb->get_row( $wpdb->prepare( 'SELECT product_id, quantity FROM ec_subscription WHERE subscription_id = %d', (int) $subscription_id ) ), (int) $product_id, (int) $quantity );
+				if ( '' !== $refusal ) {
+					$out['state']   = 'refused';
+					$out['message'] = $refusal;
+					return $out;
+				}
+			}
 			if ( ! self::active() ) {
 				/* No change table yet, or an older gateway ( WP EasyCart PRO before 6.0.3 ): the change applies now, as before. */
 				$changed      = function_exists( 'wp_easycart_change_subscription_plan' ) ? wp_easycart_change_subscription_plan( (int) $subscription_id, (int) $product_id, (int) $quantity, $args ) : new WP_Error( 'core', 'missing' );
@@ -1994,6 +2009,28 @@ if ( ! class_exists( 'wp_easycart_subscription_changes' ) ) :
 		}
 
 		/**
+		 * 6.0.6 ( #514 ): why a customer may not have a number of units in My Account, in their words ( a plan priced per unit whose
+		 * change setting is "more only" or "not in My Account", or a number outside its fewest and most units ); '' when they may.
+		 *
+		 * @since 6.0.6
+		 * @param object|null $row        ec_subscription row ( product_id, quantity ).
+		 * @param int         $product_id The plan asked for ( 0 = the subscription's ).
+		 * @param int         $quantity   The quantity asked for ( 0 = keep ).
+		 * @return string Plain text.
+		 */
+		public static function units_refusal_text( $row, $product_id, $quantity ) {
+			if ( ! is_object( $row ) || ! class_exists( 'wp_easycart_subscription_levels' ) ) {
+				return '';
+			}
+			$why = wp_easycart_subscription_levels::units_refusal( $row, (int) $product_id, (int) $quantity );
+			if ( '' === $why ) {
+				return '';
+			}
+			$text = wp_easycart_subscription_levels::units_text( $why, ( (int) $product_id > 0 ) ? (int) $product_id : (int) $row->product_id, (int) $row->quantity );
+			return ( '' !== $text ) ? $text : self::text( 'subscription_change_unavailable' );
+		}
+
+		/**
 		 * The subscription page to return to.
 		 *
 		 * @param int    $subscription_id Subscription.
@@ -2017,7 +2054,13 @@ if ( ! class_exists( 'wp_easycart_subscription_changes' ) ) :
 			wp_easycart_subscription_change_guard();
 			$row = self::request_subscription( 'change_plan' );
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- wp_easycart_subscription_change_guard() checked the nonce first.
-			$preview = self::preview( (int) $row->subscription_id, isset( $_POST['product_id'] ) ? (int) $_POST['product_id'] : 0, self::request_quantity( $row ), self::request_level() );
+			$product_id = isset( $_POST['product_id'] ) ? (int) $_POST['product_id'] : 0;
+			$quantity   = self::request_quantity( $row );
+			$refusal    = self::units_refusal_text( $row, $product_id, $quantity ); /* 6.0.6: a per-seat plan's change setting ( #514 ) */
+			if ( '' !== $refusal ) {
+				wp_send_json_error( array( 'message' => $refusal ) );
+			}
+			$preview = self::preview( (int) $row->subscription_id, $product_id, $quantity, self::request_level() );
 			if ( is_wp_error( $preview ) ) {
 				wp_send_json_error( array( 'message' => self::text( 'subscription_change_error' ) ) );
 			}
@@ -2068,6 +2111,9 @@ if ( ! class_exists( 'wp_easycart_subscription_changes' ) ) :
 						'key'           => self::publishable_key(),
 					)
 				);
+			}
+			if ( 'refused' === $result['state'] && '' !== (string) $result['message'] ) {
+				wp_send_json_error( array( 'message' => (string) $result['message'] ) ); /* 6.0.6: why ( a per-seat plan's change setting ) */
 			}
 			$keys = array(
 				'declined' => 'subscription_change_declined',

@@ -149,12 +149,14 @@ if ( ! class_exists( 'wp_easycart_admin_manufacturer_table' ) ) :
 		public function permalink() { return $this->post ? get_permalink( $this->post ) : ''; }
 		public function slug_prefix() { $link = $this->permalink(); if ( ! $link ) { return '/store/'; } $path = rtrim( (string) wp_parse_url( $link, PHP_URL_PATH ), '/' ); $pos = strrpos( $path, '/' ); return false === $pos ? '/' : substr( $path, 0, $pos + 1 ); }
 		public function health() {
-			return array(
+			/* 6.0.6: the EU product safety details, while product pages show them. */
+			$safety = class_exists( 'wp_easycart_admin_product_safety' ) ? wp_easycart_admin_product_safety::manufacturer_health( $this->m ) : null;
+			return array_merge( array(
 				array( 'ok' => $this->total > 0, 'label' => $this->total ? sprintf( _n( '%d product', '%d products', $this->total, 'wp-easycart' ), $this->total ) : __( 'No products assigned', 'wp-easycart' ) ),
 				array( 'ok' => 0 === $this->inactive, 'label' => $this->inactive ? sprintf( _n( '%d product is inactive', '%d products are inactive', $this->inactive, 'wp-easycart' ), $this->inactive ) : __( 'All products active', 'wp-easycart' ) ),
 				array( 'ok' => $this->post && '' !== trim( (string) $this->post->post_excerpt ), 'label' => $this->post && '' !== trim( (string) $this->post->post_excerpt ) ? __( 'Has a search excerpt', 'wp-easycart' ) : __( 'No search excerpt (helps SEO)', 'wp-easycart' ) ),
 				array( 'ok' => (bool) $this->post, 'label' => $this->post ? __( 'Manufacturer page linked', 'wp-easycart' ) : __( 'Page missing — save to recreate', 'wp-easycart' ) ),
-			);
+			), $safety ? array( $safety ) : array() );
 		}
 		public function output() {
 			if ( ! $this->load( isset( $_GET['manufacturer_id'] ) ? (int) $_GET['manufacturer_id'] : 0 ) ) {
@@ -257,6 +259,7 @@ function ecv2_manufacturer_save() {
 	$name = is_array( $d ) && isset( $d['name'] ) ? sanitize_text_field( $d['name'] ) : '';
 	if ( '' === $name ) { wp_send_json_error( array( 'message' => __( 'A name is required.', 'wp-easycart' ) ) ); }
 	$wpdb->update( 'ec_manufacturer', array( 'name' => $name ), array( 'manufacturer_id' => $id ) );
+	if ( class_exists( 'wp_easycart_admin_product_safety' ) ) { wp_easycart_admin_product_safety::save_manufacturer( $id, $d ); } /* 6.0.6: the Product safety ( EU ) card */
 	$old_link = $row->post_id ? get_permalink( (int) $row->post_id ) : '';
 	$post = array( 'post_content' => '[ec_store manufacturerid="' . $id . '"]', 'post_status' => 'publish', 'post_title' => wp_easycart_language()->convert_text( $name ), 'post_type' => 'ec_store', 'post_excerpt' => isset( $d['excerpt'] ) ? sanitize_text_field( $d['excerpt'] ) : '' );
 	$slug = isset( $d['slug'] ) ? sanitize_title( $d['slug'] ) : ''; if ( '' !== $slug ) { $post['post_name'] = $slug; }

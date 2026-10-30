@@ -85,6 +85,10 @@
 					"title":"Shop Widgets, More Swatches ( [count] )",
 					"value":"+[count]"
 				},
+				"shop_more_options_label":{
+					"title":"Shop Widgets, More Swatches ( screen readers, [count] )",
+					"value":"Még [count] opció"
+				},
 				"shop_adding":{
 					"title":"Shop Widgets, Adding to Cart",
 					"value":"Hozzáadás…"
@@ -425,6 +429,10 @@
 				"product_page_filters":{
 					"title":"Filters",
 					"value":"Szűrők"
+				},
+				"product_page_you_save":{
+					"title":"Store Cards, You Save ( [amount] is the saving, [percent] the percentage )",
+					"value":"Megtakarítás: [amount] ([percent]%)"
 				}
 			}
 		},
@@ -592,6 +600,30 @@
 				"product_details_unit_item":{
 					"title":"Product Details, Unit Price Per Item",
 					"value":"db"
+				},
+				"product_details_safety_tab":{
+					"title":"Product Details, Product Safety Tab",
+					"value":"Term\u00e9kbiztons\u00e1g"
+				},
+				"product_details_safety_manufacturer":{
+					"title":"Product Details, Product Safety Manufacturer",
+					"value":"Gy\u00e1rt\u00f3"
+				},
+				"product_details_safety_responsible":{
+					"title":"Product Details, Product Safety Responsible Person",
+					"value":"Felel\u0151s szem\u00e9ly az EU-ban"
+				},
+				"product_details_safety_product":{
+					"title":"Product Details, Product Safety Product",
+					"value":"Term\u00e9k"
+				},
+				"product_details_safety_warnings":{
+					"title":"Product Details, Product Safety Warnings",
+					"value":"Figyelmeztet\u00e9sek \u00e9s biztons\u00e1gi inform\u00e1ci\u00f3k"
+				},
+				"product_details_safety_sku":{
+					"title":"Product Details, Product Safety SKU",
+					"value":"Cikksz\u00e1m"
 				},
 				"product_details_inquiry_title":{
 					"title":"Árajánlat, ajánlat kérés cím felirata",
@@ -1012,7 +1044,7 @@
 				},
 				"badge_sale_percent":{
 					"title":"Badges, Discount ( [percent] is the number )",
-					"value":"-[percent]%"
+					"value":"[percent]% KEDVEZMÉNY"
 				},
 				"badge_new":{
 					"title":"Badges, New",
@@ -1401,6 +1433,22 @@
 					"title":"Checkout Page, Checkout Button",
 					"value":"Megrendelés indítása"
 				},
+				"cart_express_or":{
+					"title":"Cart Page, Express Buttons Divider",
+					"value":"vagy fizessen ezzel"
+				},
+				"cart_item_each":{
+					"title":"Cart, Unit Price Each on Phones",
+					"value":"darabonként"
+				},
+				"cart_step_of":{
+					"title":"Checkout, Step of Count ( Phones )",
+					"value":"[step]/[count]. lépés"
+				},
+				"cart_steps_label":{
+					"title":"Checkout, Steps Label ( Screen Readers )",
+					"value":"A pénztár lépései"
+				},
 				"cart_continue_shopping":{
 					"title":"Vásárlási menet folyatása gomb felirata",
 					"value":"Vásárlás folytatása"
@@ -1658,6 +1706,10 @@
 					"title":"Kosár, Megjegyzés, Biztonsági megerősítő kód szövege",
 					"value":"Biztonsági megerősítő kód"
 				},
+				"cart_field_optional":{
+					"title":"Cart, Optional Field Note",
+					"value":"(nem kötelező)"
+				},
 				"cart_notice_please_enter_your":{
 					"title":"Kosár, Megjegyzés, Kérem adja meg",
 					"value":"Kérem adj meg"
@@ -1731,6 +1783,14 @@
 				"cart_gift_card_title":{
 					"title":"Kosár, Ajándékkártya mező cím szövege",
 					"value":"Ajándékkártya"
+				},
+				"cart_coupon_toggle":{
+					"title":"Cart, Coupon Link on Phones",
+					"value":"Kuponkód hozzáadása"
+				},
+				"cart_gift_card_toggle":{
+					"title":"Cart, Gift Card Link on Phones",
+					"value":"Ajándékkártya használata"
 				},
 				"cart_coupon_sub_title":{
 					"title":"Kosár, Kuponok alcíme szövege",
@@ -1909,6 +1969,14 @@
 					"title":"Product, Offer Badge Default",
 					"value":"AKCIÓ"
 				},
+				"offer_badge_percent_off":{
+					"title":"Product, Offer Badge for a Percent Off ( [percent] is the number; when the offer's badge text is empty )",
+					"value":"[percent]% KEDVEZMÉNY"
+				},
+				"offer_badge_amount_off":{
+					"title":"Product, Offer Badge for an Amount Off ( [amount] is the amount; when the offer's badge text is empty )",
+					"value":"[amount] KEDVEZMÉNY"
+				},
 				"offer_applied_label":{
 					"title":"Cart, Offer Applied Label",
 					"value":"Beváltva"
@@ -1961,6 +2029,10 @@
 				"cart_estimate_shipping_button":{
 					"title":"Kosár, Várható szállítás, költségek számolása gomb felirata",
 					"value":"Szállítási költség"
+				},
+				"cart_estimate_shipping_toggle":{
+					"title":"Cart, Estimate Shipping Link on Phones",
+					"value":"Szállítási költség becslése"
 				},
 				"cart_estimate_shipping_standard":{
 					"title":"Kosár, Normál szállítás cimke",
@@ -2364,6 +2436,18 @@
 		"cart_billing_information":{
 			"label":"Kosár - Számlázási adatok",
 			"options":{
+				"cart_billing_information_title_both":{
+					"title":"Cart, Shipping and Billing Address Title",
+					"value":"Szállítási és számlázási cím"
+				},
+				"cart_add_address2":{
+					"title":"Cart, Add Apartment Link",
+					"value":"Lakás, emelet stb. hozzáadása"
+				},
+				"cart_add_company":{
+					"title":"Cart, Add Company Name Link",
+					"value":"Cégnév hozzáadása"
+				},
 				"cart_billing_information_title":{
 					"title":"Kosár, Számlázási adatok cím szövege",
 					"value":"Számlázási adatok"
@@ -3715,6 +3799,34 @@
 					"title":"Breadcrumbs: Orders",
 					"value":"Rendelések"
 				},
+				"account_navigation_downloads":{
+					"title":"Account, Navigation, Downloads Link",
+					"value":"Letöltések"
+				},
+				"account_navigation_payment_methods_page":{
+					"title":"Account, Navigation, Payment Methods Page ( 6.0.6 )",
+					"value":"Fizetési módok"
+				},
+				"account_paging_previous":{
+					"title":"Account, Page Links, Previous",
+					"value":"Előző"
+				},
+				"account_paging_next":{
+					"title":"Account, Page Links, Next",
+					"value":"Következő"
+				},
+				"account_paging_page":{
+					"title":"Account, Page Links, Page Number",
+					"value":"[page]. oldal"
+				},
+				"account_paging_page_of":{
+					"title":"Account, Page Links, Page of Pages ( Phones )",
+					"value":"[page]. oldal ( összesen [pages] )"
+				},
+				"account_paging_showing":{
+					"title":"Account, Page Links, Showing",
+					"value":"[first]–[last], összesen [total]"
+				},
 				"account_navigation_subscriptions_short":{
 					"title":"Breadcrumbs: Subscriptions",
 					"value":"Előfizetések"
@@ -3731,6 +3843,26 @@
 				"account_dashboard_recent_orders_title":{
 					"title":"Fiók, Vezérlőpult, Legutóbbi megrendelés cimke",
 					"value":"Legutóbbi rendelések"
+				},
+				"account_downloads_none":{
+					"title":"Account, Downloads, None Yet",
+					"value":"Még nincsenek letöltései."
+				},
+				"account_downloads_expires":{
+					"title":"Account, Downloads, Available Until",
+					"value":"Elérhető eddig"
+				},
+				"account_downloads_expired":{
+					"title":"Account, Downloads, Expired",
+					"value":"Ez a letöltés lejárt."
+				},
+				"account_downloads_used_up":{
+					"title":"Account, Downloads, Limit Reached",
+					"value":"Nincs több letöltés."
+				},
+				"account_dashboard_downloads_paging_label":{
+					"title":"Account Dashboard, Download Page Links ( Screen Readers )",
+					"value":"Letöltések oldalai"
 				},
 				"account_dashboard_recent_orders_none":{
 					"title":"Fiók, Vezérlőpult, Legutóbbi megrendelés, Nincs megrendelés",
@@ -4041,6 +4173,34 @@
 					"title":"Order Card: Several Items",
 					"value":"[count] tétel"
 				},
+				"account_orders_search_label":{
+					"title":"Account, Orders, Search Label",
+					"value":"Keresés a rendelései között"
+				},
+				"account_orders_search_placeholder":{
+					"title":"Account, Orders, Search Placeholder",
+					"value":"Rendelésszám, termék vagy nyomkövetési szám"
+				},
+				"account_orders_search_button":{
+					"title":"Account, Orders, Search Button",
+					"value":"Keresés"
+				},
+				"account_orders_search_results":{
+					"title":"Account, Orders, Search Results For",
+					"value":"Találatok erre: „[search]”"
+				},
+				"account_orders_search_clear":{
+					"title":"Account, Orders, Show All Orders",
+					"value":"Az összes rendelés mutatása"
+				},
+				"account_orders_search_none":{
+					"title":"Account, Orders, Search Found Nothing",
+					"value":"Egy rendelés sem felel meg a keresésnek."
+				},
+				"account_orders_paging_label":{
+					"title":"Account, Orders, Page Links ( Screen Readers )",
+					"value":"Rendelések oldalai"
+				},
 				"account_orders_and_more":{
 					"title":"Order Card: And More Items",
 					"value":"és még [count]"
@@ -4340,6 +4500,10 @@
 					"title":"Fiók, Feliratkozás / előfizetés cím szövege",
 					"value":"Aktív"
 				},
+				"account_subscriptions_paging_label":{
+					"title":"Account, Subscriptions, Page Links",
+					"value":"Előfizetési oldalak"
+				},
 				"account_canceled_subscriptions_title":{
 					"title":"Fiók, Feliratkozás / előfizetés törölt cím szövege",
 					"value":"Törölve"
@@ -4572,6 +4736,154 @@
 					"title":"Account, Subscription Details, Choose Another Subscription ( 6.0.5 )",
 					"value":"Válasszon legalább még egy előfizetést, vagy válassza a Csak ehhez az előfizetéshez lehetőséget."
 				},
+				"payment_methods_intro":{
+					"title":"Account, Payment Methods, Intro",
+					"value":"A kártyák, amelyekre az előfizetéseit terheljük."
+				},
+				"payment_methods_none":{
+					"title":"Account, Payment Methods, No Saved Cards",
+					"value":"Nincs mentett kártyája."
+				},
+				"payment_methods_default":{
+					"title":"Account, Payment Methods, Default Badge",
+					"value":"Alapértelmezett"
+				},
+				"payment_methods_default_hint":{
+					"title":"Account, Payment Methods, Default Card Hint",
+					"value":"Minden olyan előfizetést fizet, amelyhez nem tartozik saját kártya."
+				},
+				"payment_methods_expired_badge":{
+					"title":"Account, Payment Methods, Expired Badge",
+					"value":"Lejárt"
+				},
+				"payment_methods_soon_badge":{
+					"title":"Account, Payment Methods, Expires Soon Badge",
+					"value":"Hamarosan lejár"
+				},
+				"payment_methods_pays_for":{
+					"title":"Account, Payment Methods, Pays For Label",
+					"value":"Ezt fizeti:"
+				},
+				"payment_methods_unused":{
+					"title":"Account, Payment Methods, Card Not Used",
+					"value":"Egyik előfizetés sem használja."
+				},
+				"payment_methods_payment_failed":{
+					"title":"Account, Payment Methods, Payment Failed Badge",
+					"value":"Sikertelen fizetés"
+				},
+				"payment_methods_use":{
+					"title":"Account, Payment Methods, Use For Subscriptions",
+					"value":"Használat előfizetésekhez"
+				},
+				"payment_methods_use_hint":{
+					"title":"Account, Payment Methods, Use For Subscriptions Hint",
+					"value":"Válassza ki, mely előfizetéseket fizesse ez a kártya."
+				},
+				"payment_methods_use_save":{
+					"title":"Account, Payment Methods, Use This Card Button",
+					"value":"Ennek a kártyának a használata"
+				},
+				"payment_methods_use_expired":{
+					"title":"Account, Payment Methods, Card Expired",
+					"value":"Ez a kártya lejárt. Adjon meg helyette egy új kártyát."
+				},
+				"payment_methods_make_default":{
+					"title":"Account, Payment Methods, Make Default Button",
+					"value":"Beállítás alapértelmezettként"
+				},
+				"payment_methods_remove":{
+					"title":"Account, Payment Methods, Remove Button",
+					"value":"Eltávolítás"
+				},
+				"payment_methods_remove_confirm":{
+					"title":"Account, Payment Methods, Remove Question",
+					"value":"Eltávolítja ezt a kártyát: [card]?"
+				},
+				"payment_methods_remove_move":{
+					"title":"Account, Payment Methods, Move Subscriptions To",
+					"value":"Előfizetéseinek áthelyezése erre:"
+				},
+				"payment_methods_remove_need_card":{
+					"title":"Account, Payment Methods, Add A Card First",
+					"value":"Adjon meg új kártyát azokhoz az előfizetésekhez, amelyeket ez a kártya fizet, majd távolítsa el."
+				},
+				"payment_methods_remove_in_use":{
+					"title":"Account, Payment Methods, Card In Use",
+					"value":"Mielőtt eltávolítja, helyezze át az ezzel a kártyával fizetett előfizetéseket egy másik kártyára."
+				},
+				"payment_methods_remove_button":{
+					"title":"Account, Payment Methods, Remove Card Button",
+					"value":"Kártya eltávolítása"
+				},
+				"payment_methods_add":{
+					"title":"Account, Payment Methods, Add A Card",
+					"value":"Kártya hozzáadása"
+				},
+				"payment_methods_add_default":{
+					"title":"Account, Payment Methods, Make This My Default",
+					"value":"Legyen ez az alapértelmezett kártyám"
+				},
+				"payment_methods_save":{
+					"title":"Account, Payment Methods, Save Card Button",
+					"value":"Kártya mentése"
+				},
+				"payment_methods_cancel":{
+					"title":"Account, Payment Methods, Cancel Button",
+					"value":"Mégse"
+				},
+				"payment_methods_added":{
+					"title":"Account, Payment Methods, Card Added",
+					"value":"A kártyáját hozzáadtuk."
+				},
+				"payment_methods_applied":{
+					"title":"Account, Payment Methods, Subscriptions Moved",
+					"value":"Az előfizetései mostantól ezt a kártyát használják."
+				},
+				"payment_methods_applied_one":{
+					"title":"Account, Payment Methods, Subscription Moved",
+					"value":"Az előfizetése mostantól ezt a kártyát használja."
+				},
+				"payment_methods_moved_one":{
+					"title":"Account, Payment Methods, Card Saved For One",
+					"value":"A kártyáját mentettük, és mostantól 1 előfizetés használja."
+				},
+				"payment_methods_moved_many":{
+					"title":"Account, Payment Methods, Card Saved For Many",
+					"value":"A kártyáját mentettük, és mostantól [count] előfizetés használja."
+				},
+				"payment_methods_defaulted":{
+					"title":"Account, Payment Methods, Now The Default",
+					"value":"Mostantól ez az alapértelmezett kártyája."
+				},
+				"payment_methods_removed":{
+					"title":"Account, Payment Methods, Card Removed",
+					"value":"A kártyát eltávolítottuk."
+				},
+				"payment_methods_failed":{
+					"title":"Account, Payment Methods, Change Failed",
+					"value":"Ez nem sikerült. Kérjük, próbálja újra."
+				},
+				"payment_methods_expired":{
+					"title":"Account, Payment Methods, Session Ended",
+					"value":"A munkamenete lejárt. Kérjük, töltse be újra az oldalt, és próbálja újra."
+				},
+				"payment_methods_offline":{
+					"title":"Account, Payment Methods, Payment Service Unreachable",
+					"value":"Nem értük el a fizetési szolgáltatást, ezért az előfizetései által legutóbb használt kártyákat látja. A módosításokhoz próbálja újra néhány perc múlva."
+				},
+				"payment_methods_attention_expired":{
+					"title":"Account, Payment Methods, A Card Expired",
+					"value":"Lejárt egy kártya, amelyet az előfizetései használnak. Adjon meg új kártyát, hogy folytatódjanak."
+				},
+				"payment_methods_attention_soon":{
+					"title":"Account, Payment Methods, A Card Expires Soon",
+					"value":"Hamarosan lejár egy kártya, amelyet az előfizetései használnak. Adjon meg új kártyát, hogy folytatódjanak."
+				},
+				"payment_methods_attention_failing":{
+					"title":"Account, Payment Methods, A Payment Failed",
+					"value":"Egy előfizetési fizetés nem sikerült. Adjon meg új kártyát, vagy válasszon hozzá másik kártyát."
+				},
 				"subscription_details_payments_more":{
 					"title":"Account, Subscription Details, Load More Payments ( 6.0.5 )",
 					"value":"Továbbiak betöltése"
@@ -4599,6 +4911,30 @@
 				"subscription_level_hint_up":{
 					"title":"Subscription Details, When A Higher Usage Level Starts ( 6.0.5 )",
 					"value":"A nagyobb mennyiség azonnal érvényes, az időszak hátralévő részét ma számlázzuk."
+				},
+				"subscription_units_hint_up":{
+					"title":"Subscription Details, A Per-Seat Plan That Only Adds Units ( 6.0.6 )",
+					"value":"Itt növelheti a mennyiséget ([unit]). A csökkentéshez lépjen kapcsolatba velünk."
+				},
+				"subscription_units_off":{
+					"title":"Subscription Details, A Per-Seat Plan Not Changed In My Account ( 6.0.6 )",
+					"value":"A mennyiség ([unit]) módosításához lépjen kapcsolatba velünk."
+				},
+				"subscription_units_between":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units ( 6.0.6 )",
+					"value":"A mennyiség ([unit]) legyen [min] és [max] között."
+				},
+				"subscription_units_between_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest And Most Units, In Steps ( 6.0.6 )",
+					"value":"A mennyiség ([unit]) legyen [min] és [max] között (lépésköz: [step])."
+				},
+				"subscription_units_at_least":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most ( 6.0.6 )",
+					"value":"A mennyiség ([unit]) legyen legalább [min]."
+				},
+				"subscription_units_at_least_step":{
+					"title":"Subscription Details, A Per-Seat Plan's Fewest Units, No Most, In Steps ( 6.0.6 )",
+					"value":"A mennyiség ([unit]) legyen legalább [min] (lépésköz: [step])."
 				},
 				"subscription_details_past_payments":{
 					"title":"Fiók, Feliratkozás / előfizetés részletekDetails, A korábbi kifizetések címe",

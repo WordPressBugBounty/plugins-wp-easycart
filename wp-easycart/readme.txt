@@ -4,7 +4,7 @@ Tags: ecommerce, shopping cart, online store, store, sell online
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.3
-Stable tag: 6.0.5
+Stable tag: 6.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -67,7 +67,7 @@ It suits online shops that ship, restaurants, cafés and bakeries taking pickup 
 = Premium: everything in Pro, plus =
 
 * Store manager apps for iPhone, iPad, Android and desktop.
-* Premium extensions, installed in one click: Facebook & Instagram, Shippo, ShipStation, Stamps.com, QuickBooks Desktop, Avalara AvaTax, AffiliateWP, Email Marketing for Mailchimp and Klaviyo, Zapier and more.
+* Premium extensions, installed in one click: Facebook & Instagram, Shippo, ShipStation, Stamps.com, QuickBooks Online, QuickBooks Desktop, Xero, Avalara AvaTax, AffiliateWP, Email Marketing for Mailchimp and Klaviyo, Zapier and more.
 
 [Compare plans and pricing](https://www.wpeasycart.com/wordpress-shopping-cart-pricing/)
 
@@ -172,6 +172,47 @@ WP EasyCart connects to these services only when you use the feature that needs 
 * **Amazon S3** serves download files you choose to store there.
 
 == Changelog ==
+= 6.0.6 =
+* New Feature - EU product safety details ( GPSR ): enter each manufacturer's contact and responsible person in the EU once, add each product's warnings, and product pages show them in a Product safety tab for stores that sell in the EU.
+* New Feature - QuickBooks Online extension: paid orders become sales receipts, unpaid orders invoices with their payments, refunds become refund receipts, and an invoice paid in QuickBooks marks the order paid.
+* New Feature - Xero extension: orders become invoices with their payments and the tax your store charged, refunds become credit notes, and an invoice paid in Xero marks the order paid.
+* New Feature - NMI takes cards in its own secure card fields, so card numbers never reach your server, signs in with an API key before NMI retires username and password sign-in at the end of 2026, and adds Google Pay, Apple Pay and 3-D Secure.
+* New Feature - Shipping receipts: keep the receipt number, amount, date and a photo of what you paid to ship each order or package, ready for chargebacks and lost package claims.
+* New Feature - My Account has a Payment methods page for Stripe subscriptions: customers see each saved card and what it pays for, add a card for the subscriptions they choose, pick their default and remove cards that are unused or expired.
+* Improvement - The cart page has the one-page checkout's modern look: items as cards with a − / + quantity stepper, the totals and Checkout beside them, express buttons under Checkout and shorter items on phones, or keep the classic table.
+* Improvement - The classic checkout's steps end with one Continue button and show the order summary beside the form ( on phones a bar that opens in place ), and the payment step reviews your details in one box and offers the ways to pay as cards.
+* Improvement - Checkout fields say what needs fixing once the shopper moves on, not while they are still typing, and Continue or Place order takes them straight to the first field to fix.
+* Improvement - My Account lists orders ten a page with a search by order number, product or tracking number, pages subscriptions with an Active / Canceled switch, and lists every download a customer bought on a new Downloads page.
+* Improvement - The Elementor My Account widgets look like your store's own account page, in your Elementor kit's colours and fonts, with the account menu on either side, or a Classic look to keep the older one.
+* Improvement - The Elementor shop and cart widgets look finished on any theme and template kit, dark ones included, with sizes of their own, prices and words that stay readable and buttons that keep their own colours.
+* Improvement - Payment options that can no longer take payments are retired: Moneris USA, Dwolla, PayPal Advanced, direct Affirm ( Affirm stays through Stripe ) and NMI's Cardinal Centinel; a store still set to one is told what to use.
+* Improvement - The setup wizard makes your store's country the one checkout starts on.
+* Improvement - Option sets have a name for the cart and orders, such as "Size", separate from the product page label, so the cart, emails and invoices read "Size: Small", not "Select Size: Small".
+* Improvement - Runs without deprecation notices on PHP 8.4 and 8.5.
+* Improvement - Subscription checkouts count in Reports › Carts, a shopper who leaves a subscription's sign-up page after entering an email is saved as an abandoned cart, and checkouts paid before they were left no longer count as recovered.
+* Improvement - Danish, German, Spanish, French and Italian translations cover everything new in this release.
+* Bug Fix - Pay links now add the Flex-Fees for the way the customer pays, such as a card fee, and show them before payment.
+* Bug Fix - A Stripe subscription that is paused, or set to end with its billing period, stays paused or ending when Stripe sends its next update, so a paused member's content stays closed.
+* Bug Fix - Square text modifiers, such as a name to print on a shirt, now sync as a text box on the product, and the customer's words reach the Square order.
+* Bug Fix - PayPal Standard, Redsys, Netcash Pay Now, 2Checkout and PayFast mark an order paid only once, for its own total, when the provider confirms the payment, and shoppers coming back see their order confirmation instead of the cart.
+* Bug Fix - Amazon Pay makes one order per payment, never leaves an unpaid order behind, gives a gift card's share back when Amazon does not take the payment, and keeps signed-in customers signed in.
+* Bug Fix - Card gateways such as PayPal Payflow Pro, First Data and MIGS no longer mark an order paid on an error page or a payment the bank refused, and declines keep the gateway's reason in the gateway log.
+* Bug Fix - A coupon code or gift card the cart refuses no longer takes anything off the order.
+* Bug Fix - Subscriptions can no longer be added to the cart as a one-time purchase; they are bought from their sign-up page.
+* Bug Fix - A customer's country and state set in Users › Customers are saved so checkout starts on them, and customers saved before are fixed.
+* Bug Fix - A required phone number and terms agreement are now asked for before paying with the express buttons ( PayPal, Apple Pay, Google Pay ), and every order records the terms agreement correctly.
+* Bug Fix - A shopper opening a subscription's sign-up page for the first time can continue after entering their email, without the page reloading first.
+* Bug Fix - On per-seat pricing tables, the choice of what subscribers can change in My Account now applies to their number of seats, within the plan's fewest and most seats.
+* Bug Fix - On the one-page checkout, PayPal's button shows in the Express checkout area with any card gateway, and after choosing PayPal shoppers can switch back to a card and tick the terms box again.
+* Bug Fix - Renaming a customer role keeps its limited pages and Flex-Fees working, saving a role keeps its mobile admin panels, and Limit Access points out products that were deleted.
+* Bug Fix - Live shipping rates send each carrier weights and sizes in the units it reads, so stores that weigh in grams, ounces or kilograms, or measure in centimetres, get correct quotes.
+* Bug Fix - Store lists, quick view and related products show a running discount's price with the regular price struck through and what shoppers save, and a blank discount badge reads "50% OFF" or "$5 OFF".
+* Bug Fix - A customer's personal data export lists their EU withdrawal statements, and erasing their data says the statements are kept, as orders are.
+* Bug Fix - Store Status's Reset and Rebuild store permalinks give every product its page again, including products saved without a description.
+* Bug Fix - The admin search window no longer opens by itself when a password manager fills in the search box.
+* Bug Fix - The Meta Pixel's Add to cart from a product page now sends the price of the chosen options and add-ons, the same as the server event.
+* Bug Fix - A shipment reported twice with the same tracking number, by a shipping service or by pressing Ship twice, no longer adds a second package or sends a second shipped email.
+
 = 6.0.5 =
 * New Feature - One admin search: press Ctrl K ( ⌘K on a Mac ) on any WP EasyCart screen to find orders, customers, products, settings and help articles in one window.
 * New Feature - Recommended tax settings for your country, in the setup wizard and Settings › Taxes, for the US, Canada, the UK, the EU, Australia, New Zealand and more, with a list of what changes and a one-click undo.

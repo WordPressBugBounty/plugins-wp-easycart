@@ -2128,7 +2128,7 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 					'consentUrl' => admin_url( 'admin.php?page=wp-easycart-settings&subpage=integrations#ecst-sec-cookie-consent' ),
 				),
 				'upgrade'   => array(
-					'trial' => ( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'pro_install_url' ) ) ? wp_easycart_admin()->pro_install_url( 'trial', true ) : '',
+					'trial' => ( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'menu_offers_trial' ) && wp_easycart_admin()->menu_offers_trial() ) ? wp_easycart_admin()->pro_install_url( 'trial', true ) : '', /* 6.0.6: only where the trial can start */
 				),
 				'text'      => self::js_text(),
 			);

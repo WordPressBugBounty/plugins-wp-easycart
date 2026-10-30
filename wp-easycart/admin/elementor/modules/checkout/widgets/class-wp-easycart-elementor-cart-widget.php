@@ -121,6 +121,21 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'content_classes' => 'elementor-descriptor',
 				)
 			);
+			// 6.0.6: the cart's look ( WP_EasyCart_Elementor_Checkout_Module::cart_page_look() ). '' = Modern: a widget saved before the
+			// choice existed draws the card list too.
+			$this->add_control(
+				'cart_look',
+				array(
+					'label'       => __( 'Look', 'wp-easycart' ),
+					'type'        => \Elementor\Controls_Manager::SELECT,
+					'default'     => '',
+					'options'     => array(
+						''        => __( 'Modern', 'wp-easycart' ),
+						'classic' => __( 'Classic table', 'wp-easycart' ),
+					),
+					'description' => __( 'Modern shows each product as a card, with the coupon, gift card and shipping estimate under them and a summary box beside them. Classic table is the cart of WP EasyCart 6.0.5 and older. Your one-page checkout always shows its own cart.', 'wp-easycart' ),
+				)
+			);
 			$parts = array(
 				'ec_show_coupon'   => array( __( 'Coupon box', 'wp-easycart' ), __( 'Shown while coupons are on in Settings › Checkout.', 'wp-easycart' ) ),
 				'ec_show_giftcard' => array( __( 'Gift card box', 'wp-easycart' ), __( 'Shown while gift cards are on in Settings › Checkout.', 'wp-easycart' ) ),
@@ -272,9 +287,11 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 						),
 					),
 					'description' => __( '100% puts the totals under the cart.', 'wp-easycart' ),
+					/* 6.0.6: the Modern look's summary box ( beside the products and the coupon, gift card and estimate under them ). */
 					'selectors'   => array(
 						'{{WRAPPER}} .ec_cart_right' => 'width: {{SIZE}}%;',
 						'{{WRAPPER}} .ec_cart_left'  => 'width: calc( 100% - {{SIZE}}% );',
+						'{{WRAPPER}} .ec_cart_modern_summary' => 'flex-basis: {{SIZE}}%; max-width: {{SIZE}}%;',
 					),
 				)
 			);
@@ -293,6 +310,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'selectors'  => array(
 						'{{WRAPPER}} .ec_cart_left'  => 'padding-right: {{SIZE}}{{UNIT}};',
 						'{{WRAPPER}} .ec_cart_right' => 'padding-left: {{SIZE}}{{UNIT}};',
+						'{{WRAPPER}} .ec_cart_modern_bottom' => 'column-gap: {{SIZE}}{{UNIT}};',
 					),
 				)
 			);
@@ -310,10 +328,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'selectors_dictionary' => array(
 						'stacked' => 'float: none; width: 100% !important; padding-left: 0; padding-right: 0; border-right-width: 0;',
 					),
-					'selectors'            => array( '{{WRAPPER}} .ec_cart_left, {{WRAPPER}} .ec_cart_right' => '{{VALUE}}' ),
+					/* 6.0.6: the Modern look's summary box goes under the products and the coupon, gift card and estimate ( printed only for 'stacked' ). */
+					'selectors'            => array(
+						'{{WRAPPER}} .ec_cart_left, {{WRAPPER}} .ec_cart_right' => '{{VALUE}}',
+						'{{WRAPPER}} .ec_cart_modern_tools, {{WRAPPER}} .ec_cart_modern_summary' => 'flex-basis: 100%; max-width: none; margin-inline-start: 0;',
+					),
 					'separator'            => 'before',
 				)
 			);
+			/* 6.0.6: also the Modern look's summary box, beside the products ( a flex item of .ec_cart_modern_bottom, which bounds it ). */
 			$this->add_control(
 				'layout_sticky',
 				array(
@@ -324,6 +347,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'selectors'    => array(
 						'{{WRAPPER}} section.ec_cart_page' => 'display: flow-root;',
 						'{{WRAPPER}} .ec_cart_right'       => 'position: sticky; top: var(--wpec-el-sticky-top, 24px);',
+						'{{WRAPPER}} .ec_cart_modern_summary' => 'position: sticky; top: var(--wpec-el-sticky-top, 24px);',
 					),
 				)
 			);
@@ -407,10 +431,14 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 							'max' => 240,
 						),
 					),
+					// 6.0.6: the card list's pictures are squares ( ec-store.css gives them 72px both ways ): the height and the picture's
+					// column follow the width.
 					'selectors'  => array(
 						'{{WRAPPER}} td.ec_cartitem_image' => 'width: {{SIZE}}{{UNIT}};',
 						'{{WRAPPER}} .ec_cartitem_image > img, {{WRAPPER}} .ec_cart_table_image > img' => 'width: {{SIZE}}{{UNIT}}; min-width: {{SIZE}}{{UNIT}};',
 						'{{WRAPPER}} .ec_cart_table_image' => 'width: auto; min-width: {{SIZE}}{{UNIT}};',
+						'{{WRAPPER}} .ec_cart_table_details > .ec_cart_table_image' => 'flex-basis: {{SIZE}}{{UNIT}};',
+						'{{WRAPPER}} .ec_cart_table_details > .ec_cart_table_image > img' => 'height: {{SIZE}}{{UNIT}};',
 					),
 				)
 			);
@@ -459,7 +487,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'separator' => 'before',
 				)
 			);
-			$this->ec_text_controls( 'items_price', 'td.ec_cartitem_price, td.ec_cartitem_total, .ec_cart_table_price, .ec_cart_table_total', array( 'font_var' => true ) );
+			$this->ec_text_controls( 'items_price', 'td.ec_cartitem_price, td.ec_cartitem_total, .ec_cart_table_price, .ec_cart_table_total, .ec_cart_table_mobile_price', array( 'font_var' => true ) );
 			$this->add_control(
 				'items_rows_heading',
 				array(
@@ -478,7 +506,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 			);
 			/* Round 11: the line is the row's own border ( its cells have none ); the one-page cart's rows get one between them. */
 			$this->ec_divider_control( 'items_row_divider', '.ec_cart > tbody > tr.ec_cartitem_row', 'bottom', array( '.ec_cart_table_row ~ .ec_cart_table_row' => 'border-top: 1px solid {{VALUE}};' ) );
-			$this->ec_divider_style_controls( 'items_row_divider', '.ec_cart > tbody > tr.ec_cartitem_row', 'bottom' );
+			$this->ec_divider_style_controls( 'items_row_divider', '.ec_cart > tbody > tr.ec_cartitem_row', 'bottom', array( '.ec_cart_table_row ~ .ec_cart_table_row' => 'top' ) );
 			$this->add_responsive_control(
 				'items_row_padding',
 				array(
@@ -513,15 +541,19 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'selectors' => array( '{{WRAPPER}} .ec_cartitem_quantity_table .ec_quantity, {{WRAPPER}} .ec_table_quantity_box' => 'color: {{VALUE}} !important;' ),
 				)
 			);
+			/* 6.0.6: the card list's − box + stepper draws the border around all three ( .ec_cart_table_qty ). */
 			$this->add_control(
 				'quantity_field_border',
 				array(
 					'label'     => __( 'Quantity border color', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( '{{WRAPPER}} .ec_cartitem_quantity_table .ec_quantity, {{WRAPPER}} .ec_table_quantity_box' => 'border-color: {{VALUE}} !important;' ),
+					'selectors' => array(
+						'{{WRAPPER}} .ec_cartitem_quantity_table .ec_quantity, {{WRAPPER}} .ec_table_quantity_box' => 'border-color: {{VALUE}} !important;',
+						'{{WRAPPER}} .ec_cart_table_qty' => 'border-color: {{VALUE}} !important;',
+					),
 				)
 			);
-			$this->ec_quantity_box_controls( 'quantity', '.ec_cartitem_quantity_table .ec_quantity, .ec_table_quantity_box' );
+			$this->ec_quantity_box_controls( 'quantity', '.ec_cartitem_quantity_table .ec_quantity, .ec_table_quantity_box', '.ec_cart_table_qty' );
 			$this->add_control(
 				'quantity_buttons_heading',
 				array(
@@ -559,12 +591,16 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'separator' => 'before',
 				)
 			);
+			/* 6.0.6: the card list's Remove is a word ( ec-store.css shows it at 70% until a colour is chosen here ). */
 			$this->add_control(
 				'quantity_remove_color',
 				array(
 					'label'     => __( 'Color', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( '{{WRAPPER}}' => '--wpec-el-remove-color: {{VALUE}};' ),
+					'selectors' => array(
+						'{{WRAPPER}}' => '--wpec-el-remove-color: {{VALUE}};',
+						'{{WRAPPER}} .ec_cart_table .ec_cartitem_delete' => 'opacity: 1;',
+					),
 				)
 			);
 			$this->add_control(
@@ -578,7 +614,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 			$this->ec_remove_icon_controls( 'quantity_remove' );
 			$this->end_controls_section();
 
-			/* Totals */
+			// Totals ( 6.0.6: the Modern look's summary box is .ec_cart_modern_summary; its row, which also holds the coupon, gift
+			// card and estimate, is left alone ).
 			$this->start_controls_section(
 				'totals_box_style',
 				array(
@@ -586,7 +623,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'tab'   => \Elementor\Controls_Manager::TAB_STYLE,
 				)
 			);
-			$this->ec_box_controls( 'totals_box', '.ec_cart_right, .ec_cart_table_subtotal_row' );
+			$this->ec_box_controls( 'totals_box', '.ec_cart_right, .ec_cart_table_subtotal_row:not(.ec_cart_modern_bottom), .ec_cart_modern_summary' );
 			$this->end_controls_section();
 
 			$this->ec_text_section(
@@ -675,7 +712,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					'condition' => array( 'ec_show_continue' => 'yes' ),
 				)
 			);
-			$this->ec_notices_section( '.ec_cart_error > div, .ec_cart_error_message, .ec_cartitem_error_row > td, .ec_cart_error_line_item', '.ec_cart_success > div, .ec_cart_success_message' );
+			$this->ec_notices_section( '.ec_cart_error > div, .ec_cart_error_message, .ec_cartitem_error_row > td, .ec_cart_error_line_item, .ec_cart_table_error_row > div', '.ec_cart_success > div, .ec_cart_success_message' );
 			$this->ec_empty_style_sections();
 		}
 
@@ -764,11 +801,13 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 		}
 
 		/**
-		 * Editor notes: the one-page cart page, older template copies, a second Cart widget away from the cart page.
+		 * Editor notes: the one-page cart page, older template copies, a second Cart widget away from the cart page, and ( 6.0.6 )
+		 * a Modern look the store's own copy of the cart table or of its stylesheet keeps from showing.
 		 *
-		 * @param string $scope ec_hide_scope().
+		 * @param string $scope    ec_hide_scope().
+		 * @param array  $settings Settings ( 6.0.6 ).
 		 */
-		protected function ec_editor_notes( $scope ) {
+		protected function ec_editor_notes( $scope, $settings = array() ) {
 			if ( ! $this->ec_is_editor() ) {
 				return;
 			}
@@ -780,6 +819,14 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 			$note = WP_EasyCart_Elementor_Checkout_Module::template_copy_note( 'cart' );
 			if ( '' !== $note ) {
 				$this->ec_editor_notice( __( 'Some switches may do nothing.', 'wp-easycart' ), $note );
+			}
+			if ( 'onepage' !== $scope && 'modern' === WP_EasyCart_Elementor_Checkout_Module::cart_widget_look( $settings ) ) {
+				$forced = WP_EasyCart_Elementor_Checkout_Module::cart_table_forced();
+				if ( 'template' === $forced ) {
+					$this->ec_editor_notice( __( 'Shoppers see the classic table, not the Modern look.', 'wp-easycart' ), __( 'Your store has its own copy of the cart table ( ec_cart.php in the wp-easycart-data folder ), which keeps drawing whatever the Look. Remove the copy to show the Modern look.', 'wp-easycart' ) );
+				} elseif ( 'style' === $forced ) {
+					$this->ec_editor_notice( __( 'Shoppers see the classic table, not the Modern look.', 'wp-easycart' ), __( 'Your store has its own copy of WP EasyCart\'s stylesheet ( ec-store.css in the wp-easycart-data folder ), made before WP EasyCart 6.0.6: it styles only the table. Update or remove the copy to show the Modern look.', 'wp-easycart' ) );
+				}
 			}
 		}
 
@@ -805,7 +852,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 			$scope    = $this->ec_hide_scope();
 
 			if ( $this->ec_is_editor() ) {
-				$this->ec_editor_notes( $scope );
+				$this->ec_editor_notes( $scope, $settings );
 				if ( 'all' === $scope && ! WP_EasyCart_Elementor_Checkout_Module::editing_cart_page() && ! WP_EasyCart_Elementor_Checkout_Module::claim_offpage_cart() ) {
 					$this->ec_editor_notice( __( 'Only the first Cart widget on a page shows the cart.', 'wp-easycart' ), __( 'The cart\'s buttons and fields work by id, so shoppers see nothing from this one. Remove it, or keep one Cart widget per page.', 'wp-easycart' ) );
 				}
@@ -821,6 +868,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 					WP_EasyCart_Elementor_Checkout_Module::push_texts( $settings );
 					if ( 'onepage' === $scope ) {
 						$this->ec_render_onepage_sample();
+					} elseif ( 'modern' === WP_EasyCart_Elementor_Checkout_Module::cart_widget_look( $settings ) && '' === WP_EasyCart_Elementor_Checkout_Module::cart_table_forced() ) {
+						$this->ec_render_modern_sample(); /* 6.0.6: the Look shoppers get */
 					} else {
 						$this->ec_render_sample();
 					}
@@ -897,14 +946,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 				return wp_strip_all_tags( WP_EasyCart_Elementor_Checkout_Module::text( $key, $fallback, $section ) );
 			};
 			echo '<div class="ec_cart_page wpec-cart-sample--onepage"><div class="ec_cart_left ec_cart_full"><div class="ec_cart_onepage">';
-			echo '<div class="ec_cart_table"><div class="ec_cart_table_headers"><div class="ec_cart_table_header_spacer ec_cart_table_details"></div>';
+			echo '<div class="ec_cart_table ec_cart_table_compact"><div class="ec_cart_table_headers"><div class="ec_cart_table_header_spacer ec_cart_table_details"></div>';
 			echo '<div class="ec_cart_table_header_price ec_cart_table_price">' . esc_html( $t( 'cart_header_column3', 'Price', 'cart' ) ) . '</div>';
 			echo '<div class="ec_cart_table_header_quantity ec_cart_table_quantity">' . esc_html( $t( 'cart_header_column4', 'Quantity', 'cart' ) ) . '</div>';
 			echo '<div class="ec_cart_table_header_total ec_cart_table_total">' . esc_html( $t( 'cart_header_column5', 'Total', 'cart' ) ) . '</div></div>';
 			echo '<div class="ec_cart_table_body">';
 			foreach ( $lines as $line ) {
-				echo '<div class="ec_cart_table_row"><div class="ec_cart_table_column_details ec_cart_table_details"><div class="ec_cart_table_image">' . ( '' !== $line['image'] ? '<img src="' . esc_url( $line['image'] ) . '" alt="" />' : '' ) . '</div>';
-				echo '<div class="ec_cart_table_details_content"><a href="#" class="ec_cartitem_title" onclick="return false;">' . esc_html( $line['title'] ) . '</a><div class="ec_cart_table_mobile_price">' . esc_html( $line['price'] ) . '</div>' . ( '' !== $line['options'] ? '<dl><dt>' . esc_html( $line['options'] ) . '</dt></dl>' : '' ) . '</div></div>';
+				/* 6.0.6: the compact phone lines of the cart templates ( the total beside the title, the unit price only with more than one ). */
+				echo '<div class="ec_cart_table_row ec_cart_line_compact' . ( (int) $line['quantity'] <= 1 ? ' ec_cart_line_single' : '' ) . '"><div class="ec_cart_table_column_details ec_cart_table_details"><div class="ec_cart_table_image">' . ( '' !== $line['image'] ? '<img src="' . esc_url( $line['image'] ) . '" alt="" />' : '' ) . '</div>';
+				echo '<div class="ec_cart_table_details_content"><div class="ec_cart_table_total ec_cart_table_mobile_total">' . esc_html( $line['total'] ) . '</div><a href="#" class="ec_cartitem_title" onclick="return false;">' . esc_html( $line['title'] ) . '</a><div class="ec_cart_table_mobile_price" data-wpec-each="' . esc_attr( $t( 'cart_item_each', 'each', 'cart' ) ) . '">' . esc_html( $line['price'] ) . '</div>' . ( '' !== $line['options'] ? '<dl class="ec_cart_line_options"><dt>' . esc_html( $line['options'] ) . '</dt></dl>' : '' ) . '</div></div>';
 				echo '<div class="ec_cart_table_column_price ec_cart_table_price">' . esc_html( $line['price'] ) . '</div>';
 				echo '<div class="ec_cart_table_column_quantity ec_cart_table_quantity"><input type="number" value="' . esc_attr( (string) $line['quantity'] ) . '" class="ec_quantity ec_table_quantity_box" readonly tabindex="-1" /><div class="ec_cartitem_delete">' . esc_html( $t( 'remove', 'Remove', 'cart_onepage' ) ) . '</div></div>';
 				echo '<div class="ec_cart_table_column_total ec_cart_table_total">' . esc_html( $line['total'] ) . '</div></div>';
@@ -915,6 +965,66 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Cart_Widget' ) && class_exists( 'WP_
 			echo '<div class="ec_cart_table_checkout_button_row"><a class="ec_cart_table_checkout_button" href="#" onclick="return false;">' . esc_html( $t( 'cart_checkout', 'Checkout', 'cart' ) ) . '</a></div>';
 			echo '<div class="ec_cart_table_shopping_button"><a class="ec_cart_table_continue_shopping" href="#" onclick="return false;">' . esc_html( $t( 'cart_continue_shopping', 'Continue Shopping', 'cart' ) ) . '</a></div>';
 			echo '</div></div></div></div><div style="clear:both;"></div></div>';
+		}
+
+		/**
+		 * The editor's sample of the Modern look ( 6.0.6 ): ec_cart_modern.php's classes ( no ids or scripts ) with the store's
+		 * first products: the steps, the product cards with their − / + stepper and Remove, the coupon, gift card and shipping
+		 * estimate, and the summary box with Checkout and Continue shopping.
+		 */
+		protected function ec_render_modern_sample() {
+			$lines    = WP_EasyCart_Elementor_Checkout_Module::sample_lines( 2 );
+			$subtotal = 0;
+			foreach ( $lines as $line ) {
+				$subtotal += $line['amount'];
+			}
+			$shipping = 5;
+			$tax      = round( $subtotal * 0.07, 2 );
+			$t        = function ( $key, $fallback, $section ) {
+				return wp_strip_all_tags( WP_EasyCart_Elementor_Checkout_Module::text( $key, $fallback, $section ) );
+			};
+			$tool     = function ( $kind, $part, $title, $placeholder, $button ) {
+				return '<div class="ec_cart_modern_tool ec_cart_modern_tool_' . esc_attr( $kind ) . '"><div class="ec_cart_header ec_cart_' . esc_attr( $part ) . '_part">' . esc_html( $title ) . '</div>'
+					. '<div class="ec_cart_input_row ec_cart_input_button_row ec_cart_' . esc_attr( $part ) . '_part"><div class="ec_cart_input_column"><input type="text" placeholder="' . esc_attr( $placeholder ) . '" tabindex="-1" /></div>'
+					. '<div class="ec_cart_button_column"><div class="ec_cart_button">' . esc_html( $button ) . '</div></div></div></div>';
+			};
+			echo '<div class="ec_cart_page"><section class="ec_cart_page ec_cart_page_modern">';
+			echo '<div class="ec_cart_breadcrumbs"><div class="ec_cart_breadcrumb">' . esc_html( $t( 'cart_title', 'SHOPPING CART', 'cart' ) ) . '</div><div class="ec_cart_breadcrumb_divider"></div><div class="ec_cart_breadcrumb ec_inactive">' . esc_html( $t( 'cart_checkout_details_title', 'CHECKOUT DETAILS', 'cart' ) ) . '</div><div class="ec_cart_breadcrumb_divider"></div><div class="ec_cart_breadcrumb ec_inactive">' . esc_html( $t( 'cart_submit_payment_title', 'SUBMIT PAYMENT', 'cart' ) ) . '</div></div>';
+			// The two columns, as ec_cart_modern.php: the products and the tools under them, the summary box beside them ( one column on the screen sizes set to one ).
+			$one = ( class_exists( 'wp_easycart_cart_fit' ) && method_exists( 'wp_easycart_cart_fit', 'one_column_sizes' ) ) ? wp_easycart_cart_fit::one_column_sizes() : 'tablet_wide tablet smartphone';
+			echo '<div class="ec_cart_modern"><div class="ec_cart_table_subtotal_row ec_cart_modern_bottom" data-wpec-one-column="' . esc_attr( $one ) . '"><div class="ec_cart_modern_main"><div class="ec_cart_table ec_cart_table_compact"><div class="ec_cart_table_headers">';
+			echo '<div class="ec_cart_table_header_name ec_cart_table_details">' . esc_html( $t( 'cart_header_column1', 'Product', 'cart' ) ) . '</div>';
+			echo '<div class="ec_cart_table_header_price ec_cart_table_price">' . esc_html( $t( 'cart_header_column3', 'Price', 'cart' ) ) . '</div>';
+			echo '<div class="ec_cart_table_header_quantity ec_cart_table_quantity">' . esc_html( $t( 'cart_header_column4', 'Quantity', 'cart' ) ) . '</div>';
+			echo '<div class="ec_cart_table_header_total ec_cart_table_total">' . esc_html( $t( 'cart_header_column5', 'Total', 'cart' ) ) . '</div></div>';
+			echo '<div class="ec_cart_table_body">';
+			foreach ( $lines as $line ) {
+				/* 6.0.6: the compact phone lines of the cart templates ( the total beside the title, the unit price only with more than one ). */
+				echo '<div class="ec_cart_table_row ec_cart_line_compact' . ( (int) $line['quantity'] <= 1 ? ' ec_cart_line_single' : '' ) . '"><div class="ec_cart_table_column_details ec_cart_table_details"><div class="ec_cart_table_image">' . ( '' !== $line['image'] ? '<img src="' . esc_url( $line['image'] ) . '" alt="" />' : '' ) . '</div>';
+				echo '<div class="ec_cart_table_details_content"><div class="ec_cart_table_total ec_cart_table_mobile_total">' . esc_html( $line['total'] ) . '</div><a href="#" class="ec_cartitem_title" onclick="return false;">' . esc_html( $line['title'] ) . '</a><div class="ec_cart_table_mobile_price" data-wpec-each="' . esc_attr( $t( 'cart_item_each', 'each', 'cart' ) ) . '">' . esc_html( $line['price'] ) . '</div>' . ( '' !== $line['options'] ? '<dl class="ec_cart_line_options"><dt>' . esc_html( $line['options'] ) . '</dt></dl>' : '' ) . '</div></div>';
+				echo '<div class="ec_cart_table_column_price ec_cart_table_price">' . esc_html( $line['price'] ) . '</div>';
+				echo '<div class="ec_cart_table_column_quantity ec_cart_table_quantity"><div class="ec_cart_table_qty"><button type="button" class="ec_cart_table_qty_step ec_cart_table_qty_minus" tabindex="-1">&minus;</button><input type="number" value="' . esc_attr( (string) $line['quantity'] ) . '" class="ec_quantity ec_table_quantity_box" readonly tabindex="-1" /><button type="button" class="ec_cart_table_qty_step ec_cart_table_qty_plus" tabindex="-1">+</button></div>';
+				echo '<div class="ec_cartitem_delete">' . esc_html( $t( 'remove', 'Remove', 'cart_onepage' ) ) . '</div></div>';
+				echo '<div class="ec_cart_table_column_total ec_cart_table_total">' . esc_html( $line['total'] ) . '</div></div>';
+			}
+			echo '</div></div>';
+			echo '<div class="ec_cart_modern_tools">';
+			echo $tool( 'coupon', 'coupon', $t( 'cart_coupon_title', 'Coupon', 'cart_coupons' ), $t( 'cart_enter_coupon', 'Enter Coupon Code', 'cart_coupons' ), $t( 'cart_apply_coupon', 'Apply Coupon', 'cart_coupons' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure.
+			echo $tool( 'giftcard', 'giftcard', $t( 'cart_gift_card_title', 'Gift Card', 'cart_coupons' ), $t( 'cart_enter_gift_code', 'Enter Gift Card Code', 'cart_coupons' ), $t( 'cart_redeem_gift_card', 'Redeem Gift Card', 'cart_coupons' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure.
+			echo $tool( 'estimate', 'estimate', $t( 'cart_estimate_shipping_button', 'Estimate Shipping', 'cart_estimate_shipping' ), $t( 'cart_estimate_shipping_hint', 'Zip Code', 'cart_estimate_shipping' ), $t( 'cart_estimate_shipping_button', 'Estimate Shipping', 'cart_estimate_shipping' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure.
+			echo '</div></div><div class="ec_cart_table_subtotal ec_cart_modern_summary"><p class="ec_cart_header ec_top ec_cart_modern_summary_title" role="heading" aria-level="2">' . esc_html( $t( 'cart_totals_label', 'Cart Totals', 'cart_totals' ) ) . '</p><div class="ec_cart_modern_summary_lines">';
+			$rows = array(
+				array( 'ec_cart_price_row_subtotal', $t( 'cart_totals_subtotal', 'Cart Subtotal', 'cart_totals' ), $subtotal ),
+				array( 'ec_cart_price_row_shipping_total', $t( 'cart_totals_shipping', 'Shipping', 'cart_totals' ), $shipping ),
+				array( 'ec_cart_price_row_tax_total', $t( 'cart_totals_tax', 'Tax', 'cart_totals' ), $tax ),
+				array( 'ec_order_total', $t( 'cart_totals_grand_total', 'Grand Total', 'cart_totals' ), $subtotal + $shipping + $tax ),
+			);
+			foreach ( $rows as $row ) {
+				echo '<div class="ec_cart_price_row ' . esc_attr( $row[0] ) . '"><div class="ec_cart_price_row_label">' . esc_html( $row[1] ) . '</div><div class="ec_cart_price_row_total">' . esc_html( WP_EasyCart_Elementor_Checkout_Module::price( $row[2] ) ) . '</div></div>';
+			}
+			echo '</div><div class="ec_cart_table_checkout_button_row"><a class="ec_cart_table_checkout_button ec_cart_button_checkout" href="#" onclick="return false;">' . esc_html( $t( 'cart_checkout', 'Checkout', 'cart' ) ) . '</a></div>';
+			echo '<div class="ec_cart_table_shopping_button"><a class="ec_cart_table_continue_shopping" href="#" onclick="return false;">' . esc_html( $t( 'cart_continue_shopping', 'Continue Shopping', 'cart' ) ) . '</a></div>';
+			echo '</div></div></div></section><div style="clear:both;"></div></div>';
 		}
 
 		/**

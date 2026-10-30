@@ -464,6 +464,9 @@ if ( ! class_exists( 'wp_easycart_shipments' ) ) :
 		 * waiting package holds more than them, the package is split: the items recorded get the label, the rest keep
 		 * waiting ( cover() ). A partner's package still waiting keeps the order from being marked Shipped.
 		 *
+		 * 6.0.6: a record naming no package whose tracking number an outgoing package of the same provider and owner already
+		 * carries ( same_label() ) is that package reported again: its blanks are filled in ( blanks() ) and nothing else happens.
+		 *
 		 * @param int   $order_id Order.
 		 * @param array $args     shipment_id, carrier, service, service_code, tracking_number, tracking_url, label_url,
 		 *                        label_format, cost, currency, provider, provider_ref, meta ( array ), is_return,
@@ -539,6 +542,21 @@ if ( ! class_exists( 'wp_easycart_shipments' ) ) :
 							/* The same label again ( a webhook sent twice, two paths recording it ): refresh it, nothing more. */
 							self::update( (int) $known->shipment_id, array_diff_key( $fields, array_flip( array( 'status', 'shipped_at' ) ) ) );
 							return (int) $known->shipment_id;
+						}
+					}
+					/* 6.0.6: the same label again under another reference ( a customer's ShipStation reported each shipment twice,
+					   through the store feed and the classic API webhook: two packages with one tracking number, two shipped
+					   emails ). A record naming no package whose tracking number is already on an outgoing package of the same
+					   provider and owner, and whose items ( when it names any ) are in that package, is that package: only what
+					   it left blank is filled in. No second package, shipped email or wp_easycart_order_shipment_added. */
+					if ( '' !== $tracking && empty( $args['is_return'] ) && (int) $args['shipment_id'] <= 0 ) {
+						$same = self::same_label( $order_id, (string) $args['provider'], $partner, $tracking, $items );
+						if ( $same ) {
+							$fill = self::blanks( $same, $fields );
+							if ( $fill ) {
+								self::update( (int) $same->shipment_id, $fill );
+							}
+							return (int) $same->shipment_id;
 						}
 					}
 					if ( (int) $args['shipment_id'] > 0 ) {
@@ -618,6 +636,103 @@ if ( ! class_exists( 'wp_easycart_shipments' ) ) :
 				self::send_shipped_email( $order_id, $tracking, $carrier, $email_args );
 			}
 			return $shipment_id;
+		}
+
+		/**
+		 * The outgoing package that already carries a tracking number for this provider and owner ( record()'s check for the
+		 * same label reported twice ). A record that names items is that package only when they are all in it.
+		 *
+		 * @since 6.0.6
+		 * @param int    $order_id Order.
+		 * @param string $provider Provider slug ( '' = recorded by the store ).
+		 * @param string $partner  Whose record it is ( partner() ).
+		 * @param string $tracking Tracking number.
+		 * @param array  $items    clean_items() of the record, or empty.
+		 * @return object|null
+		 */
+		public static function same_label( $order_id, $provider, $partner, $tracking, $items = array() ) {
+			$want = self::tracking_key( $tracking );
+			if ( '' === $want ) {
+				return null;
+			}
+			foreach ( self::for_order( (int) $order_id, array( 'returns' => false ) ) as $row ) {
+				if ( ! in_array( (string) $row->status, array( 'label', 'shipped', 'delivered', 'exception' ), true ) ) {
+					continue;
+				}
+				if ( (string) $row->provider !== (string) $provider || (string) $row->partner !== (string) $partner ) {
+					continue;
+				}
+				if ( self::tracking_key( $row->tracking_number ) !== $want ) {
+					continue;
+				}
+				if ( $items && $row->items && ! self::holds( $row->items, $items ) ) {
+					continue;
+				}
+				return $row;
+			}
+			return null;
+		}
+
+		/**
+		 * A tracking number as two reports of it compare: no spaces, one letter case.
+		 *
+		 * @since 6.0.6
+		 * @param string $tracking Tracking number.
+		 * @return string
+		 */
+		public static function tracking_key( $tracking ) {
+			return strtoupper( (string) preg_replace( '/\s+/', '', (string) $tracking ) );
+		}
+
+		/**
+		 * Every unit of $items is in $have.
+		 *
+		 * @since 6.0.6
+		 * @param array $have  orderdetail_id => quantity.
+		 * @param array $items orderdetail_id => quantity.
+		 * @return bool
+		 */
+		private static function holds( $have, $items ) {
+			foreach ( (array) $items as $detail_id => $qty ) {
+				if ( ! isset( $have[ (int) $detail_id ] ) || (int) $have[ (int) $detail_id ] < (int) $qty ) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		/**
+		 * What a second report of a package adds to it: the fields the package left blank, meta keys it lacks, its items when it
+		 * had none, and label to shipped ( a label first, its shipment after ). What the package already says is kept.
+		 *
+		 * @since 6.0.6
+		 * @param object $row    Package ( decoded ).
+		 * @param array  $fields record()'s columns for the second report.
+		 * @return array Columns to update ( empty = nothing new ).
+		 */
+		private static function blanks( $row, $fields ) {
+			$out = array();
+			foreach ( array( 'carrier', 'service', 'service_code', 'tracking_url', 'label_url', 'label_format', 'currency', 'provider_ref' ) as $key ) {
+				if ( isset( $fields[ $key ] ) && '' !== trim( (string) $fields[ $key ] ) && '' === trim( (string) $row->{$key} ) ) {
+					$out[ $key ] = $fields[ $key ];
+				}
+			}
+			if ( isset( $fields['cost'] ) && (float) $fields['cost'] > 0 && (float) $row->cost <= 0 ) {
+				$out['cost'] = $fields['cost'];
+			}
+			if ( ! empty( $fields['items'] ) && ! $row->items ) {
+				$out['items'] = $fields['items'];
+			}
+			if ( ! empty( $fields['meta'] ) && is_array( $fields['meta'] ) ) {
+				$meta = $row->meta + $fields['meta'];
+				if ( $meta !== $row->meta ) {
+					$out['meta'] = $meta;
+				}
+			}
+			if ( 'label' === (string) $row->status && isset( $fields['status'] ) && 'shipped' === $fields['status'] ) {
+				$out['status'] = 'shipped';
+			}
+			return $out;
 		}
 
 		/**

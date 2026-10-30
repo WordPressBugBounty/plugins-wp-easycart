@@ -699,10 +699,43 @@
 	/* ---------------------------------------------------------------- Shop */
 
 	/*
-	 * The sort menu keeps its Sort button. A choice made with the mouse or a finger sorts at once; from the keyboard every
-	 * arrow key changes a closed menu, so it waits for the button ( or Enter ) instead of leaving the page on the first key.
+	 * The sort menu. A choice made with the mouse or a finger sorts at once; from the keyboard every arrow key changes a closed
+	 * menu, so it waits for Enter or the Sort button instead of leaving the page on the first key. 6.0.6: with this script the
+	 * button is hidden ( .is-scripted ) until a keyboard choice waits ( .is-pending ); without it the button is always there.
 	 */
 	var sortByPointer = null;
+
+	/* Whether the menu shows another choice than the page was sorted by. */
+	function sortChanged( select ) {
+		var initial = null;
+		each( select.options, function ( option ) {
+			if ( null === initial && option.defaultSelected ) {
+				initial = option.value;
+			}
+		} );
+		if ( null === initial ) {
+			initial = select.options.length ? select.options[ 0 ].value : '';
+		}
+		return select.value !== initial;
+	}
+
+	function sortState( select ) {
+		if ( select.form ) {
+			select.form.classList.toggle( 'is-pending', sortChanged( select ) );
+		}
+	}
+
+	function markSort( root ) {
+		each( ( root || document ).querySelectorAll( 'form.wpec-shop__sort' ), function ( form ) {
+			form.classList.add( 'is-scripted' );
+			var select = form.querySelector( 'select[data-wpec-sort]' );
+			if ( select ) {
+				sortState( select ); /* A browser that restored the form ( back button ) keeps its choice and the button. */
+			}
+		} );
+	}
+
+	markSort( document ); /* At once: the forms are above this script, so the button never shows and then goes. */
 
 	function sortPointer( event ) {
 		var target = event.target;
@@ -712,10 +745,20 @@
 	document.addEventListener( 'pointerdown', sortPointer, true );
 	document.addEventListener( 'mousedown', sortPointer, true );
 	document.addEventListener( 'keydown', function ( event ) {
-		if ( event.target && event.target.matches && event.target.matches( 'select[data-wpec-sort]' ) ) {
+		var select = event.target;
+		if ( select && select.matches && select.matches( 'select[data-wpec-sort]' ) ) {
 			sortByPointer = null;
+			if ( 'Enter' === event.key && select.form && sortChanged( select ) ) {
+				event.preventDefault();
+				select.form.submit();
+			}
 		}
 	}, true );
+	window.addEventListener( 'pageshow', function ( event ) {
+		if ( event.persisted ) {
+			markSort( document );
+		}
+	} );
 
 	function toggleFilters( button ) {
 		var root = button.closest( '.wpec-shop' );
@@ -771,14 +814,19 @@
 
 	document.addEventListener( 'change', function ( event ) {
 		var select = event.target;
-		if ( select && select.matches && select.matches( 'select[data-wpec-sort]' ) && select.form && sortByPointer === select ) {
-			sortByPointer = null;
-			select.form.submit();
+		if ( select && select.matches && select.matches( 'select[data-wpec-sort]' ) && select.form ) {
+			if ( sortByPointer === select ) {
+				sortByPointer = null;
+				select.form.submit();
+				return;
+			}
+			sortState( select ); /* From the keyboard: the Sort button comes back while the choice waits. */
 		}
 	} );
 
 	function init( scope ) {
 		var root = scope || document;
+		markSort( root );
 		each( root.querySelectorAll( '[data-wpec-carousel]' ), initCarousel );
 	}
 

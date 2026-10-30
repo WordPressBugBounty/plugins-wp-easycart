@@ -246,7 +246,7 @@ foreach ( $ec_invoice_items as $ec_invoice_item ) {
 			} elseif ( $ec_invoice_opt_price > 0 ) {
 				$ec_invoice_opt_text = ' (+' . $ec_invoice_cur->get_currency_display( $ec_invoice_opt_price ) . ')';
 			}
-			$ed::detail( wp_kses_post( $ec_invoice_opt_name ) . esc_html( $ec_invoice_opt_text ) );
+			$ed::option_detail( esc_html( wp_easycart_option_names::order_label( $ec_invoice_item, $ec_invoice_n ) ), wp_kses_post( $ec_invoice_opt_name ) . esc_html( $ec_invoice_opt_text ) ); /* 6.0.6: the option's name with the choice */
 		}
 	}
 

@@ -9,6 +9,15 @@
  * control targets; --wpec-el-btn-*, --wpec-el-cta-*, --wpec-el-title-color ... on the widget ) and checkout.css applies
  * them with !important, falling back to EasyCart's own values ( --wpec-main-color and so on ) when they are not set.
  *
+ * 6.0.6 ( kit-proof, Matt: with a dark template kit the Cart widget's grand total came out at 80px, the product names dark on dark
+ * and the Apply and Checkout buttons white on white ): no typography control here defaults to the kit's Primary, Secondary, Text
+ * or Accent typography ( a kit sizes those for page headlines ), and no text colour control to the kit's Primary or Text colour
+ * ( a brand colour, not always readable where the widget sits ). An untouched widget takes checkout.css's own sizes, the kit's font
+ * families and the colour of the text around it; a widget whose typography or colour was set, or set to a global, keeps it. The
+ * callers' presets are kept in the signatures and ignored. Nor does a button's background default to the kit's Accent: buttons take
+ * Site Settings › WP EasyCart › Buttons ( --wpec-button-bg: the kit's Accent unless chosen there ), so a background chosen there reaches
+ * Checkout too, and the buttons the widget styles itself also set --wpec-el-fill, from which checkout.css works out words that read on it.
+ *
  * @package  Wp_Easycart_Elementor
  * @since    6.0.2
  */
@@ -64,19 +73,17 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 		 *
 		 * @param string      $name      Control name.
 		 * @param string      $selector  Selector ( inside the widget ).
-		 * @param string|null $preset    Global typography default, or null.
+		 * @param string|null $preset    Ignored since 6.0.6 ( was the global typography default; see the file header ).
 		 * @param bool        $font_var  EasyCart markup: the font family goes through --wpec-el-font ( see the file header ).
 		 * @param array       $important Typography parts EasyCart sets with !important on this markup ( font_size, font_weight,
 		 *                               text_transform, line_height, letter_spacing ): written with !important too.
 		 */
 		protected function ec_typography( $name, $selector, $preset = null, $font_var = false, $important = array() ) {
-			$args = array(
+			unset( $preset ); /* 6.0.6: no kit typography as the default ( file header ). */
+			$args    = array(
 				'name'     => $name,
 				'selector' => $this->ec_sel( $selector ),
 			);
-			if ( $preset ) {
-				$args['global'] = array( 'default' => $preset );
-			}
 			$options = array();
 			if ( $font_var ) {
 				$options['font_family'] = $this->ec_group_field( '--wpec-el-font: "{{VALUE}}", Sans-serif;' );
@@ -105,7 +112,7 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 		 * @param string $id       Section id prefix.
 		 * @param string $label    Section label.
 		 * @param string $selector Selector ( inside the widget ).
-		 * @param array  $args     'typography' => global typography, 'color' => global colour, 'hover' => bool,
+		 * @param array  $args     'typography' => global typography, 'color' => global colour ( both ignored since 6.0.6 ), 'hover' => bool,
 		 *                         'color_var' => custom property for the colour ( EasyCart !important rules ), 'font_var' => bool,
 		 *                         'important' => typography parts written with !important ( see ec_typography() ),
 		 *                         'color_important' => bool ( a plain colour rule written with !important ),
@@ -168,9 +175,7 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 				'type'      => \Elementor\Controls_Manager::COLOR,
 				'selectors' => ( '' !== $args['color_var'] ) ? array( '{{WRAPPER}}' => '--' . $args['color_var'] . ': {{VALUE}};' ) : array( $this->ec_sel( $selector ) => 'color: {{VALUE}}' . $important . ';' ),
 			);
-			if ( $args['color'] ) {
-				$color['global'] = array( 'default' => $args['color'] );
-			}
+			/* 6.0.6: no kit colour as the default ( file header ): the text takes the colour around it ( checkout.css ). */
 			$this->add_control( $id . '_color', $color );
 			if ( $args['hover'] ) {
 				$this->add_control(
@@ -220,7 +225,7 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 		 * @param string $selector Buttons.
 		 * @param array  $args     'vars' => custom property prefix ( btn, cta ... ) for EasyCart's buttons, whose colours
 		 *                         EasyCart sets with !important, or '' for the widget's own buttons; 'font_var' => bool;
-		 *                         'condition' => array; 'background' => global colour default ( '' for none ); 'width' => bool;
+		 *                         'condition' => array; 'background' => global colour default ( ignored since 6.0.6 ); 'width' => bool;
 		 *                         'working' => selector of EasyCart's "Please wait" copy of these buttons ( adds a Please wait
 		 *                         tab: --wpec-el-{vars}-working-color / -bg ), '' for none; 'align' => selector list whose
 		 *                         alignment the section sets ( '' for none ).
@@ -290,16 +295,23 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 					} elseif ( $vars ) {
 						$selectors = array( '{{WRAPPER}}' => '--wpec-el-' . $args['vars'] . ( 'hover' === $state ? '-hover-' : '-' ) . $property[1] . ': {{VALUE}};' );
 					} else {
-						$selectors = array( $this->ec_sel( $selector, 'hover' === $state ? ':hover' : '' ) => $property[2] . ': {{VALUE}};' );
+						$css = $property[2] . ': {{VALUE}};';
+						if ( 'background' === $key ) {
+							/* 6.0.6: checkout.css works out words that read on it from this ( until Text color is set ). */
+							$css .= ' --wpec-el-fill: {{VALUE}};';
+						}
+						if ( 'hover' === $state && 'background' === $key ) {
+							/* 6.0.6: the mini carts' buttons shade themselves on hover ( checkout.css, ::after ); a colour chosen here shows as chosen. */
+							$css .= ' --wpec-el-btn-shade: 0;';
+						}
+						$selectors = array( $this->ec_sel( $selector, 'hover' === $state ? ':hover' : '' ) => $css );
 					}
 					$control = array(
 						'label'     => $property[0],
 						'type'      => \Elementor\Controls_Manager::COLOR,
 						'selectors' => $selectors,
 					);
-					if ( 'normal' === $state && 'background' === $key && $args['background'] ) {
-						$control['global'] = array( 'default' => $args['background'] );
-					}
+					/* 6.0.6: no kit Accent default here ( file header ): the button takes Site Settings › WP EasyCart › Buttons' background. */
 					if ( 'normal' === $state && 'border_color' === $key ) {
 						$control['description'] = __( 'Shows once the button has a border ( Border type below ).', 'wp-easycart' );
 					}
@@ -425,7 +437,6 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 					array(
 						'label'     => __( 'Color', 'wp-easycart' ),
 						'type'      => \Elementor\Controls_Manager::COLOR,
-						'global'    => array( 'default' => \Elementor\Core\Kits\Documents\Tabs\Global_Colors::COLOR_TEXT ),
 						'selectors' => array( $this->ec_sel( $labels ) => 'color: {{VALUE}};' ),
 					)
 				);
@@ -734,14 +745,27 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 		 *
 		 * @param string $id       Control id prefix.
 		 * @param string $selector Quantity boxes.
+		 * @param string $box      6.0.6: the − box + stepper around a box ( the card list's .ec_cart_table_qty ), whose border and
+		 *                         corners hold all three: its background, height and corners follow too, the box inside it
+		 *                         filling its height with square corners. '' for none.
 		 */
-		protected function ec_quantity_box_controls( $id, $selector ) {
+		protected function ec_quantity_box_controls( $id, $selector, $box = '' ) {
+			$background = array( $this->ec_sel( $selector ) => 'background-color: {{VALUE}} !important;' );
+			$height     = array( $this->ec_sel( $selector ) => 'height: {{SIZE}}{{UNIT}} !important; min-height: 0;' );
+			$radius     = array( $this->ec_sel( $selector ) => 'border-radius: {{SIZE}}{{UNIT}} !important;' );
+			if ( '' !== $box ) {
+				$background[ $this->ec_sel( $box ) ]        = 'background-color: {{VALUE}} !important;';
+				$height[ $this->ec_sel( $box ) ]            = 'height: {{SIZE}}{{UNIT}} !important; min-height: 0;';
+				$height[ $this->ec_sel( $box . ' input' ) ] = 'height: auto !important;';
+				$radius[ $this->ec_sel( $box ) ]            = 'border-radius: {{SIZE}}{{UNIT}} !important;';
+				$radius[ $this->ec_sel( $box . ' input' ) ] = 'border-radius: 0 !important;';
+			}
 			$this->add_control(
 				$id . '_box_background',
 				array(
 					'label'     => __( 'Quantity background colour', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( $this->ec_sel( $selector ) => 'background-color: {{VALUE}} !important;' ),
+					'selectors' => $background,
 				)
 			);
 			$this->add_responsive_control(
@@ -771,7 +795,7 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 							'max' => 80,
 						),
 					),
-					'selectors'  => array( $this->ec_sel( $selector ) => 'height: {{SIZE}}{{UNIT}} !important; min-height: 0;' ),
+					'selectors'  => $height,
 				)
 			);
 			$this->add_responsive_control(
@@ -780,14 +804,15 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 					'label'      => __( 'Quantity border radius', 'wp-easycart' ),
 					'type'       => \Elementor\Controls_Manager::SLIDER,
 					'size_units' => array( 'px', '%' ),
-					'selectors'  => array( $this->ec_sel( $selector ) => 'border-radius: {{SIZE}}{{UNIT}} !important;' ),
+					'selectors'  => $radius,
 				)
 			);
 		}
 
 		/**
 		 * The remove button's icon, size and background ( inside an open section ). EasyCart draws it with a dashicon in
-		 * ::before; the one-page cart shows the word Remove instead.
+		 * ::before; the one-page cart and ( 6.0.6 ) the Cart widget's Modern look show the word Remove instead, which only the colours
+		 * reach ( the icon, its size and its ring stay for the table: a store's copy of ec_cart.php keeps it whatever the Look ).
 		 *
 		 * @param string $id Control id prefix.
 		 */
@@ -1023,8 +1048,15 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 		 * @param string $id       Control id prefix.
 		 * @param string $selector Elements.
 		 * @param string $side     border side ( bottom, top, right ).
+		 * @param array  $more     6.0.6: more elements ( inside the widget ) => their border side, for markup whose line sits on another side.
 		 */
-		protected function ec_divider_style_controls( $id, $selector, $side = 'bottom' ) {
+		protected function ec_divider_style_controls( $id, $selector, $side = 'bottom', $more = array() ) {
+			$width = array( $this->ec_sel( $selector ) => 'border-' . $side . '-width: {{SIZE}}{{UNIT}} !important;' );
+			$style = array( $this->ec_sel( $selector ) => 'border-' . $side . '-style: {{VALUE}} !important;' );
+			foreach ( (array) $more as $more_selector => $more_side ) {
+				$width[ $this->ec_sel( $more_selector ) ] = 'border-' . $more_side . '-width: {{SIZE}}{{UNIT}} !important;';
+				$style[ $this->ec_sel( $more_selector ) ] = 'border-' . $more_side . '-style: {{VALUE}} !important;';
+			}
 			$this->add_responsive_control(
 				$id . '_width',
 				array(
@@ -1037,7 +1069,7 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 							'max' => 10,
 						),
 					),
-					'selectors'  => array( $this->ec_sel( $selector ) => 'border-' . $side . '-width: {{SIZE}}{{UNIT}} !important;' ),
+					'selectors'  => $width,
 				)
 			);
 			$this->add_control(
@@ -1054,7 +1086,7 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 						'double' => __( 'Double', 'wp-easycart' ),
 						'none'   => __( 'None', 'wp-easycart' ),
 					),
-					'selectors' => array( $this->ec_sel( $selector ) => 'border-' . $side . '-style: {{VALUE}} !important;' ),
+					'selectors' => $style,
 				)
 			);
 		}
@@ -1381,7 +1413,7 @@ if ( ! trait_exists( 'WP_EasyCart_Elementor_Checkout_Controls' ) ) :
 			} else {
 				$text  = function_exists( 'wp_easycart_elementor_requires_text' ) ? wp_easycart_elementor_requires_text( $label ) : '';
 				$url   = function_exists( 'wp_easycart_elementor_upgrade_url' ) ? wp_easycart_elementor_upgrade_url( $feature ) : '';
-				$html .= '<p><strong>' . esc_html( $text ) . '</strong></p><a class="elementor-button elementor-button-success" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Upgrade', 'wp-easycart' ) . '</a>';
+				$html .= '<p><strong>' . esc_html( $text ) . '</strong></p><a class="elementor-button elementor-button-success" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( function_exists( 'wp_easycart_elementor_upgrade_label' ) ? wp_easycart_elementor_upgrade_label() : __( 'Upgrade', 'wp-easycart' ) ) . '</a>'; /* 6.0.6: Try Pro free on the Free plan */
 			}
 			$html .= '</div>';
 			$this->add_control(

@@ -56,6 +56,20 @@ if ( ! class_exists( 'wp_easycart_address' ) ) :
 		private static $countries = null;
 
 		/**
+		 * Lower-case name, three-letter code or code => the country's code, read once a request ( 6.0.6 ).
+		 *
+		 * @var array|null
+		 */
+		private static $country_codes = null;
+
+		/**
+		 * Country => lower-case region name or code => the region's code, read once a request ( 6.0.6 ).
+		 *
+		 * @var array|null
+		 */
+		private static $region_codes = null;
+
+		/**
 		 * The city / region / postcode part of an address, by country.
 		 *
 		 * @return array iso2 => layout.
@@ -479,6 +493,136 @@ if ( ! class_exists( 'wp_easycart_address' ) ) :
 		}
 
 		/**
+		 * A country as checkout keeps it: its two-letter code ( 6.0.6 ). Takes the code in any case, the three-letter code or the
+		 * country's name: the customer editor saved the name, so checkout never preselected the account's country. Anything else,
+		 * '' and '0' come back as they were.
+		 *
+		 * @since 6.0.6
+		 * @param string $value Country as typed or stored.
+		 * @return string
+		 */
+		public static function country_code( $value ) {
+			$value = trim( (string) $value );
+			if ( '' === $value || '0' === $value ) {
+				return $value;
+			}
+			$codes = self::country_codes();
+			$key   = strtolower( $value );
+			return isset( $codes[ $key ] ) ? $codes[ $key ] : $value;
+		}
+
+		/**
+		 * A region as checkout keeps it: the code of the country's region named or coded so, in any case ( 6.0.6: "california"
+		 * becomes CA, as the region list at checkout posts it ). A country without that region gives the value back.
+		 *
+		 * @since 6.0.6
+		 * @param string $iso2  Country.
+		 * @param string $value Region as typed or stored.
+		 * @return string
+		 */
+		public static function region_code( $iso2, $value ) {
+			$value = trim( (string) $value );
+			$iso2  = strtoupper( trim( (string) $iso2 ) );
+			if ( '' === $value || '0' === $value || '' === $iso2 ) {
+				return $value;
+			}
+			$codes = self::region_codes();
+			$key   = strtolower( $value );
+			return isset( $codes[ $iso2 ][ $key ] ) ? $codes[ $iso2 ][ $key ] : $value;
+		}
+
+		/**
+		 * Lower-case name, three-letter code and code => code, every country in the table.
+		 *
+		 * @return array
+		 */
+		private static function country_codes() {
+			global $wpdb;
+			if ( null === self::$country_codes ) {
+				self::$country_codes = array();
+				if ( isset( $wpdb ) ) {
+					$rows = (array) $wpdb->get_results( 'SELECT iso2_cnt, iso3_cnt, name_cnt FROM ec_country' );
+					foreach ( array( 'name_cnt', 'iso3_cnt', 'iso2_cnt' ) as $column ) { /* a code wins over a name spelled the same */
+						foreach ( $rows as $row ) {
+							$code = strtoupper( trim( (string) $row->iso2_cnt ) );
+							$from = strtolower( trim( (string) $row->{$column} ) );
+							if ( '' !== $code && '' !== $from ) {
+								self::$country_codes[ $from ] = $code;
+							}
+						}
+					}
+				}
+			}
+			return self::$country_codes;
+		}
+
+		/**
+		 * Country => lower-case region name and code => code.
+		 *
+		 * @return array
+		 */
+		private static function region_codes() {
+			global $wpdb;
+			if ( null === self::$region_codes ) {
+				self::$region_codes = array();
+				if ( isset( $wpdb ) ) {
+					$rows = wp_cache_get( 'wpeasycart-address-regions', 'wpeasycart-address' );
+					if ( ! is_array( $rows ) ) {
+						$rows = (array) $wpdb->get_results( 'SELECT c.iso2_cnt, s.code_sta, s.name_sta FROM ec_state s INNER JOIN ec_country c ON c.id_cnt = s.idcnt_sta' );
+						wp_cache_set( 'wpeasycart-address-regions', $rows, 'wpeasycart-address', HOUR_IN_SECONDS );
+					}
+					foreach ( array( 'name_sta', 'code_sta' ) as $column ) {
+						foreach ( $rows as $row ) {
+							$row  = (object) $row;
+							$code = trim( (string) $row->code_sta );
+							$from = strtolower( trim( (string) $row->{$column} ) );
+							if ( '' !== $code && '' !== $from ) {
+								self::$region_codes[ strtoupper( (string) $row->iso2_cnt ) ][ $from ] = $code;
+							}
+						}
+					}
+				}
+			}
+			return self::$region_codes;
+		}
+
+		/**
+		 * Once ( 6.0.6, admin_init ): customers' saved addresses keep the country's code and the region's code, as checkout keeps
+		 * them. The customer editor saved what was typed, mostly a country's name, so checkout could not preselect the country or
+		 * the region. Only exact names ( any case ), three-letter codes and lower-case codes change; anything else stays.
+		 *
+		 * @since 6.0.6
+		 * @return int Addresses changed.
+		 */
+		public static function repair_saved_codes() {
+			global $wpdb;
+			if ( ! isset( $wpdb ) || get_option( 'wp_easycart_address_codes_repaired' ) ) {
+				return 0;
+			}
+			update_option( 'wp_easycart_address_codes_repaired', 1 ); /* first: a query that fails never runs again on every screen */
+			$fixes = array(
+				array( 'ec_address a INNER JOIN ec_country c ON TRIM( a.country ) = c.name_cnt', 'a.country = c.iso2_cnt', "CHAR_LENGTH( TRIM( a.country ) ) > 3 AND c.iso2_cnt <> ''" ),
+				array( 'ec_address a INNER JOIN ec_country c ON TRIM( a.country ) = c.iso3_cnt', 'a.country = c.iso2_cnt', "CHAR_LENGTH( TRIM( a.country ) ) = 3 AND c.iso2_cnt <> ''" ),
+				array( 'ec_address a INNER JOIN ec_country c ON a.country = c.iso2_cnt', 'a.country = c.iso2_cnt', "c.iso2_cnt <> '' AND BINARY a.country <> BINARY c.iso2_cnt" ),
+				array( 'ec_address a INNER JOIN ec_country c ON a.country = c.iso2_cnt INNER JOIN ec_state s ON s.idcnt_sta = c.id_cnt AND TRIM( a.state ) = s.name_sta', 'a.state = s.code_sta', "s.code_sta <> '' AND BINARY a.state <> BINARY s.code_sta" ),
+			);
+			$changed = 0;
+			foreach ( $fixes as $fix ) {
+				$users = $wpdb->get_col( 'SELECT DISTINCT a.user_id FROM ' . $fix[0] . ' WHERE ' . $fix[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed SQL above, no input.
+				if ( ! $users ) {
+					continue;
+				}
+				$changed += (int) $wpdb->query( 'UPDATE ' . $fix[0] . ' SET ' . $fix[1] . ' WHERE ' . $fix[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed SQL above, no input.
+				if ( class_exists( 'wp_easycart_cache' ) ) {
+					foreach ( $users as $user_id ) {
+						wp_easycart_cache::forget_user( (int) $user_id );
+					}
+				}
+			}
+			return $changed;
+		}
+
+		/**
 		 * The store's country ( for country: foreign ).
 		 *
 		 * @return string
@@ -551,8 +695,10 @@ if ( ! class_exists( 'wp_easycart_address' ) ) :
 		 * Forget what was read this request ( after a region or country changes ).
 		 */
 		public static function forget() {
-			self::$regions   = null;
-			self::$countries = null;
+			self::$regions       = null;
+			self::$countries     = null;
+			self::$country_codes = null;
+			self::$region_codes  = null;
 			wp_cache_delete( 'wpeasycart-address-regions', 'wpeasycart-address' );
 		}
 	}

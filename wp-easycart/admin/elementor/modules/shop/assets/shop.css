@@ -5,6 +5,13 @@
  * back to the kit's global colours and fonts. A widget's Style controls set the same variables on the widget, so no rule
  * here declares a variable a control sets ( it would win over the inherited value ). Layout uses CSS grid and logical
  * properties ( right-to-left sites mirror by themselves ).
+ *
+ * Weights ( 6.0.6 ): what a theme styles ( buttons, links, headings, labels, selects ) is drawn at 0,2,0 and its hover and focus at
+ * 0,3,0, so a theme's own rules never show through ( Hello Elementor's [type=button]:hover / :focus, 0,2,0, made the quick view
+ * #CC3366; a kit's Theme Style is 0,1,1, its button:hover 0,2,1 ), and every control ( {{WRAPPER}} … = 0,3,0 before its own
+ * classes ) still wins, live and in the editor.
+ *
+ * Kit-proof ( 6.0.6 ): see the block below; the widgets read the kit's fonts and colours, never its sizes.
  */
 
 .wpec-sr-only {
@@ -27,6 +34,75 @@
 	color: #444;
 	font-size: 12px;
 	line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ Kit-proof ( 6.0.6 ) */
+
+/*
+ * Matt: a Shop widget dragged onto a page on a fresh install, then a dark template kit installed ( a dark green page, light kit
+ * colours, Poppins 80px in capitals for Primary ): the names and filter titles came out at headline size, the filter lists, counts
+ * and "Sort by" in the page's own #333 on the dark page, the badges and buttons white words on the kit's white Accent.
+ *
+ * Type: no typography control defaults to the kit's typography any more ( it sizes page headlines ); the widgets have their own scale
+ * ( 15px text, 16px names, 13px filter titles, 15px buttons ) in the kit's families ( --e-global-typography-<id>-font-family: Text for
+ * running text, Primary for names and headings, Accent for buttons and badges ), drawn above the kit's Theme Style ( headings, labels
+ * and links 0,1,1, buttons 0,1,1 / 0,2,1, form fields 0,3,1 ) and below every control ( {{WRAPPER}} … 0,4,0 and up ).
+ *
+ * Words: a template kit sets light colours for its own widgets but often leaves the page's text colour at the theme's ( Hello
+ * Elementor's #333 ), so the words around the widget ( currentColor ) cannot be trusted on a dark kit. The widgets' words are the kit's
+ * Text colour when it is a light colour ( relative luminance 0.3 or more: a kit made for a dark page ), else the page's own colour
+ * ( a light kit, Elementor's default kit, a dark theme with an untouched kit ). Secondary words and lines are those words at 78% and
+ * 15%, so they read wherever the words do. Anything with a surface of its own ( fields, the sort menu, the quick view window, banners )
+ * draws its own pair. Buttons and badges work their words out from the background they draw ( white or #171717, whichever contrasts
+ * more ), unless a colour was chosen in the widget or in Site Settings › WP EasyCart ( --wpec-chosen-*, written only by those
+ * controls: the shared default --wpec-button-color is #fff, which never told a chosen white from none ). Browsers without relative
+ * colours ( before 2024 ) keep the 6.0.5 colours.
+ */
+:where( .wpec-products, .wpec-shop ) {
+	--wpec-shop-line: var( --wpec-chosen-border-color, color-mix( in srgb, currentColor 15%, transparent ) );
+	--wpec-shop-muted: var( --wpec-chosen-muted-color, color-mix( in srgb, currentColor 78%, transparent ) );
+	font-family: var( --e-global-typography-text-font-family ), sans-serif;
+	font-size: 15px;
+	font-style: normal;
+	font-weight: 400;
+	line-height: 1.5;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+@supports ( color: color( from red srgb-linear r g b ) ) {
+	:where( .wpec-products, .wpec-shop ) {
+		color: rgb( from color-mix( in srgb, color( from var( --e-global-color-text, currentColor ) srgb-linear r g b / clamp( 0, ( 0.2126 * r + 0.7152 * g + 0.0722 * b - 0.3 ) * 1000, 1 ) ) 99.9%, currentColor ) r g b / 1 );
+	}
+
+	:where( .wpec-products, .wpec-shop, .wpec-qv-dialog ) {
+		--wpec-shop-on-button: color( from var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+		--wpec-shop-on-button-hover: color( from var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+		--wpec-shop-on-badge: color( from var( --wpec-badge-bg, var( --e-global-color-accent, #1d1d1d ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+		--wpec-shop-on-sale: color( from var( --wpec-badge-sale-bg, var( --wpec-badge-bg, var( --wpec-sale-price-color, #b3261e ) ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+		--wpec-shop-on-sold-out: color( from var( --wpec-badge-sold-out-bg, var( --wpec-muted-color, #5f5f5f ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+		--wpec-shop-on-tag: color( from var( --wpec-tag-bg, var( --wpec-badge-bg, #1d1d1d ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+		/* "You save": green at a lightness that reads on the words' side ( dark words: a light page ). */
+		--wpec-shop-success: oklch( from currentColor clamp( 0.5, ( l - 0.6 ) * 1000, 0.8 ) 0.14 148 );
+	}
 }
 
 /* ------------------------------------------------------------------ Lists */
@@ -74,11 +150,19 @@
 	margin-bottom: 24px;
 }
 
-.wpec-products__heading {
+.wpec-products .wpec-products__heading {
 	margin: 0;
+	font-family: var( --e-global-typography-primary-font-family ), sans-serif;
+	font-size: 24px;
+	font-style: normal;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
-.wpec-products__heading a {
+.wpec-products .wpec-products__heading a,
+.wpec-products .wpec-products__heading a:is( :hover, :focus ) {
 	color: inherit;
 	text-decoration: none;
 }
@@ -86,7 +170,7 @@
 .wpec-products__desc,
 .wpec-products__empty {
 	margin: 8px 0 0;
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
 }
 
 .wpec-products__empty {
@@ -163,7 +247,8 @@
 	padding: 3px 8px;
 	border-radius: 2px;
 	background: var( --wpec-badge-bg, var( --e-global-color-accent, #1d1d1d ) );
-	color: var( --wpec-badge-color, #fff );
+	color: var( --wpec-chosen-badge-color, var( --wpec-shop-on-badge, var( --wpec-badge-color, #fff ) ) );
+	font-family: var( --e-global-typography-accent-font-family ), sans-serif;
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.4;
@@ -173,47 +258,65 @@
 
 :where( .wpec-card__badges ) .wpec-badge--sale {
 	background: var( --wpec-badge-sale-bg, var( --wpec-badge-bg, var( --wpec-sale-price-color, #b3261e ) ) );
-	color: var( --wpec-badge-sale-color, var( --wpec-badge-color, #fff ) );
+	color: var( --wpec-badge-sale-color, var( --wpec-chosen-badge-color, var( --wpec-shop-on-sale, var( --wpec-badge-color, #fff ) ) ) );
 }
 
 :where( .wpec-card__badges ) .wpec-badge--sold-out {
 	background: var( --wpec-badge-sold-out-bg, var( --wpec-muted-color, #5f5f5f ) );
-	color: var( --wpec-badge-sold-out-color, var( --wpec-badge-color, #fff ) );
+	color: var( --wpec-badge-sold-out-color, var( --wpec-chosen-badge-color, var( --wpec-shop-on-sold-out, var( --wpec-badge-color, #fff ) ) ) );
 }
 
 :where( .wpec-card__badges ) .wpec-badge--tag {
 	background: var( --wpec-tag-bg, var( --wpec-badge-bg, #1d1d1d ) );
-	color: var( --wpec-tag-color, var( --wpec-badge-color, #fff ) );
+	color: var( --wpec-tag-color, var( --wpec-chosen-badge-color, var( --wpec-shop-on-tag, var( --wpec-badge-color, #fff ) ) ) );
 }
 
-.wpec-card__quick-view {
+/* A white chip over the picture; pointed at or focused it takes the widget's button colours ( Style › Buttons, else the kit's
+   accent ), Style › Buttons › Quick view's own colours when chosen. */
+.wpec-card .wpec-card__quick-view {
 	position: absolute;
 	z-index: 2;
 	right: 10px;
 	bottom: 10px;
 	left: 10px;
+	width: auto;
 	min-height: 40px;
+	margin: 0;
 	padding: 8px 12px;
 	border: 0;
 	border-radius: var( --wpec-button-radius, var( --wpec-radius, 0 ) );
-	background: rgba( 255, 255, 255, 0.95 );
+	background-color: rgba( 255, 255, 255, 0.95 );
+	box-shadow: 0 1px 4px rgba( 0, 0, 0, 0.12 );
 	color: #1d1d1d;
 	font: inherit;
 	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: normal;
+	text-align: center;
+	text-decoration: none;
+	text-transform: none;
+	white-space: normal;
 	cursor: pointer;
 	opacity: 0;
 	transform: translateY( 6px );
-	transition: opacity 0.2s ease, transform 0.2s ease;
+	transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.wpec-card .wpec-card__quick-view:is( :hover, :focus ) {
+	background-color: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
+	color: var( --wpec-chosen-button-color, var( --wpec-shop-on-button, var( --wpec-button-color, #fff ) ) );
+	text-decoration: none;
 }
 
 .wpec-card:hover .wpec-card__quick-view,
-.wpec-card__quick-view:focus-visible {
+.wpec-card .wpec-card__quick-view:focus-visible {
 	opacity: 1;
 	transform: none;
 }
 
-.wpec-card__quick-view:focus-visible {
-	outline: 2px solid #1d1d1d;
+.wpec-card .wpec-card__quick-view:focus-visible {
+	outline: 2px solid var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
 	outline-offset: 2px;
 }
 
@@ -233,25 +336,35 @@
 }
 
 .wpec-card__category {
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
 	font-size: 0.8em;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 }
 
-.wpec-card__title {
+/* 6.0.6: the card's words ( see Kit-proof ), above the kit's headings and links. */
+.wpec-card .wpec-card__title {
 	margin: 0;
-	font-size: 1rem;
+	color: inherit;
+	font-family: var( --e-global-typography-primary-font-family ), sans-serif;
+	font-size: 16px;
+	font-style: normal;
 	font-weight: 600;
 	line-height: 1.35;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
-.wpec-card__title a {
-	color: var( --e-global-color-text, inherit );
+.wpec-card .wpec-card__title a {
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
 	text-decoration: none;
+	text-transform: inherit;
 }
 
-.wpec-card__title a:hover {
+.wpec-card .wpec-card__title a:is( :hover, :focus ) {
+	color: inherit;
 	text-decoration: underline;
 }
 
@@ -265,7 +378,7 @@
 	align-items: center;
 	justify-content: var( --wpec-card-align, start );
 	gap: 6px;
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
 	font-size: 0.85em;
 }
 
@@ -306,16 +419,32 @@
 	text-decoration: line-through;
 }
 
+/* 6.0.6: a card's struck price in the price's own colour ( the shared default, the kit's Text, was #7A7A7A on white on Elementor's
+   default kit, and white in the white quick view on a dark kit ), unless a regular price colour was chosen. */
+:where( .wpec-card__price, .wpec-qv__price ) .wpec-price__regular {
+	color: var( --wpec-chosen-regular-price-color, currentColor );
+}
+
 .wpec-price__current--sale {
 	background: none;
 	color: var( --wpec-sale-price-color, var( --wpec-price-color, #b3261e ) );
 	text-decoration: none;
 }
 
+/* 6.0.6: "You save $13.00 (50%)" under a card's reduced price ( wp_easycart_card_savings_html() ), in the Product Price widget's
+   savings colour; under :where() so any control or theme rule wins. */
+:where( .wpec-card__save ) {
+	margin: 2px 0 0;
+	color: var( --wpec-chosen-success-color, var( --wpec-shop-success, var( --wpec-success-color, #2e7d32 ) ) );
+	font-size: 0.85em;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
 /* .wpec-price__note is also the Product Price widget's login message: only the cards' notes are muted here. */
 :where( .wpec-card__price, .wpec-qv__price ) .wpec-price__label,
 :where( .wpec-card__price, .wpec-qv__price ) .wpec-price__note {
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: inherit;
 	font-size: 0.85em;
 	font-weight: 400;
 }
@@ -325,7 +454,7 @@
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: var( --wpec-card-align, start );
-	gap: 6px;
+	gap: 8px;
 	margin: 2px 0 0;
 	padding: 0;
 	list-style: none;
@@ -342,24 +471,125 @@
 	line-height: 0;
 }
 
+/* 6.0.6: each swatch is a link to the product with that choice made: a ring, a little growth and the choice's name over it say so
+   ( the name is the picture's text for screen readers; "+3" names the choices it stands for ). */
+.wpec-card__swatches .wpec-swatch {
+	position: relative;
+	cursor: pointer;
+}
+
+.wpec-card__swatches .wpec-swatch:is( :hover, :focus-visible ) {
+	z-index: 3;
+	outline: none;
+	box-shadow: none;
+}
+
+.wpec-card__swatches .wpec-swatch img,
+.wpec-card__swatches .wpec-swatch--more {
+	transition: transform 0.15s ease, outline-color 0.15s ease;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.wpec-card__swatches .wpec-swatch img,
+	.wpec-card__swatches .wpec-swatch--more {
+		transition: none;
+	}
+}
+
 .wpec-card__swatches .wpec-swatch img {
 	display: block;
 	width: var( --wpec-swatch-size, 20px );
 	max-width: none;
 	height: var( --wpec-swatch-size, 20px );
-	border: 1px solid var( --wpec-border-color, rgba( 0, 0, 0, 0.15 ) );
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, rgba( 0, 0, 0, 0.15 ) ) );
 	border-radius: 50%;
+	outline: 2px solid transparent;
+	outline-offset: 2px;
 	object-fit: cover;
 }
 
+.wpec-card__swatches .wpec-swatch:is( :hover, :focus-visible ) img {
+	outline-color: currentColor;
+	transform: scale( 1.12 );
+}
+
+.wpec-card__swatches .wpec-swatch--more {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: var( --wpec-swatch-size, 20px );
+	height: var( --wpec-swatch-size, 20px );
+	padding: 0 5px;
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, rgba( 0, 0, 0, 0.15 ) ) );
+	border-radius: 999px;
+	outline: 2px solid transparent;
+	outline-offset: 2px;
+	background-color: transparent;
+	color: inherit; /* 6.0.6: the list item ( .wpec-card__swatches-more ) is the secondary colour already. */
+	font-size: max( 10px, calc( var( --wpec-swatch-size, 20px ) * 0.55 ) );
+	font-weight: 600;
+	line-height: 1;
+	text-decoration: none;
+}
+
+/* After the swatches' hover rule ( the same weight ), which takes the link's own outline away. */
+.wpec-card__swatches .wpec-swatch--more:is( :hover, :focus-visible ) {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+	color: inherit;
+	text-decoration: none;
+	transform: scale( 1.08 );
+}
+
+/*
+ * The choice's name, over the swatch while it is pointed at or focused. Drawn only then ( a hidden one would still widen a phone's
+ * page ); the "/ ''" keeps it out of the link's name, which the picture gives.
+ */
+.wpec-card__swatches .wpec-swatch[data-wpec-tip]:is( :hover, :focus-visible )::after {
+	content: attr( data-wpec-tip );
+	content: attr( data-wpec-tip ) / "";
+	position: absolute;
+	z-index: 4;
+	bottom: calc( 100% + 8px );
+	left: 50%;
+	padding: 4px 8px;
+	border-radius: 4px;
+	background-color: #1d1d1d;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.3;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: nowrap;
+	pointer-events: none;
+	transform: translateX( -50% );
+	animation: wpec-swatch-tip 0.15s ease;
+}
+
+@keyframes wpec-swatch-tip {
+	from {
+		opacity: 0;
+		transform: translate( -50%, 4px );
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.wpec-card__swatches .wpec-swatch[data-wpec-tip]:is( :hover, :focus-visible )::after {
+		animation: none;
+	}
+}
+
+/* Before 6.0.6 "+3" was the list item's own text ( a copy of the card markup may still print it so ). */
 .wpec-card__swatches-more {
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
 	font-size: 0.8em;
 }
 
 .wpec-card__excerpt {
 	margin: 0;
-	color: var( --wpec-muted-color, #555 );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #555 ) );
 	font-size: 0.9em;
 }
 
@@ -380,11 +610,45 @@
 
 .wpec-card__note {
 	margin: 0;
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
 	font-size: 0.9em;
 }
 
-.wpec-view-cart {
+/*
+ * 6.0.6: Out of stock ( and Not at the chosen pickup location ) in the button's place: a muted block the button's size, shape and
+ * type, so the cards still line up and it reads as "nothing to press". Style › Buttons' type, padding and corners reach it too.
+ */
+.wpec-card__actions .wpec-card__note:is( .wpec-card__note--stock, .wpec-card__note--location ) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 44px;
+	margin: 0;
+	padding: 10px 18px;
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, rgba( 0, 0, 0, 0.15 ) ) );
+	border-radius: var( --wpec-button-radius, var( --wpec-radius, 0 ) );
+	background-color: rgba( 128, 128, 128, 0.08 );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
+	font-family: var( --wpec-button-font-family, var( --e-global-typography-accent-font-family, inherit ) );
+	font-size: var( --wpec-button-font-size, 15px );
+	font-weight: var( --wpec-button-font-weight, 600 );
+	line-height: 1.2;
+	letter-spacing: var( --wpec-button-letter-spacing, normal );
+	text-align: center;
+	text-transform: var( --wpec-button-text-transform, none );
+	cursor: not-allowed;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.wpec-button-full-yes .wpec-card__actions .wpec-card__note:is( .wpec-card__note--stock, .wpec-card__note--location ) {
+	flex: 1 1 100%;
+	width: 100%;
+}
+
+:is( .wpec-card, .wpec-qv ) .wpec-view-cart,
+:is( .wpec-card, .wpec-qv ) .wpec-view-cart:is( :hover, :focus ) {
 	color: inherit;
 	font-size: 0.9em;
 	text-decoration: underline;
@@ -401,8 +665,12 @@
 
 /* ------------------------------------------------------------------ Buttons */
 
-/* The search button carries .wpec-button too and is drawn by search.css: these rules leave it alone. */
-:where( :not( .wpec-search__button ) ).wpec-button {
+/*
+ * The search button carries .wpec-button too and is drawn by search.css: these rules leave it alone. 6.0.6: 0,2,0 and 0,3,0 ( see the
+ * top ): the quick view window sits outside .wpec-el ( shop.js moves it into the widget's wrapper, else body ), and a store closed
+ * to the visitor draws only .wpec-shop.
+ */
+:is( .wpec-el, .wpec-shop, .wpec-qv-dialog ) .wpec-button:where( :not( .wpec-search__button ) ) {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
@@ -413,7 +681,7 @@
 	border: 1px solid transparent;
 	border-radius: var( --wpec-button-radius, var( --wpec-radius, 0 ) );
 	background-color: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
-	color: var( --wpec-button-color, #fff );
+	color: var( --wpec-chosen-button-color, var( --wpec-shop-on-button, var( --wpec-button-color, #fff ) ) );
 	font-family: var( --wpec-button-font-family, var( --e-global-typography-accent-font-family, inherit ) );
 	font-size: var( --wpec-button-font-size, 15px );
 	font-weight: var( --wpec-button-font-weight, 600 );
@@ -422,33 +690,44 @@
 	text-align: center;
 	text-decoration: none;
 	text-transform: var( --wpec-button-text-transform, none );
+	white-space: normal;
+	box-shadow: none;
 	cursor: pointer;
 	transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-:where( :not( .wpec-search__button ) ).wpec-button:hover,
-:where( :not( .wpec-search__button ) ).wpec-button:focus-visible {
+:is( .wpec-el, .wpec-shop, .wpec-qv-dialog ) .wpec-button:where( :not( .wpec-search__button ) ):is( :hover, :focus ) {
 	background-color: var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) );
-	color: var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) );
+	color: var( --wpec-chosen-button-hover-color, var( --wpec-shop-on-button-hover, var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) ) ) );
 	text-decoration: none;
 }
 
-:where( :not( .wpec-search__button ) ).wpec-button:focus-visible {
+:is( .wpec-el, .wpec-shop, .wpec-qv-dialog ) .wpec-button:where( :not( .wpec-search__button ) ):focus-visible {
 	outline: 2px solid var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
 	outline-offset: 2px;
+	box-shadow: none;
 }
 
-.wpec-button--secondary {
+/* 6.0.6: in the white quick view window a button keeps its shape when its background is white too ( a dark kit's Accent ): a hairline
+   in its own words' colour. Style › Buttons › Border sets its own. */
+@supports ( color: color-mix( in srgb, red 30%, transparent ) ) {
+	.wpec-qv-dialog .wpec-qv .wpec-button:where( :not( .wpec-button--secondary ) ) {
+		border-color: color-mix( in srgb, currentColor 30%, transparent );
+	}
+}
+
+/* After the rules above, at their weights. */
+/* 6.0.6: an outlined button in the words around it ( the kit's Accent can be the page's own colour ). */
+:is( .wpec-el, .wpec-shop, .wpec-qv-dialog ) .wpec-button--secondary {
 	border-color: currentColor;
 	background-color: transparent;
-	color: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
+	color: inherit;
 }
 
-.wpec-button--secondary:hover,
-.wpec-button--secondary:focus-visible {
+:is( .wpec-el, .wpec-shop, .wpec-qv-dialog ) .wpec-button--secondary:is( :hover, :focus ) {
 	border-color: var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) );
 	background-color: var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) );
-	color: var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) );
+	color: var( --wpec-chosen-button-hover-color, var( --wpec-shop-on-button-hover, var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) ) ) );
 }
 
 .wpec-button.is-loading {
@@ -464,7 +743,7 @@
 	width: 18px;
 	height: 18px;
 	margin: -9px 0 0 -9px;
-	border: 2px solid var( --wpec-button-color, #fff );
+	border: 2px solid var( --wpec-chosen-button-color, var( --wpec-shop-on-button, var( --wpec-button-color, #fff ) ) );
 	border-right-color: transparent;
 	border-radius: 50%;
 	animation: wpec-spin 0.7s linear infinite;
@@ -491,28 +770,30 @@
 	margin-top: 32px;
 }
 
-.wpec-pagination a,
-.wpec-pagination [aria-current] {
+.wpec-products .wpec-pagination a,
+.wpec-products .wpec-pagination [aria-current] {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	min-width: 40px;
 	min-height: 40px;
 	padding: 0 10px;
-	border: 1px solid var( --wpec-border-color, #d9d9d9 );
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, #d9d9d9 ) );
 	border-radius: var( --wpec-radius, 0 );
 	color: inherit;
 	text-decoration: none;
 }
 
-.wpec-pagination a:hover {
+.wpec-products .wpec-pagination a:is( :hover, :focus ) {
 	border-color: currentColor;
+	color: inherit;
+	text-decoration: none;
 }
 
-.wpec-pagination [aria-current] {
+.wpec-products .wpec-pagination [aria-current] {
 	border-color: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
 	background-color: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
-	color: var( --wpec-button-color, #fff );
+	color: var( --wpec-chosen-button-color, var( --wpec-shop-on-button, var( --wpec-button-color, #fff ) ) );
 	font-weight: 600;
 }
 
@@ -587,7 +868,7 @@
 	pointer-events: none;
 }
 
-.wpec-carousel__arrow {
+.wpec-carousel .wpec-carousel__arrow {
 	position: absolute;
 	z-index: 3;
 	top: 35%;
@@ -598,22 +879,21 @@
 	height: var( --wpec-arrow-size, 40px );
 	margin-top: calc( var( --wpec-arrow-size, 40px ) / -2 );
 	padding: 0;
-	border: 1px solid var( --wpec-border-color, rgba( 0, 0, 0, 0.12 ) );
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, rgba( 0, 0, 0, 0.12 ) ) );
 	border-radius: 50%;
 	background: var( --wpec-arrow-bg, rgba( 255, 255, 255, 0.95 ) );
 	box-shadow: 0 2px 8px rgba( 0, 0, 0, 0.12 );
-	color: var( --wpec-arrow-color, var( --e-global-color-text, #1d1d1d ) );
+	color: var( --wpec-arrow-color, #1d1d1d );
 	cursor: pointer;
 	transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
 }
 
-.wpec-carousel__arrow:hover,
-.wpec-carousel__arrow:focus-visible {
+.wpec-carousel .wpec-carousel__arrow:is( :hover, :focus ) {
 	background: var( --wpec-arrow-hover-bg, #fff );
-	color: var( --wpec-arrow-hover-color, var( --wpec-arrow-color, var( --e-global-color-accent, #1d1d1d ) ) );
+	color: var( --wpec-arrow-hover-color, var( --wpec-arrow-color, #1d1d1d ) );
 }
 
-.wpec-carousel__arrow:focus-visible {
+.wpec-carousel .wpec-carousel__arrow:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: 2px;
 }
@@ -643,7 +923,7 @@
 	transform: scaleX( -1 );
 }
 
-.wpec-carousel__arrow.is-disabled {
+.wpec-carousel .wpec-carousel__arrow.is-disabled {
 	opacity: 0.35;
 	cursor: default;
 }
@@ -682,6 +962,7 @@
 	border: 7px solid transparent;
 	border-radius: 50%;
 	background: var( --wpec-dot-color, rgba( 0, 0, 0, 0.25 ) );
+	background: var( --wpec-dot-color, color-mix( in srgb, currentColor 30%, transparent ) );
 	background-clip: padding-box;
 	opacity: 1;
 	cursor: pointer;
@@ -700,15 +981,17 @@
 	display: none !important;
 }
 
-.wpec-carousel__pause {
+.wpec-carousel .wpec-carousel__pause {
 	min-height: 32px;
 	padding: 4px 12px;
-	border: 1px solid var( --wpec-border-color, rgba( 0, 0, 0, 0.2 ) );
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, rgba( 0, 0, 0, 0.2 ) ) );
 	border-radius: 999px;
 	background: transparent;
 	color: inherit;
 	font: inherit;
 	font-size: 13px;
+	letter-spacing: normal;
+	text-transform: none;
 	cursor: pointer;
 }
 
@@ -724,7 +1007,15 @@
 	border-radius: var( --wpec-radius, 8px );
 	background: #fff;
 	box-shadow: 0 20px 60px rgba( 0, 0, 0, 0.25 );
-	color: var( --e-global-color-text, #1d1d1d );
+	/* 6.0.6: its own surface, its own words ( the kit's Text was white on it on a dark kit ); #111 keeps the kit-tinted price readable. */
+	color: #111;
+	font-family: var( --e-global-typography-text-font-family ), sans-serif;
+	font-size: 15px;
+	font-style: normal;
+	font-weight: 400;
+	line-height: 1.5;
+	letter-spacing: normal;
+	text-transform: none;
 	text-align: start;
 }
 
@@ -744,25 +1035,37 @@
 	padding: 24px;
 }
 
-.wpec-qv-dialog__close {
+.wpec-qv-dialog .wpec-qv-dialog__close {
 	position: absolute;
 	z-index: 2;
 	top: 8px;
 	inset-inline-end: 8px;
 	width: 40px;
 	height: 40px;
+	margin: 0;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	background: transparent;
+	background-color: transparent;
+	box-shadow: none;
 	color: inherit;
+	font-family: inherit;
 	font-size: 28px;
+	font-weight: 400;
 	line-height: 1;
 	cursor: pointer;
+	transition: background-color 0.2s ease;
 }
 
-.wpec-qv-dialog__close:focus-visible {
+.wpec-qv-dialog .wpec-qv-dialog__close:is( :hover, :focus ) {
+	background-color: rgba( 128, 128, 128, 0.14 );
+	color: inherit;
+}
+
+.wpec-qv-dialog .wpec-qv-dialog__close:focus-visible {
 	outline: 2px solid currentColor;
+	outline-offset: 0;
+	box-shadow: none;
 }
 
 .wpec-qv-dialog__loading {
@@ -793,13 +1096,20 @@
 	object-fit: contain;
 }
 
-.wpec-qv__title {
+.wpec-qv-dialog .wpec-qv__title {
 	margin: 0 40px 8px 0;
-	font-size: 1.5rem;
+	color: inherit;
+	font-family: var( --e-global-typography-primary-font-family ), sans-serif;
+	font-size: 24px;
+	font-style: normal;
+	font-weight: 600;
 	line-height: 1.25;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
-.wpec-qv__title a {
+.wpec-qv .wpec-qv__title a,
+.wpec-qv .wpec-qv__title a:is( :hover, :focus ) {
 	color: inherit;
 	text-decoration: none;
 }
@@ -811,12 +1121,18 @@
 
 .wpec-qv__price {
 	margin: 8px 0 12px;
-	font-size: 1.25rem;
+	font-size: 20px;
+}
+
+/* 6.0.6: the cards' "You save" line under the quick view's price ( WP_EasyCart_Elementor_Shop_Card::savings_html() ), close to it. */
+:where( .wpec-qv__price + .wpec-qv__save ) {
+	margin: -6px 0 12px;
+	font-size: 0.95rem;
 }
 
 .wpec-qv__excerpt {
 	margin-bottom: 16px;
-	color: var( --wpec-muted-color, #555 );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #555 ) );
 }
 
 .wpec-qv__actions {
@@ -834,16 +1150,34 @@
 	font-size: 0.85em;
 }
 
-.wpec-qty__input {
-	width: 84px;
-	min-height: 44px;
-	padding: 8px;
-	border: 1px solid var( --wpec-border-color, #c8c8c8 );
-	border-radius: var( --wpec-radius, 0 );
+/* 6.0.6: above the kit's labels ( 0,1,1 ) and form fields ( 0,3,1, which on a dark kit gave the white window white words ). */
+:is( .wpec-qv-dialog, .wpec-products ) .wpec-qty label {
+	margin: 0;
+	color: inherit;
 	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
-.wpec-qv__details {
+:is( .wpec-qv-dialog, .wpec-products ) .wpec-qty .wpec-qty__input.wpec-qty__input {
+	box-sizing: border-box;
+	width: 84px;
+	min-height: 44px;
+	margin: 0;
+	padding: 8px;
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, #c8c8c8 ) );
+	border-radius: var( --wpec-radius, 0 );
+	background-color: #fff;
+	box-shadow: none;
+	color: #111;
+	font: inherit;
+	font-size: 15px;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.wpec-qv .wpec-qv__details,
+.wpec-qv .wpec-qv__details:is( :hover, :focus ) {
 	color: inherit;
 	text-decoration: underline;
 }
@@ -888,31 +1222,53 @@
 	padding: 12px 16px;
 	border-radius: var( --wpec-radius, 0 );
 	background: #fff8e1;
+	color: #1d1d1d;
 }
 
 .wpec-shop__toolbar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 12px 20px;
+	gap: 12px 24px;
 	margin-bottom: 20px;
 }
 
 .wpec-shop__count {
 	margin: 0;
 	margin-inline-end: auto;
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
+	line-height: 1.4;
 }
 
-.wpec-shop__sort {
+/*
+ * 6.0.6: the sort menu on one line: "Sort by" never wraps, the menu takes its own width ( a theme's select { width: 100% }, Hello
+ * Elementor's, squeezed the label into two lines ) and, under 560px of the widget, the rest of the row. With shop.js the Sort button
+ * shows only while a choice made from the keyboard waits ( .is-scripted, .is-pending ); without it the button is always there.
+ */
+.wpec-shop__toolbar .wpec-shop__sort {
 	display: flex;
+	flex: 0 1 auto;
+	flex-wrap: nowrap;
 	align-items: center;
-	gap: 8px;
+	gap: 10px;
+	min-width: 0;
 	margin: 0;
 }
 
+.wpec-shop__toolbar .wpec-shop__sort label {
+	flex: none;
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	font: inherit;
+	line-height: 1.3;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	white-space: nowrap;
+}
+
 /* Style › Toolbar › Hide the "Sort by" label: it stays for screen readers. */
-.wpec-sort-label-hide-yes .wpec-shop__sort label {
+.wpec-sort-label-hide-yes .wpec-shop__toolbar .wpec-shop__sort label {
 	position: absolute;
 	width: 1px;
 	height: 1px;
@@ -924,35 +1280,70 @@
 	border: 0;
 }
 
-.wpec-shop__sort select,
-.wpec-shop__filters-toggle {
+.wpec-shop__toolbar .wpec-shop__sort select,
+.wpec-shop__toolbar .wpec-shop__filters-toggle {
+	box-sizing: border-box;
 	min-height: 40px;
-	border: 1px solid var( --wpec-border-color, #c8c8c8 );
+	margin: 0;
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, #c8c8c8 ) );
 	border-radius: var( --wpec-radius, 0 );
+	box-shadow: none;
 	font: inherit;
+	line-height: 1.3;
+	letter-spacing: normal;
 }
 
-.wpec-shop__sort select {
+.wpec-shop__toolbar .wpec-shop__sort select {
+	flex: 0 1 auto;
+	width: auto;
+	min-width: 0;
+	max-width: 100%;
 	padding: 6px 10px;
 	background-color: #fff;
-	color: inherit;
+	/* 6.0.6: the menu's own surface, its own words ( the page's could be white on a dark kit ). */
+	color: #1d1d1d;
+	text-transform: none;
 }
 
-/* The Sort button stays ( keyboard users ), the height of the menu beside it. */
-.wpec-shop__sort .wpec-shop__sort-submit {
+/* The Sort button, the height of the menu beside it. */
+.wpec-shop__toolbar .wpec-shop__sort .wpec-shop__sort-submit {
+	flex: none;
 	min-height: 40px;
 	padding-top: 6px;
 	padding-bottom: 6px;
 }
 
-.wpec-shop__filters-toggle {
+.wpec-shop__toolbar .wpec-shop__sort:where( .is-scripted:not( .is-pending ) ) .wpec-shop__sort-submit {
+	display: none;
+}
+
+.wpec-shop__toolbar .wpec-shop__filters-toggle {
 	display: none;
 	align-items: center;
 	gap: 8px;
 	padding: 6px 14px;
-	background: transparent;
+	background-color: transparent;
 	color: inherit;
+	text-transform: none;
+	white-space: nowrap;
 	cursor: pointer;
+}
+
+.wpec-shop__toolbar .wpec-shop__filters-toggle:is( :hover, :focus ) {
+	border-color: currentColor;
+	background-color: transparent;
+	color: inherit;
+	text-decoration: none;
+}
+
+@container ( max-width: 560px ) {
+	.wpec-shop__toolbar .wpec-shop__sort {
+		flex: 1 1 100%;
+	}
+
+	.wpec-shop__toolbar .wpec-shop__sort select {
+		flex: 1 1 auto;
+	}
 }
 
 .wpec-shop__chips {
@@ -970,16 +1361,22 @@
 	list-style: none;
 }
 
-.wpec-chip {
+.wpec-shop__chips .wpec-chip {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
 	min-height: 32px;
 	padding: 4px 12px;
 	border-radius: 999px;
-	background: #f1f1f1;
+	background-color: #f1f1f1;
+	background-color: color-mix( in srgb, currentColor 10%, transparent );
 	color: inherit;
 	font-size: 0.9em;
+	text-decoration: none;
+}
+
+.wpec-shop__chips .wpec-chip:is( :hover, :focus ) {
+	color: inherit;
 	text-decoration: none;
 }
 
@@ -994,7 +1391,8 @@
 	opacity: 0.6;
 }
 
-.wpec-shop__clear {
+.wpec-shop__chips .wpec-shop__clear,
+.wpec-shop__chips .wpec-shop__clear:is( :hover, :focus ) {
 	color: inherit;
 	font-size: 0.9em;
 	text-decoration: underline;
@@ -1004,11 +1402,21 @@
 	margin-bottom: var( --wpec-filter-gap, 24px );
 }
 
-.wpec-shop__filter-title {
-	margin: 0 0 10px;
-	font-size: 1rem;
-	font-weight: 600;
-	line-height: 1.3;
+/*
+ * 6.0.6: a group's title is the heading of its list, small capitals spaced out, never a label ( the colon the store's phrases
+ * carry, "Categories:", is left out when it is drawn ); above a theme's or kit's h3, below Style › Filters' controls.
+ */
+.wpec-shop__filters .wpec-shop__filter-title {
+	margin: 0 0 12px;
+	padding: 0;
+	color: inherit;
+	font-family: var( --e-global-typography-primary-font-family ), sans-serif;
+	font-size: 13px;
+	font-style: normal;
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 }
 
 .wpec-shop__filter-list {
@@ -1022,16 +1430,20 @@
 	list-style: none;
 }
 
-.wpec-shop__filter-list a {
+.wpec-shop__filters .wpec-shop__filter-list a {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	padding: 5px 0;
 	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
 	text-decoration: none;
+	text-transform: inherit;
 }
 
-.wpec-shop__filter-list a:hover {
+.wpec-shop__filters .wpec-shop__filter-list a:is( :hover, :focus ) {
+	color: inherit;
 	text-decoration: underline;
 }
 
@@ -1046,7 +1458,7 @@
 /* Counts follow Style › Filters › Link colour ( --wpec-filter-count-color ) until a count colour is chosen. */
 .wpec-shop__filter-count {
 	margin-inline-start: auto;
-	color: var( --wpec-filter-count-color, var( --wpec-muted-color, #6b6b6b ) );
+	color: var( --wpec-filter-count-color, var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) ) );
 	font-size: 0.85em;
 }
 
@@ -1054,7 +1466,7 @@
 	width: 18px;
 	max-width: none;
 	height: 18px;
-	border: 1px solid rgba( 0, 0, 0, 0.15 );
+	border: 1px solid var( --wpec-shop-line, rgba( 0, 0, 0, 0.15 ) );
 	border-radius: 50%;
 }
 
@@ -1063,41 +1475,51 @@
 	margin-bottom: var( --wpec-filter-gap, 24px );
 }
 
-.wpec-shop__search input {
+.wpec-shop .wpec-shop__search input {
 	flex: 1 1 auto;
+	width: auto;
 	min-width: 0;
 	min-height: 42px;
+	margin: 0;
 	padding: 8px 12px;
-	border: 1px solid var( --wpec-border-color, #c8c8c8 );
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, #c8c8c8 ) );
 	border-inline-end: 0;
 	border-radius: var( --wpec-radius, 0 ) 0 0 var( --wpec-radius, 0 );
 	font: inherit;
 }
 
-.wpec-shop__search button {
+.wpec-shop .wpec-shop__search button {
 	display: flex;
 	flex: 0 0 44px;
 	align-items: center;
 	justify-content: center;
+	width: auto;
+	margin: 0;
 	padding: 0;
 	border: 1px solid var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
 	border-radius: 0 var( --wpec-radius, 0 ) var( --wpec-radius, 0 ) 0;
-	background: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
-	color: var( --wpec-button-color, #fff );
+	background-color: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
+	box-shadow: none;
+	color: var( --wpec-chosen-button-color, var( --wpec-shop-on-button, var( --wpec-button-color, #fff ) ) );
 	cursor: pointer;
 	transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.wpec-shop__search button:hover,
-.wpec-shop__search button:focus-visible {
+.wpec-shop .wpec-shop__search button:is( :hover, :focus ) {
 	border-color: var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) );
-	background: var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) );
-	color: var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) );
+	background-color: var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) );
+	color: var( --wpec-chosen-button-hover-color, var( --wpec-shop-on-button-hover, var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) ) ) );
+}
+
+.wpec-shop .wpec-shop__search button:focus-visible {
+	outline: 2px solid var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
+	outline-offset: 2px;
+	box-shadow: none;
 }
 
 .wpec-shop__empty {
 	padding: 40px 16px;
-	border: 1px dashed var( --wpec-border-color, #d9d9d9 );
+	border: 1px dashed var( --wpec-shop-line, var( --wpec-border-color, #d9d9d9 ) );
 	border-radius: var( --wpec-radius, 0 );
 	text-align: center;
 }
@@ -1127,7 +1549,7 @@
 		display: block;
 	}
 
-	.wpec-shop__filters-toggle {
+	.wpec-shop__toolbar .wpec-shop__filters-toggle {
 		display: inline-flex;
 	}
 }
@@ -1148,7 +1570,7 @@
 			display: block;
 		}
 
-		.wpec-shop__filters-toggle {
+		.wpec-shop__toolbar .wpec-shop__filters-toggle {
 			display: inline-flex;
 		}
 	}
@@ -1192,15 +1614,24 @@
 	padding: 12px 0 0;
 }
 
-.wpec-category__name {
+.wpec-category .wpec-category__name {
 	margin: 0;
-	font-size: 1.05rem;
+	color: inherit;
+	font-family: var( --e-global-typography-primary-font-family ), sans-serif;
+	font-size: 17px;
+	font-style: normal;
+	font-weight: 600;
 	line-height: 1.3;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
-.wpec-category__name a {
+.wpec-category .wpec-category__name a {
 	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
 	text-decoration: none;
+	text-transform: inherit;
 }
 
 .wpec-category__name a::after {
@@ -1218,7 +1649,7 @@
 .wpec-category__count,
 .wpec-category__desc {
 	margin: 4px 0 0;
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: var( --wpec-shop-muted, var( --wpec-muted-color, #6b6b6b ) );
 	font-size: 0.875em;
 }
 
@@ -1239,9 +1670,11 @@
 
 @media ( prefers-reduced-motion: reduce ) {
 	.wpec-card__media .wpec-card__image,
-	.wpec-card__quick-view,
-	.wpec-button,
-	.wpec-carousel__arrow,
+	.wpec-card .wpec-card__quick-view,
+	:is( .wpec-el, .wpec-shop, .wpec-qv-dialog ) .wpec-button,
+	.wpec-carousel .wpec-carousel__arrow,
+	.wpec-shop .wpec-shop__search button,
+	.wpec-qv-dialog .wpec-qv-dialog__close,
 	.wpec-category .wpec-category__media img {
 		transition: none;
 	}

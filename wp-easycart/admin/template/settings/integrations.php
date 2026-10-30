@@ -1024,7 +1024,7 @@ return array(
 		   extension is on, or what Premium adds ( wp_easycart_admin_extensions::print_integrations_section() ). */
 		'premium-extensions' => array(
 			'title'  => __( 'Premium extensions', 'wp-easycart' ),
-			'hint'   => __( 'QuickBooks Desktop, Facebook & Instagram and the rest of the extensions, with QuickBooks Online and Xero coming soon', 'wp-easycart' ),
+			'hint'   => __( 'QuickBooks Online, QuickBooks Desktop, Xero, Facebook & Instagram and the rest of the extensions', 'wp-easycart' ),
 			'icon'   => 'puzzle',
 			'fields' => array(),
 			'render' => array( 'wp_easycart_admin_extensions', 'print_integrations_section' ),

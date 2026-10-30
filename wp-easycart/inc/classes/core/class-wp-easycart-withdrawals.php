@@ -119,7 +119,8 @@ if ( ! class_exists( 'wp_easycart_withdrawals' ) ) :
 			add_action( 'wp_footer', array( __CLASS__, 'footer_button' ), 50 );
 			add_action( 'wp_ajax_ec_ajax_withdrawal_orders', array( __CLASS__, 'ajax_orders' ) );
 			add_action( 'wp_ajax_nopriv_ec_ajax_withdrawal_orders', array( __CLASS__, 'ajax_orders' ) );
-			add_filter( 'wp_privacy_personal_data_exporters', array( __CLASS__, 'register_exporter' ) );
+			// 6.0.6: the statements are in the WP EasyCart exporter ( wp_easycart_privacy::export_withdrawals() ), so this class
+			// no longer registers an exporter of its own.
 		}
 
 		/** Shortcodes [ec_withdrawal] ( the page ) and [ec_withdrawal_button] ( the button alone, for a footer or a menu area ). */
@@ -947,7 +948,7 @@ if ( ! class_exists( 'wp_easycart_withdrawals' ) ) :
 		}
 
 		/**
-		 * A statement as plain data ( hooks, the privacy export ).
+		 * A statement as plain data ( hooks ).
 		 *
 		 * @param object $record Statement.
 		 * @return array
@@ -2245,56 +2246,6 @@ if ( ! class_exists( 'wp_easycart_withdrawals' ) ) :
 		 */
 		public static function button_shortcode() {
 			return self::enabled() ? self::button_html( self::page_url(), 'shortcode' ) : '';
-		}
-
-		// Privacy.
-
-		/**
-		 * Filter wp_privacy_personal_data_exporters: a customer's withdrawal statements. The eraser leaves them, as it leaves
-		 * orders: they are the store's record of a legal request.
-		 *
-		 * @param array $exporters Exporters.
-		 * @return array
-		 */
-		public static function register_exporter( $exporters ) {
-			$exporters['wp-easycart-withdrawals'] = array(
-				'exporter_friendly_name' => __( 'WP EasyCart withdrawals', 'wp-easycart' ),
-				'callback'               => array( __CLASS__, 'export' ),
-			);
-			return $exporters;
-		}
-
-		/**
-		 * The privacy export.
-		 *
-		 * @param string $email Email address.
-		 * @param int    $page  Page.
-		 * @return array
-		 */
-		public static function export( $email, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- the exporter's signature; every statement fits one page.
-			global $wpdb;
-			$data = array();
-			if ( self::ready() && is_email( $email ) ) {
-				foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_order_withdrawal WHERE customer_email = %s ORDER BY withdrawal_id ASC', $email ) ) as $record ) {
-					$items = array();
-					foreach ( self::summary_rows( $record ) as $row ) {
-						$items[] = array(
-							'name'  => $row['label'],
-							'value' => $row['value'],
-						);
-					}
-					$data[] = array(
-						'group_id'    => 'wp-easycart-withdrawals',
-						'group_label' => __( 'Withdrawals', 'wp-easycart' ),
-						'item_id'     => 'withdrawal-' . (int) $record->withdrawal_id,
-						'data'        => $items,
-					);
-				}
-			}
-			return array(
-				'data' => $data,
-				'done' => true,
-			);
 		}
 	}
 

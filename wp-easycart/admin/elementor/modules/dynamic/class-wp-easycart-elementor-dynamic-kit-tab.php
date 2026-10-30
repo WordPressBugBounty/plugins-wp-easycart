@@ -84,6 +84,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Dynamic_Kit_Tab' ) && class_exists( 
 		/**
 		 * A colour setting that writes one variable.
 		 *
+		 * 6.0.6: and the same colour as --wpec-chosen-<name> ( --wpec-button-color → --wpec-chosen-button-color ), which only a colour
+		 * chosen here or in a widget's Style tab sets: the shop widgets ( modules/shop ) tell a chosen colour from the shared defaults
+		 * with it, and otherwise work out words that read on what they sit on ( a template kit's white Accent under #fff words ).
+		 *
 		 * @param string $id       Control id.
 		 * @param string $label    Label.
 		 * @param string $variable CSS variable.
@@ -94,7 +98,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Dynamic_Kit_Tab' ) && class_exists( 
 				'label'     => $label,
 				'type'      => \Elementor\Controls_Manager::COLOR,
 				'selectors' => array(
-					'{{WRAPPER}}' => $variable . ': {{VALUE}};',
+					'{{WRAPPER}}' => $variable . ': {{VALUE}}; --wpec-chosen-' . substr( $variable, strlen( '--wpec-' ) ) . ': {{VALUE}};',
 				),
 			);
 			if ( '' !== $from ) {
@@ -134,8 +138,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Dynamic_Kit_Tab' ) && class_exists( 
 							'step' => 0.1,
 						),
 					),
+					/* 6.0.6: and --wpec-chosen-<name>, as add_color() ( the account widgets tell a chosen button radius from the shared 3px ). */
 					'selectors'  => array(
-						'{{WRAPPER}}' => $variable . ': {{SIZE}}{{UNIT}};',
+						'{{WRAPPER}}' => $variable . ': {{SIZE}}{{UNIT}}; --wpec-chosen-' . substr( $variable, strlen( '--wpec-' ) ) . ': {{SIZE}}{{UNIT}};',
 					),
 				)
 			);

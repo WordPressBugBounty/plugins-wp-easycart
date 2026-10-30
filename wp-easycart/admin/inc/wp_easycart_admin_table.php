@@ -742,11 +742,11 @@ if ( ! class_exists( 'wp_easycart_admin_table' ) ) :
 			}
 		}
 		private function print_table_column_int( $result, $list_column ) {
-			echo esc_attr( apply_filters( 'wp_easycart_table_cell_data_int', ( ( ( isset( $list_column['is_id'] ) && $list_column['is_id'] ) ? '#' : '' ) . (integer) $result->{ $list_column['name'] } ), $result, $list_column['name'] ) );
+			echo esc_attr( apply_filters( 'wp_easycart_table_cell_data_int', ( ( ( isset( $list_column['is_id'] ) && $list_column['is_id'] ) ? '#' : '' ) . (int) $result->{ $list_column['name'] } ), $result, $list_column['name'] ) );
 		}
 		private function print_table_column_stock( $result, $list_column ) {
 			if ( $result->show_stock_quantity || $result->use_optionitem_quantity_tracking ) {
-				echo esc_attr( (integer) $result->{ $list_column['name'] } );
+				echo esc_attr( (int) $result->{ $list_column['name'] } );
 			} else {
 				echo '&#8734;';
 			}

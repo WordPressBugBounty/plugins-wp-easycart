@@ -31,7 +31,8 @@ class ec_payment {
 			$this->payment_type = $payment_type;
 		}
 		$this->process_method = get_option( 'ec_option_payment_process_method' );
-		$this->third_party_type = get_option( 'ec_option_payment_third_party' );
+		/* 6.0.6: a retired third party ( Dwolla, PayPal Advanced ) is no third party: nothing builds its payment page. */
+		$this->third_party_type = wp_easycart_third_party_payment::gateway();
 		$this->credit_card = $credit_card;
 		$this->third_party = $this->get_third_party();
 
@@ -64,7 +65,11 @@ class ec_payment {
 	}
 
 	public function show_paypal_iframe( $amount ) {
-		$this->third_party->display_iframe( $amount );
+		/* 6.0.6: PayPal Advanced is retired ( wp_easycart_third_party_payment::retired() ) and checkout no longer calls this; a store copy
+		   that still does draws nothing. */
+		if ( is_object( $this->third_party ) && method_exists( $this->third_party, 'display_iframe' ) ) {
+			$this->third_party->display_iframe( $amount );
+		}
 	}
 
 	public function process_payment( $cart, $user, $shipping, $tax, $discount, $order_totals, $order_id ) {

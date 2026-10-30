@@ -814,6 +814,11 @@ class ec_db_manager {
 				'wpeasycart_sql_6_0_5_subscription_cards',
 				'wpeasycart_sql_6_0_5_usage_levels'
 			),
+			'6.0.6' => array(
+				'wpeasycart_sql_6_0_6_product_safety',
+				'wpeasycart_sql_6_0_6_option_cart_label',
+				'wpeasycart_sql_6_0_6_shipping_receipts'
+			),
 		);
 
 		$return_functions = array();
@@ -2690,6 +2695,82 @@ class ec_db_manager {
 	 * changes its currency, or a shopper browsing in another, no longer changes how past orders show. Orders already placed get the
 	 * store's format now: they keep showing as they do today ( wp_easycart_order_currency::backfill() ).
 	 */
+	/**
+	 * 6.0.6: EU product safety details ( GPSR Article 19, wp_easycart_product_safety ). The manufacturer's postal and electronic
+	 * address, website and the responsible person in the EU ( ec_manufacturer ); a product's warnings and its own responsible person
+	 * ( ec_product.safety_warnings, safety_rep: JSON name / address / email ).
+	 */
+	private function wpeasycart_sql_6_0_6_product_safety() {
+		global $wpdb;
+		$columns = array(
+			array( 'ec_manufacturer', 'contact_address', 'text' ),
+			array( 'ec_manufacturer', 'contact_country', "varchar(2) NOT NULL DEFAULT ''" ),
+			array( 'ec_manufacturer', 'contact_email', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_manufacturer', 'website', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_manufacturer', 'eu_rep_name', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_manufacturer', 'eu_rep_address', 'text' ),
+			array( 'ec_manufacturer', 'eu_rep_email', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_product', 'safety_warnings', 'text' ),
+			array( 'ec_product', 'safety_rep', 'text' ),
+		);
+		foreach ( $columns as $column ) {
+			if ( ! $this->add_column( $column[0], $column[1], $column[2] ) || ( $this->table_exists( $column[0] ) && ! $this->column_exists( $column[0], $column[1] ) ) ) {
+				$this->record_update_failure( '6.0.6 product safety: could not add ' . $column[0] . '.' . $column[1] . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.6: the name an option prints with the choice in the cart, emails and orders ( wp_easycart_option_names ). Empty = worked out
+	 * from the label, so nothing is filled in. The last order lines recorded before it are kept, so orders placed before print their
+	 * recorded label without its prompt ( wp_easycart_option_names::recorded() ).
+	 */
+	private function wpeasycart_sql_6_0_6_option_cart_label() {
+		global $wpdb;
+		if ( ! $this->add_column( 'ec_option', 'option_cart_label', 'text' ) || ( $this->table_exists( 'ec_option' ) && ! $this->column_exists( 'ec_option', 'option_cart_label' ) ) ) {
+			$this->record_update_failure( '6.0.6 option names: could not add ec_option.option_cart_label: ' . $wpdb->last_error );
+			return;
+		}
+		if ( ! is_array( get_option( 'wp_easycart_option_names_cutover' ) ) ) {
+			update_option(
+				'wp_easycart_option_names_cutover',
+				array(
+					'orderdetail'  => $this->table_exists( 'ec_orderdetail' ) ? (int) $wpdb->get_var( 'SELECT MAX( orderdetail_id ) FROM ec_orderdetail' ) : 0,
+					'order_option' => $this->table_exists( 'ec_order_option' ) ? (int) $wpdb->get_var( 'SELECT MAX( order_option_id ) FROM ec_order_option' ) : 0,
+				)
+			);
+		}
+	}
+
+	/**
+	 * 6.0.6: shipping receipts. What the store paid to send an order or one of its packages ( the receipt's number, amount,
+	 * date and a note ), the private photo of it, and who saved it last and when, kept for chargebacks and lost package claims.
+	 */
+	private function wpeasycart_sql_6_0_6_shipping_receipts() {
+		global $wpdb;
+		$columns = array(
+			array( 'ec_order', 'shipping_receipt_number', "varchar(100) NOT NULL DEFAULT ''" ),
+			array( 'ec_order', 'shipping_receipt_amount', "float(15,3) NOT NULL DEFAULT '0.000'" ),
+			array( 'ec_order', 'shipping_receipt_date', 'datetime DEFAULT NULL' ),
+			array( 'ec_order', 'shipping_receipt_note', 'text' ),
+			array( 'ec_order', 'shipping_receipt_file', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_order', 'shipping_receipt_by', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_order', 'shipping_receipt_at', 'datetime DEFAULT NULL' ),
+			array( 'ec_order_shipment', 'receipt_number', "varchar(100) NOT NULL DEFAULT ''" ),
+			array( 'ec_order_shipment', 'receipt_amount', "float(15,3) NOT NULL DEFAULT '0.000'" ),
+			array( 'ec_order_shipment', 'receipt_date', 'datetime DEFAULT NULL' ),
+			array( 'ec_order_shipment', 'receipt_note', 'text' ),
+			array( 'ec_order_shipment', 'receipt_file', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_order_shipment', 'receipt_by', "varchar(255) NOT NULL DEFAULT ''" ),
+			array( 'ec_order_shipment', 'receipt_at', 'datetime DEFAULT NULL' ),
+		);
+		foreach ( $columns as $column ) {
+			if ( ! $this->add_column( $column[0], $column[1], $column[2] ) || ( $this->table_exists( $column[0] ) && ! $this->column_exists( $column[0], $column[1] ) ) ) {
+				$this->record_update_failure( '6.0.6 shipping receipts: could not add ' . $column[0] . '.' . $column[1] . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
 	private function wpeasycart_sql_6_0_5_order_currency() {
 		global $wpdb;
 		$columns = array(
@@ -3647,6 +3728,13 @@ CREATE TABLE ec_order_shipment (
   updated_at datetime DEFAULT NULL,
   shipped_at datetime DEFAULT NULL,
   delivered_at datetime DEFAULT NULL,
+  receipt_number varchar(100) NOT NULL DEFAULT '',
+  receipt_amount float(15,3) NOT NULL DEFAULT '0.000',
+  receipt_date datetime DEFAULT NULL,
+  receipt_note text,
+  receipt_file varchar(255) NOT NULL DEFAULT '',
+  receipt_by varchar(255) NOT NULL DEFAULT '',
+  receipt_at datetime DEFAULT NULL,
   PRIMARY KEY  (shipment_id),
   KEY order_id (order_id),
   KEY provider_ref (provider,provider_ref),
@@ -3722,6 +3810,13 @@ CREATE TABLE ec_manufacturer (
   name varchar(255) NOT NULL DEFAULT '',
   clicks int(11) NOT NULL DEFAULT '0',
   post_id int(11) NOT NULL DEFAULT '0',
+  contact_address text,
+  contact_country varchar(2) NOT NULL DEFAULT '',
+  contact_email varchar(255) NOT NULL DEFAULT '',
+  website varchar(255) NOT NULL DEFAULT '',
+  eu_rep_name varchar(255) NOT NULL DEFAULT '',
+  eu_rep_address text,
+  eu_rep_email varchar(255) NOT NULL DEFAULT '',
   PRIMARY KEY  (manufacturer_id)
 ) $collate;
 CREATE TABLE ec_menulevel1 (
@@ -3875,6 +3970,7 @@ CREATE TABLE ec_option (
   is_demo_item tinyint(1) NOT NULL DEFAULT '0',
   option_name varchar(128) NOT NULL DEFAULT '',
   option_label text,
+  option_cart_label text,
   option_type varchar(20) NOT NULL DEFAULT 'combo',
   option_required tinyint(1) NOT NULL DEFAULT '1',
   option_error_text text,
@@ -4088,6 +4184,13 @@ CREATE TABLE ec_order (
   paid_at datetime DEFAULT NULL,
   fulfilled_at datetime DEFAULT NULL,
   device varchar(10) NOT NULL DEFAULT '',
+  shipping_receipt_number varchar(100) NOT NULL DEFAULT '',
+  shipping_receipt_amount float(15,3) NOT NULL DEFAULT '0.000',
+  shipping_receipt_date datetime DEFAULT NULL,
+  shipping_receipt_note text,
+  shipping_receipt_file varchar(255) NOT NULL DEFAULT '',
+  shipping_receipt_by varchar(255) NOT NULL DEFAULT '',
+  shipping_receipt_at datetime DEFAULT NULL,
   PRIMARY KEY  (order_id),
   UNIQUE KEY order_id (order_id),
   KEY user_id (user_id),
@@ -4458,6 +4561,8 @@ CREATE TABLE ec_product (
   unit_base varchar(12) NOT NULL DEFAULT '',
   usage_levels text,
   usage_stripe text,
+  safety_warnings text,
+  safety_rep text,
   handling_price float(15,3) NOT NULL DEFAULT '0.000',
   handling_price_each float(15,3) NOT NULL DEFAULT '0.000',
   stock_quantity int(7) NOT NULL DEFAULT '0',

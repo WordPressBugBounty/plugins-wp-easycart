@@ -287,7 +287,8 @@ class wp_easycart_admin_settings_home {
 						<h3 class="ecdv2-card-title"><?php echo esc_html( $wizard_done ? __( 'Launch checklist', 'wp-easycart' ) : __( 'Finish setting up your store', 'wp-easycart' ) ); ?></h3>
 						<span class="ecdv2-card-hint"><?php echo esc_html( $wizard_done ? sprintf( _n( '%d item left', '%d items left', $remaining, 'wp-easycart' ), $remaining ) : __( 'Location, payments, shipping and pages, in four short steps.', 'wp-easycart' ) ); ?></span>
 						<span class="ecst-grow"></span>
-						<a class="ecv2-btn ecv2-btn-primary" href="<?php echo esc_url( $wizard_url ); ?>"><?php echo esc_html( $wizard_done ? __( 'Open checklist', 'wp-easycart' ) : __( 'Continue setup', 'wp-easycart' ) ); ?></a>
+						<?php /* 6.0.6: the checklist is the wizard's Done step, whichever step the wizard last saw. */ ?>
+						<a class="ecv2-btn ecv2-btn-primary" href="<?php echo esc_url( $wizard_done ? admin_url( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=5' ) : $wizard_url ); ?>"><?php echo esc_html( $wizard_done ? __( 'Open checklist', 'wp-easycart' ) : __( 'Continue setup', 'wp-easycart' ) ); ?></a>
 					</div>
 					<?php if ( $wizard_done && method_exists( $wizard, 'render_checklist' ) ) : ?>
 						<div class="ecdv2-card-body ecst-checklist"><?php echo self::checklist_html( $wizard ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- partial output, escaped where it is built. ?></div>

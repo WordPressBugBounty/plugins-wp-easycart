@@ -7,7 +7,9 @@
  * @since 5.x.x
  */
 
-.ecwz {
+/* 6.0.6 ( FREE #510 ): the launch checklist carries the tokens too, so it keeps its look outside the wizard ( Settings home, Store Status ). */
+.ecwz,
+.ecwz-chk {
 	--z-brand: var(--ec-brand, #7bb141);
 	--z-brand-hover: var(--ec-brand-hover, #6c9c39);
 	--z-brand-deep: var(--ec-brand-deep, #476726);
@@ -21,15 +23,16 @@
 	--z-r: var(--ecsh-r, 8px); --z-rs: var(--ecsh-rs, 6px);
 	--z-sh: var(--ecsh-sh, 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06));
 	--z-tr: var(--ecsh-tr, 150ms ease);
-
+}
+.ecwz {
 	max-width: 1180px; margin: 0 auto;
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 	font-size: 14px; color: var(--z-g800); line-height: 1.45;
 }
-.ecwz *, .ecwz *::before, .ecwz *::after { box-sizing: border-box; }
+.ecwz *, .ecwz *::before, .ecwz *::after, .ecwz-chk *, .ecwz-chk *::before, .ecwz-chk *::after { box-sizing: border-box; }
 .ecwz a { text-decoration: none; }
-.ecwz button { font: inherit; cursor: pointer; }
-.ecwz button:focus-visible, .ecwz a:focus-visible, .ecwz input:focus-visible, .ecwz select:focus-visible, .ecwz summary:focus-visible { outline: 2px solid var(--z-brand); outline-offset: 2px; }
+.ecwz button, .ecwz-chk button { font: inherit; cursor: pointer; }
+.ecwz button:focus-visible, .ecwz a:focus-visible, .ecwz-chk button:focus-visible, .ecwz-chk a:focus-visible, .ecwz input:focus-visible, .ecwz select:focus-visible, .ecwz summary:focus-visible { outline: 2px solid var(--z-brand); outline-offset: 2px; }
 
 /* The usage-data banner is absorbed into step 4 — hide it while the wizard is on screen. */
 .ecsh-main .ec_admin_allow_tracking,
@@ -40,8 +43,8 @@
    ========================================================= */
 .ecwz-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 4px 0 18px; }
 .ecwz-head h1 { margin: 0 0 4px; padding: 0; font-size: 22px; font-weight: 650; line-height: 1.25; color: var(--z-g900); }
-.ecwz-head p { margin: 0; color: var(--z-g500); font-size: 13.5px; max-width: 80ch; }
-.ecwz-skip { color: var(--z-g500); font-size: 13px; padding: 8px 10px; border-radius: var(--z-r); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: all var(--z-tr); }
+.ecwz-head p { margin: 0; color: var(--z-g600); font-size: 13.5px; max-width: 80ch; }
+.ecwz-skip { color: var(--z-g600); font-size: 13px; padding: 8px 10px; border-radius: var(--z-r); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: all var(--z-tr); }
 .ecwz-skip:hover { background: #fff; color: var(--z-g800); }
 .ecwz-skip svg { width: 14px; height: 14px; }
 
@@ -50,7 +53,7 @@
 .ecwz-step > a { display: flex; flex-direction: column; justify-content: center; min-height: 54px; padding: 10px 12px 10px 44px; color: var(--z-g500); font-size: 13px; }
 .ecwz-step-num { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--z-g300); color: var(--z-g500); font-size: 12px; font-weight: 700; display: grid; place-items: center; background: #fff; transition: all var(--z-tr); }
 .ecwz-step strong { display: block; color: var(--z-g800); font-weight: 600; font-size: 13.5px; }
-.ecwz-step small { color: var(--z-g400); font-size: 11.5px; }
+.ecwz-step small { color: var(--z-g500); font-size: 11.5px; }
 .ecwz-step:hover { border-color: var(--z-g300); }
 .ecwz-step.is-current { border-color: var(--z-brand); box-shadow: 0 0 0 2px var(--z-brand-soft); }
 .ecwz-step.is-current .ecwz-step-num { background: var(--z-brand); border-color: var(--z-brand); color: var(--z-on-brand); }
@@ -76,7 +79,7 @@
 .ecwz-hint { font-size: 12px; color: var(--z-g500); margin-top: 6px; line-height: 1.45; }
 .ecwz-hint-block { margin: 0 0 10px; }
 .ecwz-hint strong { color: var(--z-g700); }
-.ecwz-foot .ecwz-hint { margin: 0; color: var(--z-g400); }
+.ecwz-foot .ecwz-hint { margin: 0; color: var(--z-g600); }
 
 /* Buttons — same geometry as .ecv2-btn, brand tokens for primary */
 .ecwz-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1px solid var(--z-g300); border-radius: var(--z-r); background: #fff; color: var(--z-g700); font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; text-decoration: none; transition: all var(--z-tr); }
@@ -220,6 +223,8 @@
 .ecwz-rates li:first-child { border-top: 0; padding-top: 0; }
 .ecwz-rates-note { font-size: 12px; color: var(--z-g500); margin-top: 2px; }
 .ecwz-rates-note .ecwz-badge { margin-right: 4px; }
+/* 6.0.6: a chosen card or line is tinted with the admin colour, so its grey notes go a shade darker ( 4.5:1 on any tint ). */
+.ecwz-ccard.is-on .ecwz-sub, .ecwz-ccard.is-on .ecwz-rates-note, .ecwz-pline.is-on .ecwz-sub { color: var(--z-g600); }
 .ecwz-upsell-row { margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* =========================================================
@@ -235,7 +240,7 @@
 .ecwz-srow.bad { background: rgba(239,68,68,.03); }
 .ecwz-txt { flex: 1; min-width: 0; }
 .ecwz-txt b { display: block; font-weight: 600; font-size: 13px; }
-.ecwz-txt span { display: block; color: var(--z-g500); font-size: 12px; margin-top: 2px; line-height: 1.45; }
+.ecwz-txt > span { display: block; color: var(--z-g500); font-size: 12px; margin-top: 2px; line-height: 1.45; }
 .ecwz-txt span strong { color: var(--z-g700); }
 .ecwz-srow-page { align-items: center; }
 .ecwz-n { font-weight: 600; min-width: 130px; }
@@ -269,10 +274,10 @@
 .ecwz-sum li.is-set .ecwz-ck svg, .ecwz-sum li.is-auto .ecwz-ck svg { display: block; }
 .ecwz-k { color: var(--z-g500); font-size: 12px; display: block; }
 .ecwz-v { color: var(--z-g800); font-weight: 500; display: block; word-break: break-word; }
-.ecwz-sum li:not(.is-set):not(.is-auto) .ecwz-v { color: var(--z-g400); font-weight: 400; }
+.ecwz-sum li:not(.is-set):not(.is-auto) .ecwz-v { color: var(--z-g500); font-weight: 400; }
 .ecwz-edit { margin-left: auto; font-size: 12px; color: var(--z-brand-hover); font-weight: 600; opacity: 0; transition: opacity var(--z-tr); flex-shrink: 0; }
 .ecwz-sum li:hover .ecwz-edit, .ecwz-edit:focus { opacity: 1; }
-.ecwz-grp { padding: 10px 16px 2px !important; font-size: 10.5px; font-weight: 700; color: var(--z-g400); letter-spacing: .04em; }
+.ecwz-grp { padding: 10px 16px 2px !important; font-size: 10.5px; font-weight: 700; color: var(--z-g500); letter-spacing: .04em; }
 .ecwz-rail-help { padding: 12px 16px; font-size: 12.5px; color: var(--z-g600); line-height: 1.5; }
 .ecwz-rail-help a { display: flex; align-items: center; gap: 8px; color: var(--z-g700); font-weight: 500; padding: 6px 0; }
 .ecwz-rail-help a svg { width: 14px; height: 14px; color: var(--z-g400); }
@@ -303,7 +308,7 @@
 .ecwz-ci.is-done .ecwz-ci-t { color: var(--z-g500); text-decoration: line-through; }
 .ecwz-ci.is-done .ecwz-ci-t small { text-decoration: none; }
 .ecwz-ci-t { flex: 1; font-weight: 500; min-width: 0; }
-.ecwz-ci-t small { display: block; color: var(--z-g500); font-weight: 400; font-size: 12px; margin-top: 1px; }
+.ecwz-ci-t small { display: block; color: var(--z-g600); font-weight: 400; font-size: 12px; margin-top: 1px; }
 .ecwz-ci.is-feat { background: var(--z-brand-softer); }
 .ecwz-dismiss { padding: 4px 8px; font-size: 14px; line-height: 1; color: var(--z-g400); }
 .ecwz-chk-foot { padding: 9px 16px; background: var(--z-g50); border-top: 1px solid var(--z-g200); font-size: 12px; color: var(--z-g500); display: flex; align-items: center; gap: 6px; }

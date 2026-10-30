@@ -61,7 +61,7 @@ $wpec_paypal_cover     = 'paypal-success-cover' . ( ( 'paypal-button-container' 
 	}
 	/* 6.0.5: in the one-page checkout's Express checkout strip ( .ec_cart_express_button_container ) each way to pay is its own button
 	   ( PayPal, Venmo, Pay Later, PayPal Credit: whichever PayPal says this shopper can use ), at the strip's height and corners beside
-	   Apple Pay and Google Pay, in a cell the strip lays out ( wpeasycart_express_layout(), ec-checkout-onepage.js ). PayPal's card button
+	   Apple Pay and Google Pay, in a cell the strip lays out ( wpeasycart_express_layout(), ec-express-strip.js ). PayPal's card button
 	   is left out there: the card form is further down the page. Anywhere else PayPal draws its own list, as before. */
 	function <?php echo esc_attr( $wpec_paypal_fn ); ?>_draw( options ) {
 		var holder = document.getElementById( '<?php echo esc_attr( $wpec_paypal_container ); ?>' );
@@ -264,6 +264,31 @@ $wpec_paypal_cover     = 'paypal-success-cover' . ( ( 'paypal-button-container' 
 					} );
 				} );
 			},<?php }?>
+<?php if ( ! $is_payment_page ) { ?>
+			/* 6.0.6: express buttons ( the one-page checkout's Express checkout, the cart page ) skip the checkout form. The store's terms box,
+			   and a phone box while it requires a phone, sit above them ( wp_easycart_checkout_needs::print_express() ): PayPal's buttons stay off
+			   until they are filled in, and a press says what is missing ( wpeasycart_express_ready(), ec-store.js ). A page without those
+			   boxes ( a store's copy of the template, an older ec-store.js ) answers null: the buttons work as before. */
+			onInit: function( data, actions ) {
+				var sync = function() {
+					try {
+						if ( 'function' === typeof window.wpeasycart_express_ready && false === window.wpeasycart_express_ready( 'paypal', true ) ) {
+							actions.disable();
+						} else {
+							actions.enable();
+						}
+					} catch ( e ) {}
+				};
+				sync();
+				jQuery( document ).on( 'wpeasycart_express_needs', sync );
+			},
+			onClick: function( data, actions ) {
+				if ( 'function' === typeof window.wpeasycart_express_ready && false === window.wpeasycart_express_ready( 'paypal' ) ) {
+					return actions.reject();
+				}
+				return actions.resolve();
+			},
+<?php } ?>
 			onApprove: function( data, actions ) {
 				var cover = <?php echo esc_attr( $wpec_paypal_fn ); ?>_cover();
 				jQuery( cover ).delay( 600 ).fadeIn( 'slow' );
@@ -271,7 +296,12 @@ $wpec_paypal_cover     = 'paypal-success-cover' . ( ( 'paypal-button-container' 
 					action: 'wp_easycart_ajax_complete_paypal_express',
 					ec_cart_form_nonce: '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-paypal-complete-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>',
 					token: data.orderID,
-					payerID: data.payerID
+					payerID: data.payerID,
+					/* 6.0.6: what the shopper did with the terms box ( the order recorded "No" for every PayPal order ), the phone typed above an
+					   express button, and whether this page sent the store's checks ( wp_easycart_checkout_needs, before PayPal captures ). */
+					ec_terms_agree: ( 'function' === typeof window.wpeasycart_express_terms_value ) ? window.wpeasycart_express_terms_value() : ( jQuery( '#ec_terms_agree[type="checkbox"]' ).is( ':checked' ) ? 1 : 0 ),
+					wpec_needs: ( 'function' === typeof window.wpeasycart_express_needs_sent ) ? window.wpeasycart_express_needs_sent() : 0<?php if ( ! $is_payment_page ) { ?>,
+					wpec_express_phone: ( 'function' === typeof window.wpeasycart_express_phone ) ? window.wpeasycart_express_phone() : ''<?php } ?>
 				};
 				var is_error = false;
 				jQuery.ajax( { 

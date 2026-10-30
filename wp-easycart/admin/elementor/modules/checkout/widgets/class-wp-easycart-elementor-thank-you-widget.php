@@ -284,16 +284,18 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Thank_You_Widget' ) && class_exists(
 			);
 			$this->end_controls_section();
 
+			/* 6.0.6: the colour with !important ( the store's main colour is printed on the heading with !important, head_content.php ). */
 			$this->ec_text_section(
 				'title',
 				__( 'Thank-you heading', 'wp-easycart' ),
 				'.ec_cart_success_title',
 				array(
-					'typography' => \Elementor\Core\Kits\Documents\Tabs\Global_Typography::TYPOGRAPHY_PRIMARY,
-					'color'      => \Elementor\Core\Kits\Documents\Tabs\Global_Colors::COLOR_PRIMARY,
-					'font_var'   => true,
-					'align'      => true,
-					'spacing'    => true,
+					'typography'      => \Elementor\Core\Kits\Documents\Tabs\Global_Typography::TYPOGRAPHY_PRIMARY,
+					'color'           => \Elementor\Core\Kits\Documents\Tabs\Global_Colors::COLOR_PRIMARY,
+					'font_var'        => true,
+					'align'           => true,
+					'spacing'         => true,
+					'color_important' => true,
 				)
 			);
 			$this->ec_text_section(

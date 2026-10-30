@@ -85,6 +85,10 @@
                     "title": "Shop Widgets, More Swatches ( [count] )",
                     "value": "+[count]"
                 },
+                "shop_more_options_label": {
+                    "title": "Shop Widgets, More Swatches ( screen readers, [count] )",
+                    "value": "[count] flere muligheder"
+                },
                 "shop_adding": {
                     "title": "Shop Widgets, Adding to Cart",
                     "value": "Tilføjer…"
@@ -425,6 +429,10 @@
 				"product_page_filters":{
 					"title":"Filters",
 					"value":"Filtre"
+				},
+				"product_page_you_save":{
+					"title":"Store Cards, You Save ( [amount] is the saving, [percent] the percentage )",
+					"value":"Du sparer [amount] ([percent]%)"
 				}
             }
         },
@@ -584,6 +592,30 @@
                 "product_details_unit_item": {
                     "title": "Product Details, Unit Price Per Item",
                     "value": "stk."
+                },
+                "product_details_safety_tab": {
+                    "title": "Product Details, Product Safety Tab",
+                    "value": "Produktsikkerhed"
+                },
+                "product_details_safety_manufacturer": {
+                    "title": "Product Details, Product Safety Manufacturer",
+                    "value": "Producent"
+                },
+                "product_details_safety_responsible": {
+                    "title": "Product Details, Product Safety Responsible Person",
+                    "value": "Ansvarlig person i EU"
+                },
+                "product_details_safety_product": {
+                    "title": "Product Details, Product Safety Product",
+                    "value": "Produkt"
+                },
+                "product_details_safety_warnings": {
+                    "title": "Product Details, Product Safety Warnings",
+                    "value": "Advarsler og sikkerhedsoplysninger"
+                },
+                "product_details_safety_sku": {
+                    "title": "Product Details, Product Safety SKU",
+                    "value": "Varenr."
                 },
                 "product_details_inquiry_title": {
                     "title": "Inquiry Title",
@@ -1000,7 +1032,7 @@
                 },
                 "badge_sale_percent": {
                     "title": "Badges, Discount ( [percent] is the number )",
-                    "value": "-[percent]%"
+                    "value": "[percent]% RABAT"
                 },
                 "badge_new": {
                     "title": "Badges, New",
@@ -1389,6 +1421,22 @@
                     "title": "Checkout Page, Checkout Button",
                     "value": "Kasse"
                 },
+                "cart_express_or": {
+                    "title": "Cart Page, Express Buttons Divider",
+                    "value": "eller betal med"
+                },
+                "cart_item_each": {
+                    "title": "Cart, Unit Price Each on Phones",
+                    "value": "pr. stk."
+                },
+                "cart_step_of": {
+                    "title": "Checkout, Step of Count ( Phones )",
+                    "value": "Trin [step] af [count]"
+                },
+                "cart_steps_label": {
+                    "title": "Checkout, Steps Label ( Screen Readers )",
+                    "value": "Trin i kassen"
+                },
                 "cart_continue_shopping": {
                     "title": "Checkout Page, Continue Shopping Link",
                     "value": "Fortsæt i butik"
@@ -1646,6 +1694,10 @@
                     "title": "Cart, Notice, Security Code Required",
                     "value": "Sikkerhedskode"
                 },
+                "cart_field_optional": {
+                    "title": "Cart, Optional Field Note",
+                    "value": "(valgfrit)"
+                },
                 "cart_notice_please_enter_your": {
                     "title": "Cart, Notice, Please Enter Your",
                     "value": "Indtast venligst din"
@@ -1719,6 +1771,14 @@
                 "cart_gift_card_title": {
                     "title": "Cart, Gift Card Title",
                     "value": "Gavekort"
+                },
+                "cart_coupon_toggle": {
+                    "title": "Cart, Coupon Link on Phones",
+                    "value": "Tilføj en rabatkode"
+                },
+                "cart_gift_card_toggle": {
+                    "title": "Cart, Gift Card Link on Phones",
+                    "value": "Brug et gavekort"
                 },
                 "cart_coupon_sub_title": {
                     "title": "Cart, Coupons Sub-Title",
@@ -1897,6 +1957,14 @@
 					"title":"Product, Offer Badge Default",
 					"value":"TILBUD"
 				},
+				"offer_badge_percent_off":{
+					"title":"Product, Offer Badge for a Percent Off ( [percent] is the number; when the offer's badge text is empty )",
+					"value":"[percent]% RABAT"
+				},
+				"offer_badge_amount_off":{
+					"title":"Product, Offer Badge for an Amount Off ( [amount] is the amount; when the offer's badge text is empty )",
+					"value":"[amount] RABAT"
+				},
 				"offer_applied_label":{
 					"title":"Cart, Offer Applied Label",
 					"value":"Anvendt"
@@ -1949,6 +2017,10 @@
                 "cart_estimate_shipping_button": {
                     "title": "Cart, Estimate Shipping Button",
                     "value": "Anslå forsendelsesomkostninger"
+                },
+                "cart_estimate_shipping_toggle": {
+                    "title": "Cart, Estimate Shipping Link on Phones",
+                    "value": "Beregn fragt"
                 },
                 "cart_estimate_shipping_standard": {
                     "title": "Cart, Standard Shipping Label",
@@ -2352,6 +2424,18 @@
         "cart_billing_information": {
             "label": "Cart - Billing Information",
             "options": {
+                "cart_billing_information_title_both": {
+                    "title": "Cart, Shipping and Billing Address Title",
+                    "value": "Leverings- og faktureringsadresse"
+                },
+                "cart_add_address2": {
+                    "title": "Cart, Add Apartment Link",
+                    "value": "Tilføj lejlighed, etage osv."
+                },
+                "cart_add_company": {
+                    "title": "Cart, Add Company Name Link",
+                    "value": "Tilføj firmanavn"
+                },
                 "cart_billing_information_title": {
                     "title": "Cart, Billing Information Title",
                     "value": "Fakturerings Information"
@@ -2739,7 +2823,7 @@
                 },
                 "cart_change_payment_method": {
                     "title": "Cart, Change Payment Method",
-                    "value": "ret betalings form"
+                    "value": "Skift betalingsmetode"
                 },
 				"cart_payment_information_paypal_final_note":{
 					"title":"Cart, Review and Submit PayPal Note",
@@ -3703,6 +3787,34 @@
                     "title": "Breadcrumbs: Orders",
                     "value": "Ordrer"
                 },
+                "account_navigation_downloads": {
+                    "title": "Account, Navigation, Downloads Link",
+                    "value": "Downloads"
+                },
+                "account_navigation_payment_methods_page": {
+                    "title": "Account, Navigation, Payment Methods Page ( 6.0.6 )",
+                    "value": "Betalingsmetoder"
+                },
+                "account_paging_previous": {
+                    "title": "Account, Page Links, Previous",
+                    "value": "Forrige"
+                },
+                "account_paging_next": {
+                    "title": "Account, Page Links, Next",
+                    "value": "Næste"
+                },
+                "account_paging_page": {
+                    "title": "Account, Page Links, Page Number",
+                    "value": "Side [page]"
+                },
+                "account_paging_page_of": {
+                    "title": "Account, Page Links, Page of Pages ( Phones )",
+                    "value": "Side [page] af [pages]"
+                },
+                "account_paging_showing": {
+                    "title": "Account, Page Links, Showing",
+                    "value": "Viser [first]–[last] af [total]"
+                },
                 "account_navigation_subscriptions_short": {
                     "title": "Breadcrumbs: Subscriptions",
                     "value": "Abonnementer"
@@ -3719,6 +3831,26 @@
                 "account_dashboard_recent_orders_title": {
                     "title": "Account, Dashboard, Recent Orders Title",
                     "value": "Nylige ordrer"
+                },
+                "account_downloads_none": {
+                    "title": "Account, Downloads, None Yet",
+                    "value": "Du har ingen downloads endnu."
+                },
+                "account_downloads_expires": {
+                    "title": "Account, Downloads, Available Until",
+                    "value": "Tilgængelig til"
+                },
+                "account_downloads_expired": {
+                    "title": "Account, Downloads, Expired",
+                    "value": "Denne download er udløbet."
+                },
+                "account_downloads_used_up": {
+                    "title": "Account, Downloads, Limit Reached",
+                    "value": "Ingen downloads tilbage."
+                },
+                "account_dashboard_downloads_paging_label": {
+                    "title": "Account Dashboard, Download Page Links ( Screen Readers )",
+                    "value": "Download-sider"
                 },
                 "account_dashboard_recent_orders_none": {
                     "title": "Account, Dashboard, Recent Order, No Orders",
@@ -4029,6 +4161,34 @@
                     "title": "Order Card: Several Items",
                     "value": "[count] varer"
                 },
+                "account_orders_search_label": {
+                    "title": "Account, Orders, Search Label",
+                    "value": "Søg i dine ordrer"
+                },
+                "account_orders_search_placeholder": {
+                    "title": "Account, Orders, Search Placeholder",
+                    "value": "Ordrenummer, produkt eller trackingnummer"
+                },
+                "account_orders_search_button": {
+                    "title": "Account, Orders, Search Button",
+                    "value": "Søg"
+                },
+                "account_orders_search_results": {
+                    "title": "Account, Orders, Search Results For",
+                    "value": "Resultater for “[search]”"
+                },
+                "account_orders_search_clear": {
+                    "title": "Account, Orders, Show All Orders",
+                    "value": "Vis alle ordrer"
+                },
+                "account_orders_search_none": {
+                    "title": "Account, Orders, Search Found Nothing",
+                    "value": "Ingen ordrer matcher din søgning."
+                },
+                "account_orders_paging_label": {
+                    "title": "Account, Orders, Page Links ( Screen Readers )",
+                    "value": "Ordresider"
+                },
                 "account_orders_and_more": {
                     "title": "Order Card: And More Items",
                     "value": "og [count] mere"
@@ -4328,6 +4488,10 @@
                     "title": "Account, Subscriptions Title",
                     "value": "Dine aktive abonnementer"
                 },
+                "account_subscriptions_paging_label": {
+                    "title": "Account, Subscriptions, Page Links",
+                    "value": "Abonnementssider"
+                },
                 "account_canceled_subscriptions_title": {
                     "title": "Account, Canceled Subscriptions Title",
                     "value": "Dine opsagte abonnementer"
@@ -4560,6 +4724,154 @@
                     "title": "Account, Subscription Details, Choose Another Subscription ( 6.0.5 )",
                     "value": "Vælg mindst ét andet abonnement, eller vælg Kun dette abonnement."
                 },
+                "payment_methods_intro": {
+                    "title": "Account, Payment Methods, Intro",
+                    "value": "De kort, dine abonnementer bliver opkrævet på."
+                },
+                "payment_methods_none": {
+                    "title": "Account, Payment Methods, No Saved Cards",
+                    "value": "Du har ingen gemte kort."
+                },
+                "payment_methods_default": {
+                    "title": "Account, Payment Methods, Default Badge",
+                    "value": "Standard"
+                },
+                "payment_methods_default_hint": {
+                    "title": "Account, Payment Methods, Default Card Hint",
+                    "value": "Betaler for alle abonnementer uden deres eget kort."
+                },
+                "payment_methods_expired_badge": {
+                    "title": "Account, Payment Methods, Expired Badge",
+                    "value": "Udløbet"
+                },
+                "payment_methods_soon_badge": {
+                    "title": "Account, Payment Methods, Expires Soon Badge",
+                    "value": "Udløber snart"
+                },
+                "payment_methods_pays_for": {
+                    "title": "Account, Payment Methods, Pays For Label",
+                    "value": "Betaler for"
+                },
+                "payment_methods_unused": {
+                    "title": "Account, Payment Methods, Card Not Used",
+                    "value": "Bruges ikke af et abonnement."
+                },
+                "payment_methods_payment_failed": {
+                    "title": "Account, Payment Methods, Payment Failed Badge",
+                    "value": "Betaling mislykkedes"
+                },
+                "payment_methods_use": {
+                    "title": "Account, Payment Methods, Use For Subscriptions",
+                    "value": "Brug til abonnementer"
+                },
+                "payment_methods_use_hint": {
+                    "title": "Account, Payment Methods, Use For Subscriptions Hint",
+                    "value": "Vælg de abonnementer, dette kort skal betale for."
+                },
+                "payment_methods_use_save": {
+                    "title": "Account, Payment Methods, Use This Card Button",
+                    "value": "Brug dette kort"
+                },
+                "payment_methods_use_expired": {
+                    "title": "Account, Payment Methods, Card Expired",
+                    "value": "Dette kort er udløbet. Tilføj et nyt kort i stedet."
+                },
+                "payment_methods_make_default": {
+                    "title": "Account, Payment Methods, Make Default Button",
+                    "value": "Gør til standard"
+                },
+                "payment_methods_remove": {
+                    "title": "Account, Payment Methods, Remove Button",
+                    "value": "Fjern"
+                },
+                "payment_methods_remove_confirm": {
+                    "title": "Account, Payment Methods, Remove Question",
+                    "value": "Vil du fjerne [card]?"
+                },
+                "payment_methods_remove_move": {
+                    "title": "Account, Payment Methods, Move Subscriptions To",
+                    "value": "Flyt dets abonnementer til"
+                },
+                "payment_methods_remove_need_card": {
+                    "title": "Account, Payment Methods, Add A Card First",
+                    "value": "Tilføj et nyt kort til de abonnementer, dette kort betaler for, og fjern det derefter."
+                },
+                "payment_methods_remove_in_use": {
+                    "title": "Account, Payment Methods, Card In Use",
+                    "value": "Flyt de abonnementer, dette kort betaler for, til et andet kort, før du fjerner det."
+                },
+                "payment_methods_remove_button": {
+                    "title": "Account, Payment Methods, Remove Card Button",
+                    "value": "Fjern kort"
+                },
+                "payment_methods_add": {
+                    "title": "Account, Payment Methods, Add A Card",
+                    "value": "Tilføj et kort"
+                },
+                "payment_methods_add_default": {
+                    "title": "Account, Payment Methods, Make This My Default",
+                    "value": "Gør dette til mit standardkort"
+                },
+                "payment_methods_save": {
+                    "title": "Account, Payment Methods, Save Card Button",
+                    "value": "Gem kort"
+                },
+                "payment_methods_cancel": {
+                    "title": "Account, Payment Methods, Cancel Button",
+                    "value": "Annuller"
+                },
+                "payment_methods_added": {
+                    "title": "Account, Payment Methods, Card Added",
+                    "value": "Dit kort er tilføjet."
+                },
+                "payment_methods_applied": {
+                    "title": "Account, Payment Methods, Subscriptions Moved",
+                    "value": "Dine abonnementer bruger nu dette kort."
+                },
+                "payment_methods_applied_one": {
+                    "title": "Account, Payment Methods, Subscription Moved",
+                    "value": "Dit abonnement bruger nu dette kort."
+                },
+                "payment_methods_moved_one": {
+                    "title": "Account, Payment Methods, Card Saved For One",
+                    "value": "Dit kort er gemt, og 1 abonnement bruger det nu."
+                },
+                "payment_methods_moved_many": {
+                    "title": "Account, Payment Methods, Card Saved For Many",
+                    "value": "Dit kort er gemt, og [count] abonnementer bruger det nu."
+                },
+                "payment_methods_defaulted": {
+                    "title": "Account, Payment Methods, Now The Default",
+                    "value": "Dette kort er nu dit standardkort."
+                },
+                "payment_methods_removed": {
+                    "title": "Account, Payment Methods, Card Removed",
+                    "value": "Kortet er fjernet."
+                },
+                "payment_methods_failed": {
+                    "title": "Account, Payment Methods, Change Failed",
+                    "value": "Det lykkedes ikke. Prøv igen."
+                },
+                "payment_methods_expired": {
+                    "title": "Account, Payment Methods, Session Ended",
+                    "value": "Din session er udløbet. Genindlæs siden, og prøv igen."
+                },
+                "payment_methods_offline": {
+                    "title": "Account, Payment Methods, Payment Service Unreachable",
+                    "value": "Vi kunne ikke få forbindelse til betalingstjenesten, så dette er de kort, dine abonnementer sidst brugte. Prøv igen om et par minutter for at foretage ændringer."
+                },
+                "payment_methods_attention_expired": {
+                    "title": "Account, Payment Methods, A Card Expired",
+                    "value": "Et kort, som dine abonnementer bruger, er udløbet. Tilføj et nyt kort, så de kan fortsætte."
+                },
+                "payment_methods_attention_soon": {
+                    "title": "Account, Payment Methods, A Card Expires Soon",
+                    "value": "Et kort, som dine abonnementer bruger, udløber snart. Tilføj et nyt kort, så de kan fortsætte."
+                },
+                "payment_methods_attention_failing": {
+                    "title": "Account, Payment Methods, A Payment Failed",
+                    "value": "En abonnementsbetaling gik ikke igennem. Tilføj et nyt kort, eller vælg et andet kort til den."
+                },
                 "subscription_details_payments_more": {
                     "title": "Account, Subscription Details, Load More Payments ( 6.0.5 )",
                     "value": "Vis flere"
@@ -4587,6 +4899,30 @@
                 "subscription_level_hint_up": {
                     "title": "Subscription Details, When A Higher Usage Level Starts ( 6.0.5 )",
                     "value": "Et højere antal gælder fra nu, og resten af perioden opkræves i dag."
+                },
+                "subscription_units_hint_up": {
+                    "title": "Subscription Details, A Per-Seat Plan That Only Adds Units ( 6.0.6 )",
+                    "value": "Du kan tilføje flere [unit] her. Kontakt os, hvis du vil have færre."
+                },
+                "subscription_units_off": {
+                    "title": "Subscription Details, A Per-Seat Plan Not Changed In My Account ( 6.0.6 )",
+                    "value": "Kontakt os for at ændre antallet af [unit]."
+                },
+                "subscription_units_between": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest And Most Units ( 6.0.6 )",
+                    "value": "Vælg mellem [min] og [max] [unit]."
+                },
+                "subscription_units_between_step": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest And Most Units, In Steps ( 6.0.6 )",
+                    "value": "Vælg mellem [min] og [max] [unit] i trin på [step]."
+                },
+                "subscription_units_at_least": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest Units, No Most ( 6.0.6 )",
+                    "value": "Vælg [min] [unit] eller flere."
+                },
+                "subscription_units_at_least_step": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest Units, No Most, In Steps ( 6.0.6 )",
+                    "value": "Vælg [min] [unit] eller flere i trin på [step]."
                 },
                 "subscription_details_past_payments": {
                     "title": "Account, Subscription Details, Past Payments Title",

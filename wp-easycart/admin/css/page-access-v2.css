@@ -90,6 +90,7 @@
 .wpec-access .wpec-pick-chips:empty { margin: 0; }
 .wpec-access .wpec-pick-chips:not(:has(.wpec-pick-chip)) { margin: 0; }
 .wpec-access .wpec-pick-chip { padding: 2px 4px 2px 9px; border-color: var(--wpec-acc-line); background: var(--wpec-acc-soft); font-size: 12px; }
+.wpec-access .wpec-pick-chip.is-missing { border-style: dashed; background: #fff; color: var(--wpec-muted); } /* 6.0.6: a product deleted from the store */
 
 /* Where visitors go */
 .wpec-access-dest { margin: 0 0 14px; }
@@ -137,6 +138,7 @@
 .wpec-access-status.is-off { background: #f0f0f1; color: #50575e; }
 .wpec-access-status.is-problem { background: #fcf0e3; color: #8a4b00; }
 .wpec-access-row-note { display: block; margin-top: 4px; max-width: 260px; color: var(--ecv2-g600, #646970); font-size: 12px; }
+.wpec-access-row-note.is-warn { color: #6e4b00; }
 .wpec-access-actions { white-space: nowrap; text-align: end; }
 .wpec-access-pages { display: flex; gap: 4px; margin: 16px 0 0; }
 .wpec-access-pages .is-current { font-weight: 700; }

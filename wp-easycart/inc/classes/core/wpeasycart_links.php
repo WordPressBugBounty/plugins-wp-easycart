@@ -293,6 +293,8 @@ class wpeasycart_links {
 			return $this->build_atts( apply_filters( 'wp_easycart_account_dashboard_link', $this->account_page . $this->permalink_divider_account . 'ec_page=dashboard' ), $atts );
 		} else if ( 'orders' == $key ) {
 			return $this->build_atts( apply_filters( 'wp_easycart_account_orders_link', $this->account_page . $this->permalink_divider_account . 'ec_page=orders' ), $atts );
+		} else if ( 'downloads' == $key ) { // 6.0.6: My Account's Downloads page.
+			return $this->build_atts( apply_filters( 'wp_easycart_account_downloads_link', $this->account_page . $this->permalink_divider_account . 'ec_page=downloads' ), $atts );
 		} else if ( 'order_details' == $key ) {
 			return $this->build_atts( apply_filters( 'wp_easycart_account_order_details_link', $this->account_page . $this->permalink_divider_account . 'ec_page=order_details' ), $atts );
 		} else if ( 'personal_information' == $key ) {

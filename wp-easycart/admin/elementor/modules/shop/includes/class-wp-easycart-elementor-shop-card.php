@@ -237,13 +237,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 				$price = self::price_html( $product );
 				if ( '' !== $price ) {
 					echo '<div class="wpec-card__price wpec-price">' . $price . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts in price_html().
-					/* 6.0.5 ( admin review M16 ): the price per kg, litre, metre or item. */
+					$offer = self::offer_price( $product );
+					echo self::savings_html( $product, $offer ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post() in savings_html().
+					/* 6.0.5 ( admin review M16 ): the price per kg, litre, metre or item ( 6.0.6: of an offer's price ). */
 					if ( class_exists( 'wp_easycart_unit_price' ) ) {
-						echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing' ) );
+						echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing', ( null !== $offer ) ? $offer['price'] : null ) );
 					}
-					/* 6.0.5: the lowest price of the last 30 days under a reduced price, as the store page's cards show it. */
-					if ( self::on_sale( $product ) && class_exists( 'wp_easycart_price_history' ) ) {
-						echo wp_kses_post( wp_easycart_price_history::note_html( $product, false, 'listing' ) );
+					// 6.0.5: the lowest price of the last 30 days under a reduction, as the store's cards show it ( 6.0.6: an offer's, from today ).
+					if ( ( null !== $offer || self::on_sale( $product ) ) && class_exists( 'wp_easycart_price_history' ) ) {
+						echo wp_kses_post( wp_easycart_price_history::note_html( $product, null !== $offer, 'listing' ) );
 					}
 				}
 			}
@@ -450,6 +452,53 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 		}
 
 		/**
+		 * The offer price the card shows ( 6.0.6, wp_easycart_offers_listing_price(): an Offers item discount the shopper is sure
+		 * to get, as the product page shows it ), or null.
+		 *
+		 * @since 6.0.6
+		 * @param ec_product $product Product.
+		 * @return array|null { price, strike }.
+		 */
+		public static function offer_price( $product ) {
+			if ( ! function_exists( 'wp_easycart_offers_listing_price' ) ) {
+				return null;
+			}
+			$answer = wp_easycart_offers_listing_price( $product );
+			return ( ! empty( $answer['offer'] ) && (float) $answer['strike'] > 0 ) ? $answer : null;
+		}
+
+		/**
+		 * "You save $13.00 (50%)" under a reduced price ( 6.0.6: an offer's, or a compare-at price above the price ), in the Product
+		 * Price widget's words ( elementor_product price_you_save ), as wp_easycart_card_savings_html() decides it ( the store's
+		 * "Show what shoppers save on store cards" ): the cards and the quick view window. '' when there is nothing to say.
+		 *
+		 * @since 6.0.6
+		 * @param ec_product $product Product.
+		 * @param array|null $offer   offer_price(), or null.
+		 * @param string     $more    More classes ( the quick view's wpec-qv__save ).
+		 * @return string Already passed through wp_kses_post().
+		 */
+		public static function savings_html( $product, $offer = null, $more = '' ) {
+			if ( ! function_exists( 'wp_easycart_card_savings_html' ) ) {
+				return '';
+			}
+			$card_price = ( null !== $offer ) ? $offer : array(
+				'offer'  => false,
+				'price'  => $product->price,
+				'strike' => self::on_sale( $product ) ? $product->list_price : 0,
+			);
+			$args       = array(
+				'base'        => 'wpec-card__save',
+				'offer_class' => 'wpec-card__save--offer',
+				'template'    => WP_EasyCart_Elementor_Shop::store_text( 'elementor_product', 'price_you_save', 'You save [amount] ([percent]%)' ),
+			);
+			if ( '' !== $more ) {
+				$args['class'] = $more;
+			}
+			return wp_kses_post( wp_easycart_card_savings_html( $product, $card_price, $args ) );
+		}
+
+		/**
 		 * Whether the shopper may see the price ( login for pricing, catalog and inquiry price hiding ).
 		 *
 		 * @param ec_product $product Product.
@@ -490,16 +539,19 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 			if ( $product->replace_price_label && $labels_on ) {
 				$current = '<span class="wpec-price__current">' . wp_easycart_escape_html( $product->custom_price_label ) . '</span>';
 			} else {
-				$display = $product->is_subscription_item ? $product->get_price_formatted( 1 ) : $currency->get_currency_display( $product->price );
+				$offer   = self::offer_price( $product ); /* 6.0.6: an offer the shopper is sure to get, as the classic cards show it */
+				$amount  = ( null !== $offer ) ? $offer['price'] : $product->price;
+				$display = $product->is_subscription_item ? $product->get_price_formatted( 1 ) : $currency->get_currency_display( $amount );
 				if ( $product->pricing_per_sq_foot ) {
 					$display .= get_option( 'ec_option_enable_metric_unit_display' ) ? '/sq m' : '/sq ft';
 				}
-				$display = apply_filters( 'wp_easycart_product_price_display', $display, $product->price, $product->product_id );
+				$display = apply_filters( 'wp_easycart_product_price_display', $display, $amount, $product->product_id );
 				$current = esc_html( wp_strip_all_tags( html_entity_decode( (string) $display, ENT_QUOTES, 'UTF-8' ) ) );
-				if ( self::on_sale( $product ) ) {
-					$regular = apply_filters( 'wp_easycart_product_list_price_display', $currency->get_currency_display( $product->list_price ), $product->list_price );
+				if ( null !== $offer || self::on_sale( $product ) ) {
+					$was     = ( null !== $offer ) ? $offer['strike'] : $product->list_price;
+					$regular = apply_filters( 'wp_easycart_product_list_price_display', $currency->get_currency_display( $was ), $was );
 					$current = '<del class="wpec-price__regular"><span class="wpec-sr-only">' . esc_html( WP_EasyCart_Elementor_Shop::text( 'shop_regular_price', 'Regular price:' ) ) . ' </span>' . esc_html( wp_strip_all_tags( html_entity_decode( (string) $regular, ENT_QUOTES, 'UTF-8' ) ) ) . '</del> '
-						. '<ins class="wpec-price__current wpec-price__current--sale"><span class="wpec-sr-only">' . esc_html( WP_EasyCart_Elementor_Shop::text( 'shop_sale_price', 'Sale price:' ) ) . ' </span>' . $current . '</ins>';
+						. '<ins class="wpec-price__current wpec-price__current--sale' . ( ( null !== $offer ) ? ' wpec-price__current--offer' : '' ) . '"><span class="wpec-sr-only">' . esc_html( WP_EasyCart_Elementor_Shop::text( 'shop_sale_price', 'Sale price:' ) ) . ' </span>' . $current . '</ins>';
 				} else {
 					$current = '<span class="wpec-price__current">' . $current . '</span>';
 				}
@@ -572,14 +624,19 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 				return;
 			}
 			echo '<ul class="wpec-card__swatches" aria-label="' . esc_attr( WP_EasyCart_Elementor_Shop::text( 'shop_options', 'Available options' ) ) . '">';
+			/* 6.0.6: the choice's name shows over a swatch pointed at ( shop.css draws data-wpec-tip; the picture's alt names the link ). */
 			foreach ( array_slice( $items, 0, $max ) as $item ) {
 				$url = add_query_arg( 'o' . (int) $item['option_id'], rawurlencode( $item['name'] ), $link );
-				echo '<li><a class="wpec-swatch" href="' . esc_url( $url ) . '" tabindex="-1" title="' . esc_attr( $item['name'] ) . '">';
+				echo '<li><a class="wpec-swatch" href="' . esc_url( $url ) . '" tabindex="-1" data-wpec-tip="' . esc_attr( $item['name'] ) . '">';
 				echo '<img src="' . esc_url( ec_optionitem::swatch_src( $item['icon'], 40 ), ec_optionitem::swatch_url_protocols() ) . '" alt="' . esc_attr( $item['name'] ) . '" width="20" height="20" loading="lazy" decoding="async" />';
 				echo '</a></li>';
 			}
 			if ( count( $items ) > $max ) {
-				echo '<li class="wpec-card__swatches-more">' . esc_html( WP_EasyCart_Elementor_Shop::fill( WP_EasyCart_Elementor_Shop::text( 'shop_more_options', '+[count]' ), array( 'count' => count( $items ) - $max ) ) ) . '</li>';
+				/* "+3", a link to the product like the swatches, named for screen readers ( "3 more options" ). */
+				$more = array( 'count' => count( $items ) - $max );
+				$name = WP_EasyCart_Elementor_Shop::fill( WP_EasyCart_Elementor_Shop::text( 'shop_more_options_label', '[count] more options' ), $more );
+				echo '<li class="wpec-card__swatches-more"><a class="wpec-swatch wpec-swatch--more" href="' . esc_url( $link ) . '" tabindex="-1" aria-label="' . esc_attr( $name ) . '" data-wpec-tip="' . esc_attr( $name ) . '">';
+				echo esc_html( WP_EasyCart_Elementor_Shop::fill( WP_EasyCart_Elementor_Shop::text( 'shop_more_options', '+[count]' ), $more ) ) . '</a></li>';
 			}
 			echo '</ul>';
 		}
@@ -827,6 +884,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 				'type'  => 'note',
 				'label' => WP_EasyCart_Elementor_Shop::store_text( 'product_details', 'product_details_out_of_stock', 'Out of Stock' ),
 				'url'   => '',
+				'class' => 'wpec-card__note--stock', /* 6.0.6: drawn as a muted block in the button's place ( shop.css ). */
 			);
 		}
 
@@ -895,9 +953,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 			echo '</div><div class="wpec-qv__summary">';
 			echo '<h2 class="wpec-qv__title" id="wpec-qv-title"><a href="' . esc_url( $link ) . '">' . wp_easycart_escape_html( $product->title ) . '</a></h2>';
 			self::print_rating( $product );
-			$price = self::price_html( $product );
+			$price = self::price_html( $product ); /* an offer's price struck from the price before it, as the cards show it */
 			if ( '' !== $price ) {
 				echo '<div class="wpec-qv__price wpec-price">' . $price . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts in price_html().
+				echo self::savings_html( $product, self::offer_price( $product ), 'wpec-qv__save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post() in savings_html(). 6.0.6: the cards' "You save" line.
 			}
 			if ( '' !== trim( (string) $product->short_description ) ) {
 				echo '<div class="wpec-qv__excerpt">' . wp_easycart_escape_html( nl2br( stripslashes( $product->short_description ) ) ) . '</div>';

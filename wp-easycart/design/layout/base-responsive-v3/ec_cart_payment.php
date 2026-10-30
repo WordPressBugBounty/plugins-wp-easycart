@@ -4,113 +4,66 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 }
 ?>
 
-<div class="ec_cart_left" id="ec_cart_payment_one_column" style="margin-bottom:25px;">
-	<div class="ec_cart_header ec_top">
-		<?php echo wp_easycart_language( )->get_text( 'cart_billing_information', 'cart_billing_information_title' ); ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_first_name, ENT_QUOTES ) . ' ' . htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_last_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->billing_company_name ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_company_name, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_address_line_1, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->billing_address_line_2 ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_address_line_2, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo implode( '<br />', array_map( 'esc_html', wp_easycart_address::place_lines( $GLOBALS['ec_cart_data']->cart_data, 'billing' ) ) ); /* 6.0.5: in the country's order */ ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_country_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->billing_phone ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_phone, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->vat_registration_number ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<strong><?php echo wp_easycart_language( )->get_text( 'cart_billing_information', 'cart_billing_information_vat_registration_number' ); ?>:</strong> <?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->vat_registration_number, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<a href="<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>" class="wpeasycart_edit_billing_address_link_mobile"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_edit_billing_link' ); ?></a>
-	</div>
-
-	<?php if( get_option( 'ec_option_use_shipping' ) && ( $this->cart->shippable_total_items > 0 || $this->order_totals->handling_total > 0 || $this->cart->excluded_shippable_total_items > 0 ) ){ ?>
-
-	<div class="ec_cart_header ec_top">
-		<?php echo wp_easycart_language( )->get_text( 'cart_shipping_information', 'cart_shipping_information_title' ); ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_first_name, ENT_QUOTES ) ); ?> <?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_last_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->shipping_company_name ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_company_name, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_address_line_1, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->shipping_address_line_2 ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_address_line_2, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo implode( '<br />', array_map( 'esc_html', wp_easycart_address::place_lines( $GLOBALS['ec_cart_data']->cart_data, 'shipping' ) ) ); /* 6.0.5: in the country's order */ ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_country_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->shipping_phone ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_phone, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<a href="<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>" class="wpeasycart_edit_shipping_address_link_mobile"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_edit_shipping_link' ); ?></a>
-	</div>
-	
-	<?php do_action( 'wp_easycart_cart_payment_after_edit_shipping_link', $this ); ?>
-
-	<div class="ec_cart_header">
-		<?php echo wp_easycart_language( )->get_text( 'cart_shipping_method', 'cart_shipping_method_title' ); ?> 
-	</div>
-	<div class="ec_cart_input_row">
-		<?php $this->display_selected_shipping_method( ); ?>
-		<a href="<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_shipping' ) ); ?>" class="wpeasycart_edit_shipping_method_link_mobile"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_edit_shipping_method_link' ); ?></a>
-	</div>
-	<?php }?>
-</div>
+<?php
+/*
+ * 6.0.6 ( Matt: "align the payment page with these recent updates" ): the payment step in the details and shipping steps' layout
+ * ( .ec_checkout_step, https://claude.ai/artifact/KAHYLqtRzk9ZdWDZC11Ysy ). The order form holds the whole step:
+ * - the left column: the review ( contact, ship to, method, billing, notes, each with Change; the addresses were printed twice, a phone
+ *   copy above the form and the right column ), the pickup choices, the payment choices; then, after the summary in the page's order,
+ *   the terms and one Place order ( .ec_checkout_pay_end, also a .ec_cart_left: it floats under the payment choices beside the summary ).
+ * - the right column: the order summary the other steps show ( ec_checkout_summary.php: the lines with their pictures, the coupon and
+ *   gift card rows, the totals ), kept in view beside the form. Where the page shows one column the summary sits open between the payment
+ *   choices and the terms, so the items and the total stay directly above Place order ( § 312j(2) BGB, CRD Art. 8(2) ), as they always were.
+ */
+$wpec_step_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exists( 'wp_easycart_cart_fit', 'one_column_sizes' ) ) ? wp_easycart_cart_fit::one_column_sizes() : 'tablet_wide tablet smartphone';
+$wpec_pay_ships       = ( get_option( 'ec_option_use_shipping' ) && ( $this->cart->shippable_total_items > 0 || $this->order_totals->handling_total > 0 || $this->cart->excluded_shippable_total_items > 0 ) );
+$wpec_pay_method      = ( get_option( 'ec_option_use_shipping' ) && ( $this->cart->shippable_total_items > 0 || $this->order_totals->handling_total > 0 ) );
+$wpec_pay_open        = ( ! $this->cart->has_restaurant_items() || $this->cart->is_restaurant_open() );
+$wpec_pay_change      = wp_strip_all_tags( $this->checkout_text( 'cart_onepage', 'change', 'Change' ) );
+$wpec_pay_data        = $GLOBALS['ec_cart_data']->cart_data;
+$wpec_pay_billing     = class_exists( 'wp_easycart_address' ) ? wp_easycart_address::one_line( $wpec_pay_data, 'billing' ) : '';
+$wpec_pay_shipping    = ( $wpec_pay_ships && class_exists( 'wp_easycart_address' ) ) ? wp_easycart_address::one_line( $wpec_pay_data, 'shipping' ) : '';
+/* One review row: its label, what was entered ( escaped HTML ), and Change ( its link class kept for WP EasyCart PRO's Amazon Pay ). */
+$wpec_pay_row = function( $key, $label, $value_html, $url, $link_class = '' ) use ( $wpec_pay_change ) {
+	echo '<div class="ec_cart_review_row ec_checkout_review_' . esc_attr( $key ) . '">';
+	echo '<div class="ec_cart_review_label" id="ec_checkout_review_' . esc_attr( $key ) . '_label">' . esc_html( wp_strip_all_tags( $label ) ) . '</div>';
+	echo '<div class="ec_cart_review_info">' . $value_html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the caller.
+	echo '<div class="ec_cart_review_button"><a href="' . esc_url( $url ) . '"' . ( '' !== $link_class ? ' class="' . esc_attr( $link_class ) . '"' : '' ) . ' aria-describedby="ec_checkout_review_' . esc_attr( $key ) . '_label">' . esc_html( $wpec_pay_change ) . '</a></div>';
+	echo '</div>';
+};
+?>
 
 <?php $this->display_page_three_form_start( ); ?>
-<div class="ec_cart_left">
+<div class="ec_checkout_step ec_checkout_step_payment" data-wpec-one-column="<?php echo esc_attr( $wpec_step_one_column ); ?>" data-wpec-paid="<?php echo ( $this->order_totals->grand_total > 0 ) ? '1' : '0'; ?>">
+<div class="ec_cart_left ec_checkout_pay_main">
+	<div class="ec_cart_review_box ec_checkout_review" id="ec_checkout_review">
+		<?php
+		$wpec_pay_row( 'contact', $this->checkout_text( 'cart_onepage', 'contact', 'Contact' ), esc_html( $wpec_pay_data->email ), wpeasycart_links()->get_cart_page( 'checkout_info' ) );
+		if ( $wpec_pay_ships ) {
+			$wpec_pay_row( 'ship_to', $this->checkout_text( 'cart_onepage', 'review_ship_to', 'Ship to' ), esc_html( $wpec_pay_shipping ) . ( '' !== trim( (string) $wpec_pay_data->shipping_phone ) ? '<span class="ec_checkout_review_phone">' . esc_html( $wpec_pay_data->shipping_phone ) . '</span>' : '' ), wpeasycart_links()->get_cart_page( 'checkout_info' ), 'wpeasycart_edit_shipping_address_link' );
+		}
+		if ( $wpec_pay_method ) {
+			ob_start();
+			$this->display_selected_shipping_method();
+			$wpec_pay_row( 'method', $this->checkout_text( 'cart_onepage', 'review_method', 'Method' ), (string) ob_get_clean(), wpeasycart_links()->get_cart_page( 'checkout_shipping' ), 'wpeasycart_edit_shipping_method_link' );
+		}
+		/* Billing: "Same as shipping address" when it is the address above, else the address; the phone and VAT number under it. */
+		$wpec_pay_bill_html = ( $wpec_pay_ships && $wpec_pay_billing === $wpec_pay_shipping ) ? esc_html( wp_strip_all_tags( $this->checkout_text( 'cart_onepage', 'billing_same', 'Same as shipping address' ) ) ) : esc_html( $wpec_pay_billing );
+		if ( '' !== trim( (string) $wpec_pay_data->billing_phone ) && ( ! $wpec_pay_ships || $wpec_pay_billing !== $wpec_pay_shipping || $wpec_pay_data->billing_phone !== $wpec_pay_data->shipping_phone ) ) {
+			$wpec_pay_bill_html .= '<span class="ec_checkout_review_phone">' . esc_html( $wpec_pay_data->billing_phone ) . '</span>';
+		}
+		if ( strlen( (string) $wpec_pay_data->vat_registration_number ) > 0 ) {
+			$wpec_pay_bill_html .= '<span class="ec_checkout_review_vat">' . esc_html( wp_strip_all_tags( wp_easycart_language()->get_text( 'cart_billing_information', 'cart_billing_information_vat_registration_number' ) ) ) . ': ' . esc_html( $wpec_pay_data->vat_registration_number ) . '</span>';
+		}
+		$wpec_pay_row( 'billing', $this->checkout_text( 'cart_onepage', 'review_billing', 'Billing' ), $wpec_pay_bill_html, wpeasycart_links()->get_cart_page( 'checkout_info' ), 'wpeasycart_edit_billing_address_link' );
+		if ( get_option( 'ec_option_user_order_notes' ) && '' !== trim( (string) $wpec_pay_data->order_notes ) ) {
+			$wpec_pay_row( 'notes', wp_easycart_language()->get_text( 'cart_payment_information', 'cart_payment_information_order_notes_title' ), nl2br( esc_html( $wpec_pay_data->order_notes ) ), wpeasycart_links()->get_cart_page( 'checkout_info' ) );
+		}
+		?>
+	</div>
+
+	<?php do_action( 'wp_easycart_cart_payment_after_edit_shipping_link', $this ); ?>
+
 	<?php if ( $this->cart->has_preorder_items() ) { // For preorder pickup items ?>
 	<div class="ec_cart_header ec_top">
 		<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'preorder_title' ); ?>
@@ -341,7 +294,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 
 	<?php if ( $this->cart->has_preorder_items() || $this->cart->has_restaurant_items() ) { do_action( 'wpeasycart_checkout_fields', 'pickup', $this ); } /* 6.0.2: checkout fields ( WP EasyCart PRO ) */ ?>
 
-	<?php if ( ! $this->cart->has_restaurant_items() || $this->cart->is_restaurant_open() ) { ?>
+	<?php if ( $wpec_pay_open ) { ?>
 
 	<?php if( $this->order_totals->grand_total > 0 ){ ?>
 	<div class="ec_cart_header ec_top">
@@ -353,7 +306,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 	</div>
 
 	<?php if( $this->use_manual_payment( ) ){?>
-	<div class="ec_cart_option_row">
+	<div class="ec_cart_option_row<?php echo ( 'manual_bill' == $this->get_selected_payment_method() ) ? ' ec_payment_row_selected' : ''; ?>">
 		<label class="ec_cart_option_label" for="ec_payment_manual"><input type="radio" class="no_wrap" name="ec_cart_payment_selection" id="ec_payment_manual" value="manual_bill"<?php if( $this->get_selected_payment_method( ) == "manual_bill" ){ ?> checked="checked"<?php }?> onChange="ec_update_payment_display( '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-update-payment-method-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );" /> <span class="ec_cart_option_text"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_manual_payment' )?></span></label>
 	</div>
 
@@ -365,7 +318,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 	<?php } ?>
 
 	<?php if( get_option( 'ec_option_use_affirm' ) && $this->payment_method_allowed( 'affirm' ) ){ /* 6.0.4 */ ?>
-	<div class="ec_cart_option_row">
+	<div class="ec_cart_option_row<?php echo ( 'affirm' == $this->get_selected_payment_method() ) ? ' ec_payment_row_selected' : ''; ?>">
 		<label class="ec_cart_option_label" for="ec_payment_affirm"><input type="radio" class="no_wrap" name="ec_cart_payment_selection" id="ec_payment_affirm" value="affirm"<?php if( $this->get_selected_payment_method( ) == "affirm" ){ ?> checked="checked"<?php }?> onChange="ec_update_payment_display( '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-update-payment-method-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );" /> <span class="ec_cart_option_text"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_affirm' ); ?></span></label>
 	</div>
 
@@ -433,7 +386,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 	<?php }?>
 
 	<?php if( $this->use_third_party( ) ){?>
-	<div class="ec_cart_option_row">
+	<div class="ec_cart_option_row<?php echo ( 'third_party' == $this->get_selected_payment_method() ) ? ' ec_payment_row_selected' : ''; ?>">
 		<label class="ec_cart_option_label" for="ec_payment_third_party"><input type="radio" class="no_wrap" name="ec_cart_payment_selection" id="ec_payment_third_party" value="third_party"<?php if( $this->get_selected_payment_method( ) == "third_party" ){ ?> checked="checked"<?php }?> onChange="ec_update_payment_display( '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-update-payment-method-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );" /> <span class="ec_cart_option_text"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_third_party' )?> <?php $this->ec_cart_display_current_third_party_name( ); ?></span></label>
 	</div>
 
@@ -450,21 +403,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 			<?php }else if( get_option( 'ec_option_payment_third_party' ) == "skrill" ){ ?>
 				<img src="<?php echo esc_attr( $this->get_payment_image_source( "skrill-logo.gif" ) ); ?>" alt="Skrill" />
 
-			<?php }else if( get_option( 'ec_option_realex_thirdparty_type' ) == 'hpp' && get_option( 'ec_option_payment_third_party' ) == "realex_thirdparty" ){  ?>
-				<script>
-				jQuery( document ).ready( function( ){
-					var data = {
-						action: "ec_ajax_realex_hpp_init",
-						total: "<?php echo esc_js( $this->order_totals->grand_total ); ?>"
-					};
-					jQuery.ajax( { url: wpeasycart_ajax_object.ajax_url, type: "post", data: data, success: function( data ){
-						<?php if( get_option( 'ec_option_realex_thirdparty_test_mode' ) ){ ?>RealexHpp.setHppUrl('https://pay.sandbox.realexpayments.com/pay');
-						<?php }?>RealexHpp.init( "ec_cart_submit_order", "<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => '' ) ) ); ?>" + data.order_id, data.response );
-					} } );
-				} );
-				</script>
-
-			<?php }?>
+			<?php }/* 6.0.6: Realex HPP goes through Place order like the other third parties ( the order is made, then posted to Realex ); its lightbox made no order */?>
 
 			<?php do_action( 'wpeasycart_third_party_checkout_box' ); ?>
 
@@ -474,7 +413,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 
 	<?php if( $this->use_payment_gateway( ) ){?>
 
-	<div class="ec_cart_option_row">
+	<div class="ec_cart_option_row<?php echo ( 'credit_card' == $this->get_selected_payment_method() ) ? ' ec_payment_row_selected' : ''; ?>">
 		<label class="ec_cart_option_label" for="ec_payment_credit_card"><input type="radio" class="no_wrap" name="ec_cart_payment_selection" id="ec_payment_credit_card" value="credit_card"<?php if( $this->get_selected_payment_method( ) == "credit_card" ){ ?> checked="checked"<?php }?> onChange="ec_update_payment_display( '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-update-payment-method-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );" /> <span class="ec_cart_option_text"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_credit_card' )?></span></label>
 	</div>
 
@@ -1006,129 +945,15 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 
 	<?php } //close if/else check for free order ?>
 
-	<div class="ec_cart_header<?php if( $this->order_totals->grand_total <= 0 ){ ?> ec_top<?php }?>">
-		<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_review_title' )?>
-	</div>
+	<?php } // restaurant closed check ( the terms and Place order follow the summary ) ?>
+</div><?php /* .ec_checkout_pay_main */ ?>
 
-	<?php for( $cartitem_index = 0; $cartitem_index<count( $this->cart->cart ); $cartitem_index++ ){ ?>
+<?php /* 6.0.6: the order summary the other steps show ( D2–D5; open here at every width, never a bar ). */
+$this->display_checkout_summary( 'checkout_payment' ); ?>
 
-	<div class="ec_cart_price_row ec_cart_price_row_cartitem_<?php echo esc_attr( $cartitem_index ); ?>">
-		<div class="ec_cart_price_row_label"><?php $this->cart->cart[$cartitem_index]->display_title( ); ?><?php if( $this->cart->cart[$cartitem_index]->grid_quantity > 1 ){ ?> x <?php echo esc_attr( $this->cart->cart[$cartitem_index]->grid_quantity ); ?><?php }else if( $this->cart->cart[$cartitem_index]->quantity > 1 ){ ?> x <?php echo esc_attr( $this->cart->cart[$cartitem_index]->quantity ); ?><?php }?>
-
-		<?php if( $this->cart->cart[$cartitem_index]->stock_quantity <= 0 && $this->cart->cart[$cartitem_index]->allow_backorders ){ ?>
-		<div class="ec_cart_backorder_date"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_backordered' ); ?><?php if( $this->cart->cart[$cartitem_index]->backorder_fill_date != "" ){ ?> <?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_backorder_until' ); ?> <?php echo wp_easycart_escape_html( $this->cart->cart[$cartitem_index]->backorder_fill_date ); ?><?php }?></div>
-		<?php }?>
-		<?php if( $this->cart->cart[$cartitem_index]->optionitem1_name ){ ?>
-		<dl>
-			<dt><?php echo esc_attr( $this->cart->cart[$cartitem_index]->optionitem1_name ); ?><?php if( $this->cart->cart[$cartitem_index]->optionitem1_price > 0 ){ ?> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem1_price ) ); ?> )<?php }else if( $this->cart->cart[$cartitem_index]->optionitem1_price < 0 ){ ?> ( <?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem1_price ) ); ?> )<?php } ?></dt>
-
-		<?php if( $this->cart->cart[$cartitem_index]->optionitem2_name ){ ?>
-			<dt><?php echo esc_attr( $this->cart->cart[$cartitem_index]->optionitem2_name ); ?><?php if( $this->cart->cart[$cartitem_index]->optionitem2_price > 0 ){ ?> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem2_price ) ); ?> )<?php }else if( $this->cart->cart[$cartitem_index]->optionitem2_price < 0 ){ ?> ( <?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem2_price ) ); ?> )<?php } ?></dt>
-		<?php }?>
-
-		<?php if( $this->cart->cart[$cartitem_index]->optionitem3_name ){ ?>
-			<dt><?php echo esc_attr( $this->cart->cart[$cartitem_index]->optionitem3_name ); ?><?php if( $this->cart->cart[$cartitem_index]->optionitem3_price > 0 ){ ?> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem3_price ) ); ?> )<?php }else if( $this->cart->cart[$cartitem_index]->optionitem3_price < 0 ){ ?> ( <?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem3_price ) ); ?> )<?php } ?></dt>
-		<?php }?>
-
-		<?php if( $this->cart->cart[$cartitem_index]->optionitem4_name ){ ?>
-			<dt><?php echo esc_attr( $this->cart->cart[$cartitem_index]->optionitem4_name ); ?><?php if( $this->cart->cart[$cartitem_index]->optionitem4_price > 0 ){ ?> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem4_price ) ); ?> )<?php }else if( $this->cart->cart[$cartitem_index]->optionitem4_price < 0 ){ ?> ( <?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem4_price ) ); ?> )<?php } ?></dt>
-		<?php }?>
-
-		<?php if( $this->cart->cart[$cartitem_index]->optionitem5_name ){ ?>
-			<dt><?php echo esc_attr( $this->cart->cart[$cartitem_index]->optionitem5_name ); ?><?php if( $this->cart->cart[$cartitem_index]->optionitem5_price > 0 ){ ?> ( +<?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem5_price ) ); ?> )<?php }else if( $this->cart->cart[$cartitem_index]->optionitem5_price < 0 ){ ?> ( <?php echo esc_attr( $GLOBALS['currency']->get_currency_display( $this->cart->cart[$cartitem_index]->optionitem5_price ) ); ?> )<?php } ?></dt>
-		<?php }?>
-		</dl>
-		<?php }?>
-
-		<?php if( $this->cart->cart[$cartitem_index]->use_advanced_optionset || $this->cart->cart[$cartitem_index]->use_both_option_types ){ ?>
-		<dl>
-		<?php foreach( $this->cart->cart[$cartitem_index]->advanced_options as $advanced_option_set ){ ?>
-			<?php if( $advanced_option_set->option_type == "grid" ){ ?>
-				<dt><?php echo esc_attr( $advanced_option_set->optionitem_name ); ?>: <?php echo esc_attr( $advanced_option_set->optionitem_value ); ?><?php
-					if ( $advanced_option_set->optionitem_enable_custom_price_label && ( $advanced_option_set->optionitem_price != 0 || ( isset( $advanced_option_set->optionitem_price ) && $advanced_option_set->optionitem_price != 0 ) || ( isset( $advanced_option_set->optionitem_price_onetime ) && $advanced_option_set->optionitem_price_onetime != 0 ) ) ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> ' . esc_attr( wp_easycart_language( )->convert_text( $advanced_option_set->optionitem_custom_price_label ) ) . '</span>';
-					} else if ( $advanced_option_set->optionitem_price > 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> (+' . esc_attr( $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_item_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price < 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> (' . esc_attr( $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_item_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price_onetime > 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> (+' . esc_attr( $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price_onetime ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_order_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price_onetime < 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> (' . esc_attr( $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price_onetime ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_order_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price_override > -1 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> (' . wp_easycart_language( )->get_text( 'cart', 'cart_item_new_price_option' ) . ' ' . esc_attr( $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price_override ) ) . ')</span>';
-					} ?></dt>
-			<?php } else if ( $advanced_option_set->option_type == "dimensions1" || $advanced_option_set->option_type == "dimensions2" ) { ?>
-			<strong><?php echo wp_easycart_escape_html( $advanced_option_set->option_label ); ?>:</strong><br /><?php $dimensions = json_decode( $advanced_option_set->optionitem_value ); if( count( $dimensions ) == 2 ){ echo esc_attr( $dimensions[0] ); if( !get_option( 'ec_option_enable_metric_unit_display' ) ){ echo "\""; } echo " x " . esc_attr( $dimensions[1] ); if( !get_option( 'ec_option_enable_metric_unit_display' ) ){ echo "\""; } }else if( count( $dimensions ) == 4 ){ echo esc_attr( $dimensions[0] . " " . $dimensions[1] . "\" x " . $dimensions[2] . " " . $dimensions[3] ) . "\""; } ?><br />
-
-			<?php } else { ?>
-				<dt><?php echo wp_easycart_escape_html( $advanced_option_set->option_label ); ?>: <?php echo esc_attr( $advanced_option_set->optionitem_value ); ?><?php 
-					if ( $advanced_option_set->optionitem_enable_custom_price_label && ( $advanced_option_set->optionitem_price != 0 || ( isset( $advanced_option_set->optionitem_price ) && $advanced_option_set->optionitem_price != 0 ) || ( isset( $advanced_option_set->optionitem_price_onetime ) && $advanced_option_set->optionitem_price_onetime != 0 ) ) ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> ' . esc_attr( wp_easycart_language( )->convert_text( $advanced_option_set->optionitem_custom_price_label ) ) . '</span>';
-					} else if( $advanced_option_set->optionitem_price > 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing">' . esc_attr( ' (+' . $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_item_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price < 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing">' . esc_attr( ' (' . $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_item_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price_onetime > 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing">' . esc_attr( ' (+' . $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price_onetime ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_order_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price_onetime < 0 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing">' . esc_attr( ' (' . $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price_onetime ) ) . ' ' . wp_easycart_language( )->get_text( 'cart', 'cart_order_adjustment' ) . ')</span>';
-					} else if ( $advanced_option_set->optionitem_price_override > -1 ) {
-						echo '<span class="ec_cart_line_optionitem_pricing"> (' . wp_easycart_language( )->get_text( 'cart', 'cart_item_new_price_option' ) . ' ' . esc_attr( $GLOBALS['currency']->get_currency_display( $advanced_option_set->optionitem_price_override ) ) . ')</span>';
-					} ?></dt>
-			<?php } ?>
-		<?php }?>
-		</dl>
-		<?php }?>
-
-		<?php if( $this->cart->cart[$cartitem_index]->is_giftcard ){ ?>
-		<dl>
-		<dt><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_gift_card_recipient_name' ); ?>: <?php echo esc_attr( htmlspecialchars( $this->cart->cart[$cartitem_index]->gift_card_to_name, ENT_QUOTES ) ); ?></dt>
-		<dt><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_gift_card_recipient_email' ); ?>: <?php echo esc_attr( htmlspecialchars( $this->cart->cart[$cartitem_index]->gift_card_email, ENT_QUOTES ) ); ?></dt>
-		<dt><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_gift_card_sender_name' ); ?>: <?php echo esc_attr( htmlspecialchars( $this->cart->cart[$cartitem_index]->gift_card_from_name, ENT_QUOTES ) ); ?></dt>
-		<dt><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_gift_card_message' ); ?>: <?php echo esc_attr( htmlspecialchars( $this->cart->cart[$cartitem_index]->gift_card_message, ENT_QUOTES ) ); ?></dt>
-		</dl>
-		<?php }?>
-
-		<?php if( $this->cart->cart[$cartitem_index]->is_deconetwork ){ ?>
-		<dl>
-		<dt><?php echo esc_attr( $this->cart->cart[$cartitem_index]->deconetwork_options ); ?></dt>
-		<dt><?php echo "<a href=\"https://" . esc_attr( get_option( 'ec_option_deconetwork_url' ) ) . esc_attr( $this->cart->cart[$cartitem_index]->deconetwork_edit_link ) . "\">" . wp_easycart_language( )->get_text( 'cart', 'deconetwork_edit' ) . "</a>"; ?></dt>
-		</dl>
-		<?php }?>
-
-		<?php do_action( 'wp_easycart_cartitem_post_optionitems', $this->cart->cart[$cartitem_index] ); ?>
-
-		</div>
-		<div class="ec_cart_price_row_total"><?php echo wp_easycart_escape_html( $this->cart->cart[$cartitem_index]->get_total( ) ); ?></div>
-	</div>
-
-	<?php }?>
-
-	<div class="ec_cart_price_row ec_cart_edit_row">
-		<div class="ec_cart_price_row_label"></div>
-		<div class="ec_cart_price_row_total"><a href="<?php echo esc_attr( $this->cart_page ); ?>"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_edit_cart_link' ); ?></a></div>
-	</div>
-
-	<?php if( get_option( 'ec_option_user_order_notes' ) && $GLOBALS['ec_cart_data']->cart_data->order_notes != "" && strlen( $GLOBALS['ec_cart_data']->cart_data->order_notes ) > 0 ){ ?>
-	<div class="ec_cart_header">
-		<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_order_notes_title' ); ?>
-	</div>
-	<div class="ec_cart_input_row">
-		<?php echo nl2br( esc_textarea( $GLOBALS['ec_cart_data']->cart_data->order_notes ) ); ?>
-	</div>
-	<?php }?>
-
+<?php if ( $wpec_pay_open ) { ?>
+<div class="ec_cart_left ec_checkout_pay_end">
 	<?php do_action( 'wpeasycart_payment_order_notes_after' ); ?>
-
-	<div class="ec_cart_header">
-		<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_review_totals_title' ); ?>
-	</div>
-	<?php $this->load_cart_total_lines(); ?>
-
-	<div class="ec_cart_header">
-		<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_submit_order_button' )?>
-	</div>
 
 	<div class="ec_cart_error" id="ec_stripe_dynamic_error" style="display:none;">
 		<div>
@@ -1192,124 +1017,16 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 		<?php $this->print_paypal_express_button_code( true ); ?>
 	<?php }?>
 
-	<div class="ec_cart_button_row" id="wpeasycart_submit_order_row"<?php if( get_option( 'ec_option_payment_third_party' ) == "paypal" && $this->get_selected_payment_method( ) == "third_party" && get_option( 'ec_option_paypal_enable_pay_now' ) == '1' && $this->order_totals->grand_total > 0 ){ ?> style="display:none;"<?php }?>>
+	<div class="ec_cart_button_row ec_checkout_continue_row ec_checkout_place_row" id="wpeasycart_submit_order_row"<?php if( get_option( 'ec_option_payment_third_party' ) == "paypal" && $this->get_selected_payment_method( ) == "third_party" && get_option( 'ec_option_paypal_enable_pay_now' ) == '1' && $this->order_totals->grand_total > 0 ){ ?> style="display:none;"<?php }?>>
 		<input type="submit" value="<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_submit_order_button' )?>" class="ec_cart_button" id="ec_cart_submit_order" onclick="return ec_validate_submit_order( );" />
 		<input type="submit" value="<?php echo esc_attr( strtoupper( wp_easycart_language( )->get_text( 'cart', 'cart_please_wait' ) ) ); ?>" class="ec_cart_button_working" id="ec_cart_submit_order_working" onclick="return false;" />
 	</div>
 
-	<?php } // restaurant closed check ?>
-</div>
+</div><?php /* .ec_checkout_pay_end */ ?>
+<?php } // restaurant closed check ?>
+</div><?php /* .ec_checkout_step */ ?>
 
 <?php $this->display_page_three_form_end( ); ?>
-
-<div class="ec_cart_right" id="ec_cart_payment_hide_column">
-
-	<div class="ec_cart_header ec_top">
-		<?php echo wp_easycart_language( )->get_text( 'cart_billing_information', 'cart_billing_information_title' ); ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_first_name, ENT_QUOTES ) . ' ' . htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_last_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->billing_company_name ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_company_name, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_address_line_1, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->billing_address_line_2 ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_address_line_2, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo implode( '<br />', array_map( 'esc_html', wp_easycart_address::place_lines( $GLOBALS['ec_cart_data']->cart_data, 'billing' ) ) ); /* 6.0.5: in the country's order */ ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_country_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->billing_phone ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->billing_phone, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->vat_registration_number ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<strong><?php echo wp_easycart_language( )->get_text( 'cart_billing_information', 'cart_billing_information_vat_registration_number' ); ?>:</strong> <?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->vat_registration_number, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<a href="<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>" class="wpeasycart_edit_billing_address_link"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_edit_billing_link' ); ?></a>
-	</div>
-
-	<?php if( get_option( 'ec_option_use_shipping' ) && ( $this->cart->shippable_total_items > 0 || $this->order_totals->handling_total > 0 || $this->cart->excluded_shippable_total_items > 0 ) ){ ?>
-	<div class="ec_cart_header ec_top">
-		<?php echo wp_easycart_language( )->get_text( 'cart_shipping_information', 'cart_shipping_information_title' ); ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_first_name, ENT_QUOTES ) . ' ' . htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_last_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->shipping_company_name ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_company_name, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_address_line_1, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->shipping_address_line_2 ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_address_line_2, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<div class="ec_cart_input_row">
-		<?php echo implode( '<br />', array_map( 'esc_html', wp_easycart_address::place_lines( $GLOBALS['ec_cart_data']->cart_data, 'shipping' ) ) ); /* 6.0.5: in the country's order */ ?>
-	</div>
-
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_country_name, ENT_QUOTES ) ); ?>
-	</div>
-
-	<?php if( strlen( $GLOBALS['ec_cart_data']->cart_data->shipping_phone ) > 0 ){ ?>
-	<div class="ec_cart_input_row">
-		<?php echo esc_attr( htmlspecialchars( $GLOBALS['ec_cart_data']->cart_data->shipping_phone, ENT_QUOTES ) ); ?>
-	</div>
-	<?php }?>
-
-	<?php $this->display_page_two_form_start( ); ?>
-	<div class="ec_cart_input_row">
-		<a href="<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>" class="wpeasycart_edit_shipping_address_link"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_edit_shipping_link' ); ?></a>
-	</div>
-	<?php }?>
-	
-	<?php do_action( 'wp_easycart_cart_payment_after_edit_shipping_link', $this ); ?>
-
-	<?php if( get_option( 'ec_option_use_shipping' ) && ( $this->cart->shippable_total_items > 0 || $this->order_totals->handling_total > 0 ) ){ ?>
-	<div class="ec_cart_header">
-		<?php echo wp_easycart_language( )->get_text( 'cart_shipping_method', 'cart_shipping_method_title' ); ?>
-	</div>
-	<div class="ec_cart_input_row">
-		<?php $this->display_selected_shipping_method( ); ?>
-		<a href="<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_shipping' ) ); ?>" class="wpeasycart_edit_shipping_method_link"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_edit_shipping_method_link' ); ?></a>
-	</div>
-	<?php } // Close if for shipping ?>
-
-</div>
 <?php if( $this->use_payment_gateway() && 'square' != get_option( 'ec_option_payment_process_method' ) && get_option( 'ec_option_cache_prevent' ) ) { ?>
 <script type="text/javascript">
 if( jQuery( document.getElementById( 'ec_card_number' ) ).length ){

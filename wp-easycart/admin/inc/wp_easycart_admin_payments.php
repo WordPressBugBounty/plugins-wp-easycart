@@ -158,6 +158,14 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 				'securenet' => 'WorldPay',
 				'custom' => __( 'Custom Payment Gateway', 'wp-easycart' ),
 			);
+			/* 6.0.6: Moneris USA no longer takes payments; it stays only for a store still set to it ( wp_easycart_admin_payment_v2::retired_gateways() ). */
+			if ( 'moneris_us' !== get_option( 'ec_option_payment_process_method' ) ) {
+				unset( $this->live_gateways['moneris_us'] );
+			}
+			/* 6.0.6: Dwolla can no longer take a payment either ( wp_easycart_third_party_payment::retired() ): listed only for a store still set to it. */
+			if ( 'dwolla_thirdparty' !== get_option( 'ec_option_payment_third_party' ) ) {
+				unset( $this->third_party_gateways['dwolla_thirdparty'] );
+			}
 
 			add_filter( 'wp_easycart_admin_success_messages', array( $this, 'add_success_messages' ) );
 			add_filter( 'wp_easycart_admin_error_messages', array( $this, 'add_failure_messages' ) );

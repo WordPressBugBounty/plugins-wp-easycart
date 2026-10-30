@@ -76,7 +76,7 @@ class StreamHandler
         array $options,
         RequestInterface $request,
         $startTime,
-        ResponseInterface $response = null,
+        ?ResponseInterface $response = null,
         $error = null
     ) {
         if (isset($options['on_stats'])) {
@@ -320,9 +320,13 @@ class StreamHandler
         );
 
         return $this->createResource(
-            function () use ($uri, &$http_response_header, $context, $options) {
-                $resource = fopen((string) $uri, 'r', null, $context);
-                $this->lastHeaders = $http_response_header;
+            function () use ($uri, $context, $options) {
+                $resource = fopen((string) $uri, 'r', false, $context);
+                // WP EasyCart 6.0.6: PHP 8.5 deprecates reading $http_response_header; PHP 8.4+ answers http_get_last_response_headers() ( as Guzzle 7.10 ).
+                if (function_exists('http_get_last_response_headers')) {
+                    $http_response_header = http_get_last_response_headers();
+                }
+                $this->lastHeaders = isset($http_response_header) ? $http_response_header : [];
 
                 if (isset($options['read_timeout'])) {
                     $readTimeout = $options['read_timeout'];

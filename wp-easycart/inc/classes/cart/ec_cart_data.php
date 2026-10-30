@@ -251,7 +251,7 @@ class ec_cart_data {
 			$option = $GLOBALS['ec_advanced_optionsets']->get_advanced_option( $this->advanced_cart_options[$i]->option_id );
 			if ( $option ) {
 				$this->advanced_cart_options[$i]->option_name = $option->option_name;
-				$this->advanced_cart_options[$i]->option_label = $option->option_label;
+				$this->advanced_cart_options[$i]->option_label = wp_easycart_option_names::raw( $option ); /* 6.0.6: the name for the cart and orders, not the product page label */
 				$this->advanced_cart_options[$i]->option_type = $option->option_type;
 				for( $j=0; $j<count( $option->option_items ); $j++ ){
 					if( $option->option_items[$j]->optionitem_id == $this->advanced_cart_options[$i]->optionitem_id ){

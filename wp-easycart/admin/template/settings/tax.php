@@ -1083,11 +1083,11 @@ $ecst_tax_page = array(
 					'keywords' => array( 'vat', 'shipping', 'exempt' ),
 					'legacy'   => array( 'page' => 'tax', 'section' => 'Setup VAT Options', 'label' => 'VAT on Shipping', 'note' => 'classic toggle showed the inverse; the stored value is unchanged' ),
 				),
-				/* 6.0.5 ( admin review M6 ): tax classes, chosen per product in its Tax card ( wp_easycart_tax_classes ). */
+				/* 6.0.5 ( admin review M6 ): tax classes, chosen per product in the product editor's Tax section ( wp_easycart_tax_classes ). */
 				'ec_option_tax_class_reduced_rate' => array(
 					'type'     => 'number',
 					'label'    => __( 'Reduced rate', 'wp-easycart' ),
-					'desc'     => __( 'For products set to the reduced rate in their Tax card, such as food or books. Leave it empty to charge them the standard rate.', 'wp-easycart' ),
+					'desc'     => __( 'For products set to the reduced rate in the product editor\'s Tax section, such as food or books. Leave it empty to charge them the standard rate.', 'wp-easycart' ),
 					'default'  => '',
 					'unit'     => '%',
 					'min'      => 0,

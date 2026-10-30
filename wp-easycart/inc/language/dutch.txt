@@ -85,6 +85,10 @@
                     "title": "Shop Widgets, More Swatches ( [count] )",
                     "value": "+[count]"
                 },
+                "shop_more_options_label": {
+                    "title": "Shop Widgets, More Swatches ( screen readers, [count] )",
+                    "value": "Nog [count] opties"
+                },
                 "shop_adding": {
                     "title": "Shop Widgets, Adding to Cart",
                     "value": "Toevoegen…"
@@ -425,6 +429,10 @@
 				"product_page_filters":{
 					"title":"Filters",
 					"value":"Filters"
+				},
+				"product_page_you_save":{
+					"title":"Store Cards, You Save ( [amount] is the saving, [percent] the percentage )",
+					"value":"U bespaart [amount] ([percent]%)"
 				}
             }
         },
@@ -584,6 +592,30 @@
                 "product_details_unit_item": {
                     "title": "Product Details, Unit Price Per Item",
                     "value": "stuk"
+                },
+                "product_details_safety_tab": {
+                    "title": "Product Details, Product Safety Tab",
+                    "value": "Productveiligheid"
+                },
+                "product_details_safety_manufacturer": {
+                    "title": "Product Details, Product Safety Manufacturer",
+                    "value": "Fabrikant"
+                },
+                "product_details_safety_responsible": {
+                    "title": "Product Details, Product Safety Responsible Person",
+                    "value": "Verantwoordelijke persoon in de EU"
+                },
+                "product_details_safety_product": {
+                    "title": "Product Details, Product Safety Product",
+                    "value": "Product"
+                },
+                "product_details_safety_warnings": {
+                    "title": "Product Details, Product Safety Warnings",
+                    "value": "Waarschuwingen en veiligheidsinformatie"
+                },
+                "product_details_safety_sku": {
+                    "title": "Product Details, Product Safety SKU",
+                    "value": "Artikelnr."
                 },
                 "product_details_inquiry_title": {
                     "title": "Inquiry Title",
@@ -1000,7 +1032,7 @@
                 },
                 "badge_sale_percent": {
                     "title": "Badges, Discount ( [percent] is the number )",
-                    "value": "-[percent]%"
+                    "value": "[percent]% KORTING"
                 },
                 "badge_new": {
                     "title": "Badges, New",
@@ -1389,6 +1421,22 @@
                     "title": "Buttontekst afrekenen",
                     "value": "Afrekenen"
                 },
+                "cart_express_or": {
+                    "title": "Cart Page, Express Buttons Divider",
+                    "value": "of betaal met"
+                },
+                "cart_item_each": {
+                    "title": "Cart, Unit Price Each on Phones",
+                    "value": "per stuk"
+                },
+                "cart_step_of": {
+                    "title": "Checkout, Step of Count ( Phones )",
+                    "value": "Stap [step] van [count]"
+                },
+                "cart_steps_label": {
+                    "title": "Checkout, Steps Label ( Screen Readers )",
+                    "value": "Afrekenstappen"
+                },
                 "cart_continue_shopping": {
                     "title": "Linktekst doorgaan met winkelen",
                     "value": "Doorgaan met winkelen"
@@ -1646,6 +1694,10 @@
                     "title": "Cart, Notice, Security Code Required",
                     "value": "Beveiligingscode"
                 },
+                "cart_field_optional": {
+                    "title": "Cart, Optional Field Note",
+                    "value": "(optioneel)"
+                },
                 "cart_notice_please_enter_your": {
                     "title": "Cart, Notice, Please Enter Your",
                     "value": "Vul uw"
@@ -1719,6 +1771,14 @@
                 "cart_gift_card_title": {
                     "title": "Cart, Gift Card Title",
                     "value": "Cadeaubon"
+                },
+                "cart_coupon_toggle": {
+                    "title": "Cart, Coupon Link on Phones",
+                    "value": "Kortingscode toevoegen"
+                },
+                "cart_gift_card_toggle": {
+                    "title": "Cart, Gift Card Link on Phones",
+                    "value": "Cadeaukaart gebruiken"
                 },
                 "cart_coupon_sub_title": {
                     "title": "Winkelmand, Coupon subtitel",
@@ -1897,6 +1957,14 @@
 					"title":"Product, Offer Badge Default",
 					"value":"AANBIEDING"
 				},
+				"offer_badge_percent_off":{
+					"title":"Product, Offer Badge for a Percent Off ( [percent] is the number; when the offer's badge text is empty )",
+					"value":"[percent]% KORTING"
+				},
+				"offer_badge_amount_off":{
+					"title":"Product, Offer Badge for an Amount Off ( [amount] is the amount; when the offer's badge text is empty )",
+					"value":"[amount] KORTING"
+				},
 				"offer_applied_label":{
 					"title":"Cart, Offer Applied Label",
 					"value":"Toegepast"
@@ -1949,6 +2017,10 @@
                 "cart_estimate_shipping_button": {
                     "title": "Winkelmand, Verzendkosten Button",
                     "value": "Verzendkosten"
+                },
+                "cart_estimate_shipping_toggle": {
+                    "title": "Cart, Estimate Shipping Link on Phones",
+                    "value": "Verzendkosten berekenen"
                 },
                 "cart_estimate_shipping_standard": {
                     "title": "Winkelmand, Standard verzending",
@@ -2352,6 +2424,18 @@
         "cart_billing_information": {
             "label": "Winkel - Accountinfo",
             "options": {
+                "cart_billing_information_title_both": {
+                    "title": "Cart, Shipping and Billing Address Title",
+                    "value": "Verzend- en factuuradres"
+                },
+                "cart_add_address2": {
+                    "title": "Cart, Add Apartment Link",
+                    "value": "Appartement, suite enz. toevoegen"
+                },
+                "cart_add_company": {
+                    "title": "Cart, Add Company Name Link",
+                    "value": "Bedrijfsnaam toevoegen"
+                },
                 "cart_billing_information_title": {
                     "title": "Winkelmand, Titel Accountinfo",
                     "value": "Accountinformatie"
@@ -2739,7 +2823,7 @@
                 },
                 "cart_change_payment_method": {
                     "title": "Cart, Change Payment Method",
-                    "value": "verander betaalmethode"
+                    "value": "Betaalmethode wijzigen"
                 },
 				"cart_payment_information_paypal_final_note":{
 					"title":"Cart, Review and Submit PayPal Note",
@@ -3703,6 +3787,34 @@
                     "title": "Breadcrumbs: Orders",
                     "value": "Bestellingen"
                 },
+                "account_navigation_downloads": {
+                    "title": "Account, Navigation, Downloads Link",
+                    "value": "Downloads"
+                },
+                "account_navigation_payment_methods_page": {
+                    "title": "Account, Navigation, Payment Methods Page ( 6.0.6 )",
+                    "value": "Betaalmethoden"
+                },
+                "account_paging_previous": {
+                    "title": "Account, Page Links, Previous",
+                    "value": "Vorige"
+                },
+                "account_paging_next": {
+                    "title": "Account, Page Links, Next",
+                    "value": "Volgende"
+                },
+                "account_paging_page": {
+                    "title": "Account, Page Links, Page Number",
+                    "value": "Pagina [page]"
+                },
+                "account_paging_page_of": {
+                    "title": "Account, Page Links, Page of Pages ( Phones )",
+                    "value": "Pagina [page] van [pages]"
+                },
+                "account_paging_showing": {
+                    "title": "Account, Page Links, Showing",
+                    "value": "[first]–[last] van [total]"
+                },
                 "account_navigation_subscriptions_short": {
                     "title": "Breadcrumbs: Subscriptions",
                     "value": "Abonnementen"
@@ -3719,6 +3831,26 @@
                 "account_dashboard_recent_orders_title": {
                     "title": "Account, Dashboard, Recente Orders Titel",
                     "value": "Mijn Orders"
+                },
+                "account_downloads_none": {
+                    "title": "Account, Downloads, None Yet",
+                    "value": "U hebt nog geen downloads."
+                },
+                "account_downloads_expires": {
+                    "title": "Account, Downloads, Available Until",
+                    "value": "Beschikbaar tot"
+                },
+                "account_downloads_expired": {
+                    "title": "Account, Downloads, Expired",
+                    "value": "Deze download is verlopen."
+                },
+                "account_downloads_used_up": {
+                    "title": "Account, Downloads, Limit Reached",
+                    "value": "Geen downloads meer over."
+                },
+                "account_dashboard_downloads_paging_label": {
+                    "title": "Account Dashboard, Download Page Links ( Screen Readers )",
+                    "value": "Downloadpagina's"
                 },
                 "account_dashboard_recent_orders_none": {
                     "title": "Account, Dashboard, Recente Order, Geen Orders",
@@ -4029,6 +4161,34 @@
                     "title": "Order Card: Several Items",
                     "value": "[count] artikelen"
                 },
+                "account_orders_search_label": {
+                    "title": "Account, Orders, Search Label",
+                    "value": "Zoek in uw bestellingen"
+                },
+                "account_orders_search_placeholder": {
+                    "title": "Account, Orders, Search Placeholder",
+                    "value": "Bestelnummer, product of trackingnummer"
+                },
+                "account_orders_search_button": {
+                    "title": "Account, Orders, Search Button",
+                    "value": "Zoeken"
+                },
+                "account_orders_search_results": {
+                    "title": "Account, Orders, Search Results For",
+                    "value": "Resultaten voor “[search]”"
+                },
+                "account_orders_search_clear": {
+                    "title": "Account, Orders, Show All Orders",
+                    "value": "Alle bestellingen tonen"
+                },
+                "account_orders_search_none": {
+                    "title": "Account, Orders, Search Found Nothing",
+                    "value": "Geen bestellingen gevonden voor uw zoekopdracht."
+                },
+                "account_orders_paging_label": {
+                    "title": "Account, Orders, Page Links ( Screen Readers )",
+                    "value": "Bestelpagina's"
+                },
                 "account_orders_and_more": {
                     "title": "Order Card: And More Items",
                     "value": "en nog [count]"
@@ -4328,6 +4488,10 @@
                     "title": "Rekening, abonnementen titel",
                     "value": "Uw actieve abonnementen"
                 },
+                "account_subscriptions_paging_label": {
+                    "title": "Account, Subscriptions, Page Links",
+                    "value": "Abonnementspagina's"
+                },
                 "account_canceled_subscriptions_title": {
                     "title": "Account, Geannuleerd Abonnementen Titel",
                     "value": "Uw Geannuleerde Abonnementen"
@@ -4560,6 +4724,154 @@
                     "title": "Account, Subscription Details, Choose Another Subscription ( 6.0.5 )",
                     "value": "Kies ten minste één ander abonnement, of kies Alleen dit abonnement."
                 },
+                "payment_methods_intro": {
+                    "title": "Account, Payment Methods, Intro",
+                    "value": "De kaarten waarop uw abonnementen in rekening worden gebracht."
+                },
+                "payment_methods_none": {
+                    "title": "Account, Payment Methods, No Saved Cards",
+                    "value": "U hebt geen opgeslagen kaarten."
+                },
+                "payment_methods_default": {
+                    "title": "Account, Payment Methods, Default Badge",
+                    "value": "Standaard"
+                },
+                "payment_methods_default_hint": {
+                    "title": "Account, Payment Methods, Default Card Hint",
+                    "value": "Betaalt voor elk abonnement zonder eigen kaart."
+                },
+                "payment_methods_expired_badge": {
+                    "title": "Account, Payment Methods, Expired Badge",
+                    "value": "Verlopen"
+                },
+                "payment_methods_soon_badge": {
+                    "title": "Account, Payment Methods, Expires Soon Badge",
+                    "value": "Verloopt binnenkort"
+                },
+                "payment_methods_pays_for": {
+                    "title": "Account, Payment Methods, Pays For Label",
+                    "value": "Betaalt voor"
+                },
+                "payment_methods_unused": {
+                    "title": "Account, Payment Methods, Card Not Used",
+                    "value": "Niet gebruikt door een abonnement."
+                },
+                "payment_methods_payment_failed": {
+                    "title": "Account, Payment Methods, Payment Failed Badge",
+                    "value": "Betaling mislukt"
+                },
+                "payment_methods_use": {
+                    "title": "Account, Payment Methods, Use For Subscriptions",
+                    "value": "Gebruiken voor abonnementen"
+                },
+                "payment_methods_use_hint": {
+                    "title": "Account, Payment Methods, Use For Subscriptions Hint",
+                    "value": "Kies de abonnementen die met deze kaart worden betaald."
+                },
+                "payment_methods_use_save": {
+                    "title": "Account, Payment Methods, Use This Card Button",
+                    "value": "Deze kaart gebruiken"
+                },
+                "payment_methods_use_expired": {
+                    "title": "Account, Payment Methods, Card Expired",
+                    "value": "Deze kaart is verlopen. Voeg in plaats daarvan een nieuwe kaart toe."
+                },
+                "payment_methods_make_default": {
+                    "title": "Account, Payment Methods, Make Default Button",
+                    "value": "Als standaard instellen"
+                },
+                "payment_methods_remove": {
+                    "title": "Account, Payment Methods, Remove Button",
+                    "value": "Verwijderen"
+                },
+                "payment_methods_remove_confirm": {
+                    "title": "Account, Payment Methods, Remove Question",
+                    "value": "[card] verwijderen?"
+                },
+                "payment_methods_remove_move": {
+                    "title": "Account, Payment Methods, Move Subscriptions To",
+                    "value": "De abonnementen verplaatsen naar"
+                },
+                "payment_methods_remove_need_card": {
+                    "title": "Account, Payment Methods, Add A Card First",
+                    "value": "Voeg een nieuwe kaart toe voor de abonnementen die met deze kaart worden betaald, en verwijder deze kaart daarna."
+                },
+                "payment_methods_remove_in_use": {
+                    "title": "Account, Payment Methods, Card In Use",
+                    "value": "Verplaats de abonnementen die met deze kaart worden betaald naar een andere kaart voordat u deze verwijdert."
+                },
+                "payment_methods_remove_button": {
+                    "title": "Account, Payment Methods, Remove Card Button",
+                    "value": "Kaart verwijderen"
+                },
+                "payment_methods_add": {
+                    "title": "Account, Payment Methods, Add A Card",
+                    "value": "Een kaart toevoegen"
+                },
+                "payment_methods_add_default": {
+                    "title": "Account, Payment Methods, Make This My Default",
+                    "value": "Dit als mijn standaardkaart instellen"
+                },
+                "payment_methods_save": {
+                    "title": "Account, Payment Methods, Save Card Button",
+                    "value": "Kaart opslaan"
+                },
+                "payment_methods_cancel": {
+                    "title": "Account, Payment Methods, Cancel Button",
+                    "value": "Annuleren"
+                },
+                "payment_methods_added": {
+                    "title": "Account, Payment Methods, Card Added",
+                    "value": "Uw kaart is toegevoegd."
+                },
+                "payment_methods_applied": {
+                    "title": "Account, Payment Methods, Subscriptions Moved",
+                    "value": "Uw abonnementen gebruiken nu deze kaart."
+                },
+                "payment_methods_applied_one": {
+                    "title": "Account, Payment Methods, Subscription Moved",
+                    "value": "Uw abonnement gebruikt nu deze kaart."
+                },
+                "payment_methods_moved_one": {
+                    "title": "Account, Payment Methods, Card Saved For One",
+                    "value": "Uw kaart is opgeslagen en 1 abonnement gebruikt deze nu."
+                },
+                "payment_methods_moved_many": {
+                    "title": "Account, Payment Methods, Card Saved For Many",
+                    "value": "Uw kaart is opgeslagen en [count] abonnementen gebruiken deze nu."
+                },
+                "payment_methods_defaulted": {
+                    "title": "Account, Payment Methods, Now The Default",
+                    "value": "Deze kaart is nu uw standaardkaart."
+                },
+                "payment_methods_removed": {
+                    "title": "Account, Payment Methods, Card Removed",
+                    "value": "De kaart is verwijderd."
+                },
+                "payment_methods_failed": {
+                    "title": "Account, Payment Methods, Change Failed",
+                    "value": "Dat is niet gelukt. Probeer het opnieuw."
+                },
+                "payment_methods_expired": {
+                    "title": "Account, Payment Methods, Session Ended",
+                    "value": "Uw sessie is verlopen. Laad de pagina opnieuw en probeer het nog eens."
+                },
+                "payment_methods_offline": {
+                    "title": "Account, Payment Methods, Payment Service Unreachable",
+                    "value": "We konden de betaaldienst niet bereiken, dus dit zijn de kaarten die uw abonnementen het laatst gebruikten. Probeer het over een paar minuten opnieuw om iets te wijzigen."
+                },
+                "payment_methods_attention_expired": {
+                    "title": "Account, Payment Methods, A Card Expired",
+                    "value": "Een kaart die uw abonnementen gebruiken is verlopen. Voeg een nieuwe kaart toe zodat ze doorlopen."
+                },
+                "payment_methods_attention_soon": {
+                    "title": "Account, Payment Methods, A Card Expires Soon",
+                    "value": "Een kaart die uw abonnementen gebruiken verloopt binnenkort. Voeg een nieuwe kaart toe zodat ze doorlopen."
+                },
+                "payment_methods_attention_failing": {
+                    "title": "Account, Payment Methods, A Payment Failed",
+                    "value": "Een abonnementsbetaling is niet gelukt. Voeg een nieuwe kaart toe of kies er een andere kaart voor."
+                },
                 "subscription_details_payments_more": {
                     "title": "Account, Subscription Details, Load More Payments ( 6.0.5 )",
                     "value": "Meer laden"
@@ -4587,6 +4899,30 @@
                 "subscription_level_hint_up": {
                     "title": "Subscription Details, When A Higher Usage Level Starts ( 6.0.5 )",
                     "value": "Een hoger aantal gaat nu in en de rest van deze periode wordt vandaag in rekening gebracht."
+                },
+                "subscription_units_hint_up": {
+                    "title": "Subscription Details, A Per-Seat Plan That Only Adds Units ( 6.0.6 )",
+                    "value": "U kunt hier meer [unit] toevoegen. Neem contact met ons op als u er minder wilt."
+                },
+                "subscription_units_off": {
+                    "title": "Subscription Details, A Per-Seat Plan Not Changed In My Account ( 6.0.6 )",
+                    "value": "Neem contact met ons op om het aantal [unit] te wijzigen."
+                },
+                "subscription_units_between": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest And Most Units ( 6.0.6 )",
+                    "value": "Kies tussen [min] en [max] [unit]."
+                },
+                "subscription_units_between_step": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest And Most Units, In Steps ( 6.0.6 )",
+                    "value": "Kies tussen [min] en [max] [unit], in stappen van [step]."
+                },
+                "subscription_units_at_least": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest Units, No Most ( 6.0.6 )",
+                    "value": "Kies [min] [unit] of meer."
+                },
+                "subscription_units_at_least_step": {
+                    "title": "Subscription Details, A Per-Seat Plan's Fewest Units, No Most, In Steps ( 6.0.6 )",
+                    "value": "Kies [min] [unit] of meer, in stappen van [step]."
                 },
                 "subscription_details_past_payments": {
                     "title": "Account, Subscription Details, Past Payments Title",

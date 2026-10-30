@@ -321,6 +321,20 @@ return array(
 					'keywords' => array( 'brand', 'maker', 'vendor' ),
 					'legacy'   => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => 'Manufacturer' ),
 				),
+				/* 6.0.6: the EU product safety details ( GPSR, wp_easycart_product_safety ). */
+				'ec_option_product_safety' => array(
+					'type'     => 'select',
+					'label'    => __( 'Show product safety details ( EU )', 'wp-easycart' ),
+					'desc'     => __( 'A Product safety tab with the manufacturer, the responsible person in the EU and the product\'s warnings, which EU law asks shops selling there to show. Automatic shows it for stores in the EU or the EEA and for stores that sell there. Enter the details on each manufacturer.', 'wp-easycart' ),
+					'default'  => '',
+					'options'  => array(
+						''     => __( 'Automatic', 'wp-easycart' ),
+						'show' => __( 'Always show', 'wp-easycart' ),
+						'hide' => __( 'Never show', 'wp-easycart' ),
+					),
+					'keywords' => array( 'gpsr', 'safety', 'warnings', 'responsible person', 'eu', 'manufacturer address', 'compliance' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => '( new in 6.0.6 )' ),
+				),
 				'ec_option_show_magnification' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Zoom on image hover', 'wp-easycart' ),
@@ -879,6 +893,15 @@ return array(
 					'default'  => ( function_exists( 'get_option' ) && class_exists( 'wp_easycart_price_history' ) && wp_easycart_price_history::default_on() ) ? 1 : 0,
 					'keywords' => array( 'omnibus', '30 days', 'lowest price', 'prior price', 'sale', 'eu', 'compare at' ),
 					'legacy'   => array( 'page' => 'products', 'section' => 'Price Display Options', 'label' => '( new in 6.0.5 )' ),
+				),
+				/* 6.0.6: "You save $13.00 (50%)" under a reduced price on store cards ( wp_easycart_card_savings(); never saved = on ). */
+				'ec_option_show_card_savings' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Show what shoppers save on store cards', 'wp-easycart' ),
+					'desc'     => __( 'Prints “You save” with the amount and the percentage under a reduced price in your store lists: a running offer’s price, or a compare-at price above the price.', 'wp-easycart' ),
+					'default'  => 1,
+					'keywords' => array( 'you save', 'savings', 'sale', 'offer', 'discount', 'compare at', 'store cards', 'product list' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Price Display Options', 'label' => '( new in 6.0.6 )' ),
 				),
 				'ec_option_hide_price_seasonal' => array(
 					'type'     => 'toggle',

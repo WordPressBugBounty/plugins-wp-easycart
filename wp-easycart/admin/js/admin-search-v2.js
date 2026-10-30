@@ -1234,6 +1234,9 @@
 	   on EasyCart screens the key is this search's, and WordPress's commands are one of its actions. */
 	window.addEventListener( 'keydown', function( e ) {
 		var k = String( e.key || '' ).toLowerCase();
+		if ( 'Tab' === e.key && false !== e.isTrusted ) {
+			S.tabbed = Date.now(); /* 6.0.6: the header box opens on focus only when Tab brought it there */
+		}
 		if ( ( e.metaKey || e.ctrlKey ) && ! e.altKey && ! e.shiftKey && 'k' === k ) {
 			if ( isOpen() ) {
 				e.preventDefault();
@@ -1254,10 +1257,51 @@
 			open( '' );
 		}
 	}, true );
-	$( document ).on( 'focus click', '.ecsh-tb-search input', function( e ) {
+	/* 6.0.6 ( a store's report: Columns on the Customers list showed its choices, then this window ): the header box opens the window
+	   only for the person's own action, a click, Tab into it or typing in it. A password manager ( LastPass and others ) fills the
+	   page's first text box with the store login's name and focuses it as it does, on load and again when fields appear ( the
+	   Columns panel's ticks ), and that focus opened the window. What such a tool puts in the box is taken out again. */
+	function own( e ) {
+		return ! e.originalEvent || false !== e.originalEvent.isTrusted;
+	}
+	$( document ).on( 'click', '.ecsh-tb-search input', function( e ) {
+		if ( ! own( e ) ) {
+			return;
+		}
 		e.preventDefault();
 		$( this ).trigger( 'blur' );
 		open( '' );
+	} );
+	/* The first focus after a Tab is the Tab's: captured on window, before the box's own handler ( jQuery 3.7 runs delegated focus
+	   handlers on the focus event itself, before focusin ). */
+	window.addEventListener( 'focus', function( e ) {
+		if ( e.target === window || e.target === document ) {
+			return;
+		}
+		S.tabFocus = ( S.tabbed && Date.now() - S.tabbed < 1000 ) ? e.target : null;
+		S.tabbed   = 0;
+	}, true );
+	$( document ).on( 'focus', '.ecsh-tb-search input', function( e ) {
+		var back = e.relatedTarget;
+		e.preventDefault();
+		$( this ).trigger( 'blur' );
+		if ( own( e ) && S.tabFocus === this ) {
+			open( '' );
+			return;
+		}
+		/* A click opens it ( a pointer focuses it first ); focus a script or a tool gave it goes back where it was, so an open
+		   panel ( Columns ) stays open. */
+		if ( back && back !== this && back.focus && document.body.contains( back ) && shown( back ) ) {
+			back.focus();
+		}
+	} );
+	$( document ).on( 'input change', '.ecsh-tb-search input', function( e ) {
+		var typed = String( this.value || '' );
+		this.value = '';
+		if ( 'input' === e.type && own( e ) && '' !== typed && ! isOpen() ) {
+			$( this ).trigger( 'blur' );
+			open( typed ); /* typed into the box while it had focus without the window */
+		}
 	} );
 	$( document ).on( 'submit', '.ecsh-tb-search', function( e ) {
 		e.preventDefault();

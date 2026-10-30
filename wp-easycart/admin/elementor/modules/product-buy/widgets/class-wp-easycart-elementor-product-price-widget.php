@@ -468,7 +468,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Price_Widget' ) && class_exi
 				'prior_price_note',
 				array(
 					'type'            => \Elementor\Controls_Manager::RAW_HTML,
-					'raw'             => esc_html__( 'Shown under a reduced price when Settings › Products › Lowest price before a reduction is on ( by default for stores in the EU ). It follows the variant chosen.', 'wp-easycart' ),
+					'raw'             => esc_html__( 'Shown under a reduced price when Settings › Products › Pricing display › “Show the lowest price of the last 30 days under a reduced price” is on ( by default for stores in the EU ). It follows the variant chosen.', 'wp-easycart' ),
 					'content_classes' => 'elementor-descriptor',
 				)
 			);

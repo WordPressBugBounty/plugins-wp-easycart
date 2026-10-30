@@ -430,6 +430,7 @@ window.ecdv2 = ( function( $ ) {
 		'seo'                          : 'seo',
 		'yoast_seo'                    : 'yoast_seo',
 		'search_ai'                    : 'search_ai',
+		'product_safety'               : 'product_safety',
 		'googlemerchant'               : 'google_merchant_pro',
 		'order_completed_note'         : 'order_completed_note',
 		'order_completed_email_note'   : 'order_completed_email_note',
@@ -745,6 +746,17 @@ window.ecdv2 = ( function( $ ) {
 				mpn        : v( 'ecdv2_sai_mpn' ),
 				condition  : v( 'ecdv2_sai_condition' ),
 				no_barcode : c( 'ecdv2_sai_no_barcode' )
+			};
+		},
+
+		/* 6.0.6: Product safety ( EU ), the Storefront section's card. Saved by
+		 * ec_admin_ajax_save_product_details_product_safety ( wp_easycart_admin_product_safety ). */
+		product_safety: function() {
+			return {
+				warnings    : v( 'ecdv2_safety_warnings' ),
+				rep_name    : v( 'ecdv2_safety_rep_name' ),
+				rep_address : v( 'ecdv2_safety_rep_address' ),
+				rep_email   : v( 'ecdv2_safety_rep_email' )
 			};
 		},
 
@@ -3594,7 +3606,7 @@ window.ecdv2 = ( function( $ ) {
 				go_field( field, $( this ).attr( 'data-ecdv2-go' ) );
 				return;
 			}
-			/* 6.0.4: one card of a section ( the summary column's Tax card goes to the Tax card in Pricing ). */
+			/* 6.0.4: one card of a section ( a button that names its section's card goes to that card ). */
 			if ( section && $( '.ecdv2-panel .ecdv2-card[data-ecdv2-section="' + section + '"]' ).length ) {
 				go_card( '.ecdv2-panel .ecdv2-card[data-ecdv2-section="' + section + '"]' );
 				return;
@@ -3885,6 +3897,32 @@ window.ecdv2 = ( function( $ ) {
 				} );
 			}
 		} );
+		dedupe_search_index();
+	}
+
+	/* 6.0.6 ( FREE #515: "VAT rate" twice ): a card named for a field it holds ( a card with no heading on screen, whose title
+	 * is only for the search and screen readers: the Tax section's switches and rate, the Shipping box's parts, the text tabs,
+	 * the summary column's parts; or a card titled as its field, Price ) was listed as the card and as the field. Each
+	 * setting is listed once, as its field ( the place it goes to ); the card's hint words stay findable on it. */
+	function dedupe_search_index() {
+		var fields = $.grep( search_index, function( entry ) {
+			return ! entry.is_card;
+		} );
+		search_index = $.grep( search_index, function( entry ) {
+			var i;
+			if ( ! entry.is_card ) {
+				return true;
+			}
+			for ( i = 0; i < fields.length; i++ ) {
+				if ( fields[ i ].lower === entry.lower && ( fields[ i ].node === entry.node || $.contains( entry.node, fields[ i ].node ) ) ) {
+					if ( entry.extra && -1 === fields[ i ].extra.indexOf( entry.extra ) ) {
+						fields[ i ].extra = $.trim( fields[ i ].extra + ' ' + entry.extra );
+					}
+					return false;
+				}
+			}
+			return true;
+		} );
 	}
 
 	/* Lower score = better: 0 label starts with query, 1 a word starts with
@@ -3974,6 +4012,10 @@ window.ecdv2 = ( function( $ ) {
 						/* 6.0.4: a field another choice hides ( e.g. the stock count while stock is not tracked ): show its card. */
 						if ( ! field.is( ':visible' ) && field.closest( '.ecdv2-card' ).length ) {
 							field = field.closest( '.ecdv2-card' );
+						}
+						/* 6.0.6: and when the card is hidden too ( the VAT rate while Charge VAT is off ), the nearest part on show ( that switch ). */
+						if ( ! field.is( ':visible' ) && field.parents( ':visible' ).length ) {
+							field = field.parents( ':visible' ).first();
 						}
 						spy_hold_until = Date.now() + 900;
 						field[ 0 ].scrollIntoView( { block: 'center', behavior: reduce_motion ? 'auto' : 'smooth' } );

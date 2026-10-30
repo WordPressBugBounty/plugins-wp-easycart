@@ -20,6 +20,12 @@
 <?php $this->display_account_orders( ); ?>
 
 
+<?php $this->display_account_downloads( ); /* 6.0.6 */ ?>
+
+
+<?php $this->display_account_payment_methods( ); /* 6.0.6 */ ?>
+
+
 <?php $this->display_account_order_details( ); ?>
 
 

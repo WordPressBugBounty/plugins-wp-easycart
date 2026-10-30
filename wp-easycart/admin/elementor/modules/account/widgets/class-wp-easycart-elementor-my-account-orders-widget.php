@@ -106,6 +106,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Orders_Widget' ) && class
 		}
 
 		/**
+		 * Content › Look ( 6.0.6 ).
+		 *
+		 * @return bool
+		 */
+		protected function ec_has_look() {
+			return true;
+		}
+
+		/**
 		 * Draws the list, or the order it opened.
 		 *
 		 * @param WP_EasyCart_Elementor_Account_Page $page    Account page.

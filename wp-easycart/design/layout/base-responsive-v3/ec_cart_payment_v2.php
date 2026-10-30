@@ -57,6 +57,13 @@
 	<?php }?>
 
 	<?php if( get_option( 'ec_option_onepage_checkout_tabbed' ) ) { ?>
+	<?php
+	/*
+	 * 6.0.6: back from Amazon Pay, the addresses are changed at Amazon ( WP EasyCart PRO sends these links to Amazon's address change, as
+	 * on the classic payment step; wp_easycart_cart_payment_end below ). The store's own step is the fallback without Amazon's script.
+	 */
+	$wpec_amazon_address = ( get_option( 'ec_option_amazonpay_enable' ) && ! empty( $GLOBALS['ec_cart_data']->cart_data->amazon_session_id ) );
+	?>
 	<div class="ec_cart_review_box">
 		<div class="ec_cart_review_row">
 			<div class="ec_cart_review_label"><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'contact' ) ); ?></div>
@@ -69,7 +76,7 @@
 			<div class="ec_cart_review_info"><?php
 				echo esc_html( wp_easycart_address::one_line( $GLOBALS['ec_cart_data']->cart_data, 'shipping', array( 'name' => false, 'company' => false ) ) ); /* 6.0.5: in the country's order */
 			?></div>
-			<div class="ec_cart_review_button"><a href="#" onclick="return wp_easycart_goto_page_v2( 'information', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-goto-cart-page-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );"><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'change' ) ); ?></a></div>
+			<div class="ec_cart_review_button"><?php if ( $wpec_amazon_address ) { ?><a href="<?php echo esc_url( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>" class="wpeasycart_edit_shipping_address_link"><?php } else { ?><a href="#" onclick="return wp_easycart_goto_page_v2( 'information', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-goto-cart-page-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );"><?php } ?><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'change' ) ); ?></a></div>
 		</div>
 		<div class="ec_cart_review_row">
 			<div class="ec_cart_review_label"><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'review_method' ) ); ?></div>
@@ -82,7 +89,7 @@
 			<div class="ec_cart_review_info"><?php
 				echo esc_html( wp_easycart_address::one_line( $GLOBALS['ec_cart_data']->cart_data, 'billing', array( 'name' => false, 'company' => false ) ) ); /* 6.0.5: in the country's order */
 			?></div>
-			<div class="ec_cart_review_button"><a href="#" onclick="return wp_easycart_goto_page_v2( 'information', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-goto-cart-page-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );"><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'change' ) ); ?></a></div>
+			<div class="ec_cart_review_button"><?php if ( $wpec_amazon_address ) { ?><a href="<?php echo esc_url( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>" class="wpeasycart_edit_billing_address_link"><?php } else { ?><a href="#" onclick="return wp_easycart_goto_page_v2( 'information', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-goto-cart-page-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>' );"><?php } ?><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'change' ) ); ?></a></div>
 		</div>
 		<?php }?>
 	</div>
@@ -280,21 +287,7 @@
 					<?php }else if( get_option( 'ec_option_payment_third_party' ) == "skrill" ){ ?>
 						<img src="<?php echo esc_attr( $cartpage->get_payment_image_source( "skrill-logo.gif" ) ); ?>" alt="Skrill" />
 
-					<?php }else if( get_option( 'ec_option_realex_thirdparty_type' ) == 'hpp' && get_option( 'ec_option_payment_third_party' ) == "realex_thirdparty" ){  ?>
-						<script>
-						jQuery( document ).ready( function( ){
-							var data = {
-								action: "ec_ajax_realex_hpp_init",
-								total: "<?php echo esc_js( $cartpage->order_totals->grand_total ); ?>"
-							};
-							jQuery.ajax( { url: wpeasycart_ajax_object.ajax_url, type: "post", data: data, success: function( data ){
-								<?php if( get_option( 'ec_option_realex_thirdparty_test_mode' ) ){ ?>RealexHpp.setHppUrl('https://pay.sandbox.realexpayments.com/pay');
-								<?php }?>RealexHpp.init( "ec_cart_submit_order", "<?php echo esc_url( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => '' ) ) ); ?>" + data.order_id, data.response );
-							} } );
-						} );
-						</script>
-
-					<?php }?>
+					<?php }/* 6.0.6: Realex HPP goes through Place order like the other third parties ( the order is made, then posted to Realex ); its lightbox made no order */?>
 
 					<?php do_action( 'wpeasycart_third_party_checkout_box' ); ?>
 
@@ -782,4 +775,6 @@
 		form.addEventListener( 'submit', form.wpecManualSubmit );
 	</script>
 	<?php }?>
+
+	<?php do_action( 'wp_easycart_cart_payment_end', $cartpage ); /* 6.0.6: as the classic payment step ( WP EasyCart PRO's Amazon Pay change links ) */ ?>
 <?php } // Close check for payment allowed ?>

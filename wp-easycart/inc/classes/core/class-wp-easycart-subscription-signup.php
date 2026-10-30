@@ -409,6 +409,10 @@ if ( ! class_exists( 'wp_easycart_subscription_signup' ) ) :
 			if ( 'new' === $state && self::after_purchase() ) {
 				self::lock( $email );
 				$state = 'later';
+				/* 6.0.6: on the subscription page the payment form now shows ( Reports › Carts' payment step ). */
+				if ( isset( $_POST['context'] ) && 'subscription' === sanitize_key( wp_unslash( $_POST['context'] ) ) && class_exists( 'wp_easycart_store_activity' ) && method_exists( 'wp_easycart_store_activity', 'subscription_page' ) ) {
+					wp_easycart_store_activity::subscription_page( true );
+				}
 			} elseif ( 'existing' === $state ) {
 				self::unlock(); /* a lock for another email this session made before */
 			}

@@ -171,35 +171,35 @@ $ecodv2_line_pack  = ! empty( $ecodv2_pack );
 		}
 		if( $line_item->optionitem_label_1 || $line_item->optionitem_name_1 ){
 			if( $line_item->optionitem_label_1 )
-				echo '<div class="ec_details_option_label">' . esc_attr( $line_item->optionitem_label_1 ).':</div> ';
+				echo '<div class="ec_details_option_label">' . esc_attr( wp_easycart_option_names::recorded( $line_item->optionitem_label_1, $line_item->orderdetail_id ) ).':</div> ';
 			else
 				echo '<div class="ec_details_option_label">' . esc_attr__( 'Option', 'wp-easycart' ) . ' 1:</div> ';
 			echo '<div class="ec_details_option_value" id="ec_admin_order_details_item_optionitem_name_1_display_' . esc_attr( $line_item->orderdetail_id ) . '"> ' . esc_attr( $line_item->optionitem_name_1 ) . '</div>';
 		}
 		if( $line_item->optionitem_label_2 || $line_item->optionitem_name_2 ){
 			if($line_item->optionitem_label_2)
-				echo '<div class="ec_details_option_label">' . esc_attr( $line_item->optionitem_label_2 ) . ':</div> ';
+				echo '<div class="ec_details_option_label">' . esc_attr( wp_easycart_option_names::recorded( $line_item->optionitem_label_2, $line_item->orderdetail_id ) ) . ':</div> ';
 			else
 				echo '<div class="ec_details_option_label">' . esc_attr__( 'Option', 'wp-easycart' ) . ' 2:</div> ';
 			echo '<div class="ec_details_option_value" id="ec_admin_order_details_item_optionitem_name_2_display_' . esc_attr( $line_item->orderdetail_id ) . '"> ' . esc_attr( $line_item->optionitem_name_2 ) . '</div>';
 		}
 		if( $line_item->optionitem_label_3 || $line_item->optionitem_name_3 ){
 			if($line_item->optionitem_label_3)
-				echo '<div class="ec_details_option_label">' . esc_attr( $line_item->optionitem_label_3 ) . ':</div> ';
+				echo '<div class="ec_details_option_label">' . esc_attr( wp_easycart_option_names::recorded( $line_item->optionitem_label_3, $line_item->orderdetail_id ) ) . ':</div> ';
 			else
 				echo '<div class="ec_details_option_label">' . esc_attr__( 'Option', 'wp-easycart' ) . ' 3:</div> ';
 			echo '<div class="ec_details_option_value" id="ec_admin_order_details_item_optionitem_name_3_display_' . esc_attr( $line_item->orderdetail_id ) . '"> ' . esc_attr( $line_item->optionitem_name_3 ) . '</div>';
 		}
 		if( $line_item->optionitem_label_4 || $line_item->optionitem_name_4 ){
 			if($line_item->optionitem_label_4)
-				echo '<div class="ec_details_option_label">' . esc_attr( $line_item->optionitem_label_4 ) . ':</div> ';
+				echo '<div class="ec_details_option_label">' . esc_attr( wp_easycart_option_names::recorded( $line_item->optionitem_label_4, $line_item->orderdetail_id ) ) . ':</div> ';
 			else
 				echo '<div class="ec_details_option_label">' . esc_attr__( 'Option', 'wp-easycart' ) . ' 4:</div> ';
 			echo '<div class="ec_details_option_value" id="ec_admin_order_details_item_optionitem_name_4_display_' . esc_attr( $line_item->orderdetail_id ) . '"> ' . esc_attr( $line_item->optionitem_name_4 ) . '</div>';
 		}
 		if( $line_item->optionitem_label_5 || $line_item->optionitem_name_5 ){
 			if($line_item->optionitem_label_5)
-				echo '<div class="ec_details_option_label">' . esc_attr( $line_item->optionitem_label_5 ) . ':</div> ';
+				echo '<div class="ec_details_option_label">' . esc_attr( wp_easycart_option_names::recorded( $line_item->optionitem_label_5, $line_item->orderdetail_id ) ) . ':</div> ';
 			else
 				echo '<div class="ec_details_option_label">' . esc_attr__( 'Option', 'wp-easycart' ) . ' 5:</div> ';
 			echo '<div class="ec_details_option_value" id="ec_admin_order_details_item_optionitem_name_5_display_' . esc_attr( $line_item->orderdetail_id ) . '"> ' . esc_attr( $line_item->optionitem_name_5 ) . '</div>';

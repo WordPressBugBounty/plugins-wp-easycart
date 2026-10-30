@@ -9,6 +9,11 @@
  *
  * Replaces the Search widget from before 6.0.2 ( wp_easycart_search ).
  *
+ * 6.0.6 ( kit-proof ): the typography controls no longer default to the kit's Text and Accent typography ( a template kit's 24px
+ * capitals made the button and the field's words huge ); search.css sizes them and keeps the kit's families. The button's text
+ * colours also write --wpec-chosen-button-color / --wpec-chosen-button-hover-color, so a colour chosen here or in Site Settings ›
+ * WP EasyCart wins and otherwise the words take a colour that reads on the button.
+ *
  * @package  Wp_Easycart_Elementor
  * @since    6.0.2
  */
@@ -360,9 +365,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Search_Widget' ) && class_exist
 					'name'     => $name,
 					'selector' => $selector,
 				);
-				if ( class_exists( '\Elementor\Core\Kits\Documents\Tabs\Global_Typography' ) ) {
-					$args['global'] = array( 'default' => constant( '\Elementor\Core\Kits\Documents\Tabs\Global_Typography::TYPOGRAPHY_' . strtoupper( $which ) ) );
-				}
+				unset( $which ); // 6.0.6: no kit typography default ( see the file's docblock ).
 				$this->add_group_control( \Elementor\Group_Control_Typography::get_type(), $args );
 			};
 
@@ -564,7 +567,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Search_Widget' ) && class_exist
 				array(
 					'label'     => __( 'Text colour', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( '{{WRAPPER}}' => '--wpec-button-color: {{VALUE}};' ),
+					'selectors' => array( '{{WRAPPER}}' => '--wpec-button-color: {{VALUE}}; --wpec-chosen-button-color: {{VALUE}};' ),
 				)
 			);
 			$this->add_control(
@@ -582,7 +585,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Search_Widget' ) && class_exist
 				array(
 					'label'     => __( 'Text colour', 'wp-easycart' ),
 					'type'      => \Elementor\Controls_Manager::COLOR,
-					'selectors' => array( '{{WRAPPER}}' => '--wpec-button-hover-color: {{VALUE}};' ),
+					'selectors' => array( '{{WRAPPER}}' => '--wpec-button-hover-color: {{VALUE}}; --wpec-chosen-button-hover-color: {{VALUE}};' ),
 				)
 			);
 			$this->add_control(

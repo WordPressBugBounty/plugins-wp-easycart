@@ -720,6 +720,9 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 					<?php do_action( 'wp_easycart_admin_product_details_featured_products_fields' ); ?>
 				<?php $this->section_close(); ?>
 
+				<?php /* 6.0.6: warnings and the responsible person in the EU ( GPSR; saved products only ). */ ?>
+				<?php if ( ! $is_new && class_exists( 'wp_easycart_admin_product_safety' ) ) { wp_easycart_admin_product_safety::print_product_card( $this ); } ?>
+
 			</div>
 
 			<!-- ===== DESIGN ===== -->

@@ -167,7 +167,7 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 		</div>
 		<div class="ec-pay-due">
 			<small><?php echo $ec_pay_text( 'pay_amount_due', __( 'Amount due', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text() escapes. ?></small>
-			<strong><?php echo $ec_pay_money( $ec_pay_owed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></strong>
+			<strong data-ec-pay-owed><?php echo $ec_pay_money( $ec_pay_owed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></strong>
 			<?php if ( '' !== $ec_pay_due ) : ?><em><?php echo wp_kses_post( rtrim( $ec_pay_text( 'due_date_label', __( 'Due:', 'wp-easycart' ) ), ': ' ) ); ?> <?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $ec_pay_due ) ) ); ?></em><?php endif; ?>
 		</div>
 	</div>
@@ -272,7 +272,7 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 							<?php endif; ?>
 							<?php if ( isset( $pay_methods['stripe'] ) && class_exists( 'wp_easycart_stripe_mode' ) ) { wp_easycart_stripe_mode::print_notice(); } /* 6.0.4: Stripe test mode */ ?>
 							<div id="<?php echo isset( $pay_methods['stripe'] ) ? 'ec-pay-stripe' : 'ec-pay-square'; ?>"></div>
-							<button type="button" class="ec-pay-button" id="ec-pay-card-button" disabled><?php echo $ec_pay_text( 'pay_button', __( 'Pay now', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text() escapes. ?> <?php echo $ec_pay_money( $ec_pay_owed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></button>
+							<button type="button" class="ec-pay-button" id="ec-pay-card-button" disabled><?php echo $ec_pay_text( 'pay_button', __( 'Pay now', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text() escapes. ?> <span data-ec-pay-amount><?php echo $ec_pay_money( $ec_pay_owed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></span></button>
 						</div>
 					<?php endif; ?>
 					<?php if ( isset( $ec_pay_tabs['paypal'] ) ) : ?>
@@ -338,7 +338,7 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 					<?php if ( (float) $order->vat_total > 0 ) : ?>
 						<tr><td><?php echo $ec_pay_label( 'cart_success', 'cart_payment_complete_order_totals_vat' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post() in the closure. ?><?php echo esc_html( rtrim( rtrim( number_format( (float) $order->vat_rate, 2, '.', '' ), '0' ), '.' ) ); ?>%</td><td><?php echo $ec_pay_money( $order->vat_total ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></td></tr>
 					<?php endif; ?>
-					<tr class="is-grand"><td><?php echo $ec_pay_label( 'cart_success', 'cart_payment_complete_order_totals_grand_total' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post() in the closure. ?></td><td><?php echo $ec_pay_money( $order->grand_total ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></td></tr>
+					<tr class="is-grand"><td><?php echo $ec_pay_label( 'cart_success', 'cart_payment_complete_order_totals_grand_total' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post() in the closure. ?></td><td data-ec-pay-grand><?php echo $ec_pay_money( $order->grand_total ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></td></tr>
 					<?php if ( $ec_pay_part ) : /* 6.0.2: paid before the order changed ( less any overpayment already given back ) */ ?>
 						<tr><td><?php echo $ec_pay_text( 'pay_paid_label', __( 'Paid', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text() escapes. ?></td><td>−<?php echo $ec_pay_money( $ec_pay_sum['paid'] - $ec_pay_sum['overpaid_refunded'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></td></tr>
 						<tr class="is-grand"><td><?php echo $ec_pay_text( 'pay_balance_label', __( 'Balance due', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text() escapes. ?></td><td><?php echo $ec_pay_money( $ec_pay_owed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?></td></tr>
@@ -370,6 +370,50 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 	var root = document.getElementById( 'ec-pay' );
 	var status = root.querySelector( '.ec-pay-status' );
 	var cardButton = document.getElementById( 'ec-pay-card-button' );
+
+	/* 6.0.6 ( FREE #496 ): the Flex-Fees of the way to pay that is open: their rows above the order total, and the amount due,
+	   the order total and the Pay button with them. Each way's fees come with the page ( C.fees ); Stripe's answer for the type
+	   its form shows replaces them. */
+	var F = C.fees || { types: {}, alias: {} };
+	var owedEl = root.querySelector( '[data-ec-pay-owed]' ), grandEl = root.querySelector( '[data-ec-pay-grand]' ), amountEl = root.querySelector( '[data-ec-pay-amount]' );
+	var plain = { owed: owedEl ? owedEl.textContent : '', grand: grandEl ? grandEl.textContent : '', amount: amountEl ? amountEl.textContent : '' };
+	var openPanel = root.querySelector( '.ec-pay-panel:not([hidden])' );
+	var activeTab = openPanel ? openPanel.getAttribute( 'data-panel' ) : '', stripeView = null;
+	function feeView( type ) {
+		var key = ( F.alias && F.alias[ type ] ) ? F.alias[ type ] : type;
+		var view = ( key && F.types && F.types[ key ] ) ? F.types[ key ] : null;
+		return ( view && view.lines && view.lines.length ) ? view : null;
+	}
+	function showFees( view ) {
+		root.querySelectorAll( '.ec-pay-method-fee' ).forEach( function( row ) { row.parentNode.removeChild( row ); } );
+		var on = !! ( view && view.lines && view.lines.length ), grandRow = grandEl ? grandEl.parentNode : null;
+		if ( on && grandRow ) {
+			view.lines.forEach( function( line ) {
+				var tr = document.createElement( 'tr' ), label = document.createElement( 'td' ), amount = document.createElement( 'td' );
+				tr.className = 'ec-pay-method-fee';
+				label.textContent = line.label;
+				amount.textContent = line.display;
+				tr.appendChild( label );
+				tr.appendChild( amount );
+				grandRow.parentNode.insertBefore( tr, grandRow );
+			} );
+		}
+		if ( owedEl ) { owedEl.textContent = on ? view.owed : plain.owed; }
+		if ( grandEl ) { grandEl.textContent = on ? view.grand : plain.grand; }
+		if ( amountEl ) { amountEl.textContent = on ? view.owed : plain.amount; }
+	}
+	function refreshFees() {
+		var view = null;
+		if ( 'paypal' === activeTab ) {
+			view = feeView( F.paypal );
+		} else if ( 'card' === activeTab ) {
+			view = C.stripe ? ( stripeView || feeView( 'card' ) ) : feeView( F.square );
+		}
+		showFees( view );
+	}
+	function message( r ) {
+		return ( r && r.data && r.data.message ) ? String( r.data.message ).replace( /<[^>]+>/g, '' ) : C.text.error;
+	}
 
 	function say( text, error ) {
 		if ( ! status ) { return; }
@@ -422,7 +466,7 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 			return true;
 		}
 		busy( false );
-		say( ( r && r.data && r.data.message ) ? String( r.data.message ).replace( /<[^>]+>/g, '' ) : C.text.error, true );
+		say( message( r ), true );
 		return false;
 	}
 
@@ -442,6 +486,8 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 			t.setAttribute( 'tabindex', t === tab ? '0' : '-1' );
 		} );
 		root.querySelectorAll( '.ec-pay-panel' ).forEach( function( p ) { p.hidden = p.getAttribute( 'data-panel' ) !== tab.getAttribute( 'data-tab' ); } );
+		activeTab = tab.getAttribute( 'data-tab' );
+		refreshFees();
 		say( '' );
 		if ( focus ) { tab.focus(); }
 	}
@@ -461,15 +507,42 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 
 	/* Stripe: Payment Element on this order's PaymentIntent. */
 	function startStripe() {
-		var stripe = window.Stripe( C.stripe ), elements = null;
-		post( 'stripe_intent', {} ).then( function( r ) {
-			if ( r && r.success && r.data && ( r.data.paid || r.data.pending ) ) { window.location.href = C.page; return; }
-			if ( ! r || ! r.success ) { loaded( 'card' ); say( ( r && r.data && r.data.message ) ? String( r.data.message ).replace( /<[^>]+>/g, '' ) : C.text.error, true ); return; }
-			elements = stripe.elements( { clientSecret: r.data.client_secret } );
-			var paymentElement = elements.create( 'payment', { fields: { billingDetails: { name: 'never', address: 'never' } } } ); /* 6.0.4: the card's name and ZIP are the billing address's ( sent with the payment ), never a second box */
+		var stripe = window.Stripe( C.stripe ), elements = null, paymentElement = null, secret = '', payType = 'card', seq = 0, moving = Promise.resolve();
+		/* 6.0.6 ( FREE #496 ): a way to pay with Flex-Fees of its own moves the payment to its amount ( the newest answer wins ),
+		   and Pay waits for the move. */
+		function typeChanged( e ) {
+			var type = ( e && e.value && e.value.type ) ? String( e.value.type ) : '';
+			if ( '' === type || type === payType ) { return; }
+			payType = type;
+			stripeView = feeView( type );
+			refreshFees();
+			var mine = ++seq;
+			moving = post( 'stripe_intent', { pay_type: type } ).then( function( r ) {
+				if ( mine !== seq ) { return; }
+				if ( r && r.success && r.data && ( r.data.paid || r.data.pending ) ) { window.location.href = C.page; return; }
+				if ( ! r || ! r.success || ! r.data || ! r.data.client_secret ) { say( message( r ), true ); return; }
+				stripeView = r.data.fees || null;
+				refreshFees();
+				if ( r.data.client_secret !== secret ) { payType = ''; mount( r.data.client_secret ); return; }
+				if ( 'function' === typeof elements.fetchUpdates ) { return elements.fetchUpdates(); }
+			} ).catch( function() {} );
+		}
+		function mount( clientSecret ) {
+			if ( paymentElement ) { try { paymentElement.destroy(); } catch ( e ) {} }
+			secret = clientSecret;
+			elements = stripe.elements( { clientSecret: clientSecret } );
+			paymentElement = elements.create( 'payment', { fields: { billingDetails: { name: 'never', address: 'never' } } } ); /* 6.0.4: the card's name and ZIP are the billing address's ( sent with the payment ), never a second box */
 			paymentElement.on( 'ready', function() { loaded( 'card' ); } );
 			paymentElement.on( 'loaderror', function() { loaded( 'card' ); say( C.text.error, true ); } );
+			paymentElement.on( 'change', typeChanged );
 			paymentElement.mount( '#ec-pay-stripe' );
+		}
+		post( 'stripe_intent', { pay_type: payType } ).then( function( r ) {
+			if ( r && r.success && r.data && ( r.data.paid || r.data.pending ) ) { window.location.href = C.page; return; }
+			if ( ! r || ! r.success ) { loaded( 'card' ); say( message( r ), true ); return; }
+			stripeView = r.data.fees || null;
+			refreshFees();
+			mount( r.data.client_secret );
 			cardButton.disabled = false;
 		} ).catch( function() { loaded( 'card' ); say( C.text.error, true ); } );
 		cardButton.addEventListener( 'click', function() {
@@ -480,7 +553,7 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 			   a wallet's sheet first ( elements.submit() ), then the billing address is saved and the payment confirmed. */
 			( 'function' === typeof elements.submit ? elements.submit() : Promise.resolve( {} ) ).then( function( submitted ) {
 			if ( submitted && submitted.error ) { busy( false ); say( submitted.error.message || C.text.error, true ); return; }
-			return post( 'billing', { billing: JSON.stringify( b ) } ).then( function( r ) {
+			return moving.then( function() { return post( 'billing', { billing: JSON.stringify( b ) } ); } ).then( function( r ) {
 				if ( ! r || ! r.success || ( r.data && ( r.data.paid || r.data.pending ) ) ) { done( r ); return; }
 				return stripe.confirmPayment( {
 					elements: elements,
@@ -512,11 +585,12 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 			sqCard.tokenize().then( function( result ) {
 				if ( 'OK' !== result.status ) { throw new Error( 'token' ); }
 				var contact = { givenName: b.first_name, familyName: b.last_name, addressLines: [ b.address_line_1, b.address_line_2 || '' ], city: b.city, state: b.state || '', postalCode: b.zip, countryCode: b.country, email: C.email };
-				return payments.verifyBuyer( result.token, { amount: C.amount, billingContact: contact, currencyCode: C.currency, intent: 'CHARGE' } ).then( function( v ) {
+				var view = feeView( F.square ); /* 6.0.6: what is charged, card fee included */
+				return payments.verifyBuyer( result.token, { amount: view ? view.charge : C.amount, billingContact: contact, currencyCode: C.currency, intent: 'CHARGE' } ).then( function( v ) {
 					return { token: result.token, verify: v && v.token ? v.token : '' };
 				} ).catch( function() { return { token: result.token, verify: '' }; } );
 			} ).then( function( t ) {
-				return post( 'square', { sourceId: t.token, buyerVerificationToken: t.verify, billing: JSON.stringify( b ) } ).then( done );
+				return post( 'square', { sourceId: t.token, buyerVerificationToken: t.verify, billing: JSON.stringify( b ), pay_type: 'card' } ).then( done );
 			} ).catch( function() { busy( false ); say( C.text.error, true ); } );
 		} );
 	}
@@ -526,7 +600,7 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 		window.paypal.Buttons( {
 			onClick: function( data, actions ) { return billing() ? actions.resolve() : actions.reject(); },
 			createOrder: function() {
-				return post( 'paypal_create', { billing: JSON.stringify( billing() || {} ) } ).then( function( r ) {
+				return post( 'paypal_create', { billing: JSON.stringify( billing() || {} ), pay_type: 'paypal' } ).then( function( r ) {
 					if ( ! r || ! r.success || ! r.data || ! r.data.id ) { done( r ); throw new Error( 'create' ); }
 					return r.data.id;
 				} );
@@ -545,6 +619,7 @@ $ec_pay_input = function ( $field, $label, $required, $half = false ) use ( $ord
 	/* A gateway this page shows but the store has no keys for: nothing will load. */
 	if ( ! C.stripe && ! C.square ) { loaded( 'card' ); }
 	if ( ! C.paypal ) { loaded( 'paypal' ); }
+	refreshFees();
 } )();
 </script>
 <?php endif; ?>

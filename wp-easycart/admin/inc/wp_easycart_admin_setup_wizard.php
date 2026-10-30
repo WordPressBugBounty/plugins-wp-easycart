@@ -19,8 +19,9 @@
  * Public helpers other screens can use:
  *   wp_easycart_admin_setup_wizard()->get_recommended_status()   // Store Status health rows
  *   wp_easycart_admin_setup_wizard()->get_checklist()            // launch checklist items
- *   wp_easycart_admin_setup_wizard()->count_checklist_remaining()// sidebar badge
+ *   wp_easycart_admin_setup_wizard()->count_checklist_remaining()// items left ( the Settings home's card )
  *   wp_easycart_admin_setup_wizard()->render_checklist( $ctx )   // shared partial
+ *   wp_easycart_admin_setup_wizard()->print_store_status_checklist() // top of Store Status while items remain ( 6.0.6 )
  *
  * @since 5.x.x
  */
@@ -98,9 +99,12 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			return false;
 		}
 
-		/** Store Status shows the recommended-settings health rows and the launch checklist. */
+		/**
+		 * Store Status ( EasyCart › Store Status, page wp-easycart-license-status ) shows the launch checklist at its top while items
+		 * remain ( 6.0.6, FREE #510: this tested the Diagnostics page, which never showed it ).
+		 */
 		public function is_store_status_screen() {
-			return isset( $_GET['page'] ) && 'wp-easycart-status' == $_GET['page'] && ( ! isset( $_GET['subpage'] ) || 'store-status' == $_GET['subpage'] );
+			return isset( $_GET['page'] ) && 'wp-easycart-license-status' === $_GET['page']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of which admin screen is loading.
 		}
 
 		public function load_setup_wizard() {
@@ -122,9 +126,29 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			if ( $this->step > self::STEP_DONE ) {
 				$this->step = self::STEP_DONE;
 			}
-			update_option( 'ec_option_setup_wizard_step', $this->step );
+			// 6.0.6 ( FREE #516 ): showing a step ( a docs or support link, a bookmark, Back ) never moves where the wizard resumes; a step's save does ( remember_step() ).
 
 			include( EC_PLUGIN_DIRECTORY . '/admin/template/settings/wizard/wizard-frame.php' );
+		}
+
+		/**
+		 * Where the wizard resumes ( ec_option_setup_wizard_step ) moves only forward, as the store saves its way through it, and
+		 * never once setup is finished ( a finished store that runs the wizard again keeps its place ).
+		 *
+		 * @since 6.0.6
+		 * @param int $step The step the store has reached.
+		 * @return bool Whether it was recorded.
+		 */
+		public function remember_step( $step ) {
+			if ( get_option( 'ec_option_setup_wizard_done' ) ) {
+				return false;
+			}
+			$step = max( self::STEP_LOCATION, min( self::STEP_DONE, (int) $step ) );
+			if ( $step <= (int) get_option( 'ec_option_setup_wizard_step' ) ) {
+				return false;
+			}
+			update_option( 'ec_option_setup_wizard_step', $step );
+			return true;
 		}
 
 		public function load_navigation() {
@@ -699,24 +723,73 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			return $found;
 		}
 
-		/** Items neither done nor dismissed. Use for the Store Status sidebar badge. */
+		/** Items neither done nor dismissed, once the wizard is done ( the Settings home and Store Status show the list while any remain ). */
 		public function count_checklist_remaining() {
 			if ( ! get_option( 'ec_option_setup_wizard_done' ) ) {
 				return 0;
 			}
+			return self::remaining_in( $this->get_checklist() );
+		}
+
+		/**
+		 * The items of a checklist neither done nor dismissed.
+		 *
+		 * @since 6.0.6
+		 * @param array $items get_checklist().
+		 * @return int
+		 */
+		private static function remaining_in( $items ) {
 			$n = 0;
-			foreach ( $this->get_checklist() as $item ) {
-				if ( ! $item['done'] && ! $item['dismissed'] ) {
+			foreach ( $items as $item ) {
+				if ( empty( $item['done'] ) && empty( $item['dismissed'] ) ) {
 					$n++;
 				}
 			}
 			return $n;
 		}
 
-		/** Shared partial. $context = 'wizard' | 'status' */
-		public function render_checklist( $context = 'wizard' ) {
-			$items = $this->get_checklist();
+		/**
+		 * Shared partial. $context = 'wizard' | 'settings' | 'status'.
+		 *
+		 * @param string     $context Where it is shown ( the footer's words ).
+		 * @param array|null $items   get_checklist(), when the caller has it already.
+		 */
+		public function render_checklist( $context = 'wizard', $items = null ) {
+			if ( ! is_array( $items ) ) {
+				$items = $this->get_checklist();
+			}
 			include( EC_PLUGIN_DIRECTORY . '/admin/template/settings/wizard/checklist.php' );
+		}
+
+		/**
+		 * 6.0.6 ( FREE #510 ): the launch checklist at the top of Store Status, as the wizard's Done step promises, while setup is
+		 * finished and items remain ( the Settings home shows it too ). Its assets come from enqueue_assets() ( is_store_status_screen() ).
+		 * Drawn into a buffer, so a failure inside it is logged and never cuts the Store Status page short.
+		 *
+		 * @since 6.0.6
+		 */
+		public function print_store_status_checklist() {
+			if ( ! get_option( 'ec_option_setup_wizard_done' ) ) {
+				return;
+			}
+			$level = ob_get_level();
+			ob_start();
+			try {
+				$items = $this->get_checklist();
+				if ( self::remaining_in( $items ) < 1 ) {
+					ob_end_clean();
+					return;
+				}
+				$this->render_checklist( 'status', $items );
+				$html = ob_get_clean();
+			} catch ( Throwable $e ) {
+				while ( ob_get_level() > $level ) {
+					ob_end_clean();
+				}
+				error_log( 'WP EasyCart Store Status: the launch checklist failed to render: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- as the Settings home's checklist_html(): never break the page.
+				return;
+			}
+			echo '<div class="ecss-launch" id="ecss_launch">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the checklist partial escapes everything it prints.
 		}
 
 		/* =====================================================================
@@ -938,10 +1011,20 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 		 * After a step is saved: the step the merchant asked for ( Back, a step in the stepper, Edit in the summary ), Save & exit's
 		 * products list, else the next step.
 		 *
+		 * 6.0.6 ( FREE #516 ): the step just saved moves where the wizard resumes on to the next one ( remember_step() ), wherever
+		 * the merchant goes now.
+		 *
 		 * @since 6.0.5
-		 * @param int $next The next step.
+		 * @param int      $next   The next step.
+		 * @param int|bool $resume Where the wizard resumes from now: the next step ( default ), another step, or false when the
+		 *                         handler already recorded it.
 		 */
-		private function go_next( $next ) {
+		private function go_next( $next, $resume = true ) {
+			if ( true === $resume ) {
+				$this->remember_step( $next );
+			} elseif ( false !== $resume ) {
+				$this->remember_step( (int) $resume );
+			}
 			$goto = isset( $_POST['wizard_goto'] ) ? sanitize_key( wp_unslash( $_POST['wizard_goto'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- called by the step handlers after their nonce check.
 			if ( 'exit' === $goto ) {
 				wp_redirect( $this->exit_url() );
@@ -1154,6 +1237,34 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			$this->remember( 'ship_to', $choice );
 			$this->remember( 'ship_to_list', $this->ship_to_active() );
 			return count( $this->ship_to_active() );
+		}
+
+		/**
+		 * Checkout's Preselected country ( ec_option_default_country ) follows the store's country ( 6.0.6, Matt: the wizard left
+		 * it on None, so every shopper picked their country first ). Only while it is None or still the country the wizard chose
+		 * before ( a choice made in Settings › Checkout is kept ), and only a country the store ships to.
+		 *
+		 * @since 6.0.6
+		 * @param string $country ISO code.
+		 * @return bool changed
+		 */
+		public function preselect_country( $country ) {
+			global $wpdb;
+			$country = strtoupper( (string) $country );
+			$current = strtoupper( trim( (string) get_option( 'ec_option_default_country', '0' ) ) );
+			$answers = $this->answers();
+			$ours    = isset( $answers['default_country'] ) ? strtoupper( (string) $answers['default_country'] ) : '';
+			if ( '' !== $current && '0' !== $current && $current !== $ours ) {
+				return false; /* chosen in Settings › Checkout: kept */
+			}
+			$ships = preg_match( '/^[A-Z]{2}$/', $country ) && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_country WHERE iso2_cnt = %s AND ship_to_active = 1', $country ) );
+			$value = $ships ? $country : '0';
+			if ( '0' === $value && '' === $ours ) {
+				return false;
+			}
+			update_option( 'ec_option_default_country', $value );
+			$this->remember( 'default_country', '0' === $value ? null : $value );
+			return $value !== $current;
 		}
 
 		/**
@@ -1396,6 +1507,17 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 		}
 
 		/**
+		 * The wizard's Start trial buttons: show_upsell() and a trial this store can start ( a site that had a key, or a person who
+		 * cannot install plugins, is shown the plans: wp_easycart_admin_edition::offers_trial() ).
+		 *
+		 * @since 6.0.6
+		 * @return bool
+		 */
+		public function show_trial() {
+			return $this->show_upsell() && ( ! class_exists( 'wp_easycart_admin_edition' ) || ! method_exists( 'wp_easycart_admin_edition', 'offers_trial' ) || wp_easycart_admin_edition::offers_trial() );
+		}
+
+		/**
 		 * The badge on the Stripe, Square and PayPal cards: the WP EasyCart fee those gateways charge right now, read the way
 		 * the gateways read it ( 2% on Free and on a lapsed license, none while a license or trial is active ).
 		 *
@@ -1427,6 +1549,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 					if ( get_option( 'ec_option_allow_tracking' ) == '3' ) {
 						update_option( 'ec_option_allow_tracking', 0 );
 					}
+					$this->remember_step( self::STEP_DONE ); /* 6.0.6: skipping ends on the Done step, recorded before the store counts as finished */
 					update_option( 'ec_option_setup_wizard_done', 1 );
 					wp_redirect( $this->step_url( self::STEP_DONE ) );
 					exit;
@@ -1456,6 +1579,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 					update_option( 'ec_option_store_locale', $selected_locale );
 					update_option( 'ec_option_store_country', $selected_locale ); /* 6.0.5: Settings › Store details › Store country */
 					$this->pin_store_country( $selected_locale ); /* 6.0.5 ( admin review M10 ): its country first in country lists */
+					$this->preselect_country( $selected_locale ); /* 6.0.6: checkout's address forms start on the store's country */
 					/* 6.0.5: another country on the way back: the shipping zones and the countries shipped to that the wizard set up follow
 					   it now, also when the shipping step is not visited again ( Save & exit ). A list changed since is left alone. */
 					if ( '' !== $previous_country && $previous_country !== $selected_locale ) {
@@ -1750,11 +1874,13 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 					/* 6.0.5: Save & exit and Back save this step without finishing setup ( only Finish setup does ). */
 					$goto = isset( $_POST['wizard_goto'] ) ? sanitize_key( wp_unslash( $_POST['wizard_goto'] ) ) : '';
 					if ( '' === $goto ) {
+						$this->remember_step( self::STEP_DONE ); /* 6.0.6: before the store counts as finished, which remember_step() leaves alone */
 						update_option( 'ec_option_setup_wizard_done', 1 );
 						$this->mark_completed( self::STEP_FINISH );
 					}
 					wp_cache_delete( 'wpeasycart-settings', 'wpeasycart-settings' );
-					$this->go_next( self::STEP_DONE );
+					/* 6.0.6 ( FREE #516 ): saved without finishing ( Back, Save & exit ), the wizard resumes on this step, not on Done. */
+					$this->go_next( self::STEP_DONE, '' === $goto ? false : self::STEP_FINISH );
 				}
 			}
 		}

@@ -1,7 +1,37 @@
 /*
  * WP EasyCart Product Search widget for Elementor ( 6.0.2 ). Small on purpose: it often sits in a site-wide header.
  * Colours read the store-wide variables and fall back to the kit's global colours.
+ *
+ * Kit-proof ( 6.0.6, as shop.css ): the kit's fonts, never its sizes ( a template kit's 24px capitals made the button huge ); the label
+ * in the words the kit made for its page ( its Text colour when that is light, else the page's own ); the box and the suggestions are
+ * surfaces of their own with their own words ( a kit's form field style gave the white box white words ); the button's words worked
+ * out from its background unless a colour was chosen ( --wpec-chosen-button-color, the widget's or Site Settings › WP EasyCart's ).
  */
+
+:where( .wpec-search ) {
+	--wpec-shop-line: var( --wpec-chosen-border-color, color-mix( in srgb, currentColor 15%, transparent ) );
+	font-family: var( --e-global-typography-text-font-family ), sans-serif;
+	font-size: 15px;
+	font-style: normal;
+	font-weight: 400;
+	line-height: 1.5;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+@supports ( color: color( from red srgb-linear r g b ) ) {
+	:where( .wpec-search ) {
+		color: rgb( from color-mix( in srgb, color( from var( --e-global-color-text, currentColor ) srgb-linear r g b / clamp( 0, ( 0.2126 * r + 0.7152 * g + 0.0722 * b - 0.3 ) * 1000, 1 ) ) 99.9%, currentColor ) r g b / 1 );
+		--wpec-shop-on-button: color( from var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+		--wpec-shop-on-button-hover: color( from var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) ) srgb-linear
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 )
+			clamp( 0.0085, ( 0.179 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 100000, 1 ) / 1 );
+	}
+}
 
 .wpec-search .wpec-sr-only {
 	position: absolute !important;
@@ -24,10 +54,15 @@
 	margin: 0;
 }
 
-.wpec-search__label {
+/* 6.0.6: above the kit's labels ( 0,1,1 ). */
+.wpec-search .wpec-search__label {
 	display: block;
-	margin-bottom: 6px;
+	margin: 0 0 6px;
+	color: inherit;
+	font: inherit;
 	font-weight: 600;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
 .wpec-search__field {
@@ -35,9 +70,11 @@
 	align-items: stretch;
 	min-height: var( --wpec-search-height, 44px );
 	overflow: hidden;
-	border: 1px solid var( --wpec-border-color, #c8c8c8 );
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, #c8c8c8 ) );
 	border-radius: var( --wpec-radius, 0 );
 	background: #fff;
+	/* 6.0.6: the box's own words ( Style › Search box › Text colour sets the input's ). */
+	color: #1d1d1d;
 }
 
 .wpec-search__field:focus-within {
@@ -49,7 +86,7 @@
 	flex: 0 0 auto;
 	align-self: center;
 	margin-inline-start: var( --wpec-search-icon-gap, 12px );
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: #6b6b6b;
 }
 
 /* An icon chosen in the panel ( Elementor's font or SVG icons ): sized by font-size, coloured by currentColor. */
@@ -74,10 +111,12 @@
 	line-height: 1;
 }
 
-.wpec-search .wpec-search__input {
+/* 6.0.6: 0,4,0, above the kit's form fields ( 0,3,1; focused 0,4,1 ), below the widget's Search box controls ( 0,5,0 ). */
+.wpec-el.wpec-search .wpec-search__field .wpec-search__input {
 	flex: 1 1 auto;
 	min-width: 0;
 	height: auto;
+	min-height: 0;
 	margin: 0;
 	padding: 8px 12px;
 	border: 0;
@@ -86,9 +125,19 @@
 	box-shadow: none;
 	color: inherit;
 	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
 	outline: none;
 	-webkit-appearance: none;
 	appearance: none;
+}
+
+.wpec-el.wpec-search .wpec-search__field .wpec-search__input:focus {
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: inherit;
+	outline: none;
 }
 
 .wpec-search .wpec-search__input::-webkit-search-cancel-button {
@@ -119,18 +168,27 @@
 	opacity: 1;
 }
 
-.wpec-search__button {
+/*
+ * 6.0.6: 0,2,0 and, pointed at or focused, 0,3,0: above a theme's button rules ( Hello Elementor's [type=submit]:hover / :focus,
+ * 0,2,0, turned it #CC3366; a kit's Theme Style button:hover is 0,2,1 ), below the widget's controls ( {{WRAPPER}} … 0,4,0 ).
+ */
+.wpec-search .wpec-search__button {
 	display: inline-flex;
 	flex: 0 0 auto;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
+	width: auto;
 	margin: 0;
 	padding: 0 16px;
 	border: 0;
 	border-radius: 0;
+	box-shadow: none;
+	text-align: center;
+	text-decoration: none;
+	white-space: nowrap;
 	background-color: var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) );
-	color: var( --wpec-button-color, #fff );
+	color: var( --wpec-chosen-button-color, var( --wpec-shop-on-button, var( --wpec-button-color, #fff ) ) );
 	font-family: var( --wpec-button-font-family, var( --e-global-typography-accent-font-family, inherit ) );
 	font-size: var( --wpec-button-font-size, inherit );
 	font-weight: var( --wpec-button-font-weight, 600 );
@@ -141,18 +199,18 @@
 	transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.wpec-search__button:hover,
-.wpec-search__button:focus-visible {
+.wpec-search .wpec-search__button:is( :hover, :focus ) {
 	background-color: var( --wpec-button-hover-bg, var( --wpec-button-bg, var( --e-global-color-accent, #1d1d1d ) ) );
-	color: var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) );
+	color: var( --wpec-chosen-button-hover-color, var( --wpec-shop-on-button-hover, var( --wpec-button-hover-color, var( --wpec-button-color, #fff ) ) ) );
 }
 
-.wpec-search__button:focus-visible {
-	outline: 2px solid #fff;
+.wpec-search .wpec-search__button:focus-visible {
+	outline: 2px solid currentColor;
 	outline-offset: -4px;
+	box-shadow: none;
 }
 
-.wpec-search--button-icon .wpec-search__button {
+.wpec-search.wpec-search--button-icon .wpec-search__button {
 	min-width: var( --wpec-search-height, 44px );
 	padding: 0;
 }
@@ -165,11 +223,12 @@
 	left: 0;
 	max-height: min( 70vh, 480px );
 	overflow-y: auto;
-	border: 1px solid var( --wpec-border-color, #d9d9d9 );
+	border: 1px solid var( --wpec-shop-line, var( --wpec-border-color, #d9d9d9 ) );
 	border-radius: var( --wpec-radius, 0 );
 	background: #fff;
 	box-shadow: 0 10px 30px rgba( 0, 0, 0, 0.12 );
-	color: var( --e-global-color-text, #1d1d1d );
+	/* 6.0.6: its own surface, its own words ( the kit's Text was white on it on a dark kit ); #111 keeps the kit-tinted price readable. */
+	color: #111;
 }
 
 .wpec-search__panel[hidden] {
@@ -245,14 +304,14 @@
 .wpec-search__all {
 	justify-content: center;
 	margin-top: 4px;
-	border-top: 1px solid var( --wpec-border-color, #e5e5e5 );
+	border-top: 1px solid var( --wpec-shop-line, var( --wpec-border-color, #e5e5e5 ) );
 	font-weight: 600;
 }
 
 .wpec-search__none {
 	margin: 0;
 	padding: 14px 12px;
-	color: var( --wpec-muted-color, #6b6b6b );
+	color: #555;
 }
 
 .wpec-search.is-searching .wpec-search__field {
@@ -276,7 +335,7 @@
 		animation: none;
 	}
 
-	.wpec-search__button {
+	.wpec-search .wpec-search__button {
 		transition: none;
 	}
 }

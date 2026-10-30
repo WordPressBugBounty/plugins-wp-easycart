@@ -11,7 +11,8 @@
  * daily sweep ( WP-Cron wp_easycart_price_history_sweep ). prior_price() is the lowest price charged in the 30 days before the
  * current price began ( the reduction's start, so the figure stays put while the sale lasts ); an offer's reduction counts from
  * today. note_html() prints "Lowest price in the last 30 days: …" under struck prices on product pages and store listings,
- * when Settings › Products › Lowest price before a reduction is on ( by default for stores in the EU ).
+ * when Settings › Products › Pricing display › "Show the lowest price of the last 30 days under a reduced price" is on ( by
+ * default for stores in the EU ).
  *
  * Variants that set their own price ( ec_optionitemquantity.price >= 0 ) keep their own rows ( optionitemquantity_id ); the product
  * page's note follows the chosen variant ( data-wpec-prior-variants, ec-store.js wpeasycart_prior_price_variant() ). A reduction that

@@ -173,11 +173,19 @@ class WP_EasyCart_Elementor {
 	/**
 	 * Version of the widgets' asset lists ( 6.0.2-r11: bug round 11 added WP EasyCart Tabs' files to Product Tabs and changed
 	 * control selectors; 6.0.4-check-labels: the Checkout widget's field labels leave the terms / newsletter words alone; 6.0.5-express:
-	 * the Checkout widget's "Space between buttons" sets the Express checkout strip's gap both ways ). Raise it in a
+	 * the Checkout widget's "Space between buttons" sets the Express checkout strip's gap both ways; 6.0.6-account-look: the account
+	 * widgets' typography no longer defaults to the kit's globals, the order list's settings reach the order cards; 6.0.6-elementor-followups:
+	 * the shop, search, Menu Cart, Side Cart and account widgets' selectors of FREE #586, #588 and #589, the Cart widget's Look and its
+	 * controls reaching the Modern cart, the Checkout widget's cart selectors; 6.0.6-kit-proof-shop: the shop and Product Search widgets'
+	 * typography no longer defaults to the kit's globals, their colour controls and Site Settings › WP EasyCart's also write
+	 * --wpec-chosen-*; 6.0.6-checkout-sample: the Checkout widget's Edit cart link, summary bar and payment choices controls
+	 * reach the classic checkout's summary and payment step; 6.0.6-payment-choices: its Chosen background / text colour reach the
+	 * classic payment step's chosen card; 6.0.6-account-align: the account widgets' button colours and corner radius also write
+	 * --wpec-acc-chosen-*, Site Settings › WP EasyCart's sizes --wpec-chosen-*, the menu's Icon colour reaches the Modern menu's icons ). Raise it in a
 	 * release that changes a control's selector or what widgets list in get_script_depends() /
 	 * get_style_depends(): Elementor keeps those per page ( _elementor_page_assets ) and the next admin visit clears its cache.
 	 */
-	const ASSETS_VERSION = '6.0.5-unit-price';
+	const ASSETS_VERSION = '6.0.6-payment-methods';
 
 	/**
 	 * Elementor keeps each page's widget scripts and styles in post meta ( _elementor_page_assets ) and its CSS files; the

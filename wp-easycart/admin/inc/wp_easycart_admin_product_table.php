@@ -3334,6 +3334,108 @@ function ecv2_category_add() {
 	wp_send_json_success( array( 'categories' => $formatted ) );
 }
 
+if ( ! function_exists( 'ecv2_category_insert' ) ) {
+	/**
+	 * Make a category as the Categories screen makes one: the row, its store page ( tagged category ) and wpeasycart_category_added
+	 * ( 6.0.6: shared by the Categories screen's create and the products list's category cell ).
+	 *
+	 * @since 6.0.6
+	 * @param string $name   Name.
+	 * @param int    $parent Parent category, 0 = none.
+	 * @param int    $active 1 shown in the store, 0 not.
+	 * @param string $image  Image address.
+	 * @return array category_id ( 0 when the row could not be made ), post_id.
+	 */
+	function ecv2_category_insert( $name, $parent = 0, $active = 1, $image = '' ) {
+		global $wpdb;
+		$parent   = (int) $parent;
+		$active   = $active ? 1 : 0;
+		$priority = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE( MAX( priority ), 0 ) FROM ec_category WHERE parent_id = %d', $parent ) ) + 1;
+		$wpdb->insert( 'ec_category', array( 'is_active' => $active, 'featured_category' => 0, 'category_name' => $name, 'parent_id' => $parent, 'image' => $image, 'short_description' => '', 'priority' => $priority ) );
+		$category_id = (int) $wpdb->insert_id;
+		if ( ! $category_id ) {
+			return array( 'category_id' => 0, 'post_id' => 0 );
+		}
+		$post_id = wp_easycart_post_sync()->insert(
+			'category',
+			$category_id,
+			array(
+				'post_content' => '[ec_store groupid="' . $category_id . '"]',
+				'post_status'  => $active ? 'publish' : 'private',
+				'post_title'   => wp_easycart_language()->convert_text( $name ),
+				'post_type'    => 'ec_store',
+				'post_excerpt' => '',
+			)
+		);
+		if ( $post_id ) {
+			wp_set_post_tags( $post_id, array( 'category' ), true );
+			$wpdb->update( 'ec_category', array( 'post_id' => (int) $post_id ), array( 'category_id' => $category_id ) );
+		}
+		do_action( 'wpeasycart_category_added', $category_id );
+		return array( 'category_id' => $category_id, 'post_id' => (int) $post_id );
+	}
+}
+
+/* --- Category Editor: Make a Category and Add it to the Product ( 6.0.6 ) --- */
+
+/**
+ * The products list's category cell: the category typed, made when the store has none called so ( any case: "sale" uses Sale ),
+ * then added to the product ( 6.0.6, Matt: typing a new category there could not add it; only the Categories screen or the
+ * product editor could ). Same checks as ecv2_category_add: the cell's nonce, the capability, the product's lock.
+ */
+add_action( 'wp_ajax_ecv2_category_create_add', 'ecv2_category_create_add' );
+function ecv2_category_create_add() {
+	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_products' ) ) {
+		wp_send_json_error( array( 'message' => __( 'Permission denied.', 'wp-easycart' ) ) );
+	}
+	$product_id = isset( $_POST['product_id'] ) ? (int) $_POST['product_id'] : 0;
+	if ( ! $product_id || ! isset( $_POST['wp_easycart_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wp_easycart_nonce'] ) ), 'wp-easycart-ecv2-category-' . $product_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'Security check failed.', 'wp-easycart' ) ) );
+	}
+	$name = isset( $_POST['name'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['name'] ) ) ) : '';
+	if ( '' === $name ) {
+		wp_send_json_error( array( 'message' => __( 'Enter a category name.', 'wp-easycart' ) ) );
+	}
+	if ( class_exists( 'wp_easycart_product_lock' ) ) {
+		wp_easycart_product_lock::refuse( $product_id, 'categories' );
+	}
+
+	global $wpdb;
+	$category_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT category_id FROM ec_category WHERE LOWER( category_name ) = %s ORDER BY category_id ASC LIMIT 1', strtolower( $name ) ) );
+	$created     = false;
+	if ( ! $category_id ) {
+		$made        = ecv2_category_insert( $name );
+		$category_id = (int) $made['category_id'];
+		if ( ! $category_id ) {
+			wp_send_json_error( array( 'message' => __( 'Could not create the category.', 'wp-easycart' ) ) );
+		}
+		$created = true;
+	}
+	$assigned = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_categoryitem WHERE product_id = %d AND category_id = %d', $product_id, $category_id ) );
+	if ( ! $assigned ) {
+		$wpdb->insert( 'ec_categoryitem', array( 'product_id' => $product_id, 'category_id' => $category_id ), array( '%d', '%d' ) );
+		do_action( 'wpeasycart_product_to_category_added', $category_id, $product_id );
+	}
+	wp_cache_flush();
+
+	$categories = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_category.category_id AS id, ec_category.category_name AS name FROM ec_categoryitem INNER JOIN ec_category ON ec_categoryitem.category_id = ec_category.category_id WHERE ec_categoryitem.product_id = %d ORDER BY ec_category.category_name ASC', $product_id ) );
+	$formatted  = array();
+	foreach ( $categories as $cat ) {
+		$formatted[] = array(
+			'id'   => (int) $cat->id,
+			'name' => $cat->name,
+		);
+	}
+	wp_send_json_success(
+		array(
+			'categories'  => $formatted,
+			'category_id' => $category_id,
+			'created'     => $created,
+			'assigned'    => (bool) $assigned,
+		)
+	);
+}
+
 add_action( 'wp_ajax_ecv2_category_remove', 'ecv2_category_remove' );
 function ecv2_category_remove() {
 	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_products' ) ) {
@@ -4143,7 +4245,7 @@ if ( ! function_exists( 'ecv2_product_health_cache_clear' ) ) {
 		foreach ( $actions as $action ) {
 			add_action( $action, 'ecv2_product_health_cache_clear' );
 		}
-		$ajax = array( 'ecv2_product_inline_update', 'ecv2_product_toggle_status', 'ecv2_product_bulk_edit', 'ecv2_product_bulk_delete', 'ecv2_product_bulk_activate', 'ecv2_product_bulk_deactivate', 'ecv2_product_schedule_sale', 'ecv2_product_remove_sale', 'ecv2_product_change_tracking_type', 'ecv2_product_save_prices', 'ecv2_product_text_repair', 'ecv2_category_add', 'ecv2_category_remove' );
+		$ajax = array( 'ecv2_product_inline_update', 'ecv2_product_toggle_status', 'ecv2_product_bulk_edit', 'ecv2_product_bulk_delete', 'ecv2_product_bulk_activate', 'ecv2_product_bulk_deactivate', 'ecv2_product_schedule_sale', 'ecv2_product_remove_sale', 'ecv2_product_change_tracking_type', 'ecv2_product_save_prices', 'ecv2_product_text_repair', 'ecv2_category_add', 'ecv2_category_create_add', 'ecv2_category_remove' );
 		foreach ( $ajax as $action ) {
 			add_action( 'wp_ajax_' . $action, 'ecv2_product_health_cache_clear', 1 );
 		}

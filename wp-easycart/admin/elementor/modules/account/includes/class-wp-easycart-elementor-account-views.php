@@ -128,14 +128,25 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Views' ) ) :
 		}
 
 		/**
-		 * An order's details, with a link back to the order list.
+		 * An order's details, with a link back to the order list. 6.0.6: with the modern look the order's page prints the link
+		 * itself, beside its Print receipt button ( WP_EasyCart_Elementor_Account_Page::display_account_crumbs() ).
 		 *
 		 * @param WP_EasyCart_Elementor_Account_Page $page  Account page.
 		 * @param ec_orderdisplay|null               $order Order.
 		 * @param array                              $views Views of the widget ( where the list opens ).
+		 * @param bool                               $back  Lead back to the order list ( 6.0.6 ).
 		 */
-		public static function order_details( $page, $order, $views ) {
-			self::back_link( WP_EasyCart_Elementor_Account::link_to( 'orders', $views ), WP_EasyCart_Elementor_Account::text( 'back_to_orders', 'Back to orders' ) );
+		public static function order_details( $page, $order, $views, $back = true ) {
+			if ( $page->account_modern() && $order ) {
+				$saved                = $page->wpec_back_link;
+				$page->wpec_back_link = (bool) $back;
+				$page->wpec_display_order_details( $order );
+				$page->wpec_back_link = $saved;
+				return;
+			}
+			if ( $back ) {
+				self::back_link( WP_EasyCart_Elementor_Account::link_to( 'orders', $views ), WP_EasyCart_Elementor_Account::text( 'back_to_orders', 'Back to orders' ) );
+			}
 			$page->wpec_display_order_details( $order );
 		}
 
@@ -186,14 +197,16 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Views' ) ) :
 		}
 
 		/**
-		 * The customer's downloads.
+		 * The customer's downloads, ten a page ( 6.0.6 ).
 		 *
 		 * @param WP_EasyCart_Elementor_Account_Page $page       Account page.
 		 * @param bool                               $show_title Show the heading.
+		 * @param string                             $base       The page the list's page links open ( default: this page ).
 		 */
-		public static function downloads( $page, $show_title ) {
+		public static function downloads( $page, $show_title, $base = '' ) {
 			$items = $page->wpec_downloads();
-			echo '<section class="ec_account_page wpec-acc-downloads">';
+			$shown = method_exists( $page, 'downloads_view' ) ? $page->downloads_view( $items ) : null;
+			echo '<section class="ec_account_page wpec-acc-downloads" id="wpec_acc_downloads">';
 			if ( $show_title ) {
 				echo '<div class="ec_cart_header ec_top">' . esc_html( WP_EasyCart_Elementor_Account::text( 'downloads_title', 'Downloads' ) ) . '</div>';
 			}
@@ -204,7 +217,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Views' ) ) :
 			}
 			$date_format = get_option( 'date_format' );
 			echo '<ul class="wpec-acc-downloads__list">';
-			foreach ( $items as $entry ) {
+			foreach ( ( $shown ? $shown->items : $items ) as $entry ) {
 				$item    = $entry['item'];
 				$expired = ( (int) $item->download_timelimit_seconds > 0 && (int) $item->timecheck >= (int) $item->download_timelimit_seconds );
 				$used_up = ( (int) $item->maximum_downloads_allowed > 0 && (int) $item->download_count >= (int) $item->maximum_downloads_allowed );
@@ -214,7 +227,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Views' ) ) :
 				echo '<span class="wpec-acc-downloads__meta">';
 				echo '<a class="wpec-acc-link" href="' . esc_url( wpeasycart_links()->get_account_page( 'order_details', array( 'order_id' => (int) $entry['order_id'] ) ) ) . '">' . esc_html( WP_EasyCart_Elementor_Account::text( 'downloads_order', 'Order' ) . ' #' . (int) $entry['order_id'] ) . '</a>';
 				if ( (int) $item->maximum_downloads_allowed > 0 ) {
-					echo ' <span class="wpec-acc-downloads__count">' . esc_html( (int) $item->download_count . '/' . (int) $item->maximum_downloads_allowed . ' ' . WP_EasyCart_Elementor_Account::store_text( 'account_order_details', 'account_orders_details_downloads_used', 'downloads used' ) ) . '</span>';
+					/* 6.0.6: the numbers in their own spans, as the store's Downloads page, so the Download button's update_download_count() counts the click. */
+					echo ' <span class="wpec-acc-downloads__count"><span id="ec_download_count_' . esc_attr( (int) $item->orderdetail_id ) . '">' . (int) $item->download_count . '</span>/<span id="ec_download_count_max_' . esc_attr( (int) $item->orderdetail_id ) . '">' . (int) $item->maximum_downloads_allowed . '</span> ' . esc_html( WP_EasyCart_Elementor_Account::store_text( 'account_order_details', 'account_orders_details_downloads_used', 'downloads used' ) ) . '</span>';
 				}
 				if ( (int) $item->download_timelimit_seconds > 0 && ! $expired ) {
 					echo ' <span class="wpec-acc-downloads__expires">' . esc_html( WP_EasyCart_Elementor_Account::text( 'downloads_expires', 'Available until' ) . ' ' . $item->get_download_expire_date( $date_format ) ) . '</span>';
@@ -233,62 +247,50 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Views' ) ) :
 				echo '</li>';
 			}
 			echo '</ul>';
+			if ( $shown ) {
+				$page->display_downloads_paging( $shown, ( '' !== $base ) ? $base : WP_EasyCart_Elementor_Account::here_url(), 'wpec_acc_downloads' );
+			}
 			echo '</section>';
 		}
 
 		/**
-		 * The card on file and where to change it.
+		 * The customer's saved cards ( 6.0.6: the store's Payment methods page, wp_easycart_payment_methods::render(): each card with
+		 * the subscriptions it pays for, Use for subscriptions, Make default, Remove and Add a card ).
 		 *
 		 * @param WP_EasyCart_Elementor_Account_Page $page       Account page.
 		 * @param bool                               $show_title Show the heading.
-		 * @param array                              $args       change_links ( list the subscriptions, default true ),
-		 *                                                       change_style ( link | button ).
+		 * @param array                              $args       change_links ( list the subscriptions each card pays for, default true ),
+		 *                                                       change_style ( the card actions as link | button ).
 		 */
 		public static function payment_methods( $page, $show_title, $args = array() ) {
-			$args  = wp_parse_args(
+			$args   = wp_parse_args(
 				$args,
 				array(
 					'change_links' => true,
 					'change_style' => 'link',
 				)
 			);
-			$class = ( 'button' === $args['change_style'] ) ? 'wpec-acc-button wpec-acc-card__change' : 'wpec-acc-link wpec-acc-card__change';
-			$data  = $page->wpec_payment_methods();
+			$sample = ! empty( $page->wpec_sample_customer );
+			$user   = isset( $GLOBALS['ec_user'] ) ? $GLOBALS['ec_user'] : null;
+			$none   = WP_EasyCart_Elementor_Account::text( 'payment_none', 'You have no saved payment method.' );
 			echo '<section class="ec_account_page wpec-acc-payment">';
 			if ( $show_title ) {
 				echo '<div class="ec_cart_header ec_top">' . esc_html( WP_EasyCart_Elementor_Account::text( 'payment_title', 'Payment methods' ) ) . '</div>';
 			}
-			/* 6.0.5: each subscription bills its own card; "Used for your subscriptions" only while every one bills this card. */
-			$cards = ( isset( $data['cards'] ) && is_array( $data['cards'] ) ) ? $data['cards'] : array();
-			$mixed = false;
-			foreach ( $cards as $card ) {
-				if ( '' !== (string) $card['last4'] && (string) $card['last4'] !== (string) $data['last4'] ) {
-					$mixed = true;
-				}
-			}
-			if ( '' !== $data['last4'] ) {
-				echo '<div class="wpec-acc-card">';
-				echo '<span class="wpec-acc-card__brand">' . esc_html( '' !== $data['brand'] ? $data['brand'] : WP_EasyCart_Elementor_Account::text( 'payment_card', 'Card' ) ) . '</span>';
-				echo '<span class="wpec-acc-card__number">&bull;&bull;&bull;&bull; ' . esc_html( $data['last4'] ) . '</span>';
-				if ( ! $mixed ) {
-					echo '<span class="wpec-acc-card__note">' . esc_html( WP_EasyCart_Elementor_Account::text( 'payment_card_note', 'Used for your subscriptions.' ) ) . '</span>';
-				}
-				echo '</div>';
+			if ( class_exists( 'wp_easycart_payment_methods' ) && ( $sample || wp_easycart_payment_methods::listed( $user ) ) ) {
+				$list = wp_easycart_payment_methods::render(
+					$user,
+					array(
+						'context'      => 'elementor',
+						'show_uses'    => (bool) $args['change_links'],
+						'action_style' => ( 'button' === $args['change_style'] ) ? 'button' : 'link',
+						'none'         => $none,
+						'sample'       => $sample,
+					)
+				);
+				echo $list; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the list template escapes what it prints.
 			} else {
-				echo '<p class="wpec-acc-empty">' . esc_html( WP_EasyCart_Elementor_Account::text( 'payment_none', 'You have no saved payment method.' ) ) . '</p>';
-			}
-			if ( ! empty( $data['subscriptions'] ) && $args['change_links'] ) {
-				echo '<ul class="wpec-acc-card__subscriptions">';
-				foreach ( $data['subscriptions'] as $subscription ) {
-					echo '<li class="wpec-acc-card__subscription">';
-					echo '<span class="wpec-acc-card__subscription-title">' . esc_html( wp_strip_all_tags( wp_easycart_language()->convert_text( $subscription->title ) ) ) . '</span> ';
-					if ( isset( $cards[ (int) $subscription->subscription_id ] ) && class_exists( 'wp_easycart_subscription_cards' ) ) {
-						echo '<span class="wpec-acc-card__subscription-card">' . esc_html( wp_easycart_subscription_cards::label( $cards[ (int) $subscription->subscription_id ] ) ) . '</span> ';
-					}
-					echo '<a class="' . esc_attr( $class ) . '" href="' . esc_url( wpeasycart_links()->get_account_page( 'subscription_details', array( 'subscription_id' => (int) $subscription->subscription_id ) ) ) . '">' . esc_html( WP_EasyCart_Elementor_Account::store_text( 'cart_payment_information', 'cart_change_payment_method', 'Change payment method' ) ) . '</a>';
-					echo '</li>';
-				}
-				echo '</ul>';
+				echo '<p class="wpec-acc-empty">' . esc_html( $none ) . '</p>';
 			}
 			echo '</section>';
 		}

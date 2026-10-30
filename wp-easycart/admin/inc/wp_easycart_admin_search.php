@@ -140,6 +140,7 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 				md5( wp_json_encode( (array) get_option( 'active_plugins', array() ) ) ),
 				md5( wp_json_encode( get_option( 'wp_easycart_license_info' ) ) ),
 				admin_url(),
+				( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'menu_offers_trial' ) && wp_easycart_admin()->menu_offers_trial() ) ? 'trial' : '', /* 6.0.6: the trial action */
 			);
 			/**
 			 * Parts of the admin search index's version ( add one for anything an extension puts in the index that can change ).
@@ -342,6 +343,10 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 			}
 			if ( self::can( 'wpec_diagnostics' ) ) {
 				$out[] = self::item( 'action', __( 'Run diagnostics', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-status&subpage=store-status' ), array( 'k' => 'check problems troubleshoot status' ) );
+			}
+			/* 6.0.6: the Free plan's trial, where it can start; Registration holds Start free trial ( the index is kept, so no nonce here ). */
+			if ( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'menu_offers_trial' ) && wp_easycart_admin()->menu_offers_trial() ) {
+				$out[] = self::item( 'action', __( 'Start a free Pro trial', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-registration' ), array( 'k' => 'trial try pro free upgrade premium license plan' ) );
 			}
 			$store = (int) get_option( 'ec_option_storepage' );
 			$store = $store ? get_permalink( $store ) : home_url( '/' );

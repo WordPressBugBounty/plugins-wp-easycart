@@ -61,6 +61,11 @@ if ( ! $product->tag_bg_color ) {
 if ( ! $product->tag_text_color ) {
 	$product->tag_text_color = "#FFFFFF";
 }
+/* 6.0.6: the price the card shows: an offer the shopper is sure to get takes its price off, as on the product page ( offer, price,
+   strike: wp_easycart_offers_listing_price() ); else the price and the compare-at price as always. */
+$wpec_card_price = wp_easycart_offers_listing_price( $product );
+$wpec_card_offer = false;
+$wpec_card_save  = ''; /* 6.0.6: "You save …" under a reduced price ( types 1–5: never beside "As low as" ) */
 $ec_db = new ec_db();
 $product_cats = $ec_db->get_category_values( $product->product_id );
 
@@ -419,15 +424,15 @@ if( $admin_access || $use_quickview ){ ?>
 							 </div>
 
 						  <?php }else{ ?>
-					<div class="ec_product_quickview_content_price"><?php if( $product->list_price > 0 ){ ?><span class="ec_list_price"><?php 
+					<div class="ec_product_quickview_content_price"><?php if( $wpec_card_price['strike'] > 0 ){ ?><span class="ec_list_price"><?php 
 
-							$list_price = $GLOBALS['currency']->get_currency_display( $product->list_price );
-							$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $product->list_price );
+							$list_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['strike'] );
+							$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $wpec_card_price['strike'] );
 							echo esc_attr( $list_price );
 
-						?></span><?php }?><span class="ec_price"><?php 
+						?></span><?php }?><span class="ec_price<?php echo ( $wpec_card_price['offer'] ) ? ' ec_offer_price_preview' : ''; ?>"><?php 
 
-						$display_price = $GLOBALS['currency']->get_currency_display( $product->price );
+						$display_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['price'] );
 						if( $product->pricing_per_sq_foot && !get_option( 'ec_option_enable_metric_unit_display' ) ){ 
 							$display_price .= "/sq ft";
 						}else if( $product->pricing_per_sq_foot && get_option( 'ec_option_enable_metric_unit_display' ) ){ 
@@ -437,7 +442,7 @@ if( $admin_access || $use_quickview ){ ?>
 						if ( $product->replace_price_label && in_array( $product->enable_price_label, array( 1, 4, 5, 7 ) ) ) {
 							echo wp_easycart_escape_html( $product->custom_price_label );
 						} else {
-							$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $product->price, $product->product_id );
+							$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $wpec_card_price['price'], $product->product_id );
 							echo esc_attr( $display_price );
 							if ( ! $product->replace_price_label && in_array( $product->enable_price_label, array( 1, 4, 5, 7 ) ) ) {
 								echo '<span class="ec_details_price_label">' . wp_easycart_escape_html( $product->custom_price_label ) . '</span>';
@@ -445,7 +450,7 @@ if( $admin_access || $use_quickview ){ ?>
 						}
 
 					?><?php if( $GLOBALS['ec_vat_included'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_inc_vat_text' ); ?></span><?php }else if( $GLOBALS['ec_vat_added'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_excluding_vat_text' ); ?></span><?php }?></span></div>
-					<?php }?>
+					<?php echo wp_kses_post( wp_easycart_card_savings_html( $product, $wpec_card_price, array( 'class' => 'ec_product_you_save_quickview' ) ) ); /* 6.0.6: what the shopper saves under a reduced price */ }?>
 
 					<div class="ec_product_quickview_content_description"><?php echo ( isset( $product->short_description ) && '' != $product->short_description ) ? wp_easycart_language( )->convert_text( nl2br( stripslashes( $product->short_description ) ) ) : ''; ?></div>
 					<?php if( isset( $product->pricetiers[0] ) && count( $product->pricetiers[0] ) > 1 ){ ?>
@@ -1375,18 +1380,18 @@ if( $admin_access || $use_quickview ){ ?>
 
 				  <?php }else{ ?>
 					<div class="ec_price_container<?php echo esc_attr( $product_type ); ?><?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_price_align_' . esc_attr( $product_align ) : ''; ?>">
-						<?php if( $product->list_price > 0 ){ ?>
+						<?php if( $wpec_card_price['strike'] > 0 ){ ?>
 							<span class="ec_list_price"><?php 
 
-									$list_price = $GLOBALS['currency']->get_currency_display( $product->list_price );
-									$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $product->list_price );
+									$list_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['strike'] );
+									$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $wpec_card_price['strike'] );
 									echo esc_attr( $list_price );
 
 								?></span>
 						<?php }?>
-						<span class="ec_price"><?php 
+						<span class="ec_price<?php echo ( $wpec_card_price['offer'] ) ? ' ec_offer_price_preview' : ''; ?>"><?php 
 
-							$display_price = $GLOBALS['currency']->get_currency_display( $product->price );
+							$display_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['price'] );
 							if( $product->pricing_per_sq_foot && !get_option( 'ec_option_enable_metric_unit_display' ) ){ 
 								$display_price .= "/sq ft";
 							}else if( $product->pricing_per_sq_foot && get_option( 'ec_option_enable_metric_unit_display' ) ){ 
@@ -1396,7 +1401,7 @@ if( $admin_access || $use_quickview ){ ?>
 							if ( $product->replace_price_label && in_array( $product->enable_price_label, array( 1, 4, 5, 7 ) ) ) {
 								echo wp_easycart_escape_html( $product->custom_price_label );
 							} else {
-								$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $product->price, $product->product_id );
+								$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $wpec_card_price['price'], $product->product_id );
 								echo esc_attr( $display_price );
 								if ( ! $product->replace_price_label && in_array( $product->enable_price_label, array( 1, 4, 5, 7 ) ) ) {
 									echo '<span class="ec_details_price_label">' . wp_easycart_escape_html( $product->custom_price_label ) . '</span>';
@@ -1405,8 +1410,8 @@ if( $admin_access || $use_quickview ){ ?>
 
 						?><?php if( $GLOBALS['ec_vat_included'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_inc_vat_text' ); ?></span><?php }else if( $GLOBALS['ec_vat_added'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_excluding_vat_text' ); ?></span><?php }?></span>
 					</div>
-					<?php if ( class_exists( 'wp_easycart_unit_price' ) ) { echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing' ) ); /* 6.0.5: the price per kg, litre, metre or item ( admin review M16 ) */ } ?>
-					<?php if ( class_exists( 'wp_easycart_price_history' ) ) { echo wp_kses_post( wp_easycart_price_history::note_html( $product, false, 'listing' ) ); /* 6.0.5: the lowest price of the last 30 days under a reduction */ } ?>
+					<?php echo wp_kses_post( wp_easycart_card_savings_html( $product, $wpec_card_price, array( 'class' => 'ec_product_you_save_listing ec_product_you_save_type6' . ( ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_note_align_' . $product_align : '' ) ) ) ); /* 6.0.6: what the shopper saves under a reduced price */ if ( class_exists( 'wp_easycart_unit_price' ) ) { echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing', ( $wpec_card_price['offer'] ) ? $wpec_card_price['price'] : null ) ); /* 6.0.5: the price per kg, litre, metre or item ( admin review M16 ); 6.0.6: of the offer price shown */ } ?>
+					<?php if ( class_exists( 'wp_easycart_price_history' ) ) { echo wp_kses_post( wp_easycart_price_history::note_html( $product, $wpec_card_price['offer'], 'listing' ) ); /* 6.0.5: the lowest price of the last 30 days under a reduction; 6.0.6: an offer's counts from today, as on the product page */ } ?>
 				<?php }?>
 			<?php }?>
 			<?php if( isset( $product_visible_options ) && in_array( 'category', $visible_options ) ){ ?>
@@ -1565,18 +1570,20 @@ if( $admin_access || $use_quickview ){ ?>
 
 			<?php }else{ // Non-Price-Tiered Pricing Display
 
-			if( $product->list_price > 0 ){ ?>
+			$wpec_card_offer = $wpec_card_price['offer']; /* 6.0.6: an offer's price shows ( never beside "As low as" ) */
+			$wpec_card_save  = ( 6 === (int) $product_type ) ? '' : wp_easycart_card_savings_html( $product, $wpec_card_price, array( 'class' => 'ec_product_you_save_listing ec_product_you_save_type' . $product_type . ( ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_note_align_' . $product_align : '' ) ) ); /* 6.0.6: printed under the price ( a type 6 card prints its own, above ) */
+			if( $wpec_card_price['strike'] > 0 ){ ?>
 				<span class="ec_list_price_type<?php echo esc_attr( $product_type ); ?>"><?php 
 
-					$list_price = $GLOBALS['currency']->get_currency_display( $product->list_price );
-					$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $product->list_price );
+					$list_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['strike'] );
+					$list_price = apply_filters( 'wp_easycart_product_list_price_display', $list_price, $wpec_card_price['strike'] );
 					echo esc_attr( $list_price );
 
 				?></span>
 			<?php }?>
-			<span class="ec_price_type<?php echo esc_attr( $product_type ); ?>"><?php 
+			<span class="ec_price_type<?php echo esc_attr( $product_type ); ?><?php echo ( $wpec_card_offer ) ? ' ec_offer_price_preview' : ''; ?>"><?php 
 
-				$display_price = $GLOBALS['currency']->get_currency_display( $product->price );
+				$display_price = $GLOBALS['currency']->get_currency_display( $wpec_card_price['price'] );
 				if( $product->pricing_per_sq_foot && !get_option( 'ec_option_enable_metric_unit_display' ) ){ 
 					$display_price .= "/sq ft";
 				}else if( $product->pricing_per_sq_foot && get_option( 'ec_option_enable_metric_unit_display' ) ){ 
@@ -1586,7 +1593,7 @@ if( $admin_access || $use_quickview ){ ?>
 				if ( $product->replace_price_label && in_array( $product->enable_price_label, array( 1, 4, 5, 7 ) ) ) {
 					echo wp_easycart_escape_html( $product->custom_price_label );
 				} else {
-					$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $product->price, $product->product_id );
+					$display_price = apply_filters( 'wp_easycart_product_price_display', $display_price, $wpec_card_price['price'], $product->product_id );
 					echo esc_attr( $display_price );
 					if ( ! $product->replace_price_label && in_array( $product->enable_price_label, array( 1, 4, 5, 7 ) ) ) {
 						echo '<span class="ec_details_price_label">' . wp_easycart_escape_html( $product->custom_price_label ) . '</span>';
@@ -1596,8 +1603,8 @@ if( $admin_access || $use_quickview ){ ?>
 			?><?php if( $GLOBALS['ec_vat_included'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_inc_vat_text' ); ?></span><?php }else if( $GLOBALS['ec_vat_added'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_excluding_vat_text' ); ?></span><?php }?></span>
 			<?php } // Close Tiered Pricing If ?>
 		</div>
-		<?php if ( class_exists( 'wp_easycart_unit_price' ) ) { echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing' ) ); /* 6.0.5: the price per kg, litre, metre or item ( admin review M16 ) */ } ?>
-		<?php if ( class_exists( 'wp_easycart_price_history' ) ) { echo wp_kses_post( wp_easycart_price_history::note_html( $product, false, 'listing' ) ); /* 6.0.5: the lowest price of the last 30 days under a reduction */ } ?>
+		<?php echo wp_kses_post( $wpec_card_save ); /* 6.0.6: what the shopper saves under a reduced price */ if ( class_exists( 'wp_easycart_unit_price' ) ) { echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing', ( $wpec_card_offer ) ? $wpec_card_price['price'] : null ) ); /* 6.0.5: the price per kg, litre, metre or item ( admin review M16 ); 6.0.6: of the offer price shown */ } ?>
+		<?php if ( class_exists( 'wp_easycart_price_history' ) ) { echo wp_kses_post( wp_easycart_price_history::note_html( $product, $wpec_card_offer, 'listing' ) ); /* 6.0.5: the lowest price of the last 30 days under a reduction; 6.0.6: an offer's counts from today, as on the product page */ } ?>
 		<?php }?>
 		<?php }?>
 

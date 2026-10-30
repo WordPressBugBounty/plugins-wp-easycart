@@ -13,7 +13,6 @@ if ( ! isset( $ecv2_upsell ) ) {
 	$ecv2_upsell = wp_easycart_admin_upsell::entry( '' );
 }
 $ecv2_prem = ( 'premium' === $ecv2_upsell['plan'] );
-$ecv2_trial_on = ( '' != apply_filters( 'wp_easycart_trial_start_content', 'true' ) );
 ?>
 <?php $ecv2_update = ! empty( $ecv2_upsell['update'] ); /* 6.0.1: only a newer WP EasyCart PRO is missing: the update, not the plans */ ?>
 <?php
@@ -21,10 +20,15 @@ $ecv2_trial_on = ( '' != apply_filters( 'wp_easycart_trial_start_content', 'true
    renew ); the Pro card and the Pro trial link are hidden because neither includes extensions. */
 $ecv2_prem_only  = $ecv2_prem && isset( $ecv2_upsell['prem_cta'] );
 $ecv2_prem_title = $ecv2_prem_only ? $ecv2_upsell['prem_title'] : __( 'Premium', 'wp-easycart' );
-$ecv2_prem_desc  = ( $ecv2_prem_only && '' !== $ecv2_upsell['prem_desc'] ) ? $ecv2_upsell['prem_desc'] : __( 'Everything in Pro, plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Desktop and more, with QuickBooks Online and Xero coming soon.', 'wp-easycart' );
+$ecv2_prem_desc  = ( $ecv2_prem_only && '' !== $ecv2_upsell['prem_desc'] ) ? $ecv2_upsell['prem_desc'] : __( 'Everything in Pro, plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Online, QuickBooks Desktop, Xero and more.', 'wp-easycart' );
 $ecv2_prem_cta   = $ecv2_prem_only ? $ecv2_upsell['prem_cta'] : __( 'Get Premium', 'wp-easycart' );
+/* 6.0.6: the Free plan leads with the Pro trial for a Pro feature ( wp_easycart_admin_edition::offers_trial() ): one trial card in
+   place of the plans, which stay a line in the foot ( .is-trial; upsell.js sets it per context ). */
+$ecv2_can_trial = class_exists( 'wp_easycart_admin_edition' ) && wp_easycart_admin_edition::offers_trial(); /* the card is printed for every context the script may swap in */
+$ecv2_trial     = $ecv2_can_trial && ! empty( $ecv2_upsell['trial'] ) && ! $ecv2_prem_only;
+$ecv2_trial_url = $ecv2_can_trial ? wp_easycart_admin()->pro_install_url( 'trial' ) : '';
 ?>
-<div class="ecv2-upsell<?php echo $ecv2_update ? ' is-update' : ''; ?><?php echo $ecv2_prem_only ? ' is-premium' : ''; ?><?php echo ( $ecv2_prem_only && 'renew' === $ecv2_upsell['offer_mode'] ) ? ' is-renew' : ''; ?>" data-upsell-context="<?php echo esc_attr( $ecv2_upsell['key'] ); ?>">
+<div class="ecv2-upsell<?php echo $ecv2_update ? ' is-update' : ''; ?><?php echo ( $ecv2_trial && ! $ecv2_update ) ? ' is-trial' : ''; ?><?php echo $ecv2_prem_only ? ' is-premium' : ''; ?><?php echo ( $ecv2_prem_only && 'renew' === $ecv2_upsell['offer_mode'] ) ? ' is-renew' : ''; ?>" data-upsell-context="<?php echo esc_attr( $ecv2_upsell['key'] ); ?>">
 	<button type="button" class="ecv2-upsell-x" onclick="hide_pro_required(); return false;" aria-label="<?php esc_attr_e( 'Close', 'wp-easycart' ); ?>"><span class="dashicons dashicons-no-alt"></span></button>
 
 	<div class="ecv2-upsell-hero">
@@ -76,9 +80,34 @@ $ecv2_prem_cta   = $ecv2_prem_only ? $ecv2_upsell['prem_cta'] : __( 'Get Premium
 		</a>
 	</div>
 
+	<?php if ( $ecv2_can_trial ) : ?>
+	<div class="ecv2-upsell-trialbox">
+		<span class="dashicons dashicons-clock ecv2-upsell-trialbox-icon" aria-hidden="true"></span>
+		<span class="ecv2-upsell-trialbox-copy">
+			<strong><?php esc_html_e( 'Try Pro free for 14 days', 'wp-easycart' ); ?></strong>
+			<span><?php esc_html_e( 'Use everything shown here on your own store. No credit card, remove any time.', 'wp-easycart' ); ?></span>
+		</span>
+		<a class="ecv2-btn ecv2-btn-primary ecv2-upsell-trialbox-cta" data-upsell-trial href="<?php echo esc_url( $ecv2_trial_url ); ?>"><?php esc_html_e( 'Start free trial', 'wp-easycart' ); ?> →</a>
+	</div>
+	<?php endif; ?>
+
 	<div class="ecv2-upsell-foot">
-		<?php if ( $ecv2_trial_on ) : ?>
-		<a class="ecv2-upsell-trial" href="<?php echo esc_url( wp_easycart_admin()->pro_install_url( 'trial' ) ); ?>">
+		<?php if ( $ecv2_can_trial ) : ?>
+		<span class="ecv2-upsell-buy">
+			<?php
+			printf( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the words are esc_html__(), the links are built here from esc_url().
+				/* translators: %1$s / %2$s: the link to buy Pro, %3$s / %4$s: the link to buy Premium. */
+				esc_html__( 'Ready to buy? %1$sGet Pro%2$s or %3$sGet Premium%4$s', 'wp-easycart' ),
+				'<a data-upsell-plan-card="pro" href="' . esc_url( $ecv2_upsell['pro_url'] ) . '" target="_blank" rel="noopener">',
+				'</a>',
+				'<a data-upsell-plan-card="premium" href="' . esc_url( $ecv2_upsell['prem_url'] ) . '" target="_blank" rel="noopener">',
+				'</a>'
+			);
+			?>
+		</span>
+		<?php endif; ?>
+		<?php if ( $ecv2_can_trial ) : /* 6.0.6: only where the trial can start ( never for a site that had a key, or a person who cannot install plugins ) */ ?>
+		<a class="ecv2-upsell-trial" href="<?php echo esc_url( $ecv2_trial_url ); ?>">
 			<span class="dashicons dashicons-clock"></span>
 			<span><strong><?php esc_html_e( 'Not ready to buy? Try Pro free for 14 days.', 'wp-easycart' ); ?></strong> <?php esc_html_e( 'No credit card, remove any time.', 'wp-easycart' ); ?></span>
 		</a>

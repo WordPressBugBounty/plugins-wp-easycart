@@ -705,6 +705,24 @@ if ( ! class_exists( 'wp_easycart_language' ) ) :
 				'hu-hun account_order_details.account_order_details_payment_method_manual' => '1c7e304e925e78d38f8195d900ab9060', /* Csoportos beszedéssel */
 				'ch-tr cart_payment_information.cart_payment_information_manual_payment' => '65796d4544656f3260698186ca774d62', /* 現金轉賬 */
 				'ch-tr account_order_details.account_order_details_payment_method_manual' => '65796d4544656f3260698186ca774d62', /* 現金轉賬 */
+				/* 6.0.6: a button's words ( My Account's subscription and Payment methods ), in lower case or all capitals before. */
+				'en-us cart_payment_information.cart_change_payment_method'  => '851a7a9370af76f9901fd64408670fa1', /* change payment method */
+				'da-dk cart_payment_information.cart_change_payment_method'  => 'a8e9c07fa1c307e83f2119f7b88ed7df', /* ret betalings form */
+				'dutch cart_payment_information.cart_change_payment_method'  => 'b1e06c4d8dac5f2588ff19a9b8fbdb7c', /* verander betaalmethode */
+				'lv-lat cart_payment_information.cart_change_payment_method' => '3cb24598a780262ffb1c93651e6e5dcb', /* mainīt maksājuma veidu */
+				'greek cart_payment_information.cart_change_payment_method'  => '4469ddca34cbf1b2970f8270c79d66ea', /* ΑΛΛΑΓΗ μεθόδου πληρωμής */
+				/* 6.0.6: the Elementor Product Badges widget's discount badge reads like the offer badge ( "50% OFF" ), no longer "-50%". */
+				'en-us elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747', /* -[percent]% */
+				'ch-tr elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'da-dk elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'dutch elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'es elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'fr-fr elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'german elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'greek elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'hu-hun elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'lv-lat elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				'ru-rus elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
 			);
 		}
 

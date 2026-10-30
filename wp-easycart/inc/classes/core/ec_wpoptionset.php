@@ -259,6 +259,8 @@ class ec_wpoptionset{
 		array_push($this->wp_option_names, 'ec_option_show_coupon_message');				array_push($this->wp_option_defaults, '0' );
 		array_push($this->wp_option_names, 'ec_option_show_discount_codes');				array_push($this->wp_option_defaults, '1' ); /* 6.0.5: discount codes on receipts and documents ( FREE #497 ) */
 																							array_push($this->wp_option_groups, 'ec-store-setup-group');
+		array_push($this->wp_option_names, 'ec_option_show_card_savings');					array_push($this->wp_option_defaults, '1' ); /* 6.0.6: "You save …" under a reduced price on store cards */
+																							array_push($this->wp_option_groups, 'ec-store-setup-group');
 		array_push($this->wp_option_names, 'ec_option_match_store_meta');					array_push($this->wp_option_defaults, '0' );
 																							array_push($this->wp_option_groups, 'ec-store-setup-group');
 		array_push($this->wp_option_names, 'ec_option_enabled_minified_scripts');			array_push($this->wp_option_defaults, '0' );

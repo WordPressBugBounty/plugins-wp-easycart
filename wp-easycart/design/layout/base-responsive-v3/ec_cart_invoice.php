@@ -474,21 +474,7 @@ if ( function_exists( 'wp_easycart_meta_order_payment_info' ) && isset( $invoice
 			<?php }else if( get_option( 'ec_option_payment_third_party' ) == "skrill" ){ ?>
 				<img src="<?php echo esc_attr( $this->get_payment_image_source( "skrill-logo.gif" ) ); ?>" alt="Skrill" />
 
-			<?php }else if( get_option( 'ec_option_realex_thirdparty_type' ) == 'hpp' && get_option( 'ec_option_payment_third_party' ) == "realex_thirdparty" ){  ?>
-				<script>
-				jQuery( document ).ready( function( ){
-					var data = {
-						action: "ec_ajax_realex_hpp_init",
-						total: "<?php echo esc_attr( $invoice->grand_total ); ?>"
-					};
-					jQuery.ajax( { url: wpeasycart_ajax_object.ajax_url, type: "post", data: data, success: function( data ){
-						<?php if( get_option( 'ec_option_realex_thirdparty_test_mode' ) ){ ?>RealexHpp.setHppUrl('https://pay.sandbox.realexpayments.com/pay');
-						<?php }?>RealexHpp.init( "ec_cart_submit_order", "<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => '' ) ) ); ?>" + data.order_id, data.response );
-					} } );
-				} );
-				</script>
-
-			<?php }?>
+			<?php }/* 6.0.6: Realex HPP's lightbox is gone ( it signed a made-up order and Realex refused it ) */?>
 
 			<?php do_action( 'wpeasycart_third_party_checkout_box' ); ?>
 

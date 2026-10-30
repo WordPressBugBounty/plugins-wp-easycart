@@ -80,6 +80,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Dashboard_Widget' ) && cl
 		}
 
 		/**
+		 * Content › Look ( 6.0.6 ).
+		 *
+		 * @return bool
+		 */
+		protected function ec_has_look() {
+			return true;
+		}
+
+		/**
 		 * The menu columns stay when asked for.
 		 *
 		 * @param array $settings Settings.
@@ -90,6 +99,17 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_My_Account_Dashboard_Widget' ) && cl
 				return array();
 			}
 			return parent::ec_strip( $settings );
+		}
+
+		/**
+		 * The store's account menu beside the dashboard when asked for ( 6.0.6: with Look Modern, the store's own menu and its
+		 * look ).
+		 *
+		 * @param array $settings Settings.
+		 * @return array
+		 */
+		protected function ec_render_args( $settings ) {
+			return array_merge( parent::ec_render_args( $settings ), array( 'store_menu' => isset( $settings['show_menu'] ) && 'yes' === $settings['show_menu'] ) );
 		}
 
 		/**

@@ -7,37 +7,100 @@
  * - the widgets' Style controls set --wpec-acc-* and the shared --wpec-button-*, --wpec-success-color, --wpec-error-color
  *   on the widget;
  * - the shared --wpec-* variables ( Elementor Site Settings, from the dynamic module ) apply to every EasyCart widget;
- * - the kit's globals ( --e-global-color-*, fonts inherited from the page ) are the defaults, so a new widget matches the
- *   site with no setup.
+ * - 6.0.6 ( Matt: the Elementor account should look like the store's own [ec_account] page, in the Elementor kit's colours and
+ *   fonts ): as the cart and shop widgets, buttons take the kit's Accent ( --wpec-button-bg; Secondary pointed at ) with black
+ *   or white words, whichever reads, and links a tint of it ( 40% Accent, 60% the text: the default kit's #61CE70 was 2:1 on
+ *   white ). Headings and text take the colour of the text around the widget, or the kit's Text colour when it is light ( a
+ *   kit made for a dark page ): the default kit made the headings #6EC1E4 and the text #7A7A7A. The secondary text, lines and
+ *   boxes are worked out from the text, so a dark page reads as well as a light one ( Base ). Fonts: the kit's Text, Primary
+ *   ( headings ) and Accent ( buttons ) families.
  *
  * Round 11: every variable a control sets is read here, and each one falls back to the value the rule had before, so a
  * widget nobody styled looks as it did. Controls whose value only needs one rule print that rule themselves ( Elementor
  * only prints it once the control is set ).
+ *
+ * 6.0.6 ( Matt: dragged onto Hello Elementor with an imported template kit, the titles came out at 80px, the buttons at 24px,
+ * the fields at three sizes ): the widgets have their own type scale ( 15px text, 20px page titles, 15px buttons and fields,
+ * 16px fields on phones ) and keep the kit's font families ( Primary for headings, Accent for buttons, the page's text font
+ * for the rest ). The weights are chosen against the kit's Theme Style, which Elementor prints under .elementor-kit-<id>:
+ * headings, labels and links 0,1,1, buttons 0,2,1 ( 0,3,1 hovered ), form fields 0,3,1 ( 0,4,1 focused ). Every rule here
+ * stays below the widgets' controls, which Elementor prints under {{WRAPPER}} ( .elementor-<post> .elementor-element
+ * .elementor-element-<id>: 0,3,0 ), so 0,4,0 and up. Look: Modern ( the wrapper's .wpec-acc--modern, every widget's
+ * default ) also styles the account's modern markup the widgets now draw ( the orders as cards, an order's page, the
+ * dashboard ) with the widget's colours: ec-store.css's --ec-acc-* variables are set from the widget's.
  */
 
 /* ---------------------------------------------------------------------------------------------------------------------
  * Base.
  * ------------------------------------------------------------------------------------------------------------------- */
 .wpec-acc {
-	/* Buttons: the widget's Buttons › Background, else the kit's button colour, else the site accent. */
-	--wpec-acc-btn-bg: var(--wpec-button-bg, var(--e-global-color-accent, var(--wpec-main-color, #222222)));
+	/* Buttons ( 6.0.6 ): the widget's Buttons › Background ( its control writes --wpec-acc-chosen-button-bg beside --wpec-button-bg ),
+	   else --wpec-button-bg: Site Settings › WP EasyCart › Buttons, else the kit's Accent ( wpeasycart-elementor.css ), as the cart
+	   widgets ( checkout.css ); pointed at, the widget's hover colour, else the colour chosen for the button, else the kit's
+	   ( Secondary ). */
+	--wpec-acc-btn-bg: var(--wpec-acc-chosen-button-bg, var(--wpec-button-bg, var(--wpec-main-color, #222222)));
+	--wpec-acc-btn-hover-bg: var(--wpec-acc-chosen-button-hover-bg, var(--wpec-acc-chosen-button-bg, var(--wpec-button-hover-bg, var(--wpec-button-bg, var(--wpec-second-color, #666666)))));
 	/* Links, the current menu item, focus rings and subscription details: Accent colour, else the button background. */
 	--wpec-acc-accent: var(--wpec-acc-accent-color, var(--wpec-acc-btn-bg));
 	--wpec-acc-focus: var(--wpec-acc-focus-color, var(--wpec-acc-accent));
+	/* 6.0.6: secondary text, lines and boxes from the text ( each resolves where it is used, against that element's colour ): the
+	   secondary text 70% of it ( under #333333 text #707070, 4.9:1 on white; the store's #666666 / #6B7280 ), lines 15% ( #E0E0E0, the store's
+	   rgba(0,0,0,.12) ), boxes white under dark text and a 6% white tint under light text ( a dark page ). Browsers without
+	   color-mix() and relative colours keep the store's light or dark Design colours ( head_content.php ). */
+	--wpec-acc-muted: var(--wpec-muted-color, #666666);
 	--wpec-acc-line: var(--wpec-border-color, rgba(0, 0, 0, 0.12));
 	--wpec-acc-soft: rgba(127, 127, 127, 0.08);
+	/* 6.0.6: cards and boxes ( orders, an order's page, the card on file ). */
+	--wpec-acc-panel: var(--wpec-panel-color, #ffffff);
+	/* 6.0.6: links take the accent ( a tint of it with the text, below ). */
+	--wpec-acc-link: var(--wpec-acc-accent);
 	position: relative;
 	box-sizing: border-box;
-	color: var(--wpec-acc-text-color, var(--e-global-color-text, inherit));
+	/* 6.0.6: Text › Color, else the colour of the text around the widget ( or the kit's Text colour when it is light, below ). */
+	color: var(--wpec-acc-text-color, currentColor);
+	/* 6.0.6: the widget's own size ( a kit sizes the page's text for reading articles ); Text › Typography's family for all, else
+	   the kit's Text family ( sans-serif when the page has not loaded it; the page's own font without a kit ). */
+	font-family: var(--wpec-acc-text-font, var(--e-global-typography-text-font-family)), sans-serif;
+	font-size: 15px;
+	line-height: 1.5;
+}
+@supports ( color: color-mix( in srgb, red 50%, blue ) ) {
+	.wpec-acc {
+		--wpec-acc-muted: color-mix( in srgb, currentColor 70%, transparent );
+		--wpec-acc-line: color-mix( in srgb, currentColor 15%, transparent );
+		/* Links: the widget's Accent colour as chosen, else 40% of the button's colour in the text's ( #45714B under #333333 text for
+		   the default kit's #61CE70: 5.6:1 on white; on a dark page a light tint ). */
+		--wpec-acc-link: var(--wpec-acc-accent-color, color-mix( in srgb, var(--wpec-acc-btn-bg) 40%, currentColor ));
+	}
+}
+@supports ( color: color( from red srgb-linear r g b ) ) {
+	.wpec-acc {
+		/* The kit's Text colour when it is light ( relative luminance 0.5 or more: a template kit made for a dark page, which often
+		   leaves the page's own text at the theme's #333333 ), else the text around the widget. Elementor's default kit's #7A7A7A is
+		   left out. The shop widgets do the same ( shop.css, from 0.3 ). */
+		color: var(--wpec-acc-text-color, rgb( from color-mix( in srgb, color( from var(--e-global-color-text, currentColor) srgb-linear r g b / clamp( 0, ( 0.2126 * r + 0.7152 * g + 0.0722 * b - 0.5 ) * 1000, 1 ) ) 99.9%, currentColor ) r g b / 1 ));
+		--wpec-acc-panel: color( from currentColor srgb-linear 1 1 1 / clamp( 0.06, ( 0.4 - ( 0.2126 * r + 0.7152 * g + 0.0722 * b ) ) * 1000, 1 ) );
+		/* A link inside the secondary text ( a dashboard card's "edit" ) mixes with the text at full strength, never the see-through grey. */
+		--wpec-acc-link: var(--wpec-acc-accent-color, color-mix( in srgb, var(--wpec-acc-btn-bg) 40%, rgb( from currentColor r g b / 1 ) ));
+	}
+}
+/* 6.0.6: words that read on a button with no text colour chosen: black above lab() lightness 49.4 ( where black and white read the
+   same ), else white ( the default kit's #61CE70 gets black, a #222222 button white ). Every button sets --wpec-acc-fill to its
+   background. */
+@supports ( color: lab( from red l a b ) ) {
+	:where(.wpec-acc) * {
+		--wpec-acc-on: lab( from var(--wpec-acc-fill, #222222) clamp( 0, ( 49.4 - l ) * 1000, 100 ) 0 0 );
+	}
 }
 .wpec-acc *,
 .wpec-acc *::before,
 .wpec-acc *::after {
 	box-sizing: border-box;
 }
-/* Children see the widget's accent as the store's main colour ( order documents, pay now ). */
+/* Children see the widget's accent as the store's main colour ( order documents, pay now ), and its boxes' colour. */
 .wpec-acc > * {
 	--wpec-main-color: var(--wpec-acc-accent);
+	--wpec-panel-color: var(--wpec-acc-panel);
 }
 .wpec-acc::after {
 	content: "";
@@ -96,9 +159,15 @@
 /* ---------------------------------------------------------------------------------------------------------------------
  * Headings, text, labels.
  * ------------------------------------------------------------------------------------------------------------------- */
-.elementor-element .wpec-acc :is(.ec_cart_header, .ec_account_subscription_v2_card_title, .ec_account_order_notes h4, .wpec-acc-title) {
-	color: var(--wpec-acc-heading-color, var(--e-global-color-primary, #222222));
-	font-family: var(--wpec-acc-heading-font, inherit) !important;
+.elementor-element .wpec-acc :is(.ec_cart_header, .ec_account_subscription_v2_card_title, .ec_account_order_notes h4, .wpec-acc-title, .ec_account_dashboard_welcome, .ec_account_order_title_v2) {
+	color: var(--wpec-acc-heading-color, currentColor);
+	/* 6.0.6: the kit's Primary font ( its size and case stay with the kit's own headlines ). */
+	font-family: var(--wpec-acc-heading-font, var(--e-global-typography-primary-font-family)), sans-serif !important;
+}
+/* 6.0.6: the small titles over a card ( YOUR PRIMARY EMAIL, BILLING ADDRESS on the dashboard; a subscription's card titles ) in the
+   secondary text, as on [ec_account], until Headings › Color is set. */
+.elementor-element .wpec-acc :is(.ec_account_dashboard_card_v2 > .ec_cart_header, .ec_account_subscription_v2_card_title) {
+	color: var(--wpec-acc-heading-color, var(--wpec-acc-muted));
 }
 .elementor-element .wpec-acc .ec_cart_header {
 	border-bottom-color: var(--wpec-acc-divider-color, var(--wpec-acc-line));
@@ -107,14 +176,24 @@
 	font-family: var(--wpec-acc-text-font, inherit) !important;
 }
 .elementor-element .wpec-acc :is(.ec_cart_input_row, .ec_account_order_line_header > div, .ec_account_order_line_0 > div, .ec_account_order_line_1 > div, .ec_account_order_header_column_left > span, .ec_account_order_item_details > span.ec_account_order_item_title, .ec_account_order_details_table td, .ec_account_order_details_table th, .ec_account_no_order_found) {
-	color: var(--wpec-acc-text-color, var(--e-global-color-text, #222222));
+	color: var(--wpec-acc-text-color, currentColor);
 }
-.elementor-element .wpec-acc :is(.ec_account_subheader, .wpec-acc-downloads__meta, .wpec-acc-card__note, .wpec-acc-downloads__status, .wpec-acc-empty, .ec_subscription_none_found) {
-	color: var(--wpec-acc-muted-color, var(--wpec-muted-color, #666666));
+.elementor-element .wpec-acc :is(.ec_account_subheader, .ec_account_password_main_sub_title, .wpec-acc-downloads__meta, .wpec-acc-card__note, .wpec-acc-downloads__status, .wpec-acc-empty, .ec_subscription_none_found) {
+	color: var(--wpec-acc-muted-color, var(--wpec-acc-muted));
 }
 .elementor-element .wpec-acc :is(label, .ec_cart_input_row label) {
-	color: var(--wpec-acc-label-color, var(--wpec-acc-text-color, var(--e-global-color-text, #222222)));
+	color: var(--wpec-acc-label-color, var(--wpec-acc-text-color, currentColor));
 	font-family: var(--wpec-acc-label-font, inherit) !important;
+}
+/* 6.0.6: what [ec_account] draws in its secondary text ( ec-store.css: .ec_account_v2 … var(--ec-acc-muted) ), which the text rule above
+   would draw in the main text colour: the dashboard's order labels ( TOTAL, SHIP TO, ORDER 705 ), an item's details, the line under
+   a dashboard card, the new customer's note beside sign in. */
+.elementor-element .wpec-acc :is(.ec_account_dashboard_order_v2 .ec_account_order_header_column_left:not(.ec_account_order_header_column_left_div1) > span:first-child, .ec_account_dashboard_order_v2 .ec_account_order_item_details > span:not(.ec_account_order_item_title, .ec_account_order_item_price), .ec_account_dashboard_card_v2 > .ec_cart_input_row:last-child, .ec_account_right.ec_account_login > .ec_cart_input_row) {
+	color: var(--wpec-acc-muted-color, var(--wpec-acc-muted));
+}
+/* ... and the link in that line ( edit ) in the links' colour: the store gives it the text colour, which inside a grey line is grey here. */
+.elementor-element .wpec-acc .ec_account_dashboard_card_v2 > .ec_cart_input_row:last-child > a {
+	color: var(--wpec-acc-link-color, var(--wpec-acc-link)) !important;
 }
 /* Show the field labels: off. Only a field with a placeholder loses its label, and only from sight. */
 .elementor-element .wpec-acc--no-labels .ec_cart_input_row:has(> input[placeholder]) > label {
@@ -133,34 +212,62 @@
 /* ---------------------------------------------------------------------------------------------------------------------
  * Fields.
  * ------------------------------------------------------------------------------------------------------------------- */
-.elementor-element .wpec-acc :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea) {
-	color: var(--wpec-acc-field-color, var(--wpec-acc-text-color, var(--e-global-color-text, #222222)));
+/* 6.0.6: .wpec-acc.wpec-el ( 0,4,1 ): above the kit's Form Fields ( 0,3,1 ), below Fields › Typography ( 0,5,1 ). */
+.elementor-element .wpec-acc.wpec-el :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], select, textarea) {
+	/* 6.0.6: the store's #222222 on the white field ( the kit's Text colour was #7A7A7A ). */
+	color: var(--wpec-acc-field-color, var(--wpec-acc-text-color, #222222));
 	background-color: var(--wpec-acc-field-bg, #ffffff);
 	border: var(--wpec-acc-field-border-width, 1px) solid var(--wpec-acc-field-border, var(--wpec-acc-line));
 	border-radius: var(--wpec-acc-field-radius, var(--wpec-radius, 4px));
 	font-family: var(--wpec-acc-field-font, inherit) !important;
+	/* 6.0.6: one size for every field ( the store's account pages give some 13px, the kit others 18px ). */
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 1.4;
+	letter-spacing: normal;
+	text-transform: none;
 	max-width: 100%;
 	box-shadow: none;
 	outline: none;
 }
-.elementor-element .wpec-acc :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select) {
-	height: var(--wpec-acc-field-height, 42px);
-	padding: var(--wpec-acc-field-padding, 8px 12px);
-}
-.elementor-element .wpec-acc textarea {
+.elementor-element .wpec-acc.wpec-el :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], select) {
+	height: var(--wpec-acc-field-height, 44px);
 	padding: var(--wpec-acc-field-padding, 10px 12px);
 }
+.elementor-element .wpec-acc.wpec-el textarea {
+	min-height: 96px;
+	padding: var(--wpec-acc-field-padding, 10px 12px);
+}
+/* 6.0.6: every list draws the same arrow ( the store's account pages take the browser's away from some: appearance none ). */
+.elementor-element .wpec-acc.wpec-el select:not([multiple]) {
+	-webkit-appearance: none;
+	-moz-appearance: none;
+	appearance: none;
+	padding-right: 36px;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23555555' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 14px center;
+	background-size: 12px 8px;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+@media (max-width: 767px) {
+	/* iOS zooms into a field under 16px. */
+	.elementor-element .wpec-acc.wpec-el :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], select, textarea) {
+		font-size: 16px;
+	}
+}
 /* A field whose "Please enter …" note shows ( ec-store.js shows the note after the field's row, or inside it ). */
-.elementor-element .wpec-acc .ec_cart_input_row:has(+ .ec_cart_error_row[style*="block"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea):not(:focus) {
+.elementor-element .wpec-acc.wpec-el .ec_cart_input_row:has(+ .ec_cart_error_row[style*="block"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], select, textarea):not(:focus) {
 	border-color: var(--wpec-acc-field-error, var(--wpec-acc-field-border, var(--wpec-acc-line)));
 }
-.elementor-element .wpec-acc .ec_cart_input_row:has(> .ec_cart_error_row[style*="block"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea):not(:focus) {
+.elementor-element .wpec-acc.wpec-el .ec_cart_input_row:has(> .ec_cart_error_row[style*="block"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], select, textarea):not(:focus) {
 	border-color: var(--wpec-acc-field-error, var(--wpec-acc-field-border, var(--wpec-acc-line)));
 }
-.elementor-element .wpec-acc :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea)[aria-invalid="true"]:not(:focus) {
+.elementor-element .wpec-acc.wpec-el :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], select, textarea)[aria-invalid="true"]:not(:focus) {
 	border-color: var(--wpec-acc-field-error, var(--wpec-acc-field-border, var(--wpec-acc-line)));
 }
-.elementor-element .wpec-acc :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea):focus {
+.elementor-element .wpec-acc.wpec-el :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"], select, textarea):focus {
 	border-color: var(--wpec-acc-field-focus, var(--wpec-acc-focus));
 	background-color: var(--wpec-acc-field-focus-bg, var(--wpec-acc-field-bg, #ffffff));
 	box-shadow: 0 0 0 1px var(--wpec-acc-field-focus, var(--wpec-acc-focus));
@@ -169,68 +276,122 @@
 /* ---------------------------------------------------------------------------------------------------------------------
  * Buttons ( main ), then the secondary ones ( Create account, Download, View order, View all orders, back to the account ).
  * ------------------------------------------------------------------------------------------------------------------- */
-.elementor-element .wpec-acc :is(.ec_account_button, .ec_account_login_create_account_button, .ec_account_order_item_buy_button > a, .ec_account_order_item_download_button, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a, .ec_account_complete_payment_button, .ec_account_complete_order_link, .ec_account_return_to_dashboard_button a, .ec_account_subscription_card_action a, .wpec-acc-button),
+.elementor-element .wpec-acc :is(.ec_account_button, .ec_account_login_create_account_button, .ec_account_order_item_buy_button > a, .ec_account_order_item_download_button, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a, .ec_account_complete_payment_button, .ec_account_complete_order_link, .ec_account_return_to_dashboard_button a, .ec_account_subscription_card_action a, .wpec-acc-button, .ec_account_orders_search_button, .ec_account_order_card_action > a:first-child, .ec_cart_button_row > a > input[type="button"]),
 .elementor-element .wpec-acc #ec_account_order_details a.ec_account_order_pay_now {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	background-color: var(--wpec-acc-btn-bg) !important;
+	/* 6.0.6: the widget's own size ( the kit's buttons are often 18–24px, uppercase, with 40px each side ). Buttons ›
+	   Typography and Padding set their own ( 0,5,0 and up ). */
+	height: auto;
+	min-height: 44px;
+	padding: 0 22px;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: 0;
+	text-transform: none;
+	box-shadow: none;
+	--wpec-acc-fill: var(--wpec-acc-btn-bg);
+	background-color: var(--wpec-acc-fill) !important;
 	background-image: none !important;
-	color: var(--wpec-button-color, #ffffff) !important;
-	/* border: 0 until a border thickness is set */
-	border-width: var(--wpec-acc-button-border-width, 0) !important;
+	color: var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff))) !important;
+	/* 6.0.6: a 1px border in the button's own colour, as the store's ( it was 0 until a border thickness was set ) */
+	border-width: var(--wpec-acc-button-border-width, 1px) !important;
 	border-style: solid !important;
 	border-color: var(--wpec-acc-button-border-color, var(--wpec-acc-btn-bg)) !important;
-	border-radius: var(--wpec-button-radius, var(--wpec-radius, 4px)) !important;
-	font-family: var(--wpec-acc-button-font, inherit) !important;
+	/* 6.0.6: Buttons › Corner radius ( --wpec-acc-chosen-button-radius ), else Site Settings › WP EasyCart's ( --wpec-chosen-button-radius ),
+	   else the store's corners, as on [ec_account] ( head_content.php: 0 without rounded corners ). --wpec-button-radius always holds the
+	   shared 3px. */
+	border-radius: var(--wpec-acc-chosen-button-radius, var(--wpec-chosen-button-radius, var(--wpec-radius-control, 8px))) !important;
+	/* 6.0.6: Buttons › Typography's family, else the kit's Accent family, as the cart and shop buttons. */
+	font-family: var(--wpec-acc-button-font, var(--e-global-typography-accent-font-family)), sans-serif !important;
 	text-decoration: none !important;
 	line-height: 1.2;
 	cursor: pointer;
 	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.elementor-element .wpec-acc :is(.ec_account_button, .ec_account_login_create_account_button, .ec_account_order_item_buy_button > a, .ec_account_order_item_download_button, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a, .ec_account_complete_payment_button, .ec_account_complete_order_link, .ec_account_return_to_dashboard_button a, .ec_account_subscription_card_action a, .wpec-acc-button):is(:hover, :focus-visible),
+.elementor-element .wpec-acc :is(.ec_account_button, .ec_account_login_create_account_button, .ec_account_order_item_buy_button > a, .ec_account_order_item_download_button, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a, .ec_account_complete_payment_button, .ec_account_complete_order_link, .ec_account_return_to_dashboard_button a, .ec_account_subscription_card_action a, .wpec-acc-button, .ec_account_orders_search_button, .ec_account_order_card_action > a:first-child, .ec_cart_button_row > a > input[type="button"]):is(:hover, :focus-visible),
 .elementor-element .wpec-acc #ec_account_order_details a.ec_account_order_pay_now:is(:hover, :focus-visible) {
-	background-color: var(--wpec-button-hover-bg, var(--wpec-acc-btn-bg)) !important;
-	color: var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff)) !important;
-	border-color: var(--wpec-acc-button-hover-border-color, var(--wpec-acc-button-border-color, var(--wpec-button-hover-bg, var(--wpec-acc-btn-bg)))) !important;
+	--wpec-acc-fill: var(--wpec-acc-btn-hover-bg);
+	background-color: var(--wpec-acc-fill) !important;
+	color: var(--wpec-acc-chosen-button-hover-color, var(--wpec-chosen-button-hover-color, var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff))))) !important;
+	border-color: var(--wpec-acc-button-hover-border-color, var(--wpec-acc-button-border-color, var(--wpec-acc-btn-hover-bg))) !important;
 }
 /* Secondary buttons ( same weight as the rules above, later in the file ): their own colours, else the main button's. */
-.elementor-element .wpec-acc :is(.ec_account_login_create_account_button, .ec_account_order_item_download_button, .ec_account_return_to_dashboard_button a, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a) {
-	background-color: var(--wpec-acc-button2-bg, var(--wpec-acc-btn-bg)) !important;
-	color: var(--wpec-acc-button2-color, var(--wpec-button-color, #ffffff)) !important;
-	border-width: var(--wpec-acc-button2-border-width, var(--wpec-acc-button-border-width, 0)) !important;
+.elementor-element .wpec-acc :is(.ec_account_login_create_account_button, .ec_account_order_item_download_button, .ec_account_return_to_dashboard_button a, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a, .ec_account_order_card_action > a:first-child, .ec_cart_button_row > a > input[type="button"]) {
+	--wpec-acc-fill: var(--wpec-acc-button2-bg, var(--wpec-acc-btn-bg));
+	background-color: var(--wpec-acc-fill) !important;
+	color: var(--wpec-acc-button2-color, var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff)))) !important;
+	border-width: var(--wpec-acc-button2-border-width, var(--wpec-acc-button-border-width, 1px)) !important;
 	border-color: var(--wpec-acc-button2-border-color, var(--wpec-acc-button-border-color, var(--wpec-acc-button2-bg, var(--wpec-acc-btn-bg)))) !important;
 }
-.elementor-element .wpec-acc :is(.ec_account_login_create_account_button, .ec_account_order_item_download_button, .ec_account_return_to_dashboard_button a, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a):is(:hover, :focus-visible) {
-	background-color: var(--wpec-acc-button2-hover-bg, var(--wpec-acc-button2-bg, var(--wpec-button-hover-bg, var(--wpec-acc-btn-bg)))) !important;
-	color: var(--wpec-acc-button2-hover-color, var(--wpec-acc-button2-color, var(--wpec-button-hover-color, var(--wpec-button-color, #ffffff)))) !important;
-	border-color: var(--wpec-acc-button2-hover-border-color, var(--wpec-acc-button2-border-color, var(--wpec-acc-button-hover-border-color, var(--wpec-acc-button-border-color, var(--wpec-acc-button2-hover-bg, var(--wpec-acc-button2-bg, var(--wpec-button-hover-bg, var(--wpec-acc-btn-bg)))))))) !important;
+.elementor-element .wpec-acc :is(.ec_account_login_create_account_button, .ec_account_order_item_download_button, .ec_account_return_to_dashboard_button a, .ec_account_dashboard_row_divider a, .ec_account_order_line_column5 a, .ec_account_order_card_action > a:first-child, .ec_cart_button_row > a > input[type="button"]):is(:hover, :focus-visible) {
+	--wpec-acc-fill: var(--wpec-acc-button2-hover-bg, var(--wpec-acc-button2-bg, var(--wpec-acc-btn-hover-bg)));
+	background-color: var(--wpec-acc-fill) !important;
+	color: var(--wpec-acc-button2-hover-color, var(--wpec-acc-button2-color, var(--wpec-acc-chosen-button-hover-color, var(--wpec-chosen-button-hover-color, var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff))))))) !important;
+	border-color: var(--wpec-acc-button2-hover-border-color, var(--wpec-acc-button2-border-color, var(--wpec-acc-button-hover-border-color, var(--wpec-acc-button-border-color, var(--wpec-acc-button2-hover-bg, var(--wpec-acc-button2-bg, var(--wpec-acc-btn-hover-bg))))))) !important;
 }
-.elementor-element .wpec-acc :is(.ec_account_button, .ec_account_order_line_column5 a, .ec_account_subscription_card_action a, .wpec-acc-button):focus-visible {
+.elementor-element .wpec-acc :is(.ec_account_button, .ec_account_order_line_column5 a, .ec_account_subscription_card_action a, .wpec-acc-button, .ec_account_orders_search_button, .ec_account_order_card_action > a:first-child, .ec_cart_button_row > a > input[type="button"]):focus-visible {
 	outline: 2px solid var(--wpec-acc-focus);
 	outline-offset: 2px;
+}
+/* 6.0.6 ( Matt: Cancel shrank under the pointer ): the store's classic rules give the Cancel buttons ( .ec_account_*_information_button,
+   .ec_account_password_button ) and Create account 12px !important when hovered. Hovered, focused or pressed they keep their size:
+   Buttons › Typography's size ( the control sets --wpec-acc-button-size beside the size it prints ), else the 15px above. */
+.elementor-element .wpec-acc :is(.ec_cart_button_row > a > input[type="button"], .ec_account_login_create_account_button):is(:hover, :focus, :active) {
+	font-size: var(--wpec-acc-button-size, 15px) !important;
 }
 .elementor-element .wpec-acc :is(.ec_account_order_item_buy_button, .ec_account_order_item_download_button) {
 	background-color: transparent;
 }
+/* 6.0.6: a subscription card's View details at the store's size, and outlined once the subscription has ended ( ec-store.css ). 0,4,2:
+   the button rules' weight ( later ), under Buttons › Typography and Padding ( 0,5,1 ). */
+.elementor-element .wpec-acc.wpec-el :where(.ec_account_subscriptions_v2, .ec_account_subscription_card) div.ec_account_subscription_card_action > a {
+	min-height: 38px;
+	padding: 0 16px;
+	font-size: 13px;
+	white-space: nowrap;
+}
+.elementor-element .wpec-acc .ec_account_subscription_card.is-ended .ec_account_subscription_card_action a:not(:hover, :focus-visible) {
+	background-color: transparent !important;
+	color: var(--wpec-acc-button2-color, var(--wpec-acc-link)) !important;
+	border-color: var(--wpec-acc-button-border-color, var(--wpec-acc-btn-bg)) !important;
+}
 .elementor-element .wpec-acc :is(.ec_account_order_item_download_button, .wpec-acc-button) {
+	min-height: 40px;
 	padding: 8px 16px;
 }
-/* Subscription cards and panels follow the widget's accent. */
+/* Subscription cards and panels follow the widget's accent, and ( 6.0.6 ) its text, lines and boxes ( ec-store.css draws them in fixed
+   light colours: white cards under light text on a dark page ). Their Style › Subscriptions colours set their own ( 0,4,0 and up ). */
 .elementor-element .wpec-acc :is(section.ec_account_subscription_v2, div.ec_account_subscriptions_v2) {
 	--ec-sub-accent: var(--wpec-acc-accent);
+	--ec-sub-border: var(--wpec-acc-line);
+	--ec-sub-muted: var(--wpec-acc-muted);
+	--ec-sub-bg: var(--wpec-acc-panel);
+	--ec-sub-soft: var(--wpec-acc-soft);
+}
+/* 6.0.6: ec-store.css writes words in that accent ( a subscription's links, View order, Manage ), which is the kit's Accent here ( the default
+   kit's #61CE70 is 2:1 on white ): in the links' colour; and white words on its filled buttons, which here read black or white. */
+.elementor-element .wpec-acc .ec_account_subscription_v2 :is(a.ec_account_subscription_v2_link, a.ec_account_subscription_v2_all_orders, .ec_account_subscription_v2_payments a, .ec_account_subscription_v2_manage a.ec_account_subscription_v2_button, .ec_account_subscription_v2_back a:is(:hover, :focus-visible)) {
+	color: var(--wpec-acc-link-color, var(--wpec-acc-link)) !important;
+}
+.elementor-element .wpec-acc .ec_account_subscription_v2 :is(a.ec_account_subscription_v2_button:not(.ec_account_subscription_v2_manage a), button.ec_account_subscription_v2_primary, input.ec_account_subscription_v2_primary) {
+	--wpec-acc-fill: var(--ec-sub-accent);
+	color: var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff))) !important;
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
- * Links.
+ * Links ( 6.0.6: and the dashboard's "Pages you can open", which took the theme's link colour, Hello Elementor's #CC3366 ).
  * ------------------------------------------------------------------------------------------------------------------- */
-.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a) {
-	color: var(--wpec-acc-link-color, var(--wpec-acc-accent)) !important;
+.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a, .ec_account_download_line_title > a, .ec_account_order_details_info a, .ec_order_lookup_link > a, .ec_account_dashboard_pages_list a) {
+	color: var(--wpec-acc-link-color, var(--wpec-acc-link)) !important;
+	/* 6.0.6: Links › Typography's family ( the store's Design font is forced on some of these ). */
+	font-family: var(--wpec-acc-link-font, inherit) !important;
 	text-decoration: none;
 }
-.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a):is(:hover, :focus-visible) {
-	color: var(--wpec-acc-link-hover-color, var(--wpec-acc-link-color, var(--wpec-acc-accent))) !important;
+.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a, .ec_account_download_line_title > a, .ec_account_order_details_info a, .ec_order_lookup_link > a, .ec_account_dashboard_pages_list a):is(:hover, :focus-visible) {
+	color: var(--wpec-acc-link-hover-color, var(--wpec-acc-link-color, var(--wpec-acc-link))) !important;
 	text-decoration: underline;
 }
 
@@ -284,7 +445,7 @@
 }
 /* [class]: the Text colour rule weighs 0,4,1 ( its list holds span.ec_account_order_item_title ); this ties it, later. */
 .elementor-element .wpec-acc .ec_account_order_line_header > div[class] {
-	color: var(--wpec-acc-table-head-color, var(--wpec-acc-text-color, var(--e-global-color-text, #222222)));
+	color: var(--wpec-acc-table-head-color, var(--wpec-acc-text-color, currentColor));
 }
 .elementor-element .wpec-acc :is(.ec_account_order_line_0, .ec_account_order_line_1) > div {
 	font-family: var(--wpec-acc-table-font, var(--wpec-acc-text-font, inherit)) !important;
@@ -298,6 +459,16 @@
 /* A line under every order once Lines is set ( an inset shadow: no row grows by a pixel before that ). */
 .elementor-element .wpec-acc :is(.ec_account_order_line_0, .ec_account_order_line_1) {
 	box-shadow: inset 0 -1px 0 var(--wpec-acc-table-border, transparent);
+}
+/* 6.0.6: the table's View order button fits its column, on a phone over two lines ( its words were cut at both ends ). */
+.elementor-element .wpec-acc .ec_account_order_line_column5 a {
+	max-width: 100%;
+	min-height: 36px;
+	padding: 6px 12px;
+	font-size: 14px;
+	line-height: 1.2;
+	text-align: center;
+	white-space: normal;
 }
 .elementor-element .wpec-acc--no-order-date :is(.ec_account_order_line_column2, .ec_account_order_line_column2_header),
 .elementor-element .wpec-acc--no-order-total :is(.ec_account_order_line_column3, .ec_account_order_line_column3_header),
@@ -326,9 +497,21 @@
 	flex: 1 1 auto;
 	min-width: 0;
 }
-.wpec-acc--menu-left .wpec-acc__layout > .wpec-acc-nav {
+.wpec-acc--menu-left .wpec-acc__layout > .wpec-acc-nav,
+.wpec-acc--menu-right .wpec-acc__layout > .wpec-acc-nav {
 	flex: 0 0 var(--wpec-acc-nav-width, 220px);
 	max-width: 100%;
+}
+/* 6.0.6: Menu: Beside the content, on the right. The menu stays first in the page's order ( read before the content, as on the
+   left ); on a phone it sits above the content. */
+.wpec-acc--menu-right .wpec-acc__layout {
+	flex-direction: row-reverse;
+}
+.wpec-acc--menu-right .wpec-acc-nav--vertical .wpec-acc-nav__list {
+	border-right: 0;
+	padding-right: 0;
+	border-left: 1px solid var(--wpec-acc-nav-border, var(--wpec-acc-line));
+	padding-left: 12px;
 }
 .wpec-acc--menu-top .wpec-acc__layout {
 	flex-direction: column;
@@ -365,14 +548,19 @@
 .elementor-element .wpec-acc-nav__link {
 	display: block;
 	padding: 10px 14px;
-	color: var(--wpec-acc-nav-color, var(--wpec-acc-text-color, inherit));
+	/* 6.0.6: the widget's size ( Menu › Typography sets its own, 0,4,0 ). */
+	font-size: 15px;
+	line-height: 1.4;
+	letter-spacing: normal;
+	text-transform: none;
+	color: var(--wpec-acc-nav-color, var(--wpec-acc-text-color, currentColor));
 	background-color: var(--wpec-acc-nav-bg, transparent);
 	border-radius: var(--wpec-acc-nav-radius, var(--wpec-radius, 4px));
 	text-decoration: none;
 	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .elementor-element .wpec-acc-nav__link:is(:hover, :focus-visible) {
-	color: var(--wpec-acc-nav-hover-color, var(--wpec-acc-accent));
+	color: var(--wpec-acc-nav-hover-color, var(--wpec-acc-link));
 	background-color: var(--wpec-acc-nav-hover-bg, var(--wpec-acc-soft));
 	text-decoration: none;
 }
@@ -381,7 +569,7 @@
 	outline-offset: 2px;
 }
 .elementor-element .wpec-acc-nav__item.is-active > .wpec-acc-nav__link {
-	color: var(--wpec-acc-nav-active-color, var(--wpec-acc-accent));
+	color: var(--wpec-acc-nav-active-color, var(--wpec-acc-link));
 	background-color: var(--wpec-acc-nav-active-bg, var(--wpec-acc-soft));
 	font-weight: 600;
 }
@@ -429,18 +617,24 @@
 	background-color: var(--wpec-acc-field-bg, #ffffff);
 	color: inherit;
 	font-family: inherit;
+	font-size: 15px;
 }
 @media (max-width: 767px) {
-	.wpec-acc--menu-left .wpec-acc__layout {
+	.wpec-acc--menu-left .wpec-acc__layout,
+	.wpec-acc--menu-right .wpec-acc__layout {
 		flex-direction: column;
 		align-items: stretch;
 	}
-	.wpec-acc--menu-left .wpec-acc__layout > .wpec-acc-nav {
+	.wpec-acc--menu-left .wpec-acc__layout > .wpec-acc-nav,
+	.wpec-acc--menu-right .wpec-acc__layout > .wpec-acc-nav {
 		flex-basis: auto;
 	}
-	.wpec-acc-nav--vertical .wpec-acc-nav__list {
+	.wpec-acc-nav--vertical .wpec-acc-nav__list,
+	.wpec-acc--menu-right .wpec-acc-nav--vertical .wpec-acc-nav__list {
 		border-right: 0;
 		padding-right: 0;
+		border-left: 0;
+		padding-left: 0;
 	}
 	.wpec-acc-nav--dropdown .wpec-acc-nav__list {
 		display: none;
@@ -550,6 +744,43 @@
 .wpec-acc-card__subscription > .wpec-acc-card__change.wpec-acc-button {
 	align-self: center;
 }
+/* 6.0.6: Payment methods ( the store's list, ec_account_payment_methods_list.php, styled by ec-store.css ) in the widget's colours: its
+   --ec-pm-* variables from the widget's words, lines, boxes and links; Use this card, Save card and Remove card are the widget's buttons
+   ( .wpec-acc-button ), the smaller card actions and Add a card take its button font. */
+.elementor-element .wpec-acc .ec_account_pm {
+	--ec-pm-text: currentColor;
+	--ec-pm-muted: var(--wpec-acc-muted);
+	--ec-pm-border: var(--wpec-acc-line);
+	--ec-pm-panel: var(--wpec-acc-panel);
+	--ec-pm-soft: var(--wpec-acc-soft);
+	--ec-pm-accent: var(--wpec-acc-link);
+	--ec-pm-accent-2: var(--wpec-acc-link);
+	--ec-pm-card: var(--wpec-radius-card, 12px);
+	--ec-pm-control: var(--wpec-acc-chosen-button-radius, var(--wpec-chosen-button-radius, var(--wpec-radius-control, 8px)));
+	font-size: 15px;
+}
+.elementor-element .wpec-acc .ec_account_pm :is(button.ec_account_pm_action, button.ec_account_pm_secondary, button.ec_account_pm_add_button) {
+	font-family: var(--wpec-acc-button-font, var(--e-global-typography-accent-font-family)), sans-serif;
+}
+.elementor-element .wpec-acc .ec_account_pm button.wpec-acc-button.is-danger,
+.elementor-element .wpec-acc .ec_account_pm button.wpec-acc-button.is-danger:is(:hover, :focus-visible) {
+	--wpec-acc-fill: #b91c1c;
+	background-color: #b91c1c !important;
+	border-color: #b91c1c !important;
+	color: #ffffff !important;
+}
+.elementor-element .wpec-acc .ec_account_pm button.wpec-acc-button[disabled] {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.elementor-element .wpec-acc .ec_account_pm .ec_account_pm_add_icon {
+	--wpec-acc-fill: var(--wpec-acc-btn-bg);
+	background-color: var(--wpec-acc-fill);
+	color: var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff)));
+}
+.elementor-element .wpec-acc .ec_account_pm .ec_account_pm_card_name {
+	font-family: var(--wpec-acc-heading-font, var(--e-global-typography-primary-font-family)), sans-serif;
+}
 .wpec-acc-signed-in p {
 	margin: 0 0 12px;
 }
@@ -577,9 +808,481 @@
 	fill: currentColor;
 }
 
+/* ---------------------------------------------------------------------------------------------------------------------
+ * 6.0.6: what every widget needs against the kit and the store's own styles, then Look: Modern.
+ * ------------------------------------------------------------------------------------------------------------------- */
+/* The store's Design › Font is printed with !important on most of the account's classes ( head_content.php, up to 0,2,1 ),
+   over the kit's font, so a page mixed two fonts: in the widgets the text follows the widget, and so the site. 0,3,0: below
+   every font rule above ( 0,3,1 ). Icon fonts and the module's own elements ( their own typography controls ) keep theirs. */
+.elementor-element .wpec-acc.wpec-el :where([class*="ec_"], [class*="ec_"] *):where(:not(.dashicons, i, [class*="wpec-acc-"])) {
+	font-family: inherit !important;
+}
+/* The kit's buttons ( 0,2,1 ) are often uppercase with wide letters: the account's own buttons keep their words' case. */
+.elementor-element .wpec-acc.wpec-el :where(button, input[type="submit"], input[type="button"], input[type="reset"]) {
+	letter-spacing: normal;
+	text-transform: none;
+}
+/* Labels: the kit's ( 0,1,1 ) and the store's ( 0,1,1 ) sizes, one size here; Fields › Label typography sets its own ( 0,4,1 ). */
+.elementor-element .wpec-acc .ec_cart_input_row label:where(:not(.ec_cart_check_label)) {
+	font-size: 14px;
+	line-height: 1.35;
+	letter-spacing: 0;
+	text-transform: none;
+}
+.elementor-element .wpec-acc .ec_cart_button_row a.ec_account_login_link {
+	font-size: 14px;
+	letter-spacing: 0;
+	text-transform: none;
+}
+/* Heading tags the store's styles size below the kit's ( h2 0,1,1 ). */
+.elementor-element .wpec-acc .ec_account_members_only_title {
+	font-size: 22px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0;
+	text-transform: none;
+}
+.elementor-element .wpec-acc .ec_account_subscription_v2 .ec_account_subscription_title {
+	line-height: 1.3;
+	letter-spacing: 0;
+	text-transform: none;
+}
+.elementor-element .wpec-acc .ec_cart_pickup_location_box_details :is(h2, h3) {
+	margin: 0 0 8px;
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+/* Look: Modern. The forms ( addresses, account details, sign in, sign up, passwords ) draw the older markup in both looks:
+   their headings, labels and buttons take the modern look here. The modern markup ( .ec_account_v2: the dashboard, the
+   orders, an order, the subscriptions ) is styled by ec-store.css, with the widget's colours below. */
+.elementor-element .wpec-acc--modern .ec_cart_header:where(:not(.ec_account_v2 *)) {
+	float: none;
+	width: auto;
+	margin: 0 0 16px;
+	padding: 0;
+	border-bottom: 0 solid var(--wpec-acc-divider-color, var(--wpec-acc-line));
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: 0;
+	text-transform: none;
+}
+/* 6.0.6: the sign-in, create account, forgotten and new password pages as the store's ( ec-store.css .ec_account_entry_v2 ): each form a
+   card, side by side while each has 320px ( a wrapping row: the page's other parts, Find your order, take a line of their own ). Style ›
+   Sign-in and new customer boxes still sets the line, its space and the new customer box ( 0,5,0 and up ). Browsers without :has() draw
+   the forgotten and new password pages' forms as cards one under the other. */
+.elementor-element .wpec-acc--modern :where(.wpec-acc__content--login > section.ec_account_page, section.ec_account_page:has(> .ec_account_login, > .ec_cart_left), #ec_account_register) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 24px;
+}
+.elementor-element .wpec-acc--modern :where(.wpec-acc__content--login > section.ec_account_page, section.ec_account_page:has(> .ec_account_login, > .ec_cart_left), #ec_account_register) > * {
+	flex: 1 1 100%;
+}
+.elementor-element .wpec-acc--modern :where(.wpec-acc__content--login > section.ec_account_page, section.ec_account_page:has(> .ec_account_login, > .ec_cart_left), #ec_account_register) > :is(.ec_account_left, .ec_account_right, .ec_cart_left, .ec_cart_right) {
+	flex: 1 1 320px;
+	float: none;
+	width: auto;
+	min-width: 0;
+	margin: 0;
+	padding: 26px 28px;
+	border: 1px solid var(--wpec-acc-line);
+	border-radius: var(--wpec-radius-card, 14px);
+	background-color: var(--wpec-acc-panel);
+}
+.elementor-element .wpec-acc--modern :where(.wpec-acc__content--login > section.ec_account_page, section.ec_account_page:has(> .ec_account_login, > .ec_cart_left), #ec_account_register) > :is(.ec_account_left, .ec_account_right, .ec_cart_left, .ec_cart_right) > form {
+	margin: 0;
+}
+@media (max-width: 479px) {
+	.elementor-element .wpec-acc--modern :where(.wpec-acc__content--login > section.ec_account_page, section.ec_account_page:has(> .ec_account_login, > .ec_cart_left), #ec_account_register) > :is(.ec_account_left, .ec_account_right, .ec_cart_left, .ec_cart_right) {
+		padding: 20px;
+	}
+}
+/* 6.0.6: the sign-in, sign-up and password pages' titles at 20px, as the store's ( ec-store.css .ec_account_entry_v2 ). */
+.elementor-element .wpec-acc--modern :where(.wpec-acc__content--login, .wpec-acc__content--register, .wpec-acc__content--forgot-password, .wpec-acc__content--reset-password, .ec_account_login, #ec_account_register, #ec_account_forgot_password) .ec_cart_header:where(:not(.ec_account_v2 *)) {
+	font-size: 20px;
+	line-height: 1.3;
+}
+.elementor-element .wpec-acc--modern :is(.ec_account_subheader, .ec_account_password_main_sub_title) {
+	float: none;
+	width: auto;
+	margin: -8px 0 16px;
+	font-size: 14px;
+	line-height: 1.5;
+}
+/* The store's form rows are 12px ( the new customer box's message is one ) and float, so the clearance under the last one ate
+   the button row's space above. As blocks that hold their floated halves ( state and postal code ), as on the store's own page. */
+.elementor-element .wpec-acc--modern .ec_cart_input_row:where(:not(.ec_account_v2 *)) {
+	display: flow-root;
+	float: none;
+	clear: both;
+	width: auto;
+	font-size: 15px;
+}
+.elementor-element .wpec-acc--modern .ec_cart_error_row:where(:not(.ec_account_v2 *)) {
+	float: none;
+}
+.elementor-element .wpec-acc--modern .ec_cart_input_row label:where(:not(.ec_cart_check_label)) {
+	display: block;
+	float: none;
+	width: auto;
+	margin: 0 0 6px;
+	padding: 0;
+	font-weight: 600;
+}
+.elementor-element .wpec-acc--modern .ec_cart_button_row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	clear: both;
+	float: none;
+	width: auto;
+	margin: 18px 0 0;
+	padding: 0;
+}
+.elementor-element .wpec-acc--modern .ec_cart_button_row > * {
+	float: none;
+	margin: 0;
+}
+.elementor-element .wpec-acc--modern .ec_cart_button_row > a {
+	text-decoration: none;
+}
+.elementor-element .wpec-acc--modern .ec_cart_button_row > a.ec_account_login_link {
+	order: 2;
+}
+/* Cancel ( and 6.0.6, the dashboard's View all orders, as on [ec_account] ): outlined, until Buttons › Secondary buttons sets its
+   colours. Its link ( the Cancel button sits in one ) takes the text's colour, not the theme's link colour. */
+.elementor-element .wpec-acc .ec_cart_button_row > a {
+	color: inherit;
+}
+.elementor-element .wpec-acc--modern :is(.ec_cart_button_row > a > input[type="button"], .ec_account_dashboard_row_divider a) {
+	background-color: var(--wpec-acc-button2-bg, var(--wpec-acc-panel)) !important;
+	color: var(--wpec-acc-button2-color, var(--wpec-acc-text-color, currentColor)) !important;
+	border-width: var(--wpec-acc-button2-border-width, 1px) !important;
+	border-color: var(--wpec-acc-button2-border-color, var(--wpec-acc-line)) !important;
+}
+.elementor-element .wpec-acc--modern :is(.ec_cart_button_row > a > input[type="button"], .ec_account_dashboard_row_divider a):is(:hover, :focus-visible) {
+	background-color: var(--wpec-acc-button2-hover-bg, var(--wpec-acc-button2-bg, var(--wpec-acc-soft))) !important;
+	color: var(--wpec-acc-button2-hover-color, var(--wpec-acc-button2-color, var(--wpec-acc-text-color, currentColor))) !important;
+	border-color: var(--wpec-acc-button2-hover-border-color, var(--wpec-acc-button2-border-color, currentColor)) !important;
+}
+/* 6.0.6: Create account beside sign in with a light ring, as the store's ( #CCCCCC ), until a border colour is set. 0,5,1: over the
+   secondary buttons' border ( 0,4,2 ). */
+.elementor-element .wpec-acc--modern.wpec-el :where(.ec_account_login) a.ec_account_login_create_account_button[href]:not(:hover, :focus-visible) {
+	border-color: var(--wpec-acc-button2-border-color, var(--wpec-acc-button-border-color, #cccccc)) !important;
+}
+.elementor-element .wpec-acc--modern .ec_account_dashboard_row_divider a {
+	min-height: 38px;
+	padding: 0 16px;
+	font-size: 14px;
+}
+@media (max-width: 767px) {
+	.elementor-element .wpec-acc--modern .ec_cart_header:where(:not(.ec_account_v2 *)) {
+		font-size: 20px;
+	}
+}
+
+/* 6.0.6: text links underlined, as on [ec_account] ( a browser underlines links; Elementor's frontend.css takes it off every link on
+   its pages, .elementor a ). Links › Typography's decoration sets its own ( 0,5,0 ). */
+.elementor-element .wpec-acc--modern :is(.ec_account_dashboard_order_v2 a:not(.ec_account_order_item_buy_button a), a.ec_account_dashboard_link:not(.ec_account_dashboard_row_divider a), .ec_account_download_line_title > a, .ec_account_order_details_info a, a.ec_account_subscription_v2_all_orders, .ec_order_lookup_link > a, .ec_account_dashboard_pages_list a, .wpec-acc-downloads__meta > a.wpec-acc-link) {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+}
+
+/* The modern markup with the widget's colours ( ec-store.css reads --ec-acc-*, set on .ec_account_v2 at 0,1,0 ). */
+.elementor-element .wpec-acc :is(.ec_account_v2, .ec_account_order_card) {
+	--ec-acc-text: var(--wpec-acc-text-color, currentColor);
+	--ec-acc-muted: var(--wpec-acc-muted-color, var(--wpec-acc-muted));
+	--ec-acc-border: var(--wpec-acc-line);
+	--ec-acc-panel: var(--wpec-acc-panel);
+	--ec-acc-soft: var(--wpec-acc-soft);
+	--ec-acc-accent: var(--wpec-acc-accent);
+}
+/* Its page titles take Headings › Color ( ec-store.css gives them the text colour at 0,4,0 ); the dashboard's small card
+   titles keep the secondary text colour. */
+.elementor-element .wpec-acc.wpec-el .ec_account_v2 :is(.ec_account_main_v2 > .ec_cart_header, .ec_account_main_v2 > form > .ec_cart_header, .ec_account_dashboard_orders > .ec_cart_header, .ec_account_dashboard_downloads_v2 > .ec_cart_header, .ec_account_dashboard_welcome, .ec_account_order_title_v2, .ec_account_order_details_heading) {
+	color: var(--wpec-acc-heading-color, currentColor);
+}
+.elementor-element .wpec-acc .ec_account_v2 {
+	margin-bottom: 0;
+}
+/* The orders as cards: Order list › Row background, Lines and Row text ( the table's settings ) style them. */
+.elementor-element .wpec-acc .ec_account_order_card {
+	--ec-acc-text: var(--wpec-acc-table-row-color, var(--wpec-acc-text-color, currentColor));
+	--ec-acc-panel: var(--wpec-acc-table-row-bg, var(--wpec-acc-panel));
+	--ec-acc-border: var(--wpec-acc-table-border, var(--wpec-acc-line));
+}
+/* 6.0.6: an order card's date and item count in the secondary text, its total in the main text ( ec-store.css colours the line grey and
+   the total with the text colour, which here is the colour around it: the grey ). */
+.elementor-element .wpec-acc .ec_account_order_card .ec_account_order_card_meta {
+	color: var(--ec-acc-text);
+}
+.elementor-element .wpec-acc .ec_account_order_card .ec_account_order_card_meta > :not(.ec_account_order_card_total) {
+	color: var(--ec-acc-muted);
+}
+/* 6.0.6: a subscription card's dates: ec-store.css draws their values #374151, unreadable on a dark page; here the text at 87%, a step
+   stronger than the grey label ( 70% ) on a light page and on a dark one. */
+@supports ( color: rgb( from red r g b / alpha ) ) {
+	.elementor-element .wpec-acc .ec_account_subscription_card_date b {
+		color: rgb( from currentColor r g b / calc( alpha * 1.25 ) );
+	}
+}
+/* 6.0.6: an order's items table under its own line only: Hello Elementor ( and other themes ) draw a grey line over a table's first row
+   ( table thead:first-child tr:first-child th, 0,2,4 ). */
+.elementor-element .wpec-acc .ec_account_order_details_table > thead :is(th, td) {
+	border-top: 0;
+}
+/* 6.0.6: the "+2" on an order's picture. ec-store.css fills it with the text colour, which here is the text around it ( only an
+   element's own colour can give that ): a chip dark under dark text, light under light text, its words the other way round. */
+.elementor-element .wpec-acc .ec_account_order_card .ec_account_order_card_more {
+	background-color: var(--wpec-acc-table-row-color, var(--wpec-acc-text-color, #222222));
+	color: #ffffff;
+}
+@supports ( color: lab( from red l a b ) ) {
+	.elementor-element .wpec-acc .ec_account_order_card .ec_account_order_card_more {
+		/* color: the opposite of the card's text ( currentColor is the inherited colour here ); the fill: the opposite of that. */
+		color: lab( from currentColor clamp( 0, ( 49.4 - l ) * 1000, 100 ) 0 0 );
+		background-color: var(--wpec-acc-table-row-color, var(--wpec-acc-text-color, lab( from currentColor clamp( 13.2, ( 49.4 - l ) * 1000, 100 ) 0 0 )));
+		/* the ring in its words' colour: white on a light card, as the store's, dark on a dark page */
+		border-color: currentColor;
+	}
+}
+.elementor-element .wpec-acc .ec_account_order_card_action > a:first-child {
+	min-height: 38px;
+	padding: 0 16px;
+	font-size: 14px;
+	white-space: nowrap;
+}
+.elementor-element .wpec-acc--no-order-date .ec_account_order_card_date,
+.elementor-element .wpec-acc--no-order-total .ec_account_order_card_total,
+.elementor-element .wpec-acc--no-order-status .ec_account_order_card_badge,
+.elementor-element .wpec-acc--no-order-button .ec_account_order_card_action > a:first-child,
+.elementor-element .wpec-acc--no-order-print .ec_account_order_card_print {
+	display: none !important;
+}
+/* An order's page: the link back to the orders beside its Print receipt button. */
+.elementor-element .wpec-acc .ec_account_page_head_v2 > .wpec-acc-back {
+	margin: 0;
+}
+/* The card on file and the downloads as the account's cards. */
+.elementor-element .wpec-acc--modern .wpec-acc-card {
+	padding: 16px 20px;
+	border-radius: var(--wpec-radius-card, 12px);
+	background-color: var(--wpec-acc-panel);
+}
+.elementor-element .wpec-acc--modern .wpec-acc-card__change.wpec-acc-link {
+	font-size: 14px;
+	font-weight: 600;
+}
+.elementor-element .wpec-acc--modern .wpec-acc-downloads__list {
+	padding: 4px 20px;
+	border: 1px solid var(--wpec-acc-line);
+	border-radius: var(--wpec-radius-card, 12px);
+	background-color: var(--wpec-acc-panel);
+}
+.elementor-element .wpec-acc--modern .wpec-acc-downloads__item:last-child {
+	border-bottom: 0;
+}
+
+/* 6.0.6: Look: Modern draws the menu as the store's own account menu ( ec-store.css .ec_account_nav_v2 ): a box beside the page, a
+   line icon before each item ( an icon chosen under Content › Account menu replaces it ), the page shown as a pill tinted with the
+   accent, Sign out in the secondary text under a line. Menu › Colours, Background, Item padding, Typography and Current item mark
+   still set their own ( {{WRAPPER}} rules and the --wpec-acc-nav-* variables ); Icon colour colours these icons too. */
+.elementor-element .wpec-acc--modern .wpec-acc-nav--vertical .wpec-acc-nav__list {
+	gap: var(--wpec-acc-nav-gap, 2px);
+	padding: 8px;
+	border: 1px solid var(--wpec-acc-nav-border, var(--wpec-acc-line));
+	border-radius: var(--wpec-radius-card, 14px);
+	background-color: var(--wpec-acc-panel);
+}
+.elementor-element .wpec-acc--modern .wpec-acc-nav__link {
+	display: flex;
+	align-items: center;
+	justify-content: var(--wpec-acc-nav-justify, flex-start);
+	gap: var(--wpec-acc-nav-icon-gap, 10px);
+	padding: 9px 12px;
+	border-radius: var(--wpec-acc-nav-radius, var(--wpec-radius-control, 8px));
+	line-height: 1.35;
+}
+.elementor-element .wpec-acc--modern .wpec-acc-nav__link:where(:not(.has-icon))::before {
+	content: "";
+	flex: 0 0 18px;
+	width: 18px;
+	height: 18px;
+	background-color: currentColor;
+	-webkit-mask: var(--wpec-acc-nav-mark) center / 18px 18px no-repeat;
+	mask: var(--wpec-acc-nav-mark) center / 18px 18px no-repeat;
+}
+.wpec-acc--modern .wpec-acc-nav__item {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M10.5 8.5L14 12l-3.5 3.5'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--dashboard {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='3.5' width='7' height='8' rx='1.5'/%3E%3Crect x='13.5' y='3.5' width='7' height='5' rx='1.5'/%3E%3Crect x='13.5' y='11.5' width='7' height='9' rx='1.5'/%3E%3Crect x='3.5' y='14.5' width='7' height='6' rx='1.5'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--orders {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3Z'/%3E%3Cpath d='M9 10V7a3 3 0 0 1 6 0v3'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--downloads {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v10.5M7.5 10.5L12 15l4.5-4.5'/%3E%3Cpath d='M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--subscriptions {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 11a7.5 7.5 0 0 1 13.4-4.6L19.5 8'/%3E%3Cpath d='M19.5 4v4h-4'/%3E%3Cpath d='M19.5 13a7.5 7.5 0 0 1-13.4 4.6L4.5 16'/%3E%3Cpath d='M4.5 20v-4h4'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--addresses {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11Z'/%3E%3Ccircle cx='12' cy='10' r='2.4'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--details {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.8'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E");
+}
+/* 6.0.6: the pages of a split Addresses or Account details item ( the store's account menu's icons ). */
+.wpec-acc--modern .wpec-acc-nav__item--billing-information {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5.5' width='18' height='13' rx='2'/%3E%3Cpath d='M3 10h18M7 15h4'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--shipping-information {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16.5v-10h11v10M3 16.5h2.2M8.8 16.5h6.4M14 9.5h3.6l3.4 3.6v3.4h-1.2'/%3E%3Ccircle cx='7' cy='16.5' r='1.8'/%3E%3Ccircle cx='17' cy='16.5' r='1.8'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--personal-information {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.8'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--password {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='10.5' width='15' height='10' rx='2'/%3E%3Cpath d='M8 10.5v-3a4 4 0 0 1 8 0v3M12 14.5v2'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--payment-methods {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5.5' width='18' height='13' rx='2'/%3E%3Cpath d='M3 10h18M7 15h4'/%3E%3C/svg%3E");
+}
+.wpec-acc--modern .wpec-acc-nav__item--logout {
+	--wpec-acc-nav-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10'/%3E%3Cpath d='M15 8l4 4-4 4M19 12H9'/%3E%3C/svg%3E");
+}
+.elementor-element .wpec-acc--modern .wpec-acc-nav__link:is(:hover, :focus-visible) {
+	color: var(--wpec-acc-nav-hover-color, var(--wpec-acc-nav-color, var(--wpec-acc-text-color, currentColor)));
+	background-color: var(--wpec-acc-nav-hover-bg, var(--wpec-acc-soft));
+}
+.elementor-element .wpec-acc--modern .wpec-acc-nav__item.is-active > .wpec-acc-nav__link {
+	color: var(--wpec-acc-nav-active-color, var(--wpec-acc-text-color, currentColor));
+	background-color: var(--wpec-acc-nav-active-bg, var(--wpec-acc-soft));
+	box-shadow: inset 0 0 0 1px var(--wpec-acc-line);
+}
+@supports ( color: color-mix( in srgb, red 50%, blue ) ) {
+	.elementor-element .wpec-acc--modern .wpec-acc-nav__item.is-active > .wpec-acc-nav__link {
+		color: var(--wpec-acc-nav-active-color, var(--wpec-acc-text-color, color-mix( in srgb, var(--wpec-acc-accent) 45%, currentColor )));
+		background-color: var(--wpec-acc-nav-active-bg, color-mix( in srgb, var(--wpec-acc-accent) 10%, transparent ));
+		box-shadow: inset 0 0 0 1px color-mix( in srgb, var(--wpec-acc-accent) 30%, transparent );
+	}
+}
+.elementor-element .wpec-acc--modern .wpec-acc-nav__item--logout:not(.is-active) > .wpec-acc-nav__link:not(:hover, :focus-visible) {
+	color: var(--wpec-acc-nav-color, var(--wpec-acc-muted));
+}
+.elementor-element .wpec-acc--modern .wpec-acc-nav--vertical .wpec-acc-nav__item--logout {
+	margin-top: 6px;
+	padding-top: 6px;
+	border-top: 1px solid var(--wpec-acc-nav-border, var(--wpec-acc-line));
+}
+@media (max-width: 767px) {
+	/* A menu on phones without its dropdown: the store's chips, in a row that wraps. */
+	.elementor-element .wpec-acc--modern .wpec-acc-nav--vertical .wpec-acc-nav__list {
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding: 0;
+		border: 0;
+		background-color: transparent;
+	}
+	.elementor-element .wpec-acc--modern .wpec-acc-nav--vertical .wpec-acc-nav__link {
+		padding: 8px 14px;
+		border: 1px solid var(--wpec-acc-nav-border, var(--wpec-acc-line));
+		border-radius: 999px;
+		background-color: var(--wpec-acc-nav-bg, var(--wpec-acc-panel));
+		font-size: 14px;
+		white-space: nowrap;
+	}
+	.elementor-element .wpec-acc--modern .wpec-acc-nav--vertical .wpec-acc-nav__item--logout {
+		margin-top: 0;
+		padding-top: 0;
+		border-top: 0;
+	}
+}
+@media (forced-colors: active) {
+	.elementor-element .wpec-acc--modern .wpec-acc-nav__link::before {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
+	.elementor-element .wpec-acc--modern .wpec-acc-nav__item.is-active > .wpec-acc-nav__link {
+		outline: 2px solid CanvasText;
+		outline-offset: -2px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.wpec-acc *,
 	.wpec-acc-nav__link {
 		transition: none !important;
 	}
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * 6.0.6: the account's lists ( wp_easycart_account_lists ): the orders search, what a page shows and the page links, in the kit's
+ * colours ( ec-store.css draws them for the store's own account page ). The search button is one of the buttons above, the
+ * search box one of the fields; the page shown is a filled button, the other pages outlined.
+ * ------------------------------------------------------------------------------------------------------------------- */
+.elementor-element .wpec-acc .ec_account_orders_search_box {
+	max-width: 560px;
+}
+.elementor-element .wpec-acc :is(.ec_account_orders_summary, .ec_account_list_range, .ec_account_paging_gap, .ec_account_paging_status) {
+	color: var(--wpec-acc-muted);
+}
+.elementor-element .wpec-acc .ec_account_orders_summary_search {
+	color: inherit;
+}
+.elementor-element .wpec-acc a.ec_account_orders_summary_clear {
+	color: var(--wpec-acc-link-color, var(--wpec-acc-link)) !important;
+}
+.elementor-element .wpec-acc .ec_account_paging_link {
+	border-color: var(--wpec-acc-line);
+	border-radius: var(--wpec-acc-chosen-button-radius, var(--wpec-chosen-button-radius, var(--wpec-radius-control, 8px)));
+	background-color: var(--wpec-acc-panel);
+	color: inherit !important;
+	font-family: var(--wpec-acc-button-font, var(--e-global-typography-accent-font-family)), sans-serif;
+}
+.elementor-element .wpec-acc a.ec_account_paging_link:is(:hover, :focus-visible) {
+	border-color: var(--wpec-acc-btn-bg);
+}
+.elementor-element .wpec-acc .ec_account_paging_link:focus-visible {
+	outline: 2px solid var(--wpec-acc-btn-bg);
+}
+.elementor-element .wpec-acc .ec_account_paging_link.is-current {
+	--wpec-acc-fill: var(--wpec-acc-btn-bg);
+	border-color: var(--wpec-acc-btn-bg);
+	background-color: var(--wpec-acc-btn-bg);
+	color: var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff))) !important;
+}
+
+/* 6.0.6: the subscriptions' Active / Canceled pills ( ec_accountpage::display_subscriptions_tabs() ) in the kit's colours, as the page
+   links: the part shown filled, the other outlined. */
+.elementor-element .wpec-acc a.ec_account_list_pill {
+	border-color: var(--wpec-acc-line);
+	background-color: var(--wpec-acc-panel);
+	color: inherit !important;
+	font-family: var(--wpec-acc-button-font, var(--e-global-typography-accent-font-family)), sans-serif;
+}
+.elementor-element .wpec-acc a.ec_account_list_pill:is(:hover, :focus-visible) {
+	border-color: var(--wpec-acc-btn-bg);
+}
+.elementor-element .wpec-acc a.ec_account_list_pill:focus-visible {
+	outline: 2px solid var(--wpec-acc-btn-bg);
+}
+.elementor-element .wpec-acc a.ec_account_list_pill.is-current {
+	--wpec-acc-fill: var(--wpec-acc-btn-bg);
+	border-color: var(--wpec-acc-btn-bg);
+	background-color: var(--wpec-acc-btn-bg);
+	color: var(--wpec-acc-chosen-button-color, var(--wpec-chosen-button-color, var(--wpec-acc-on, #ffffff))) !important;
+}
+.elementor-element .wpec-acc .ec_account_list_pill_count {
+	background-color: color-mix( in srgb, currentColor 10%, transparent );
 }

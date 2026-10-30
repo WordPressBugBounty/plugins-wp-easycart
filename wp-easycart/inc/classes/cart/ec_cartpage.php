@@ -59,6 +59,14 @@ class ec_cartpage {
 	 * @var object|null
 	 */
 	public $stripe_paid_intent = null;
+	/**
+	 * The classic checkout step the dynamic cart is drawing ( checkout_info | checkout_shipping | checkout_payment ), for the steps line:
+	 * its AJAX request names the step by number, not by ec_page ( display_cart_dynamic(), display_checkout_steps() ).
+	 *
+	 * @since 6.0.6
+	 * @var string
+	 */
+	public $checkout_step_now = '';
 
 	function __construct( $is_affirm = false ) {
 		$this->is_affirm = $is_affirm;
@@ -945,31 +953,31 @@ class ec_cartpage {
 			foreach( $optionitem_list as $option_item ) {
 				if ( $option_item->optionitem_id == $this->subscription_option1 ) {
 					$this->subscription_option1_name = $option_item->optionitem_name;
-					$this->subscription_option1_label = $option_item->option_label;
+					$this->subscription_option1_label = wp_easycart_option_names::raw( $option_item );
 
 				}
 
 				if ( $option_item->optionitem_id == $this->subscription_option2 ) {
 					$this->subscription_option2_name = $option_item->optionitem_name;
-					$this->subscription_option2_label = $option_item->option_label;
+					$this->subscription_option2_label = wp_easycart_option_names::raw( $option_item );
 
 				}
 
 				if ( $option_item->optionitem_id == $this->subscription_option3 ) {
 					$this->subscription_option3_name = $option_item->optionitem_name;
-					$this->subscription_option3_label = $option_item->option_label;
+					$this->subscription_option3_label = wp_easycart_option_names::raw( $option_item );
 
 				}
 
 				if ( $option_item->optionitem_id == $this->subscription_option4 ) {
 					$this->subscription_option4_name = $option_item->optionitem_name;
-					$this->subscription_option4_label = $option_item->option_label;
+					$this->subscription_option4_label = wp_easycart_option_names::raw( $option_item );
 
 				}
 
 				if ( $option_item->optionitem_id == $this->subscription_option5 ) {
 					$this->subscription_option5_name = $option_item->optionitem_name;
-					$this->subscription_option5_label = $option_item->option_label;
+					$this->subscription_option5_label = wp_easycart_option_names::raw( $option_item );
 				}
 			}
 
@@ -1388,6 +1396,15 @@ class ec_cartpage {
 					wp_easycart_subscription_changes::print_owned_notice( wp_easycart_subscription_changes::owned_for( $products[0], $GLOBALS['ec_user'] ) );
 				}
 
+				/* 6.0.6: the session names the subscription it is checking out ( Reports' abandoned carts snapshot it ), and Reports ›
+				 * Carts counts the page as the subscription's cart and checkout, and its payment form once it shows. */
+				if ( class_exists( 'wp_easycart_subscription_options' ) && method_exists( 'wp_easycart_subscription_options', 'viewing' ) ) {
+					wp_easycart_subscription_options::viewing( $products[0]['product_id'] );
+				}
+				if ( class_exists( 'wp_easycart_store_activity' ) && method_exists( 'wp_easycart_store_activity', 'subscription_page' ) ) {
+					wp_easycart_store_activity::subscription_page( (int) $GLOBALS['ec_cart_data']->cart_data->user_id > 0 || ( class_exists( 'wp_easycart_subscription_signup' ) && '' !== wp_easycart_subscription_signup::locked_email() ) );
+				}
+
 				if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_subscription.php' ) ) {
 					include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_subscription.php' );
 				} else {
@@ -1691,6 +1708,7 @@ class ec_cartpage {
 		} else if ( preg_match( '/4\-ideal\-([a-zA-Z0-9\_]+)\-([a-zA-Z0-9\_]+)/', $cart_page, $matches ) ) {
 			$ideal_source = $matches[1];
 			$ideal_client_secret = $matches[2];
+			$this->checkout_step_now = 'checkout_payment';
 			$this->display_cart_top( 3, $success_code, $error_code );
 			$this->display_payment( $ideal_source, $ideal_client_secret );
 
@@ -1699,14 +1717,17 @@ class ec_cartpage {
 			$this->display_cart( '' );
 
 		} else if ( $cart_page == 2 ) {
+			$this->checkout_step_now = 'checkout_info'; /* 6.0.6: the steps line names the step ( display_checkout_steps() ) */
 			$this->display_cart_top( 2, $success_code, $error_code );
 			$this->display_checkout_details();
 
 		} else if ( $cart_page == 3 ) {
+			$this->checkout_step_now = 'checkout_shipping';
 			$this->display_cart_top( 2, $success_code, $error_code );
 			$this->display_shipping_method();
 
 		} else if ( $cart_page == 4 ) {
+			$this->checkout_step_now = 'checkout_payment';
 			$this->display_cart_top( 3, $success_code, $error_code );
 			$this->display_payment();
 
@@ -1759,11 +1780,8 @@ class ec_cartpage {
 			}
 		} else {
 			if ( $this->cart->total_items > 0 ) {
-				if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart.php' ) ) {
-					include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart.php' );
-				} else {
-					include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart.php' );
-				}
+				/* 6.0.6: the cart page look ( cart_page_template(): the one-page cart's look, the table, or the store's own copy ). */
+				include $this->cart_page_template();
 
 				echo '<input type="hidden" name="ec_cart_page" id="ec_cart_page" value="' . esc_attr( $this->cart_page ) . '" />';
 				echo '<input type="hidden" name="ec_cart_base_path" id="ec_cart_base_path" value="' . esc_attr( plugins_url() ) . '" />';
@@ -1775,10 +1793,108 @@ class ec_cartpage {
 	}
 
 	/**
+	 * How the classic checkout's cart page looks ( 6.0.6, Matt: the one-page checkout's cart "looks so much better" ): modern, the
+	 * one-page cart's card list with the coupon, gift card, shipping estimate and a summary box under it ( ec_cart_modern.php ), or
+	 * classic, the table ( ec_cart.php ). Settings › Design › Cart & checkout look › Cart page look ( ec_option_cart_page_look );
+	 * never saved = modern. Filter wp_easycart_cart_page_look: the Elementor Cart widget answers its own Look ( Modern unless it
+	 * chose Classic table ); the Checkout widget leaves the store's.
+	 *
+	 * @since 6.0.6
+	 * @return string modern | classic
+	 */
+	public static function cart_page_look() {
+		$look = ( 'classic' === (string) get_option( 'ec_option_cart_page_look', 'modern' ) ) ? 'classic' : 'modern';
+		/**
+		 * The classic checkout's cart page look.
+		 *
+		 * @since 6.0.6
+		 * @param string $look modern | classic.
+		 */
+		$look = apply_filters( 'wp_easycart_cart_page_look', $look );
+		return ( 'classic' === $look ) ? 'classic' : 'modern';
+	}
+
+	/**
+	 * The store's own copy of the cart table ( ec_cart.php in wp-easycart-data ), or ''. A copy keeps drawing whatever the cart page
+	 * look ( 6.0.6 ): it may hold the store's own changes.
+	 *
+	 * @since 6.0.6
+	 * @return string
+	 */
+	public static function cart_template_copy() {
+		if ( ! defined( 'EC_PLUGIN_DATA_DIRECTORY' ) ) {
+			return '';
+		}
+		$path = EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart.php';
+		return file_exists( $path ) ? $path : '';
+	}
+
+	/**
+	 * The store's own copy of WP EasyCart's stylesheet ( ec-store.css in wp-easycart-data, which loads in place of WP EasyCart's own )
+	 * when it was made before 6.0.6 and so has no rules for the modern cart page ( .ec_cart_modern ), or ''. The cart page then keeps
+	 * the table the copy styles. What a copy holds is kept until the file changes ( transient wpec_cart_style_copy ).
+	 *
+	 * @since 6.0.6
+	 * @return string
+	 */
+	public static function cart_style_copy() {
+		if ( ! defined( 'EC_PLUGIN_DATA_DIRECTORY' ) ) {
+			return '';
+		}
+		$path = EC_PLUGIN_DATA_DIRECTORY . '/design/theme/' . get_option( 'ec_option_base_theme' ) . '/ec-store.css';
+		if ( ! file_exists( $path ) ) {
+			return '';
+		}
+		$key   = md5( $path . '|' . (int) filemtime( $path ) . '|' . (int) filesize( $path ) );
+		$known = get_transient( 'wpec_cart_style_copy' );
+		if ( is_array( $known ) && isset( $known['key'], $known['modern'] ) && $key === $known['key'] ) {
+			$modern = (bool) $known['modern'];
+		} else {
+			$modern = false !== strpos( (string) file_get_contents( $path ), '.ec_cart_modern' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local stylesheet copy, read for one class name.
+			set_transient(
+				'wpec_cart_style_copy',
+				array(
+					'key'    => $key,
+					'modern' => $modern,
+				),
+				DAY_IN_SECONDS
+			);
+		}
+		return $modern ? '' : $path;
+	}
+
+	/**
+	 * The template the classic checkout's cart page draws ( 6.0.6 ): the store's copy of ec_cart.php, else ec_cart_modern.php while the
+	 * look is modern ( a copy of it in wp-easycart-data first ) and the store's stylesheet has its rules ( cart_style_copy() ), else
+	 * ec_cart.php.
+	 *
+	 * @since 6.0.6
+	 * @return string
+	 */
+	public function cart_page_template() {
+		$copy = self::cart_template_copy();
+		if ( '' !== $copy ) {
+			return $copy;
+		}
+		if ( 'modern' === self::cart_page_look() && '' === self::cart_style_copy() ) {
+			$data = EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_modern.php';
+			if ( file_exists( $data ) ) {
+				return $data;
+			}
+			$own = EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart_modern.php';
+			if ( file_exists( $own ) ) {
+				return $own;
+			}
+		}
+		return EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart.php';
+	}
+
+	/**
 	 * The cart on its own: the classic cart ( ec_cart.php: lines, quantities, remove, coupon, gift card, shipping estimate,
 	 * totals and the Checkout button ) and the minimum order notice, without the cart page around it. The Elementor Cart
 	 * widget draws it on pages other than the cart page; its Checkout button goes to the cart page's checkout ( classic or
-	 * one-page ). The cart page itself keeps display_cart_page().
+	 * one-page ). The cart page itself keeps display_cart_page(). 6.0.6: the template the cart page draws ( cart_page_template():
+	 * the look the widget asks for through wp_easycart_cart_page_look, its Look, else the store's copy of the table ).
 	 *
 	 * @since 6.0.2
 	 */
@@ -1789,11 +1905,7 @@ class ec_cartpage {
 			if ( $minimum > 0 ) {
 				echo '<div class="ec_minimum_purchase_box" data-min-cart="' . esc_attr( $minimum ) . '"' . ( ( $minimum <= $this->cart->subtotal ) ? ' style="display:none;"' : '' ) . '><p>' . wp_easycart_language()->get_text( 'cart', 'cart_minimum_purchase_amount1' ) . ' ' . esc_attr( $GLOBALS['currency']->get_currency_display( $minimum ) ) . ' ' . wp_easycart_language()->get_text( 'cart', 'cart_minimum_purchase_amount2' ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- language text, printed as ec_cart_page.php prints it.
 			}
-			if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart.php' ) ) {
-				include EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart.php';
-			} else {
-				include EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart.php';
-			}
+			include $this->cart_page_template();
 			echo '<input type="hidden" name="ec_cart_page" id="ec_cart_page" value="' . esc_attr( $this->cart_page ) . '" />';
 			echo '<input type="hidden" name="ec_cart_base_path" id="ec_cart_base_path" value="' . esc_attr( plugins_url() ) . '" />';
 		}
@@ -2507,6 +2619,176 @@ class ec_cartpage {
 			}
 		}
 		do_action( 'wp_easycart_display_checkout_details_post' );
+	}
+
+	/**
+	 * A phrase in the store's wording, or the English until the store's copy of the wording has it.
+	 *
+	 * @since 6.0.6
+	 * @param string $section  Language section.
+	 * @param string $key      Phrase key.
+	 * @param string $fallback English.
+	 * @return string
+	 */
+	public function checkout_text( $section, $key, $fallback ) {
+		$text = wp_easycart_language()->get_text( $section, $key );
+		return ( is_string( $text ) && '' !== trim( $text ) ) ? $text : $fallback;
+	}
+
+	/**
+	 * Whether the classic checkout has a shipping step for this cart: the rule process_save_checkout_info() follows to send the
+	 * shopper on ( shipping on, something to ship, the step not skipped, no free shipping for the account ).
+	 *
+	 * @since 6.0.6
+	 * @return bool
+	 */
+	public function checkout_shipping_step() {
+		$ships = ( get_option( 'ec_option_use_shipping' ) && $this->cart->shippable_total_items > 0 );
+		if ( get_option( 'ec_option_skip_shipping_page' ) || ( isset( $GLOBALS['ec_user'] ) && ! empty( $GLOBALS['ec_user']->freeshipping ) ) ) {
+			$ships = false;
+		}
+		/**
+		 * Whether the classic checkout's steps line names a shipping step.
+		 *
+		 * @since 6.0.6
+		 * @param bool        $ships    Whether the order goes through the shipping step.
+		 * @param ec_cartpage $cartpage The checkout.
+		 */
+		return (bool) apply_filters( 'wp_easycart_checkout_shipping_step', $ships, $this );
+	}
+
+	/**
+	 * 6.0.6 ( Matt: on a phone step 2 read as two big headings, "Shopping cart" over "Checkout details" ): the classic checkout's steps line.
+	 * Every step in order, the shipping step when the order has one ( checkout_shipping_step() ), finished steps as links back, the
+	 * current one marked; on phones and narrow screens one small line instead ( .ec_checkout_steps_phone: the step before as a link,
+	 * "Step 2 of 4 · Checkout details" ), ec-store.css. Printed by ec_cart_dynamic_top.php, ec_cart_modern.php and ec_cart.php for the
+	 * steps after the cart; store copies of those templates keep their own line.
+	 *
+	 * @since 6.0.6
+	 * @param string $current checkout_info | checkout_shipping | checkout_payment; '' = the step the page is drawing.
+	 */
+	public function display_checkout_steps( $current = '' ) {
+		if ( '' === $current ) {
+			$current = ( '' !== $this->checkout_step_now ) ? $this->checkout_step_now : ( isset( $_GET['ec_page'] ) ? sanitize_key( wp_unslash( $_GET['ec_page'] ) ) : 'cart' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: which step the address names.
+		}
+		$steps = array(
+			'cart'          => array( wp_easycart_language()->get_text( 'cart', 'cart_title' ), $this->cart_page ),
+			'checkout_info' => array( wp_easycart_language()->get_text( 'cart', 'cart_checkout_details_title' ), wpeasycart_links()->get_cart_page( 'checkout_info' ) ),
+		);
+		if ( $this->checkout_shipping_step() || 'checkout_shipping' === $current ) {
+			$steps['checkout_shipping'] = array( wp_easycart_language()->get_text( 'cart_shipping_method', 'cart_shipping_method_title' ), wpeasycart_links()->get_cart_page( 'checkout_shipping' ) );
+		}
+		$steps['checkout_payment'] = array( wp_easycart_language()->get_text( 'cart', 'cart_submit_payment_title' ), wpeasycart_links()->get_cart_page( 'checkout_payment' ) );
+		/**
+		 * The classic checkout's steps: key => array( title ( store wording, may hold markup ), address ).
+		 *
+		 * @since 6.0.6
+		 * @param array       $steps    The steps in order.
+		 * @param string      $current  The step on show.
+		 * @param ec_cartpage $cartpage The checkout.
+		 */
+		$steps = apply_filters( 'wp_easycart_checkout_steps', $steps, $current, $this );
+		$keys  = array_keys( $steps );
+		$at    = array_search( $current, $keys, true );
+		$at    = ( false === $at ) ? 0 : (int) $at;
+		$label = wp_strip_all_tags( $this->checkout_text( 'cart', 'cart_steps_label', 'Checkout steps' ) );
+
+		echo '<nav class="ec_cart_breadcrumbs ec_checkout_steps" aria-label="' . esc_attr( $label ) . '">';
+		foreach ( $keys as $n => $key ) {
+			if ( $n > 0 ) {
+				echo '<div class="ec_cart_breadcrumb_divider" aria-hidden="true"></div>';
+			}
+			$title = wp_kses_post( $steps[ $key ][0] );
+			if ( $n < $at ) {
+				echo '<div class="ec_cart_breadcrumb ec_checkout_step_done"><a href="' . esc_url( $steps[ $key ][1] ) . '">' . $title . '</a></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post above.
+			} else if ( $n === $at ) {
+				echo '<div class="ec_cart_breadcrumb ec_checkout_step_current" aria-current="step">' . $title . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post above.
+			} else {
+				echo '<div class="ec_cart_breadcrumb ec_inactive ec_checkout_step_next">' . $title . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post above.
+			}
+		}
+		$count = str_replace(
+			array( '[step]', '[count]' ),
+			array( number_format_i18n( $at + 1 ), number_format_i18n( count( $keys ) ) ),
+			wp_strip_all_tags( $this->checkout_text( 'cart', 'cart_step_of', 'Step [step] of [count]' ) )
+		);
+		echo '<div class="ec_checkout_steps_phone">';
+		if ( $at > 0 ) {
+			echo '<a class="ec_checkout_steps_back" href="' . esc_url( $steps[ $keys[ $at - 1 ] ][1] ) . '">' . esc_html( wp_strip_all_tags( $steps[ $keys[ $at - 1 ] ][0] ) ) . '</a>';
+		}
+		echo '<span class="ec_checkout_steps_count">' . esc_html( $count ) . ' <span aria-hidden="true">&middot;</span> <b>' . esc_html( wp_strip_all_tags( $steps[ $keys[ $at ] ][0] ) ) . '</b></span>';
+		echo '</div>';
+		echo '</nav>';
+	}
+
+	/**
+	 * 6.0.6: the order summary beside the classic checkout's details, shipping and payment steps ( ec_checkout_summary.php, a store's copy
+	 * in wp-easycart-data first ): the lines as the one-page checkout draws them ( read only ), the coupon and gift card as one row each,
+	 * the totals; on phones and narrow screens a bar at the top of the step that opens it ( ec-store.css, ec-checkout-summary.js ), except on
+	 * the payment step, where it is always open and sits above the terms and Place order.
+	 *
+	 * @since 6.0.6
+	 * @param string $step checkout_info | checkout_shipping | checkout_payment.
+	 */
+	public function display_checkout_summary( $step ) {
+		$wpec_summary_step = $step;
+		if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_checkout_summary.php' ) ) {
+			include EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_checkout_summary.php';
+		} else if ( file_exists( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_checkout_summary.php' ) ) {
+			include EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_checkout_summary.php';
+		} else {
+			include EC_PLUGIN_DIRECTORY . '/design/layout/base-responsive-v3/ec_checkout_summary.php';
+		}
+	}
+
+	/**
+	 * 6.0.6: an optional field's "( optional )" after its label ( Baymard: mark required and optional fields both ).
+	 *
+	 * @since 6.0.6
+	 * @return string HTML.
+	 */
+	public function optional_label() {
+		return ' <span class="ec_cart_optional">' . esc_html( wp_strip_all_tags( $this->checkout_text( 'cart_form_notices', 'cart_field_optional', '(optional)' ) ) ) . '</span>';
+	}
+
+	/**
+	 * 6.0.6: whether an optional address field starts behind its "+ Add …" link ( empty; a saved value shows the field ).
+	 *
+	 * @since 6.0.6
+	 * @param string $side  billing | shipping.
+	 * @param string $field address2 | company_name.
+	 * @return bool
+	 */
+	public function checkout_field_folds( $side, $field ) {
+		ob_start();
+		if ( 'shipping' === $side ) {
+			$this->display_shipping_input( $field );
+		} else {
+			$this->display_billing_input( $field );
+		}
+		$html = (string) ob_get_clean();
+		$fold = ! preg_match( '/\svalue="[^"]+"/', $html );
+		/**
+		 * Whether an optional address field starts folded behind its "+ Add …" link on the classic checkout.
+		 *
+		 * @since 6.0.6
+		 * @param bool   $fold  True while it is empty.
+		 * @param string $side  billing | shipping.
+		 * @param string $field address2 | company_name.
+		 */
+		return (bool) apply_filters( 'wp_easycart_checkout_field_folds', $fold, $side, $field );
+	}
+
+	/**
+	 * 6.0.6: the "+ Add apartment, suite, etc." / "+ Add company name" link that opens a folded field ( ec-checkout-summary.js ).
+	 *
+	 * @since 6.0.6
+	 * @param string $row_id The field row's id.
+	 * @param string $field  address2 | company_name.
+	 */
+	public function print_field_fold_link( $row_id, $field ) {
+		$text = ( 'company_name' === $field ) ? $this->checkout_text( 'cart_billing_information', 'cart_add_company', 'Add company name' ) : $this->checkout_text( 'cart_billing_information', 'cart_add_address2', 'Add apartment, suite, etc.' );
+		echo '<div class="ec_cart_input_row ec_checkout_add_row"><button type="button" class="ec_checkout_add_field" aria-expanded="false" aria-controls="' . esc_attr( $row_id ) . '">' . esc_html( wp_strip_all_tags( $text ) ) . '</button></div>';
 	}
 
 	public function display_billing() {
@@ -3786,7 +4068,7 @@ class ec_cartpage {
 		if ( $this->square_wallets_on() ) {
 		/* 6.0.5: a wallet button shows only once Square started it ( Safari drew a black Apple Pay button that did nothing when Apple Pay
 		   could not start ), and the one-page checkout's Express checkout strip lays out the buttons that did ( wpeasycart_express_layout(),
-		   ec-checkout-onepage.js ). With neither and no PayPal there, the strip is left out. */
+		   ec-express-strip.js ). With neither and no PayPal there, the strip is left out. */
 		echo '
 				function wpEasyCartSquareWalletShown( id, ready ) {
 					const button = document.getElementById( id );
@@ -3910,10 +4192,15 @@ class ec_cartpage {
 					body.append( \'last_4\', wpec_card.last4 || \'\' );
 					body.append( \'exp_month\', wpec_card.expMonth || \'\' );
 					body.append( \'exp_year\', wpec_card.expYear || \'\' );';
+		/* 6.0.6: the terms box's real state ( the one above the express buttons, or the checkout's own: ec-store.js ), so the order records
+		   what the shopper did, and whether this page sent the store's checks ( wp_easycart_checkout_needs ); an older ec-store.js answers as
+		   before. */
 		if ( get_option( 'ec_option_require_terms_agreement' ) ) {
 		echo '
-					body.append( \'ec_terms_agree\', 1 );';
+					body.append( \'ec_terms_agree\', ( \'function\' === typeof window.wpeasycart_express_terms_value ) ? window.wpeasycart_express_terms_value() : 1 );';
 		}
+		echo '
+					body.append( \'wpec_needs\', ( \'function\' === typeof window.wpeasycart_express_needs_sent ) ? window.wpeasycart_express_needs_sent() : 0 );';
 		echo '
 					if( jQuery( document.getElementById( \'ec_cart_is_subscriber\' ) ).length && jQuery( document.getElementById( \'ec_cart_is_subscriber\' ) ).is( \':checked\' ) ){
 						body.append( \'ec_cart_is_subscriber\', 1 );
@@ -4399,15 +4686,26 @@ class ec_cartpage {
 		}
 		if ( $this->square_wallets_on() ) {
 		echo '
+				/* 6.0.6: the store\'s terms box above the express buttons ( wp_easycart_checkout_needs::print_express() ): the wallet\'s sheet waits
+				   until it is ticked ( false ); null = no box on this page ( a store\'s copy of the template ), as before. */
+				function wpEasyCartExpressReady() {
+					return ( \'function\' === typeof window.wpeasycart_express_ready ) ? window.wpeasycart_express_ready( \'wallet\' ) : null;
+				}
 				const wpEasyCartGooglePayButton = document.getElementById( \'wp-easycart-square-google-pay-button\' );
 				if ( wpEasyCartGooglePay !== undefined && wpEasyCartGooglePayButton ) {
 					wpEasyCartGooglePayButton.addEventListener( \'click\', async function ( event ) {
+						if ( false === wpEasyCartExpressReady() ) {
+							return;
+						}
 						await wpEasyCartHandlePaymentMethodSubmission( event, wpEasyCartGooglePay );
 					} );
 				}
 				const wpEasyCartApplePayButton = document.getElementById( \'wp-easycart-square-apple-pay-button\' );
 				if ( wpEasyCartApplePay !== undefined && wpEasyCartApplePayButton ) {
 					wpEasyCartApplePayButton.addEventListener( \'click\', async function ( event ) {
+						if ( false === wpEasyCartExpressReady() ) {
+							return;
+						}
 						await wpEasyCartHandlePaymentMethodSubmission( event, wpEasyCartApplePay );
 					} );
 					/* 6.0.5: Square\'s Apple Pay button is a styled div ( role button ): Enter and Space press it, as a button. */
@@ -5403,7 +5701,7 @@ class ec_cartpage {
 					return false; /* 6.0.5: Stripe started no payment ( the server could not reach it, or Stripe refused ): a wallet could not pay */
 				}
 				if ( $is_payment ) {
-					echo '<div class="ec_cart_option_row" id="ec_apple_pay_row">
+					echo '<div class="ec_cart_option_row' . ( ( 'apple_pay' == $this->get_selected_payment_method() ) ? ' ec_payment_row_selected' : '' ) . '" id="ec_apple_pay_row">
 						<label class="ec_cart_option_label" for="ec_payment_apple"><input type="radio" class="no_wrap" name="ec_cart_payment_selection" id="ec_payment_apple" value="apple_pay"';
 						if ( $this->get_selected_payment_method() == "apple_pay" ) {
 							echo ' checked="checked"';
@@ -5516,6 +5814,8 @@ class ec_cartpage {
 							shipping_method: ( ev.shippingOption && ev.shippingOption.id ) ? ev.shippingOption.id : \'\','; /* 6.0.2: the intent charges the rate the sheet ends on */
 						}
 						echo '
+							ec_terms_agree: ( \'function\' === typeof window.wpeasycart_express_terms_value ) ? window.wpeasycart_express_terms_value() : 1,
+							wpec_needs: ( \'function\' === typeof window.wpeasycart_express_needs_sent ) ? window.wpeasycart_express_needs_sent() : 0, /* 6.0.6: the store checks the terms box before the payment is confirmed ( wp_easycart_checkout_needs ) */
 							language: wpeasycart_ajax_object.current_language,
 							nonce: \'' . esc_attr( wp_create_nonce( 'wp-easycart-get-stripe-shipping-dynamic-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ) . '\'
 						};
@@ -5558,9 +5858,9 @@ class ec_cartpage {
 											exp_year: ev.paymentMethod.card.exp_year,
 											email: ev.payerEmail,
 											phone: ev.payerPhone,';
-						if ( get_option( 'ec_option_require_terms_agreement' ) ) {
+						if ( get_option( 'ec_option_require_terms_agreement' ) ) { /* 6.0.6: what the shopper did ( it was 1 whatever happened ) */
 						echo '
-											ec_terms_agree: 1,';	
+											ec_terms_agree: ( \'function\' === typeof window.wpeasycart_express_terms_value ) ? window.wpeasycart_express_terms_value() : 1,';	
 						}					
 						echo '
 											clientSecret:clientSecret,
@@ -5602,7 +5902,7 @@ class ec_cartpage {
 													phone: ev.payerPhone,';
 								if ( get_option( 'ec_option_require_terms_agreement' ) ) {
 								echo '
-													ec_terms_agree: 1,';	
+													ec_terms_agree: ( \'function\' === typeof window.wpeasycart_express_terms_value ) ? window.wpeasycart_express_terms_value() : 1,';	
 								}
 								echo '
 													clientSecret:clientSecret,
@@ -5693,14 +5993,27 @@ class ec_cartpage {
 						paymentRequest: paymentRequest,
 						style: { paymentRequestButton: { height: wpec_pr_height + \'px\' } }
 					} );';
-				if ( get_option( 'ec_option_require_terms_agreement' ) ) {
+				/* 6.0.6: the store's terms box above the express buttons ( wp_easycart_checkout_needs::print_express() ) holds the sheet until it is
+				   ticked; a page without one ( a store's copy of the template, an older ec-store.js ) asks with the question, as before. */
 				echo '
 					prButton.on( \'click\', function( ev ) {
-						if ( !confirm( \'' . esc_js( wp_easycart_language()->get_text( 'cart_payment_information', 'cart_payment_review_agree' ) ) . '.\' ) ) {
-							paymentRequest.trigger( \'cancel\' );
-						}
-					} );';
+						var wpec_ready = ( \'function\' === typeof window.wpeasycart_express_ready ) ? window.wpeasycart_express_ready( \'wallet\' ) : null;
+						if ( false === wpec_ready ) {
+							ev.preventDefault();
+							return;
+						}';
+				if ( get_option( 'ec_option_require_terms_agreement' ) ) {
+				echo '
+						if ( null === wpec_ready ) {
+							if ( !confirm( \'' . esc_js( wp_easycart_language()->get_text( 'cart_payment_information', 'cart_payment_review_agree' ) ) . '.\' ) ) {
+								paymentRequest.trigger( \'cancel\' );
+							} else {
+								window.wpeasycart_express_terms_confirmed = true;
+							}
+						}';
 				}
+				echo '
+					} );';
 
 				/*
 				 * 6.0.4: the browser answers later, when the checkout may have drawn this button again ( ec_update_cart() on every cart
@@ -5980,8 +6293,8 @@ class ec_cartpage {
 					include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_paypal_express.php' );
 				} else if ( isset( $_GET['PID'] ) && isset( $_GET['PYID'] ) ) {
 						include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart_paypal_express.php' );
-				} else if ( get_option( 'ec_option_payment_third_party' ) == "paypal_advanced" ) {
-					$this->payment->show_paypal_iframe( $this->order_totals->grand_total );
+				/* 6.0.6: PayPal Advanced is retired ( wp_easycart_third_party_payment::retired() ): its Payflow Link frame replaced this step
+				   ( no other way to pay ) and could never make or pay an order, so a store still set to it gets the usual payment step. */
 				} else if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_payment.php' ) ) {
 					include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_payment.php' );
 				} else {
@@ -6062,6 +6375,15 @@ class ec_cartpage {
 	 * @return bool
 	 */
 	public function payment_method_allowed( $method ) {
+		/* 6.0.6: direct Affirm is retired ( wp_easycart_direct_affirm_retired() ): a checkout session that chose it falls back to another way to pay. */
+		if ( 'affirm' === (string) $method && ! get_option( 'ec_option_use_affirm' ) ) {
+			return false;
+		}
+		/* 6.0.6: no third party in use ( none chosen, or a retired one: Dwolla, PayPal Advanced ): a checkout session that chose the third
+		   party falls back to another way to pay. */
+		if ( 'third_party' === (string) $method && ! wp_easycart_third_party_payment::gateway() ) {
+			return false;
+		}
 		/**
 		 * Whether a payment method can pay this checkout.
 		 *
@@ -6082,13 +6404,16 @@ class ec_cartpage {
 	}
 
 	public function use_third_party() {
-		if ( get_option( 'ec_option_payment_third_party' ) )
+		if ( wp_easycart_third_party_payment::gateway() ) /* 6.0.6: never a retired third party ( Dwolla, PayPal Advanced ) */
 			return $this->payment_method_allowed( 'third_party' ); /* 6.0.4 */
 		else
 			return false;
 	}
 
 	public function ec_cart_display_third_party_form_start() {
+		if ( ! is_object( $this->payment->third_party ) ) {
+			return; /* 6.0.6: no third party in use ( a retired one: Dwolla, PayPal Advanced ); a store copy of ec_cart_third_party.php had a fatal error here */
+		}
 		$this->payment->third_party->initialize( (int) $_GET['order_id'] );
 		$this->payment->third_party->display_form_start();
 	}
@@ -6738,8 +7063,9 @@ class ec_cartpage {
 
 	/**
 	 * Why an add to cart post stops before anything is read or uploaded ( 6.0.2 ): 'unavailable' when the add to cart rules
-	 * refuse the product ( wp_easycart_product_can_add_to_cart() ), 'donation' when the donation amount is not a number of at
-	 * least the product's price, else ''. ec_db::add_to_cart() asks the same again.
+	 * refuse the product ( wp_easycart_product_can_add_to_cart() ), 'subscription' for a subscription ( 6.0.6: bought from its
+	 * sign-up page, never from the cart ), 'donation' when the donation amount is not a number of at least the product's price,
+	 * else ''. ec_db::add_to_cart() asks the same again.
 	 *
 	 * @since 6.0.2
 	 * @param int   $product_id   Product.
@@ -6747,11 +7073,15 @@ class ec_cartpage {
 	 * @return string
 	 */
 	private function add_to_cart_refusal( $product_id, $donation_raw ) {
+		global $wpdb;
 		if ( ! class_exists( 'wp_easycart_storefront_access' ) ) {
 			return '';
 		}
 		if ( true !== wp_easycart_product_can_add_to_cart( (int) $product_id ) ) {
 			return 'unavailable';
+		}
+		if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT is_subscription_item FROM ec_product WHERE product_id = %d', (int) $product_id ) ) ) {
+			return 'subscription';
 		}
 		$row = wp_easycart_storefront_access::product_row( (int) $product_id );
 		if ( $row && ! empty( $row->is_donation ) && is_wp_error( wp_easycart_storefront_access::donation_price( $donation_raw, $row->price ) ) ) {
@@ -6774,7 +7104,7 @@ class ec_cartpage {
 					if ( isset( $_POST['ec_option_' . (int) $optionset->option_id . "_" . (int) $optionitem->optionitem_id] ) ) {
 						$option_vals[] = array( 
 							"option_id" => (int) $optionset->option_id, 
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ), 
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ), 
 							"option_name" => sanitize_text_field( $optionset->option_name ), 
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ), 
@@ -6786,7 +7116,7 @@ class ec_cartpage {
 					} else if ( isset( $_POST['ec_option_adv_' . (int) $optionset->option_to_product_id . "_" . (int) $optionitem->optionitem_id] ) ) {
 						$option_vals[] = array( 
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6803,7 +7133,7 @@ class ec_cartpage {
 						$grid_quantity = $grid_quantity + (int) $_POST['ec_option_' . $optionset->option_id . "_" . $optionitem->optionitem_id];
 						$option_vals[] = array( 
 							"option_id" => (int) $optionset->option_id, 
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ), 
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ), 
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6816,7 +7146,7 @@ class ec_cartpage {
 						$grid_quantity = $grid_quantity + (int) $_POST['ec_option_adv_' . $optionset->option_to_product_id . "_" . $optionitem->optionitem_id];
 						$option_vals[] = array( 
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6832,7 +7162,7 @@ class ec_cartpage {
 					if ( isset( $_POST['ec_option_' . (int) $optionset->option_id] ) && $optionitem->optionitem_id == (int) $_POST['ec_option_' . (int) $optionset->option_id] ) {
 						$option_vals[] = array(
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6844,7 +7174,7 @@ class ec_cartpage {
 					} else if ( isset( $_POST['ec_option_adv_' . (int) $optionset->option_to_product_id] ) && $optionitem->optionitem_id == (int) $_POST['ec_option_adv_' . (int) $optionset->option_to_product_id] ) {
 						$option_vals[] = array( 
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6860,7 +7190,7 @@ class ec_cartpage {
 					if ( isset( $_FILES['ec_option_' . (int) $optionset->option_id] ) ) {
 						$option_vals[] = array(
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6872,7 +7202,7 @@ class ec_cartpage {
 					} else if ( isset( $_FILES['ec_option_adv_' . (int) $optionset->option_to_product_id] ) ) {
 						$option_vals[] = array(
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6914,7 +7244,7 @@ class ec_cartpage {
 					foreach ( $optionitems as $optionitem ) {
 						$option_vals[] = array(
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -6946,7 +7276,7 @@ class ec_cartpage {
 					if ( null !== $posted_value ) {
 						$option_vals[] = array(
 							"option_id" => (int) $optionset->option_id,
-							"option_label" => wp_easycart_escape_html( $optionset->option_label ),
+							"option_label" => wp_easycart_escape_html( wp_easycart_option_names::raw( $optionset ) ),
 							"option_name" => sanitize_text_field( $optionset->option_name ),
 							"optionitem_name" => wp_easycart_escape_html( $optionitem->optionitem_name ),
 							"option_type" => sanitize_text_field( $optionset->option_type ),
@@ -9426,12 +9756,14 @@ class ec_cartpage {
 			die();
 		}
 
-		/* 6.0.2 checkout protection: card and PayPal payments pass the gate first ( manual billing, redirect gateways,
-		   Amazon Pay and free orders charge nothing on this site ). */
+		/*
+		 * 6.0.2 checkout protection: card and PayPal payments pass the gate first ( manual billing, redirect gateways
+		 * and free orders charge nothing on this site ). 6.0.6: Amazon Pay too, as on the one-page checkout ( order_errors() ).
+		 */
 		$wpec_selection = isset( $_POST['ec_cart_payment_selection'] ) ? sanitize_key( wp_unslash( $_POST['ec_cart_payment_selection'] ) ) : '';
-		if ( class_exists( 'wp_easycart_checkout_guard' ) && $this->order_totals->grand_total > 0 && ( 'credit_card' === $wpec_selection || 'affirm' === $wpec_selection || isset( $_POST['paypal_order_id'] ) || isset( $_POST['paypal_payment_id'] ) ) ) {
+		if ( class_exists( 'wp_easycart_checkout_guard' ) && $this->order_totals->grand_total > 0 && ( 'credit_card' === $wpec_selection || 'affirm' === $wpec_selection || 'amazonpay' === $wpec_selection || isset( $_POST['paypal_order_id'] ) || isset( $_POST['paypal_payment_id'] ) ) ) {
 			$wpec_gate_args = array(
-				'gateway' => ( isset( $_POST['paypal_order_id'] ) || isset( $_POST['paypal_payment_id'] ) ) ? 'paypal' : (string) get_option( 'ec_option_payment_process_method' ),
+				'gateway' => ( isset( $_POST['paypal_order_id'] ) || isset( $_POST['paypal_payment_id'] ) ) ? 'paypal' : ( ( 'amazonpay' === $wpec_selection ) ? 'amazonpay' : (string) get_option( 'ec_option_payment_process_method' ) ),
 				'amount'  => (float) $this->order_totals->grand_total,
 			);
 			/* 6.0.2: a card form that posts the card to the store ( the direct card gateways ) is checked against the card's own
@@ -9443,6 +9775,13 @@ class ec_cartpage {
 					$wpec_gate_args['card_material'] = $wpec_material;
 					$wpec_gate_args['card_display']  = wp_easycart_checkout_guard::card_display( isset( $wpec_card->payment_method ) ? $wpec_card->payment_method : '', substr( preg_replace( '/\D/', '', (string) $wpec_card->card_number ), -4 ) );
 				}
+			} else if ( 'credit_card' === $wpec_selection && method_exists( 'wp_easycart_checkout_guard', 'tokenized_card' ) ) {
+				/* 6.0.6: a card the gateway took in the browser ( WP EasyCart PRO's NMI secure fields ) is named by what the gateway gave back. */
+				$wpec_tokenized = wp_easycart_checkout_guard::tokenized_card( $wpec_gate_args['gateway'] );
+				if ( $wpec_tokenized ) {
+					$wpec_gate_args['card_material'] = $wpec_tokenized['material'];
+					$wpec_gate_args['card_display']  = $wpec_tokenized['display'];
+				}
 			}
 			$wpec_gate = wp_easycart_checkout_guard::check( 'checkout', $wpec_gate_args );
 			if ( is_wp_error( $wpec_gate ) ) {
@@ -9452,11 +9791,8 @@ class ec_cartpage {
 		}
 
 		if ( isset( $_POST['ec_cart_payment_selection'] ) && 'amazonpay' == sanitize_text_field( $_POST['ec_cart_payment_selection'] ) ) {
-			global $wpdb;
-			$this->order->submit_order( "amazonpay" );
-			$amazonpay = new ec_amazonpay( );
-			$amazonpay->process_order( $this->cart_page, $this->permalink_divider, $this->order_totals->grand_total, $this->order->order_id ); 
-			
+			$this->process_submit_amazonpay_order();
+
 		} else if ( isset( $_POST['paypal_payment_id'] ) || isset( $_POST['paypal_order_id'] ) ) {
 			global $wpdb;
 
@@ -9570,8 +9906,11 @@ class ec_cartpage {
 			else
 				$payment_type = wp_easycart_language()->get_text( "ec_success", "cart_account_free_order" );
 
-			/* 6.0.2: a choice that places the order unpaid ( manual payment, a third party ) only when the store offers it. iDEAL is paid on the payment page and never placed here. */
-			if ( $this->order_totals->grand_total > 0 && ( ( 'manual_bill' == $payment_type && ! $this->use_manual_payment() ) || ( 'third_party' == $payment_type && ! $this->use_third_party() ) || 'ideal' == $payment_type ) ) {
+			/*
+			 * 6.0.2: a choice that places the order unpaid ( manual payment, a third party ) only when the store offers it. iDEAL is paid on the
+			 * payment page and never placed here. 6.0.6: nor direct Affirm, which is retired ( a page drawn before the update, a template copy ).
+			 */
+			if ( $this->order_totals->grand_total > 0 && ( ( 'manual_bill' == $payment_type && ! $this->use_manual_payment() ) || ( 'third_party' == $payment_type && ! $this->use_third_party() ) || 'ideal' == $payment_type || ( 'affirm' == $payment_type && ! $this->payment_method_allowed( 'affirm' ) ) ) ) {
 				header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_failed' ) ) ) );
 				die();
 			}
@@ -9580,100 +9919,178 @@ class ec_cartpage {
 				$GLOBALS['ec_cart_data']->cart_data->order_notes = stripslashes( sanitize_textarea_field( $_POST['ec_order_notes'] ) );
 			}
 
-			/************************************** 
-			Place 3Ds Payment Processing HERE
-			***************************************/
-			if ( get_option( 'ec_option_payment_process_method' ) == "nmi" && get_option( 'ec_option_nmi_3ds' ) == "2" ) { // 3D Secure
+			/* 6.0.6: NMI with Cardinal Centinel ( ec_option_nmi_3ds 2 ) is charged as NMI Direct Post: Cardinal ran 3-D Secure 1, which card networks
+			   retired in October 2022. process_3ds_final() and process_3ds_response() refuse what an older checkout page still posts to them. */
+			$submit_return_val = $this->order->submit_order( $payment_type );
+			do_action( 'wpeasycart_submit_order_complete' );
 
-				$response = $this->order->submit_order( $payment_type );
+			if ( 'gift-card-error' === $submit_return_val ) {
+				/* 6.0.4: the gift card could not be redeemed: the order was removed and nothing was charged ( a free order went to the
+				   success page of the removed order, the others to a payment error ). */
+				$GLOBALS['ec_cart_data']->save_session_to_db();
+				header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'giftcard_failed' ) ) ) );
+			} else if ( $this->order_totals->grand_total <= 0 ) {
+				$GLOBALS['ec_cart_data']->save_session_to_db();
+				header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $this->order->order_id ) ) ) );
+			} else if ( $payment_type == "manual_bill" ) { // Show fail message or the success landing page (including the manual bill notice).
+				if ( $submit_return_val == "1" ) {
+					$GLOBALS['ec_cart_data']->save_session_to_db();
+					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $this->order->order_id ) ) ) );
+				} else {
+					$GLOBALS['ec_cart_data']->save_session_to_db();
+					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'manualbill_failed' ) ) ) );
+				}
 
-				if ( $response && 'gift-card-error' !== $response ) { /* 6.0.4: a refused gift card removed the order */
-
-					$gateway = new ec_cardinal();
-					$gateway->initialize( $this->cart, $this->user, $this->shipping, $this->tax,
-										  $this->discount, $this->payment->credit_card, $this->order_totals, $this->order->order_id );
-
-					/* 6.0.2: the verified card form comes back to process_3ds_final(), which charges only this checkout's order, once. */
-					set_transient( 'wpec_3ds_order_' . (int) $this->order->order_id, wp_hash( $GLOBALS['ec_cart_data']->ec_cart_id, 'nonce' ), HOUR_IN_SECONDS );
-
-					$response = $gateway->secure_3d_lookup();
-
-					if ( $response == "ERROR" ) { // Failed to Process CC at Cardinal
-						$this->mysqli->remove_order( $this->order->order_id );
-						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_failed' ) ) ) );
-
-					} else if ( $response == "NO3DS" ) {
-						$this->process_nmi_no_3ds();
-
-					} else { // NO 3DS for User, Process Normally
-
-						/*
-						 * 6.0.4: an enrolled card never gets here ( the bank's page is shown and the request ends ), so Cardinal gave
-						 * an answer it knows no 3-D Secure for: charge this checkout's order without it, as NO3DS does. This branch
-						 * called submit_order() again, which made a second order, unpaid, and sent the shopper to it as a success.
-						 */
-						$this->process_nmi_no_3ds();
-					}
-				} else { // order failed to insert
+			} else if ( $payment_type == "affirm" ) {
+				if ( $submit_return_val == "1" ) {
+					$GLOBALS['ec_cart_data']->save_session_to_db();
+					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $this->order->order_id ) ) ) );
+				} else {
+					$GLOBALS['ec_cart_data']->save_session_to_db();
 					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_failed' ) ) ) );
 				}
 
-			/************************************** 
-			Place Standard Payment Processing HERE
-			***************************************/
-			} else { // Process Non-3D Secure (V3.2.4 and higher 3Ds)
-				$submit_return_val = $this->order->submit_order( $payment_type );
-				do_action( 'wpeasycart_submit_order_complete' );
+			} else if ( $payment_type == "third_party" ) { // Show the third party landing page
+				if ( $submit_return_val == "1" ) {
+					$GLOBALS['ec_cart_data']->save_session_to_db();
+					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'third_party', array( 'order_id' => (int) $this->order->order_id ) ) ) );
+				} else {
+					$GLOBALS['ec_cart_data']->save_session_to_db();
+					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'thirdparty_failed' ) ) ) );
+				}
 
-				if ( 'gift-card-error' === $submit_return_val ) {
-					/* 6.0.4: the gift card could not be redeemed: the order was removed and nothing was charged ( a free order went to the
-					   success page of the removed order, the others to a payment error ). */
-					$GLOBALS['ec_cart_data']->save_session_to_db();
-					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'giftcard_failed' ) ) ) );
-				} else if ( $this->order_totals->grand_total <= 0 ) {
-					$GLOBALS['ec_cart_data']->save_session_to_db();
-					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $this->order->order_id ) ) ) );
-				} else if ( $payment_type == "manual_bill" ) { // Show fail message or the success landing page (including the manual bill notice).
-					if ( $submit_return_val == "1" ) {
+			} else { // Either show the success landing page
+				if ( $submit_return_val == "1" ) {
+					if ( $this->order->payment->is_3d_auth )
+						$this->auth_3d_form();
+					else {
 						$GLOBALS['ec_cart_data']->save_session_to_db();
 						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $this->order->order_id ) ) ) );
-					} else {
-						$GLOBALS['ec_cart_data']->save_session_to_db();
-						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'manualbill_failed' ) ) ) );
 					}
-
-				} else if ( $payment_type == "affirm" ) {
-					if ( $submit_return_val == "1" ) {
-						$GLOBALS['ec_cart_data']->save_session_to_db();
-						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $this->order->order_id ) ) ) );
-					} else {
-						$GLOBALS['ec_cart_data']->save_session_to_db();
-						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_failed' ) ) ) );
-					}
-
-				} else if ( $payment_type == "third_party" ) { // Show the third party landing page
-					if ( $submit_return_val == "1" ) {
-						$GLOBALS['ec_cart_data']->save_session_to_db();
-						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'third_party', array( 'order_id' => (int) $this->order->order_id ) ) ) );
-					} else {
-						$GLOBALS['ec_cart_data']->save_session_to_db();
-						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'thirdparty_failed' ) ) ) );
-					}
-
-				} else { // Either show the success landing page
-					if ( $submit_return_val == "1" ) {
-						if ( $this->order->payment->is_3d_auth )
-							$this->auth_3d_form();
-						else {
-							$GLOBALS['ec_cart_data']->save_session_to_db();
-							header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $this->order->order_id ) ) ) );
-						}
-					} else {
-						header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_failed' ) ) ) );
-					}
+				} else {
+					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_failed' ) ) ) );
 				}
 			}
 		}
+	}
+
+	/**
+	 * Place order with Amazon Pay: the order is made, Amazon is told its total and the shopper finishes the payment on Amazon's page
+	 * ( WP EasyCart PRO's ec_amazonpay::process_order() ); Amazon's return completes the order.
+	 *
+	 * 6.0.6:
+	 * - The checks every other payment passes run first ( order_errors(): the session and address, a minimum order, the shipping zone,
+	 *   stock, a pickup date, a tax service that could not answer, an account the order needs, checkout protection ). Amazon Pay made the
+	 *   order without them.
+	 * - One order per Amazon checkout session: Place order holds the session's payment lock ( Amazon's return holds it too ). Sent again
+	 *   ( a double press, or back from Amazon's page ) it goes where the first went: Amazon's page for the order already made while the
+	 *   checkout is the same, the confirmation of an order Amazon has paid. A checkout that changed lets the waiting order go ( its gift
+	 *   card share back on the card ) before a new one is made.
+	 * - An order checkout could not make ( its gift card refused ) is never sent to Amazon.
+	 *
+	 * @since 6.0.6
+	 */
+	private function process_submit_amazonpay_order() {
+		global $wpdb;
+		$session_id = isset( $GLOBALS['ec_cart_data']->cart_data->amazon_session_id ) ? preg_replace( '/[^A-Za-z0-9\-]/', '', (string) $GLOBALS['ec_cart_data']->cart_data->amazon_session_id ) : '';
+		if ( '' === $session_id || ! class_exists( 'ec_amazonpay' ) ) {
+			/* Not back from Amazon ( or Amazon Pay is off ): nothing to pay with. */
+			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_failed' ) ) ) );
+			die();
+		}
+
+		$wpec_errors = $this->order_errors();
+		if ( ! empty( $wpec_errors ) ) {
+			$wpec_code = (string) $wpec_errors[0];
+			if ( in_array( $wpec_code, array( 'minimum_order', 'invalid_cart_shipping' ), true ) ) {
+				$wpec_page = '';
+			} else if ( in_array( $wpec_code, array( 'session_expired', 'invalid_address', 'invalid_checkout', 'stock_invalid', 'preorder_pickup', 'restaurant_closed', 'account_required', 'phone_required' ), true ) ) {
+				$wpec_page = 'checkout_info';
+			} else {
+				$wpec_page = 'checkout_payment';
+			}
+			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( $wpec_page, array( 'ec_cart_error' => $wpec_code ) ) ) );
+			die();
+		}
+
+		$wpec_lock = wp_easycart_payment_key_lock( 'amazonpay', $session_id );
+		$wpec_paid = wp_easycart_payment_key_order_id( 'amazonpay', $session_id );
+		if ( $wpec_paid ) {
+			wp_easycart_payment_key_unlock( 'amazonpay', $session_id );
+			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $wpec_paid ) ) ) );
+			die();
+		}
+		if ( false === $wpec_lock ) {
+			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_processing' ) ) ) );
+			die();
+		}
+		if ( true === $wpec_lock ) {
+			/* WP EasyCart PRO sends the shopper to Amazon and ends the request: the lock goes with it. */
+			add_action(
+				'shutdown',
+				function () use ( $session_id ) {
+					wp_easycart_payment_key_unlock( 'amazonpay', $session_id );
+				}
+			);
+		}
+
+		$amazonpay   = new ec_amazonpay();
+		$fingerprint = $this->amazonpay_checkout_fingerprint();
+		$placed_key  = 'wpec_amazon_placed_' . md5( $session_id );
+		$waiting     = method_exists( $amazonpay, 'pending_order_id' ) ? (int) $amazonpay->pending_order_id( $session_id ) : 0;
+		if ( $waiting ) {
+			$placed = get_transient( $placed_key );
+			if ( is_array( $placed ) && isset( $placed['order_id'], $placed['fingerprint'] ) && (int) $placed['order_id'] === $waiting && hash_equals( (string) $placed['fingerprint'], $fingerprint ) ) {
+				/* The same checkout again: Amazon's page for the order already made. */
+				$amazonpay->process_order( $this->cart_page, $this->permalink_divider, (float) $wpdb->get_var( $wpdb->prepare( 'SELECT grand_total FROM ec_order WHERE order_id = %d', $waiting ) ), $waiting );
+				die();
+			}
+			$waiting_giftcard = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT giftcard_id FROM ec_order WHERE order_id = %d', $waiting ) );
+			if ( method_exists( $amazonpay, 'release_order' ) && $amazonpay->release_order( $waiting ) && '' !== trim( $waiting_giftcard ) ) {
+				/* Its gift card share is back on the card: the payment step works the totals out again before the shopper places the order. */
+				header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment' ) ) );
+				die();
+			}
+		}
+
+		$wpec_result = $this->order->submit_order( 'amazonpay' );
+		if ( '1' !== (string) $wpec_result ) {
+			$GLOBALS['ec_cart_data']->save_session_to_db();
+			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => ( 'gift-card-error' === $wpec_result ) ? 'giftcard_failed' : 'payment_failed' ) ) ) );
+			die();
+		}
+		set_transient(
+			$placed_key,
+			array(
+				'order_id'    => (int) $this->order->order_id,
+				'fingerprint' => $fingerprint,
+			),
+			DAY_IN_SECONDS
+		);
+		$amazonpay->process_order( $this->cart_page, $this->permalink_divider, $this->order_totals->grand_total, $this->order->order_id );
+		die();
+	}
+
+	/**
+	 * What an Amazon Pay order is made of ( 6.0.6 ), so Place order sent again knows whether the order waiting for Amazon is still this
+	 * checkout: the cart's lines, the total before the gift card ( the card's balance moves when the order is made ), the codes, the
+	 * shipping method and the addresses.
+	 *
+	 * @since 6.0.6
+	 * @return string
+	 */
+	private function amazonpay_checkout_fingerprint() {
+		$cd    = $GLOBALS['ec_cart_data']->cart_data;
+		$lines = array();
+		foreach ( (array) $this->cart->cart as $cartitem ) {
+			$lines[] = array( (int) $cartitem->cartitem_id, (int) $cartitem->product_id, (float) $cartitem->quantity, round( (float) $cartitem->total_price, 2 ) );
+		}
+		$giftcard = ( is_object( $this->discount ) && isset( $this->discount->giftcard_discount ) ) ? (float) $this->discount->giftcard_discount : 0.0;
+		$parts    = array( $lines, round( (float) $this->order_totals->grand_total + $giftcard, 2 ) );
+		foreach ( array( 'email', 'coupon_code', 'giftcard', 'shipping_method', 'shipping_address_line_1', 'shipping_address_line_2', 'shipping_city', 'shipping_state', 'shipping_zip', 'shipping_country', 'billing_country' ) as $key ) {
+			$parts[] = isset( $cd->$key ) ? (string) $cd->$key : '';
+		}
+		return md5( (string) wp_json_encode( $parts ) );
 	}
 
 	public function auth_3d_form() {
@@ -9691,110 +10108,15 @@ class ec_cartpage {
 		echo "<SCRIPT LANGUAGE=\"Javascript\">document.ec_cart_3dauth_form.submit();</SCRIPT>";
 	}
 
-	public function process_nmi_no_3ds() {
-
-		$gateway = new ec_nmi();
-		if ( isset( $_POST['ec_expiration_month'] ) && isset( $_POST['ec_expiration_year'] ) ) {
-			$exp_month = sanitize_text_field( $_POST['ec_expiration_month'] );
-			$exp_year = sanitize_text_field( $_POST['ec_expiration_year'] );
-		} else {
-			$exp_date = sanitize_text_field( $_POST['ec_cc_expiration'] );
-			$exp_month = substr( $exp_date, 0, 2 );
-			$exp_year = substr( $exp_date, 5 );
-			if ( strlen( $exp_year ) == 2 ) {
-				$exp_year = "20" . $exp_year;
-			}
-		}
-		$credit_card = new ec_credit_card( 
-			$this->get_payment_type( $this->sanatize_card_number( sanitize_text_field($_POST['ec_card_number'] ) ) ), 
-			stripslashes( sanitize_text_field( $GLOBALS['ec_cart_data']->cart_data->billing_first_name ) ) . " " . stripslashes( sanitize_text_field( $GLOBALS['ec_cart_data']->cart_data->billing_last_name ) ),
-			$this->sanatize_card_number( sanitize_text_field($_POST['ec_card_number'] ) ),
-			$exp_month,
-			$exp_year,
-			sanitize_text_field( $_POST['ec_security_code'] )
-		);
-		$order_id = (int) $this->order->order_id; /* 6.0.2: the order this checkout just made ( the checkout form posts no order id ) */
-		delete_transient( 'wpec_3ds_order_' . $order_id );
-		$gateway->initialize( $this->cart, $this->user, $this->shipping, $this->tax, $this->discount, $credit_card, $this->order_totals, $order_id );
-		$result = $gateway->process_credit_card();
-
-		if ( $result ) {
-
-			$this->mysqli->update_order_status( $order_id, "6" );
-
-			do_action( 'wpeasycart_order_paid', $order_id );
-
-			$db_admin = new ec_db_admin();
-			$order_row = $db_admin->get_order_row_admin( $order_id );
-			$order_display = new ec_orderdisplay( $order_row, true, true );
-			$order_display->send_email_receipt();
-
-			$this->mysqli->clear_tempcart( $GLOBALS['ec_cart_data']->ec_cart_id );
-			$GLOBALS['ec_cart_data']->checkout_session_complete();
-
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => $order_id ) ) ) );
-
-		} else {
-			/** This action is documented in inc/classes/core/ec_order.php ( 6.0.4: checkout protection counts NMI 3-D Secure declines too ). */
-			do_action( 'wpeasycart_payment_failed', $order_id, (string) $gateway->get_response_message(), 'nmi', $this->order );
-			$this->mysqli->remove_order( $order_id );
-			$GLOBALS['ec_cart_data']->save_session_to_db();
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
-		}
-	}
-
+	/**
+	 * The card form NMI's Cardinal Centinel step posted back to ( ec_page=3dsprocess ).
+	 *
+	 * 6.0.6: Cardinal Centinel ( 3-D Secure 1 ) is retired and nothing is charged here: a form an older checkout page still posts goes back
+	 * to the payment step with the 3-D Secure message. NMI with ec_option_nmi_3ds 2 is charged as Direct Post in process_submit_order().
+	 */
 	public function process_3ds_final() {
-		/* 6.0.2: only the card form made for this checkout's own order ( NMI with 3-D Secure ), and only once. */
-		global $wpdb;
-		$order_id = ( isset( $_POST['order_id'] ) ) ? (int) $_POST['order_id'] : 0;
-		$bound    = ( $order_id ) ? get_transient( 'wpec_3ds_order_' . $order_id ) : false;
-		$unpaid   = ( $order_id ) ? $wpdb->get_var( $wpdb->prepare( 'SELECT ec_order.order_id FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_id = %d AND ( ec_orderstatus.is_approved IS NULL OR ec_orderstatus.is_approved = 0 )', $order_id ) ) : false;
-		if ( ! class_exists( 'ec_nmi' ) || 'nmi' != get_option( 'ec_option_payment_process_method' ) || '2' != get_option( 'ec_option_nmi_3ds' ) || ! $unpaid || ! is_string( $bound ) || ! hash_equals( $bound, wp_hash( $GLOBALS['ec_cart_data']->ec_cart_id, 'nonce' ) ) ) {
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
-			die();
-		}
-		delete_transient( 'wpec_3ds_order_' . $order_id );
-
-		$gateway = new ec_nmi();
-		if ( isset( $_POST['ec_expiration_month'] ) && isset( $_POST['ec_expiration_year'] ) ) {
-			$exp_month = sanitize_text_field( $_POST['ec_expiration_month'] );
-			$exp_year = sanitize_text_field( $_POST['ec_expiration_year'] );
-		} else {
-			$exp_date = sanitize_text_field( $_POST['ec_cc_expiration'] );
-			$exp_month = substr( $exp_date, 0, 2 );
-			$exp_year = substr( $exp_date, 5 );
-			if ( strlen( $exp_year ) == 2 ) {
-				$exp_year = "20" . $exp_year;
-			}
-		}
-		$credit_card = new ec_credit_card( 
-			$this->get_payment_type( $this->sanatize_card_number( sanitize_text_field( $_POST['ec_card_number'] ) ) ),
-			stripslashes( sanitize_text_field( $GLOBALS['ec_cart_data']->cart_data->billing_first_name ) ) . " " . stripslashes( sanitize_text_field( $GLOBALS['ec_cart_data']->cart_data->billing_last_name ) ),
-			$this->sanatize_card_number( sanitize_text_field( $_POST['ec_card_number'] ) ),
-			$exp_month,
-			$exp_year,
-			sanitize_text_field( $_POST['ec_security_code'] )
-		);
-		$gateway->initialize( $this->cart, $this->user, $this->shipping, $this->tax, $this->discount, $credit_card, $this->order_totals, $order_id );
-		$result = $gateway->process_3ds();
-
-		if ( $result ) {
-			$this->mysqli->update_order_status( $order_id, "6" );
-			do_action( 'wpeasycart_order_paid', $order_id );
-			$db_admin = new ec_db_admin();
-			$order_row = $db_admin->get_order_row_admin( $order_id );
-			$order_display = new ec_orderdisplay( $order_row, true, true );
-			$order_display->send_email_receipt();
-			$this->mysqli->clear_tempcart( $GLOBALS['ec_cart_data']->ec_cart_id );
-			$GLOBALS['ec_cart_data']->checkout_session_complete();
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => $order_id ) ) ) );
-		} else {
-			/** This action is documented in inc/classes/core/ec_order.php ( 6.0.4: checkout protection counts NMI 3-D Secure declines too ). */
-			do_action( 'wpeasycart_payment_failed', $order_id, (string) $gateway->get_response_message(), 'nmi', $this->order );
-			$this->mysqli->remove_order( $order_id );
-			$GLOBALS['ec_cart_data']->save_session_to_db();
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
-		}
+		header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
+		die();
 	}
 
 	public function process_3dsecure_response() {
@@ -9850,23 +10172,14 @@ class ec_cartpage {
 		}
 	}
 
+	/**
+	 * Cardinal Centinel's return from the card issuer's page ( ec_page=3ds ).
+	 *
+	 * 6.0.6: Cardinal Centinel is retired: a return that arrives anyway goes back to the payment step with the 3-D Secure message.
+	 */
 	public function process_3ds_response() {
-		if ( isset( $_GET['order_id'] ) && class_exists( 'ec_cardinal' ) ) { /* 6.0.2: Cardinal ships with WP EasyCart PRO */
-			$order_id = (int) $_GET['order_id'];
-			$db = new ec_db_admin();
-			$order = $db->get_order_row_admin( $order_id );
-			if ( $order ) {
-				$gateway = new ec_cardinal();
-				$response = $gateway->secure_3d_auth( $order_id, $order, $_POST );
-				if ( ! $response ) {
-					header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
-				}
-			} else {// No VALID Order ID Returned, Likely Fraud
-				header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
-			}
-		} else {// No Order ID Returned, Likely Fraud
-			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
-		}
+		header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => '3dsecure_failed' ) ) ) );
+		die();
 	}
 
 	private function process_realex_redirect() {
@@ -9877,72 +10190,123 @@ class ec_cartpage {
 		}
 	}
 
+	/**
+	 * Realex's answer for a hosted payment ( ec_page=realex_response: HPP mode's MERCHANT_RESPONSE_URL, or the response address set in
+	 * the Realex account for the redirect page ).
+	 *
+	 * 6.0.6: the answer is checked against its SHA1HASH ( and MD5HASH when Realex sends one ) on the fields as Realex sent them ( they
+	 * were slashed and run through sanitize_text_field() first, so a message with a quote never matched ), for an order placed with
+	 * Realex, and a paid answer marks the order paid once ( wp_easycart_third_party_payment::paid(): the same answer posted again took
+	 * the stock and sent the receipt again ). A refused payment is Card Denied. Realex shows the shopper this address's page, so the
+	 * page sends them back to the store ( realex_return_page() ); it was the cart page drawn on Realex's site.
+	 */
 	private function process_realex_response() {
-		if ( isset( $_POST['ORDER_ID'] ) ) {
-			global $wpdb;
-			$mysqli = new ec_db();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Realex's answer, checked against its hash with the store's shared secret ( realex_response_apply() ).
+		if ( ! isset( $_POST['ORDER_ID'] ) ) {
+			return;
+		}
+		$answer = $this->realex_response_apply( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hashed exactly as Realex sent it, sanitized where it is kept.
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$this->realex_return_page( $answer['paid'], $answer['order_id'] );
+		exit;
+	}
 
-			$response_string = print_r( $_POST, true );
+	/**
+	 * Check and apply Realex's answer.
+	 *
+	 * @since 6.0.6
+	 * @param array $post The answer ( unslashed ).
+	 * @return array paid ( the order is paid now or was already ), order_id, signed.
+	 */
+	public function realex_response_apply( $post ) {
+		$post  = (array) $post;
+		$field = function ( $key ) use ( $post ) {
+			return ( isset( $post[ $key ] ) && is_scalar( $post[ $key ] ) ) ? (string) $post[ $key ] : '';
+		};
+		$logged = map_deep( $post, 'sanitize_text_field' );
 
-			$realex_merchant_id = get_option( 'ec_option_realex_thirdparty_merchant_id' );
-			$realex_secret = get_option( 'ec_option_realex_thirdparty_secret' );
-			$realex_currency = get_option( 'ec_option_realex_thirdparty_currency' );
+		$mysqli             = new ec_db();
+		$realex_merchant_id = (string) get_option( 'ec_option_realex_thirdparty_merchant_id' );
+		$realex_secret      = (string) get_option( 'ec_option_realex_thirdparty_secret' );
+		$order_id           = $field( 'ORDER_ID' );
+		$result             = $field( 'RESULT' );
+		$authcode           = $field( 'AUTHCODE' );
+		$message            = $field( 'MESSAGE' );
+		$pasref             = $field( 'PASREF' );
+		$order_number       = ctype_digit( $order_id ) ? (int) $order_id : 0;
 
-			$timestamp = sanitize_text_field( $_POST['TIMESTAMP'] );
-			$result = sanitize_text_field( $_POST['RESULT'] );
-			$order_id = sanitize_text_field( $_POST['ORDER_ID'] );
-			$message = sanitize_text_field( $_POST['MESSAGE'] );
-			$authcode = sanitize_text_field( $_POST['AUTHCODE'] );
-			$pasref = sanitize_text_field( $_POST['PASREF'] );
-			$realexmd5 = sanitize_text_field( $_POST['MD5HASH'] );
+		$tmp    = $field( 'TIMESTAMP' ) . '.' . $realex_merchant_id . '.' . $order_id . '.' . $result . '.' . $message . '.' . $pasref . '.' . $authcode;
+		$sha1   = sha1( sha1( $tmp ) . '.' . $realex_secret );
+		$md5    = md5( md5( $tmp ) . '.' . $realex_secret );
+		$signed = '' !== $realex_secret && hash_equals( $sha1, strtolower( $field( 'SHA1HASH' ) ) ) && ( '' === $field( 'MD5HASH' ) || hash_equals( $md5, strtolower( $field( 'MD5HASH' ) ) ) );
 
-			$tmp = "$timestamp.$realex_merchant_id.$order_id.$result.$message.$pasref.$authcode";
-
-			$md5hash = md5($tmp);
-			$tmp_md5 = "$md5hash.$realex_secret";
-			$md5hash = md5($tmp_md5);
-
-			$sha1hash = sha1($tmp);
-			$tmp_sha1 = "$sha1hash.$realex_secret";
-			$sha1hash = sha1($tmp_sha1);
-
-			if ( $md5hash == $_POST['MD5HASH'] && $sha1hash == $_POST['SHA1HASH'] ) {
-				$mysqli->insert_response( $order_id, 0, "Realex Third Party", $response_string );
-				if ( $_POST['RESULT'] == '00' ) { 
-					$mysqli->update_order_status( $order_id, "10" );
-					do_action( 'wpeasycart_order_paid', $order_id );
-					$db_admin = new ec_db_admin();
-					$order_row = $db_admin->get_order_row_admin( $order_id );
-					$orderdetails = $db_admin->get_order_details_admin( $order_id );
-					foreach ( $orderdetails as $orderdetail ) {
-						$product = $wpdb->get_row( $wpdb->prepare( "SELECT ec_product.* FROM ec_product WHERE ec_product.product_id = %d", $orderdetail->product_id ) );
-						if ( $product ) {
-							if ( $product->use_optionitem_quantity_tracking ) {
-								$db_admin->update_quantity_value( $orderdetail->quantity, $orderdetail->product_id, $orderdetail->optionitem_id_1, $orderdetail->optionitem_id_2, $orderdetail->optionitem_id_3, $orderdetail->optionitem_id_4, $orderdetail->optionitem_id_5 );
-							}
-							$db_admin->update_product_stock( $orderdetail->product_id, $orderdetail->quantity );
-							$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log( order_id, order_log_key ) VALUES( %d, "order-stock-update" )', $order_id ) );
-							$order_log_id = $wpdb->insert_id;
-							$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "product_id", %s )', $order_log_id, $order_id, $orderdetail->product_id ) );
-							$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, "quantity", %s )', $order_log_id, $order_id, '-' . $orderdetail->quantity ) );
-						}
-					}
-					$order_display = new ec_orderdisplay( $order_row, true, true );
-					$order_display->send_email_receipt();
-					$order_display->send_gift_cards();
-				} else if ( $_POST['AUTHCODE'] == 'refund' ) { 
-					$mysqli->update_order_status( $order_id, "16" );
-					do_action( 'wpeasycart_full_order_refund', $order_id );
-				} else {
-					$mysqli->update_order_status( $order_id, "8" );
-				}
+		$paid = false;
+		if ( ! $signed ) {
+			$mysqli->insert_response( $order_number, 1, 'Realex Third Party', 'The answer did not match its hash, so it was ignored. ' . print_r( $logged, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry.
+		} else {
+			$mysqli->insert_response( $order_number, 0, 'Realex Third Party', print_r( $logged, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry.
+			$order = class_exists( 'wp_easycart_third_party_payment' ) ? wp_easycart_third_party_payment::order( $order_number ) : null;
+			if ( '00' === $result && $order ) {
+				/* The request named this order and its amount under the shared secret, so the answer is for that amount. */
+				$amount = ctype_digit( $field( 'AMOUNT' ) ) ? (int) $field( 'AMOUNT' ) / 100 : (float) $order->grand_total;
+				$marked = wp_easycart_third_party_payment::paid(
+					$order_number,
+					array(
+						'gateway'   => 'realex_thirdparty',
+						'label'     => 'Realex',
+						'amount'    => $amount,
+						'reference' => substr( sanitize_text_field( $pasref ), 0, 64 ),
+					)
+				);
+				$paid   = ( true === $marked || false === $marked );
+			} elseif ( 'refund' === $authcode && $order && 'realex_thirdparty' === (string) $order->payment_method && 16 !== (int) $order->orderstatus_id ) {
+				$mysqli->update_order_status( $order_number, '16' );
+				do_action( 'wpeasycart_full_order_refund', $order_number );
+			} elseif ( $order && 'realex_thirdparty' === (string) $order->payment_method ) {
+				wp_easycart_third_party_payment::failed( $order_number, 'Realex', sanitize_text_field( $message ) );
 			}
 		}
+		return array(
+			'paid'     => $paid,
+			'order_id' => $order_number,
+			'signed'   => $signed,
+		);
+	}
+
+	/**
+	 * The page Realex shows the shopper after the payment: back to the store's order confirmation ( paid ) or the payment step.
+	 *
+	 * @since 6.0.6
+	 * @param bool $paid     The order is paid.
+	 * @param int  $order_id Order.
+	 * @return void
+	 */
+	private function realex_return_page( $paid, $order_id ) {
+		$url = $paid ? wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $order_id ) ) : wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'thirdparty_failed' ) );
+		$url = esc_url_raw( $url );
+		if ( ! headers_sent() ) {
+			nocache_headers();
+			header( 'Content-Type: text/html; charset=utf-8' );
+		}
+		echo '<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=' . esc_attr( $url ) . '"><title>' . esc_html( get_bloginfo( 'name' ) ) . '</title></head><body>';
+		echo '<p><a href="' . esc_url( $url ) . '" target="_top">' . esc_html( $paid ? __( 'Your payment is complete. Return to the store.', 'wp-easycart' ) : __( 'Your payment was not completed. Return to the store.', 'wp-easycart' ) ) . '</a></p>';
+		echo '<script>window.top.location.href = ' . wp_json_encode( $url ) . ';</script>';
+		echo '</body></html>';
 	}
 
 	private function process_paymentexpress_thirdparty_response() {
+		if ( ! class_exists( 'ec_paymentexpress_thirdparty' ) ) {
+			return; /* 6.0.6: a store not set to PxPay has no PxPay class ( new ec_paymentexpress_thirdparty() was a fatal error for any visitor ) */
+		}
 		$gateway = new ec_paymentexpress_thirdparty();
-		$gateway->update_order_status();
+		$paid    = $gateway->update_order_status();
+		if ( false === $paid ) {
+			/* 6.0.6: WP EasyCart PRO 6.0.6 says whether PxPay's answer paid the order ( its MerchantReference and amount are checked );
+			   a payment that did not go through keeps the cart for another try. An older PRO answers nothing and goes on as before. */
+			$GLOBALS['ec_cart_data']->save_session_to_db();
+			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'thirdparty_failed' ) ) ) );
+			return;
+		}
 		$db = new ec_db();
 		$db->clear_tempcart( $GLOBALS['ec_cart_data']->ec_cart_id );
 		$GLOBALS['ec_cart_data']->save_session_to_db();	
@@ -9950,9 +10314,44 @@ class ec_cartpage {
 	}
 
 	private function process_third_party_forward() {
-		$this->payment->third_party->initialize( (int) $_GET['order_id'] );
+		$target = $this->third_party_forward_target( isset( $_GET['order_id'] ) ? (int) $_GET['order_id'] : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the shopper's own order, matched to their session.
+		if ( '' !== $target ) {
+			header( 'location: ' . esc_url_raw( $target ) );
+			die();
+		}
 		$this->payment->third_party->display_auto_forwarding_form();
 		die();
+	}
+
+	/**
+	 * Where the forwarding page ( ec_page=third_party ) sends the shopper: '' to the third party's page, else an address in the store.
+	 *
+	 * 6.0.6: only the shopper's own order ( the third party's initialize() finds it by the session's guest key or account ) that still
+	 * waits for its payment is sent to the third party. A reload of the page, or the browser's back button, forwarded an order that
+	 * was already paid ( PxPay, CashFree and Nets registered a new payment each time ), and an order that was not the shopper's drew
+	 * a form of empty values.
+	 *
+	 * @since 6.0.6
+	 * @param int $order_id Order.
+	 * @return string '' to forward; the order confirmation for a paid order; the payment step for any other ( and when the store has no
+	 *                third party in use ).
+	 */
+	public function third_party_forward_target( $order_id ) {
+		/* 6.0.6: with no third party in use ( none chosen, or a retired one: Dwolla, PayPal Advanced ) there is nowhere to send the order. */
+		if ( (int) $order_id <= 0 || ! is_object( $this->payment->third_party ) || false === $this->payment->third_party->initialize( (int) $order_id ) ) {
+			return wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'thirdparty_failed' ) );
+		}
+		if ( ! class_exists( 'wp_easycart_third_party_payment' ) ) {
+			return '';
+		}
+		$order = wp_easycart_third_party_payment::order( (int) $order_id );
+		if ( ! $order || wp_easycart_third_party_payment::awaiting( $order ) ) {
+			return '';
+		}
+		if ( in_array( (int) $order->orderstatus_id, array( 16, 19 ), true ) ) {
+			return wpeasycart_links()->get_cart_page( 'checkout_payment' ); /* refunded or cancelled */
+		}
+		return wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $order_id ) );
 	}
 
 	public function process_login_user( $redirect = true ) {

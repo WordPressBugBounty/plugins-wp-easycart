@@ -97,7 +97,7 @@ $ecrs_off_until  = ( $ecrs_offline && ! empty( $ecrs_data->offline_until ) ) ? (
 			<span class="ecreg-path-tag"><?php esc_html_e( 'Most people start here', 'wp-easycart' ); ?></span>
 			<span class="dashicons dashicons-clock ecreg-path-icon"></span>
 			<h3><?php esc_html_e( 'Try Pro free for 14 days', 'wp-easycart' ); ?></h3>
-			<p><?php esc_html_e( 'One click activates a trial on this site. No credit card. When it ends the Pro panels lock again and nothing is lost.', 'wp-easycart' ); ?></p>
+			<p><?php esc_html_e( 'Enter your email to activate a trial on this site. No credit card. When it ends the Pro panels lock again and nothing is lost.', 'wp-easycart' ); ?></p>
 			<a class="ecv2-btn ecv2-btn-primary ecreg-path-cta" href="<?php echo esc_url( $ecrs_trial ); ?>"><?php esc_html_e( 'Start free trial', 'wp-easycart' ); ?></a>
 			<span class="ecreg-path-fine"><?php esc_html_e( 'One trial per site.', 'wp-easycart' ); ?></span>
 		</div>
@@ -297,7 +297,7 @@ $ecrs_off_until  = ( $ecrs_offline && ! empty( $ecrs_data->offline_until ) ) ? (
 		<div class="ecreg-path">
 			<span class="dashicons dashicons-star-filled ecreg-path-icon"></span>
 			<h3><?php esc_html_e( 'Upgrade to Premium', 'wp-easycart' ); ?></h3>
-			<p><?php echo esc_html( 'upgrade' === $ecrs_offer['mode'] ? __( 'Everything in Pro plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Desktop, Facebook & Instagram and the mobile apps, with QuickBooks Online and Xero coming soon. Change your plan in your WP EasyCart account, and your key stays the same.', 'wp-easycart' ) : __( 'Everything in Pro plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Desktop, Facebook & Instagram and the mobile apps, with QuickBooks Online and Xero coming soon. Your key stays the same.', 'wp-easycart' ) ); ?></p>
+			<p><?php echo esc_html( 'upgrade' === $ecrs_offer['mode'] ? __( 'Everything in Pro plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Online, QuickBooks Desktop, Xero, Facebook & Instagram and the mobile apps. Change your plan in your WP EasyCart account, and your key stays the same.', 'wp-easycart' ) : __( 'Everything in Pro plus every extension: ShipStation, Stamps.com, AvaTax, QuickBooks Online, QuickBooks Desktop, Xero, Facebook & Instagram and the mobile apps. Your key stays the same.', 'wp-easycart' ) ); ?></p>
 			<a class="ecv2-btn ecreg-path-cta" href="<?php echo esc_url( $ecrs_v3 ? $ecrs_account : $ecrs_upgrade ); ?>" target="_blank"><?php echo esc_html( $ecrs_offer['cta'] ); ?> <span class="dashicons dashicons-external"></span></a>
 		</div>
 		<?php else : ?>
@@ -317,7 +317,7 @@ $ecrs_off_until  = ( $ecrs_offline && ! empty( $ecrs_data->offline_until ) ) ? (
 				<p><?php esc_html_e( 'Your extensions keep running with their current settings. Renew to install, update and change them.', 'wp-easycart' ); ?></p>
 				<a class="ecv2-btn ecreg-path-cta" href="<?php echo esc_url( $ecrs_ext_url ); ?>"><?php esc_html_e( 'Open Extensions', 'wp-easycart' ); ?></a>
 			<?php else : ?>
-				<p><?php esc_html_e( 'ShipStation, Stamps.com, AvaTax, QuickBooks Desktop, Facebook & Instagram and the mobile apps are included with your license, and QuickBooks Online and Xero will be when they\'re released.', 'wp-easycart' ); ?></p>
+				<p><?php esc_html_e( 'ShipStation, Stamps.com, AvaTax, QuickBooks Online, QuickBooks Desktop, Xero, Facebook & Instagram and the mobile apps are included with your license.', 'wp-easycart' ); ?></p>
 				<a class="ecv2-btn ecreg-path-cta" href="<?php echo esc_url( $ecrs_ext_url ); ?>"><?php esc_html_e( 'Open Extensions', 'wp-easycart' ); ?></a>
 			<?php endif; ?>
 		</div>

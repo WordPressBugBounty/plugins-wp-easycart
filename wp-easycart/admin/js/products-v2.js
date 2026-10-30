@@ -2975,6 +2975,11 @@
 					if ( response.success ) {
 						var results = response.data.results;
 						var html = '';
+						/* 6.0.6: a name no category has can be made here ( Enter or the Create row ). */
+						var exact = false;
+						for ( var e = 0; e < results.length; e++ ) {
+							if ( String( results[ e ].name ).toLowerCase() === search_val.toLowerCase() ) { exact = true; }
+						}
 						if ( results.length === 0 ) {
 							html = '<div class="ecv2-cat-hint">' + ecv2_esc_html( ecv2_lang.cat_no_results ) + '</div>';
 						} else {
@@ -2993,6 +2998,12 @@
 								}
 							}
 						}
+						if ( ! exact ) {
+							html += '<div class="ecv2-cat-result-item ecv2-cat-create" data-cat-name="' + ecv2_esc_html( search_val ) + '">';
+							html += '<span>' + ecv2_esc_html( ( ecv2_lang.cat_create || 'Create “%s”' ).replace( '%s', search_val ) ) + '</span>';
+							html += '<span class="ecv2-cat-result-add">+ ' + ecv2_esc_html( ecv2_lang.cat_new || 'New' ) + '</span>';
+							html += '</div>';
+						}
 						$popover.find( '.ecv2-cat-results' ).html( html );
 					}
 				},
@@ -3004,8 +3015,76 @@
 	});
 
 
+	/* 6.0.6: make the category typed ( or use the one already called so ) and add it to the product. */
+	function ecv2_cat_create( $popover, name ) {
+		var $cell = $popover.closest( '.ecv2-category-cell' );
+		var $input = $popover.find( '.ecv2-cat-search-input' );
+		if ( '' === name || $popover.data( 'creating' ) ) { return; }
+		$popover.data( 'creating', true );
+		clearTimeout( ecv2_cat_search_timer );
+		$input.prop( 'disabled', true );
+		$popover.find( '.ecv2-cat-search-spinner' ).show();
+		$.ajax( {
+			url: wpeasycart_admin_ajax_object.ajax_url,
+			type: 'POST',
+			data: {
+				action: 'ecv2_category_create_add',
+				product_id: $popover.data( 'product-id' ),
+				name: name,
+				wp_easycart_nonce: $popover.data( 'nonce' )
+			},
+			success: function( response ) {
+				if ( response && response.success ) {
+					var categories = response.data.categories;
+					ecv2_update_category_display( $cell, categories );
+					$popover.find( '.ecv2-cat-assigned-list' ).html( ecv2_render_assigned_categories( categories ) );
+					$popover.find( '.ecv2-cat-results' ).empty();
+					$input.val( '' );
+					ecv2_toast( response.data.created ? ( ecv2_lang.cat_created || 'Category created and added.' ) : ( response.data.assigned ? ecv2_lang.cat_already_assigned : ecv2_lang.cat_added ), response.data.assigned ? 'info' : 'success' );
+				} else {
+					ecv2_toast( ( response && response.data && response.data.message ) || ecv2_lang.error, 'error' );
+				}
+			},
+			error: function() {
+				ecv2_toast( ecv2_lang.error, 'error' );
+			},
+			complete: function() {
+				$popover.data( 'creating', false );
+				$popover.find( '.ecv2-cat-search-spinner' ).hide();
+				$input.prop( 'disabled', false ).trigger( 'focus' );
+			}
+		} );
+	}
+
+	$( document ).on( 'click', '.ecv2-cat-create', function() {
+		var $item = $( this );
+		ecv2_cat_create( $item.closest( '.ecv2-cat-popover' ), String( $item.data( 'cat-name' ) || '' ).trim() );
+	} );
+
+	/* Enter: the category of that name ( listed, not yet added ), else a new one; never the list's own form. */
+	$( document ).on( 'keydown', '.ecv2-cat-search-input', function( e ) {
+		if ( 13 !== e.which ) { return; }
+		e.preventDefault();
+		var $popover = $( this ).closest( '.ecv2-cat-popover' );
+		var name = $( this ).val().trim();
+		if ( '' === name ) { return; }
+		var lc = name.toLowerCase();
+		var $listed = $popover.find( '.ecv2-cat-result-item[data-cat-id]' ).filter( function() {
+			return String( $( this ).data( 'cat-name' ) ).toLowerCase() === lc;
+		} );
+		if ( $listed.length ) {
+			if ( $listed.first().hasClass( 'ecv2-cat-result-item-assigned' ) ) {
+				ecv2_toast( ecv2_lang.cat_already_assigned, 'info' );
+			} else {
+				$listed.first().trigger( 'click' );
+			}
+			return;
+		}
+		ecv2_cat_create( $popover, name );
+	} );
+
 	// Add category from search results.
-	$( document ).on( 'click', '.ecv2-cat-result-item:not(.ecv2-cat-result-item-assigned)', function() {
+	$( document ).on( 'click', '.ecv2-cat-result-item:not(.ecv2-cat-result-item-assigned):not(.ecv2-cat-create)', function() {
 		var $item = $( this );
 		var $popover = $item.closest( '.ecv2-cat-popover' );
 		var $cell = $popover.closest( '.ecv2-category-cell' );

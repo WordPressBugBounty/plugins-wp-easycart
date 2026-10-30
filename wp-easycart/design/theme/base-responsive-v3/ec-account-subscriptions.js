@@ -154,6 +154,61 @@
 		return false;
 	}
 
+	/**
+	 * The quantity's limits for the plan chosen ( 6.0.6 ): the fewest, the most and the step a customer may choose, and the words for
+	 * a number outside them. The plan the subscription is on uses the box's own min / max / step ( a per-seat plan's fewest and most
+	 * seats; one that only adds seats starts at the seats it has; else 1 to 1,000,000 ) and the error line's data-ec-sub-min-text /
+	 * data-ec-sub-range-text; another plan its choice's data-qty-* ( wp_easycart_subscription_levels::choice_attributes() ). Keeping
+	 * the number the subscription has on its own plan always may ( keep ).
+	 */
+	function quantityLimits( $quantity, $panel ) {
+		$panel = ( $panel && $panel.length ) ? $panel : $quantity.closest( '.ec_account_subscription_upgrade_row' );
+		var current = String( $panel.attr( 'data-current-plan' ) || '' );
+		var plan = String( $panel.find( 'input[name="ec_selected_plan"]' ).val() || current );
+		var $error = $panel.find( '.ec_account_subscription_v2_qty_error' );
+		var $choice = $panel.find( '.ec_account_subscription_v2_plans input[type="radio"]' ).filter( function() {
+			return String( this.value ) === plan;
+		} ).first();
+		var other = plan !== current && $choice.length && undefined !== $choice.attr( 'data-qty-min' );
+		var min = parseInt( other ? $choice.attr( 'data-qty-min' ) : $quantity.attr( 'min' ), 10 );
+		var max = parseInt( other ? $choice.attr( 'data-qty-max' ) : $quantity.attr( 'max' ), 10 );
+		var step = parseInt( other ? $choice.attr( 'data-qty-step' ) : $quantity.attr( 'step' ), 10 );
+		min = ( isNaN( min ) || min < 1 ) ? 1 : min;
+		max = ( isNaN( max ) || max < min ) ? 1000000 : max;
+		step = ( isNaN( step ) || step < 1 ) ? 1 : step;
+		return {
+			min: min,
+			max: max,
+			step: step,
+			none: !! ( other && '1' === String( $choice.attr( 'data-qty-none' ) || '' ) ),
+			keep: plan === current,
+			upText: String( ( other ? $choice.attr( 'data-qty-up-text' ) : $error.attr( 'data-ec-sub-min-text' ) ) || '' ),
+			rangeText: String( ( other ? $choice.attr( 'data-qty-text' ) : $error.attr( 'data-ec-sub-range-text' ) ) || '' )
+		};
+	}
+
+	/** 6.0.6: a number the plan takes: within its fewest and most, on a step counted from the fewest. */
+	function quantityFits( quantity, limits ) {
+		return ! limits.none && quantity >= limits.min && quantity <= limits.max && 0 === ( quantity - limits.min ) % limits.step;
+	}
+
+	/** 6.0.6: the next number up ( direction 1 ) or down ( -1 ) the plan takes, from any number; the number itself when there is none. */
+	function quantityStep( value, direction, limits ) {
+		if ( isNaN( value ) ) {
+			return limits.min;
+		}
+		if ( limits.none ) {
+			return value;
+		}
+		var next;
+		if ( direction > 0 ) {
+			next = ( value < limits.min ) ? limits.min : limits.min + ( Math.floor( ( value - limits.min ) / limits.step ) + 1 ) * limits.step;
+			return ( next > limits.max ) ? value : next;
+		}
+		next = ( value > limits.max ) ? limits.max : limits.min + ( Math.ceil( ( value - limits.min ) / limits.step ) - 1 ) * limits.step;
+		return ( next < limits.min ) ? value : next;
+	}
+
 	/** Enable Save only when the plan or quantity changed and the quantity is valid. */
 	function planState( panel ) {
 		var $panel = $( panel );
@@ -165,11 +220,29 @@
 		var valid = true;
 		if ( $quantity.length ) {
 			var raw = $.trim( String( $quantity.val() ) );
+			var limits = quantityLimits( $quantity, $panel );
+			var $error = $panel.find( '.ec_account_subscription_v2_qty_error' );
+			var digits = /^\d+$/.test( raw );
 			quantity = parseInt( raw, 10 );
-			valid = /^\d+$/.test( raw ) && quantity >= 1 && quantity <= 1000000;
-			$panel.find( '.ec_account_subscription_v2_qty_error' ).prop( 'hidden', valid );
+			/* 6.0.6: the plan's fewest and most units and its step; the units the subscription has can always be kept on its own plan. */
+			valid = digits && quantity >= 1 && ( ( limits.keep && quantity === currentQuantity ) || quantityFits( quantity, limits ) );
+			/* 6.0.6: a per-seat plan says why: fewer than the seats it has on a plan that only adds seats, else its fewest and most seats. */
+			if ( undefined === $error.data( 'ecSubText' ) ) {
+				$error.data( 'ecSubText', $error.text() );
+			}
+			var fewer = ! valid && digits && quantity >= 1 && '' !== limits.upText && quantity < currentQuantity;
+			var words = $error.data( 'ecSubText' );
+			if ( fewer ) {
+				words = limits.upText;
+			} else if ( ! valid && digits && quantity >= 1 && '' !== limits.rangeText ) {
+				words = limits.rangeText;
+			}
+			$error.text( words );
+			$panel.find( '#ec_account_subscription_v2_qty_hint' ).toggle( ! fewer ); /* the error says it then */
+			$error.prop( 'hidden', valid );
 			$quantity.attr( 'aria-invalid', valid ? 'false' : 'true' );
-			$panel.find( '[data-ec-sub-step="-1"]' ).prop( 'disabled', valid && quantity <= 1 );
+			$panel.find( '[data-ec-sub-step="-1"]' ).prop( 'disabled', valid && quantityStep( quantity, -1, limits ) === quantity );
+			$panel.find( '[data-ec-sub-step="1"]' ).prop( 'disabled', valid && quantityStep( quantity, 1, limits ) === quantity );
 		}
 		/* 6.0.5: a usage level of this plan ( the field shows while the plan stays the same ) */
 		var level = chosenLevel( $panel );
@@ -506,10 +579,9 @@
 		event.preventDefault();
 		var $panel = $( this ).closest( '.ec_account_subscription_upgrade_row' );
 		var $quantity = $panel.find( 'input.ec_account_subscription_v2_qty' );
-		var value = parseInt( $quantity.val(), 10 );
-		value = ( isNaN( value ) ? 1 : value ) + parseInt( $( this ).attr( 'data-ec-sub-step' ), 10 );
-		value = Math.min( 1000000, Math.max( 1, value ) );
-		$quantity.val( value );
+		var limits = quantityLimits( $quantity, $panel );
+		/* 6.0.6: to the next number the plan takes ( its steps, fewest and most ) */
+		$quantity.val( quantityStep( parseInt( $quantity.val(), 10 ), parseInt( $( this ).attr( 'data-ec-sub-step' ), 10 ), limits ) );
 		if ( $panel.find( '.ec_account_subscription_v2_review' ).length ) {
 			closeReview( $panel );
 		}

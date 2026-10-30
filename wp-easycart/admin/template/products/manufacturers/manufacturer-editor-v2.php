@@ -14,6 +14,9 @@ $products_url = admin_url( 'admin.php?page=wp-easycart-products&subpage=products
 $yoast_card = class_exists( 'wp_easycart_admin_catalog_yoast_v2' ) && wp_easycart_admin_catalog_yoast_v2::available( 'manufacturer', (int) $m->manufacturer_id );
 $rail = array( array( '#mfv2-details', __( 'Details', 'wp-easycart' ) ), array( '#mfv2-products', __( 'Products', 'wp-easycart' ), $this->total ), array( '#mfv2-seo', __( 'SEO & URL', 'wp-easycart' ) ) );
 if ( $yoast_card ) { $rail[] = array( '#mfv2-yoast', __( 'Yoast SEO', 'wp-easycart' ) ); }
+/* 6.0.6: the EU product safety details ( wp_easycart_admin_product_safety ), after Details. */
+$safety_card = class_exists( 'wp_easycart_admin_product_safety' ) && class_exists( 'wp_easycart_product_safety' ) && wp_easycart_product_safety::ready();
+if ( $safety_card ) { array_splice( $rail, 1, 0, array( array( '#mfv2-safety', __( 'Product safety', 'wp-easycart' ) ) ) ); }
 
 ecv2_lite_open( $this->js_data(), 'ecmf-wrap' );
 ecv2_lite_header( array(
@@ -35,6 +38,8 @@ ecv2_lite_header( array(
 			<?php ecv2_lite_image_slot( 'eclite_featured', 'featured_image', $thumb_id, $thumb, __( 'Logo / featured image', 'wp-easycart' ), __( 'Optional · used by themes that show a manufacturer header', 'wp-easycart' ), 'id' ); ?>
 		</div>
 		<?php ecv2_lite_card_close(); ?>
+
+		<?php if ( $safety_card ) { wp_easycart_admin_product_safety::print_manufacturer_card( $m ); } ?>
 
 		<?php ecv2_lite_products_card( 'mfv2-products', $this->products, $this->total, $products_url, sprintf( __( '%1$d active · %2$d inactive', 'wp-easycart' ), $this->total - $this->inactive, $this->inactive ), __( 'No products yet.', 'wp-easycart' ), '<a href="#" class="ecdv2-help-link ecos-link-brand" onclick="ecv2_catalog.assign_manufacturer( ' . (int) $m->manufacturer_id . ' ); return false;">+ ' . esc_html__( 'Assign products', 'wp-easycart' ) . '</a>' ); ?>
 

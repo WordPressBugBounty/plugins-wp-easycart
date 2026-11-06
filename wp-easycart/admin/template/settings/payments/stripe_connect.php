@@ -348,7 +348,7 @@ $ec_stripe_families = array(
 	),
 );
 /* Every option ec_admin_save_stripe_connect_options() posts for a method: saved off here. */
-$ec_stripe_method_options = array( 'ec_option_stripe_enable_apple_pay', 'ec_option_stripe_link', 'ec_option_stripe_alipay', 'ec_option_stripe_grabpay', 'ec_option_stripe_wechat', 'ec_option_stripe_affirm', 'ec_option_stripe_afterpay', 'ec_option_stripe_klarna', 'ec_option_stripe_bancontact', 'ec_option_stripe_blik', 'ec_option_stripe_eps', 'ec_option_stripe_fpx', 'ec_option_stripe_enable_ideal', 'ec_option_stripe_p24', 'ec_option_stripe_bacs', 'ec_option_stripe_becs', 'ec_option_stripe_sepa', 'ec_option_stripe_pix', 'ec_option_stripe_paynow', 'ec_option_stripe_promptpay', 'ec_option_stripe_boleto', 'ec_option_stripe_konbini', 'ec_option_stripe_oxxo', 'ec_option_stripe_disable_wallet_first' );
+$ec_stripe_method_options = array( 'ec_option_stripe_enable_apple_pay', 'ec_option_stripe_link', 'ec_option_stripe_alipay', 'ec_option_stripe_grabpay', 'ec_option_stripe_wechat', 'ec_option_stripe_amazon_pay', 'ec_option_stripe_affirm', 'ec_option_stripe_afterpay', 'ec_option_stripe_klarna', 'ec_option_stripe_bancontact', 'ec_option_stripe_blik', 'ec_option_stripe_eps', 'ec_option_stripe_fpx', 'ec_option_stripe_enable_ideal', 'ec_option_stripe_p24', 'ec_option_stripe_bacs', 'ec_option_stripe_becs', 'ec_option_stripe_sepa', 'ec_option_stripe_pix', 'ec_option_stripe_paynow', 'ec_option_stripe_promptpay', 'ec_option_stripe_boleto', 'ec_option_stripe_konbini', 'ec_option_stripe_oxxo', 'ec_option_stripe_disable_wallet_first' );
 
 $ec_stripe_onepage = function_exists( 'wp_easycart_onepage_active' ) ? wp_easycart_onepage_active() : (bool) get_option( 'ec_option_onepage_checkout' );
 ?>
@@ -596,13 +596,13 @@ $ec_stripe_onepage = function_exists( 'wp_easycart_onepage_active' ) ? wp_easyca
 				</div>
 				<div class="ecsq-field">
 					<label for="ec_option_stripe_connect_webhook_secret"><?php esc_html_e( 'Signing secret', 'wp-easycart' ); ?></label>
-					<input type="text" name="ec_option_stripe_connect_webhook_secret" id="ec_option_stripe_connect_webhook_secret" value="<?php echo esc_attr( get_option( 'ec_option_stripe_connect_webhook_secret' ) ); ?>" placeholder="whsec_..." autocomplete="off" spellcheck="false" />
+					<?php echo wp_easycart_admin_payment_v2::secret_input( 'ec_option_stripe_connect_webhook_secret', (string) get_option( 'ec_option_stripe_connect_webhook_secret' ), 'whsec_...' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in secret_input(). ?>
 					<small><?php esc_html_e( 'From the webhook\'s page in Stripe. Once it is saved, a notification without Stripe\'s signature is refused.', 'wp-easycart' ); ?></small>
 				</div>
 				<?php /* 6.0.4: Stripe sends test notifications ( Stripe test-mode customers, test mode ) only to a webhook added in test mode. */ ?>
 				<div class="ecsq-field">
 					<label for="ec_option_stripe_sandbox_webhook_secret"><?php esc_html_e( 'Test mode signing secret', 'wp-easycart' ); ?></label>
-					<input type="text" name="ec_option_stripe_sandbox_webhook_secret" id="ec_option_stripe_sandbox_webhook_secret" value="<?php echo esc_attr( get_option( 'ec_option_stripe_sandbox_webhook_secret' ) ); ?>" placeholder="whsec_..." autocomplete="off" spellcheck="false" />
+					<?php echo wp_easycart_admin_payment_v2::secret_input( 'ec_option_stripe_sandbox_webhook_secret', (string) get_option( 'ec_option_stripe_sandbox_webhook_secret' ), 'whsec_...' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in secret_input(). ?>
 					<small><?php esc_html_e( 'From the webhook you add in Stripe\'s test mode. Left empty, test notifications are read back from Stripe instead.', 'wp-easycart' ); ?></small>
 				</div>
 				<?php /* The drawer's Save button runs this ( one ec_admin_save_ button = footer save ); hidden by the drawer. */ ?>

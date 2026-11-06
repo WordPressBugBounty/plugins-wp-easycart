@@ -114,6 +114,31 @@ class ec_db_manager {
 		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = %s", $table ) );
 	}
 
+	/**
+	 * The charset clause every new WP EasyCart table is made with ( 6.0.7, FREE #697 ): WordPress's own, unless the store's tables
+	 * use WordPress's character set in another collation ( a store set up years ago: utf8mb4_unicode_ci, while WordPress now picks
+	 * utf8mb4_unicode_520_ci ); then theirs, so the new table compares with them ( wp_easycart_collation::create_clause() ).
+	 *
+	 * @since 6.0.7
+	 * @return string
+	 */
+	private static function charset_clause() {
+		global $wpdb;
+		if ( class_exists( 'wp_easycart_collation' ) ) {
+			return wp_easycart_collation::create_clause();
+		}
+		return $wpdb->get_charset_collate();
+	}
+
+	/**
+	 * Every table WP EasyCart creates ( what uninstalling removes ). @since 6.0.7
+	 *
+	 * @return array
+	 */
+	public function owned_tables() {
+		return $this->get_uninstall_tables();
+	}
+
 	public function get_install_errors() {
 		$errors = get_option( 'ec_option_db_install_errors' );
 		return is_array( $errors ) ? $errors : array();
@@ -136,6 +161,22 @@ class ec_db_manager {
 			wp_easycart_cart_fit::seed_new_store();
 		} else {
 			add_option( 'ec_option_cart_fit', '1' );
+		}
+		/* 6.0.7: the policy links at the foot of checkout, and the renewal box for a US store's subscriptions ( D22, D23 ). */
+		if ( class_exists( 'wp_easycart_checkout_policies' ) ) {
+			wp_easycart_checkout_policies::seed_new_store();
+		}
+		/* 6.0.7 ( D5 ): a place with prices of its own uses only those. */
+		if ( class_exists( 'wp_easycart_shipping_test' ) ) {
+			wp_easycart_shipping_test::seed_new_store();
+		} else {
+			add_option( 'ec_option_shipping_zone_rule', 'only' );
+		}
+		/* 6.0.7 ( D2 ): the store takes the theme's colours and fonts ( Settings › Design › Match my theme ). */
+		if ( class_exists( 'wp_easycart_classic_theme' ) ) {
+			wp_easycart_classic_theme::seed_new_store();
+		} else {
+			add_option( 'ec_option_match_theme', '1' );
 		}
 	}
 
@@ -819,6 +860,12 @@ class ec_db_manager {
 				'wpeasycart_sql_6_0_6_option_cart_label',
 				'wpeasycart_sql_6_0_6_shipping_receipts'
 			),
+			'6.0.7' => array(
+				'wpeasycart_sql_6_0_7_settings_history',
+				'wpeasycart_sql_6_0_7_product_kind',
+				'wpeasycart_sql_6_0_7_collations',
+				'wpeasycart_sql_6_0_7_order_external_id'
+			),
 		);
 
 		$return_functions = array();
@@ -873,7 +920,7 @@ class ec_db_manager {
 		$collate = "";
 		$max_index_length = 191;
 		if ( $wpdb->has_cap( 'collation' ) ) {
-			$collate = $wpdb->get_charset_collate();
+			$collate = self::charset_clause();
 		}
 		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_order_log (
 		  order_log_id int(11) NOT NULL AUTO_INCREMENT,
@@ -978,7 +1025,7 @@ class ec_db_manager {
 		$collate = "";
 		$max_index_length = 191;
 		if ( $wpdb->has_cap( 'collation' ) ) {
-			$collate = $wpdb->get_charset_collate();
+			$collate = self::charset_clause();
 		}
 		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_fee (
 		  fee_id int(11) NOT NULL AUTO_INCREMENT,
@@ -1045,7 +1092,7 @@ class ec_db_manager {
 		$collate = "";
 		$max_index_length = 191;
 		if ( $wpdb->has_cap( 'collation' ) ) {
-			$collate = $wpdb->get_charset_collate();
+			$collate = self::charset_clause();
 		}
 		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_schedule (
 			  schedule_id int(11) NOT NULL AUTO_INCREMENT,
@@ -1263,7 +1310,7 @@ class ec_db_manager {
 		global $wpdb;
 		$collate = "";
 		if ( $wpdb->has_cap( 'collation' ) ) {
-			$collate = $wpdb->get_charset_collate();
+			$collate = self::charset_clause();
 		}
 		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_location (
 		  location_id int(11) NOT NULL AUTO_INCREMENT,
@@ -1288,7 +1335,7 @@ class ec_db_manager {
 		global $wpdb;
 		$collate = "";
 		if ( $wpdb->has_cap( 'collation' ) ) {
-			$collate = $wpdb->get_charset_collate();
+			$collate = self::charset_clause();
 		}
 		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_location_to_product (
 		  location_product_id int(11) NOT NULL AUTO_INCREMENT,
@@ -1406,7 +1453,7 @@ class ec_db_manager {
 		$max_index_length = 191;
 		$offer_created_date = self::offer_created_date_sql(); // 6.0.2
 		if ( $wpdb->has_cap( 'collation' ) ) {
-			$collate = $wpdb->get_charset_collate();
+			$collate = self::charset_clause();
 		}
 		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_cart_link (
 			  cart_link_id int(11) NOT NULL AUTO_INCREMENT,
@@ -1921,7 +1968,7 @@ class ec_db_manager {
 
 	private function wpeasycart_sql_6_0_0_reviews() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		$cols = array(
 			array( 'reply_text', 'text' ),
 			array( 'reply_date', 'datetime DEFAULT NULL' ),
@@ -1969,7 +2016,7 @@ class ec_db_manager {
 
 	private function wpeasycart_sql_6_0_0_email() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		if ( ! $this->table_exists( 'ec_email_log' ) ) {
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_email_log (
 			log_id int(11) NOT NULL AUTO_INCREMENT,
@@ -2060,7 +2107,7 @@ class ec_db_manager {
 			}
 		}
 		if ( ! $this->table_exists( 'ec_invoice' ) ) {
-			$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+			$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $collate is the database's own charset clause, not input.
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_invoice (
 			invoice_id int(11) NOT NULL AUTO_INCREMENT,
@@ -2128,7 +2175,7 @@ class ec_db_manager {
 				$this->record_update_failure( '6.0.2 shipping: could not add ' . $c[0] . '.' . $c[1] . ': ' . $wpdb->last_error );
 			}
 		}
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		$tables  = array(
 			'ec_package'        => "CREATE TABLE IF NOT EXISTS ec_package (
 			package_id int(11) NOT NULL AUTO_INCREMENT,
@@ -2215,7 +2262,7 @@ class ec_db_manager {
 	 */
 	private function wpeasycart_sql_6_0_2_checkout_fields() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		$tables  = array(
 			'ec_checkout_field' => "CREATE TABLE IF NOT EXISTS ec_checkout_field (
 			checkout_field_id int(11) NOT NULL AUTO_INCREMENT,
@@ -2345,7 +2392,7 @@ class ec_db_manager {
 		if ( $this->table_exists( 'ec_checkout_event' ) ) {
 			return;
 		}
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		$sql     = "CREATE TABLE IF NOT EXISTS ec_checkout_event (
 			event_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			created_at datetime DEFAULT NULL,
@@ -2463,7 +2510,7 @@ class ec_db_manager {
 		}
 		$this->add_index( 'ec_order', 'order_customer_key', 'customer_key' );
 		$this->add_index( 'ec_order', 'order_paid_at', 'paid_at' );
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		$tables  = array(
 			'ec_order_transaction'  => "CREATE TABLE IF NOT EXISTS ec_order_transaction ( transaction_id bigint(20) NOT NULL AUTO_INCREMENT, order_id int(11) NOT NULL DEFAULT '0', txn_type varchar(10) NOT NULL DEFAULT 'payment', amount float(15,3) NOT NULL DEFAULT '0.000', created_at datetime DEFAULT NULL, source varchar(40) NOT NULL DEFAULT '', gateway varchar(40) NOT NULL DEFAULT '', reference varchar(100) NOT NULL DEFAULT '', reason varchar(255) NOT NULL DEFAULT '', details text, order_log_id int(11) NOT NULL DEFAULT '0', PRIMARY KEY  (transaction_id), KEY order_id (order_id), KEY txn_type_created (txn_type,created_at) ) $collate;",
 			'ec_report_day'         => "CREATE TABLE IF NOT EXISTS ec_report_day ( stat_date date NOT NULL, data text, version varchar(64) NOT NULL DEFAULT '', updated_at datetime DEFAULT NULL, PRIMARY KEY  (stat_date) ) $collate;",
@@ -2499,7 +2546,7 @@ class ec_db_manager {
 	 */
 	private function wpeasycart_sql_6_0_3_import() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		if ( ! $this->table_exists( 'ec_import_map' ) ) {
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_import_map ( map_id bigint(20) NOT NULL AUTO_INCREMENT, source varchar(20) NOT NULL DEFAULT '', source_site varchar(40) NOT NULL DEFAULT '', entity varchar(20) NOT NULL DEFAULT '', source_id varchar(100) NOT NULL DEFAULT '', target_id bigint(20) NOT NULL DEFAULT '0', run_id int(11) NOT NULL DEFAULT '0', created tinyint(1) NOT NULL DEFAULT '0', status varchar(20) NOT NULL DEFAULT '', label varchar(255) NOT NULL DEFAULT '', message text, source_hash char(32) NOT NULL DEFAULT '', source_path varchar(255) NOT NULL DEFAULT '', updated_at datetime DEFAULT NULL, PRIMARY KEY  (map_id), UNIQUE KEY source_item (source,source_site,entity,source_id), KEY run_id (run_id), KEY target (entity,target_id), KEY source_path (source_path(100)) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed DDL.
 			$sql_error = $wpdb->last_error; // table_exists() runs a query, which clears it
@@ -2541,7 +2588,7 @@ class ec_db_manager {
 
 	private function wpeasycart_sql_6_0_3_plan_changes() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		if ( ! $this->table_exists( 'ec_subscription_change' ) ) {
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_subscription_change ( change_id int(11) NOT NULL AUTO_INCREMENT, subscription_id int(11) NOT NULL DEFAULT '0', from_product_id int(11) NOT NULL DEFAULT '0', to_product_id int(11) NOT NULL DEFAULT '0', from_quantity int(11) NOT NULL DEFAULT '1', to_quantity int(11) NOT NULL DEFAULT '1', change_when varchar(20) NOT NULL DEFAULT 'now', change_status varchar(20) NOT NULL DEFAULT 'scheduled', effective_at int(11) NOT NULL DEFAULT '0', amount double(21,3) NOT NULL DEFAULT '0.000', stripe_schedule_id varchar(255) NOT NULL DEFAULT '', stripe_price_id varchar(255) NOT NULL DEFAULT '', stripe_invoice_id varchar(255) NOT NULL DEFAULT '', change_source varchar(20) NOT NULL DEFAULT 'customer', created_at datetime DEFAULT NULL, updated_at datetime DEFAULT NULL, PRIMARY KEY  (change_id), KEY subscription_id (subscription_id), KEY change_status (change_status) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
 			$sql_error = $wpdb->last_error;
@@ -2553,7 +2600,7 @@ class ec_db_manager {
 
 	private function wpeasycart_sql_6_0_3_plan_groups() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		if ( ! $this->table_exists( 'ec_subscription_plan_tier' ) ) {
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_subscription_plan_tier ( tier_id int(11) NOT NULL AUTO_INCREMENT, subscription_plan_id int(11) NOT NULL DEFAULT '0', tier_order int(11) NOT NULL DEFAULT '0', tier_name varchar(255) NOT NULL DEFAULT '', tier_description text NULL, button_label varchar(255) NOT NULL DEFAULT '', is_popular tinyint(1) NOT NULL DEFAULT '0', trial_days int(11) NOT NULL DEFAULT '0', signup_fee float(15,3) NOT NULL DEFAULT '0.000', features longtext NULL, tier_status varchar(20) NOT NULL DEFAULT 'active', PRIMARY KEY  (tier_id), KEY subscription_plan_id (subscription_plan_id) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
 			$sql_error = $wpdb->last_error;
@@ -2624,7 +2671,7 @@ class ec_db_manager {
 	 */
 	private function wpeasycart_sql_6_0_5_price_history() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		if ( ! $this->table_exists( 'ec_price_history' ) ) {
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_price_history ( price_history_id int(11) NOT NULL AUTO_INCREMENT, product_id int(11) NOT NULL DEFAULT '0', optionitemquantity_id int(11) NOT NULL DEFAULT '0', price decimal(15,3) NOT NULL DEFAULT '0.000', recorded_at datetime DEFAULT NULL, PRIMARY KEY  (price_history_id), KEY product_recorded (product_id,optionitemquantity_id,recorded_at) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
 			$sql_error = $wpdb->last_error;
@@ -2771,6 +2818,91 @@ class ec_db_manager {
 		}
 	}
 
+	/**
+	 * 6.0.7: settings history. Each change made through a setup page or a settings page ( who, when, the value before and after ), kept
+	 * 30 days so a change can be undone ( wp_easycart_settings_history ).
+	 */
+	/**
+	 * 6.0.7: the kind a product was made as in the product builder ( eBook, membership, tickets … ) and the seller's own words when
+	 * they typed their own ( D19 ). Only shown: the type flags still decide how a product behaves.
+	 */
+	private function wpeasycart_sql_6_0_7_product_kind() {
+		global $wpdb;
+		$columns = array(
+			array( 'ec_product', 'product_kind', "varchar(40) NOT NULL DEFAULT ''" ),
+			array( 'ec_product', 'product_kind_label', "varchar(100) NOT NULL DEFAULT ''" ),
+		);
+		foreach ( $columns as $column ) {
+			if ( ! $this->add_column( $column[0], $column[1], $column[2] ) || ( $this->table_exists( $column[0] ) && ! $this->column_exists( $column[0], $column[1] ) ) ) {
+				$this->record_update_failure( '6.0.7 product kind: could not add ' . $column[0] . '.' . $column[1] . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.7 ( EC_UPGRADE_DB 139 ): the order number another system gave an order made through the WP EasyCart API ( a marketplace,
+	 * a point of sale ), so the same order is never made twice ( a unique index ) and the other system finds it again. NULL for every other order.
+	 */
+	private function wpeasycart_sql_6_0_7_order_external_id() {
+		global $wpdb;
+		if ( ! $this->add_column( 'ec_order', 'external_id', 'varchar(100) DEFAULT NULL' ) || ( $this->table_exists( 'ec_order' ) && ! $this->column_exists( 'ec_order', 'external_id' ) ) ) {
+			$this->record_update_failure( '6.0.7 order external id: could not add ec_order.external_id: ' . $wpdb->last_error );
+			return;
+		}
+		/* NULL for every order without one, so the index can be unique ( two requests at once never both make the order ). A copy
+		   of this step from before it was unique ( test servers ) had the column NOT NULL DEFAULT '' and a plain index. */
+		$nullable = $wpdb->get_var( "SELECT IS_NULLABLE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'ec_order' AND column_name = 'external_id'" );
+		if ( 'NO' === $nullable ) {
+			$wpdb->query( 'ALTER TABLE ec_order MODIFY external_id varchar(100) DEFAULT NULL' );
+		}
+		$wpdb->query( "UPDATE ec_order SET external_id = NULL WHERE external_id = ''" );
+		if ( $this->index_exists( 'ec_order', 'order_external_id' ) && ! $this->index_is_unique( 'ec_order', 'order_external_id' ) ) {
+			$wpdb->query( 'ALTER TABLE ec_order DROP INDEX order_external_id' );
+		}
+		if ( ! $this->index_exists( 'ec_order', 'order_external_id' ) && false === $wpdb->query( 'ALTER TABLE ec_order ADD UNIQUE INDEX order_external_id (external_id)' ) ) {
+			$this->record_update_failure( '6.0.7 order external id: could not add the unique index order_external_id: ' . $wpdb->last_error );
+		}
+	}
+
+	/**
+	 * 6.0.7 collations ( EC_UPGRADE_DB 138, FREE #697 ): every WP EasyCart table in the store's own collation. A store set up years
+	 * ago has its tables in utf8mb4_unicode_ci and the tables later updates made in utf8mb4_unicode_520_ci, and MySQL refuses to
+	 * compare the two ( "Illegal mix of collations": the Orders page's counts compared ec_orderdetail with ec_order_shipment ).
+	 * Tables up to wp_easycart_collation::AUTO_MAX_BYTES are changed here, smallest first, a few each pass ( false = out of
+	 * time, the next request goes on ); larger ones, and a table MySQL refused ( two values that are equal in the new collation
+	 * under a unique key ), wait for Store Status › Match them. Never a failure: the store works meanwhile, and the queries
+	 * that join new tables to old ones compare through wp_easycart_collation::eq().
+	 *
+	 * @since 6.0.7
+	 * @return bool|null False when the time ran out first.
+	 */
+	private function wpeasycart_sql_6_0_7_collations() {
+		if ( ! class_exists( 'wp_easycart_collation' ) ) {
+			return null;
+		}
+		wp_easycart_collation::forget();
+		$result = wp_easycart_collation::run(
+			array(
+				'auto'     => true,
+				'deadline' => $this->update_deadline,
+			)
+		);
+		return $result['done'] ? null : false;
+	}
+
+	private function wpeasycart_sql_6_0_7_settings_history() {
+		global $wpdb;
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
+		if ( $this->table_exists( 'ec_settings_history' ) ) {
+			return;
+		}
+		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_settings_history ( settings_history_id int(11) NOT NULL AUTO_INCREMENT, batch_id varchar(32) NOT NULL DEFAULT '', changed_at datetime DEFAULT NULL, user_id bigint(20) NOT NULL DEFAULT '0', source varchar(40) NOT NULL DEFAULT '', kind varchar(20) NOT NULL DEFAULT 'option', page varchar(60) NOT NULL DEFAULT '', setting_key varchar(191) NOT NULL DEFAULT '', label varchar(255) NOT NULL DEFAULT '', old_value longtext NULL, new_value longtext NULL, old_text varchar(255) NOT NULL DEFAULT '', new_text varchar(255) NOT NULL DEFAULT '', undone_at datetime DEFAULT NULL, undone_by bigint(20) NOT NULL DEFAULT '0', PRIMARY KEY  (settings_history_id), KEY batch_id (batch_id), KEY changed_at (changed_at) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
+		$sql_error = $wpdb->last_error;
+		if ( ! $this->table_exists( 'ec_settings_history' ) ) {
+			$this->record_update_failure( '6.0.7 settings history: could not create ec_settings_history: ' . $sql_error );
+		}
+	}
+
 	private function wpeasycart_sql_6_0_5_order_currency() {
 		global $wpdb;
 		$columns = array(
@@ -2840,7 +2972,7 @@ class ec_db_manager {
 
 	private function wpeasycart_sql_6_0_4_withdrawals() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		if ( ! $this->table_exists( 'ec_order_withdrawal' ) ) {
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_order_withdrawal ( withdrawal_id int(11) NOT NULL AUTO_INCREMENT, order_id int(11) NOT NULL DEFAULT '0', user_id int(11) NOT NULL DEFAULT '0', order_ref varchar(64) NOT NULL DEFAULT '', customer_name varchar(255) NOT NULL DEFAULT '', customer_email varchar(255) NOT NULL DEFAULT '', reason text NULL, note text NULL, withdrawn_lines longtext NULL, withdrawal_source varchar(20) NOT NULL DEFAULT 'page', submitted_at datetime DEFAULT NULL, deadline_at datetime DEFAULT NULL, in_time tinyint(1) DEFAULT NULL, withdrawal_status varchar(20) NOT NULL DEFAULT 'received', handled_at datetime DEFAULT NULL, handled_by int(11) NOT NULL DEFAULT '0', ack_sent_at datetime DEFAULT NULL, store_sent_at datetime DEFAULT NULL, PRIMARY KEY  (withdrawal_id), KEY order_id (order_id), KEY withdrawal_status (withdrawal_status) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
 			$sql_error = $wpdb->last_error;
@@ -2882,7 +3014,7 @@ class ec_db_manager {
 
 	private function wpeasycart_sql_6_0_0_abandoned() {
 		global $wpdb;
-		$collate = $wpdb->has_cap( 'collation' ) ? $wpdb->get_charset_collate() : '';
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
 		if ( ! $this->table_exists( 'ec_abandoned_cart' ) ) {
 			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_abandoned_cart ( abandoned_cart_id int(11) NOT NULL AUTO_INCREMENT, session_id varchar(191) NOT NULL DEFAULT '', email varchar(255) NOT NULL DEFAULT '', first_name varchar(255) NOT NULL DEFAULT '', last_name varchar(255) NOT NULL DEFAULT '', user_id int(11) NOT NULL DEFAULT '0', phone varchar(64) NOT NULL DEFAULT '', status varchar(20) NOT NULL DEFAULT 'active', stage varchar(20) NOT NULL DEFAULT 'cart', items_json longtext, item_count int(11) NOT NULL DEFAULT '0', subtotal decimal(12,2) NOT NULL DEFAULT '0.00', currency varchar(8) NOT NULL DEFAULT '', coupon_code varchar(64) NOT NULL DEFAULT '', shipping_country varchar(8) NOT NULL DEFAULT '', locale varchar(16) NOT NULL DEFAULT '', card_error varchar(255) NOT NULL DEFAULT '', first_seen datetime DEFAULT NULL, last_activity datetime DEFAULT NULL, abandoned_at datetime DEFAULT NULL, recovered_at datetime DEFAULT NULL, recovered_order_id int(11) NOT NULL DEFAULT '0', recovered_total decimal(12,2) NOT NULL DEFAULT '0.00', sequence_step int(11) NOT NULL DEFAULT '0', next_send_at datetime DEFAULT NULL, offer_code_id int(11) NOT NULL DEFAULT '0', offer_code varchar(64) NOT NULL DEFAULT '', offer_code_expires datetime DEFAULT NULL, admin_notes text, PRIMARY KEY  (abandoned_cart_id), UNIQUE KEY session_id (session_id), KEY status_next (status, next_send_at), KEY email (email(100)), KEY last_activity (last_activity), KEY first_seen (first_seen) ) $collate;" );
 			$sql_error = $wpdb->last_error; // table_exists() runs a query, which clears it
@@ -3336,7 +3468,7 @@ class ec_db_manager {
 		$max_index_length = 191;
 		$offer_created_date = self::offer_created_date_sql(); // 6.0.2: see offer_created_date_sql()
 		if( $wpdb->has_cap( 'collation' ) ){
-			$collate = $wpdb->get_charset_collate( );
+			$collate = self::charset_clause();
 		}
 		$schema = "CREATE TABLE ec_abandoned_cart (
   abandoned_cart_id int(11) NOT NULL AUTO_INCREMENT,
@@ -4191,6 +4323,7 @@ CREATE TABLE ec_order (
   shipping_receipt_file varchar(255) NOT NULL DEFAULT '',
   shipping_receipt_by varchar(255) NOT NULL DEFAULT '',
   shipping_receipt_at datetime DEFAULT NULL,
+  external_id varchar(100) DEFAULT NULL,
   PRIMARY KEY  (order_id),
   UNIQUE KEY order_id (order_id),
   KEY user_id (user_id),
@@ -4205,7 +4338,8 @@ CREATE TABLE ec_order (
   KEY order_shipping_country (shipping_country($max_index_length)),
   KEY order_billing_country (billing_country($max_index_length)),
   KEY order_customer_key (customer_key),
-  KEY order_paid_at (paid_at)
+  KEY order_paid_at (paid_at),
+  UNIQUE KEY order_external_id (external_id)
 ) $collate;
 CREATE TABLE ec_order_transaction (
   transaction_id bigint(20) NOT NULL AUTO_INCREMENT,
@@ -4387,6 +4521,26 @@ CREATE TABLE ec_price_history (
   PRIMARY KEY  (price_history_id),
   KEY product_recorded (product_id,optionitemquantity_id,recorded_at)
 ) $collate;
+CREATE TABLE ec_settings_history (
+  settings_history_id int(11) NOT NULL AUTO_INCREMENT,
+  batch_id varchar(32) NOT NULL DEFAULT '',
+  changed_at datetime DEFAULT NULL,
+  user_id bigint(20) NOT NULL DEFAULT '0',
+  source varchar(40) NOT NULL DEFAULT '',
+  kind varchar(20) NOT NULL DEFAULT 'option',
+  page varchar(60) NOT NULL DEFAULT '',
+  setting_key varchar(191) NOT NULL DEFAULT '',
+  label varchar(255) NOT NULL DEFAULT '',
+  old_value longtext NULL,
+  new_value longtext NULL,
+  old_text varchar(255) NOT NULL DEFAULT '',
+  new_text varchar(255) NOT NULL DEFAULT '',
+  undone_at datetime DEFAULT NULL,
+  undone_by bigint(20) NOT NULL DEFAULT '0',
+  PRIMARY KEY  (settings_history_id),
+  KEY batch_id (batch_id),
+  KEY changed_at (changed_at)
+) $collate;
 CREATE TABLE ec_order_withdrawal (
   withdrawal_id int(11) NOT NULL AUTO_INCREMENT,
   order_id int(11) NOT NULL DEFAULT '0',
@@ -4563,6 +4717,8 @@ CREATE TABLE ec_product (
   usage_stripe text,
   safety_warnings text,
   safety_rep text,
+  product_kind varchar(40) NOT NULL DEFAULT '',
+  product_kind_label varchar(100) NOT NULL DEFAULT '',
   handling_price float(15,3) NOT NULL DEFAULT '0.000',
   handling_price_each float(15,3) NOT NULL DEFAULT '0.000',
   stock_quantity int(7) NOT NULL DEFAULT '0',

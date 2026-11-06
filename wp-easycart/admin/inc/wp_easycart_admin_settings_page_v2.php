@@ -31,6 +31,13 @@ class wp_easycart_admin_settings_page_v2 {
 	/** Transient ( per user ) holding the store-page problems the merchant dismissed from the admin notice. */
 	const STORE_NOTICE_TRANSIENT = 'wp_easycart_store_pages_notice_';
 
+	/**
+	 * 6.0.7: option ( the whole store ) holding the store-page problems the merchant said not to show again, as "key:id:status".
+	 * A page without its shortcode said to show the store another way ( a page builder, a template file ) counts as fine
+	 * everywhere; any other problem only leaves the admin notice. Choosing another page brings the check back.
+	 */
+	const STORE_PAGES_QUIET = 'wp_easycart_store_pages_quiet';
+
 	/** Problems reported by the page being rendered, keyed by field key ( see page_problems() ). */
 	private static $problems = array();
 
@@ -238,7 +245,66 @@ class wp_easycart_admin_settings_page_v2 {
 				}
 			}
 		}
+		/* 6.0.7: other page builders keep the layout in post meta too ( Beaver Builder, Bricks, Oxygen, SiteOrigin, Breakdance,
+		 * Thrive … ): the shortcode anywhere in the page's own meta counts. One query, only for a page that failed the rest. */
+		global $wpdb;
+		$tag  = rtrim( (string) $shortcode, ']' );
+		$meta = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key NOT IN ( '_edit_lock', '_edit_last', '_wp_old_slug', '_elementor_data' ) AND ( meta_value LIKE %s OR meta_value LIKE %s ) LIMIT 5",
+				(int) $post->ID,
+				'%' . $wpdb->esc_like( $tag . ']' ) . '%',
+				'%' . $wpdb->esc_like( $tag . ' ' ) . '%'
+			)
+		);
+		foreach ( (array) $meta as $value ) {
+			if ( self::has_shortcode( wp_unslash( (string) $value ), $shortcode ) ) {
+				return true;
+			}
+		}
 		return false;
+	}
+
+	/**
+	 * The quiet store-page problems ( "key:id:status", see STORE_PAGES_QUIET ).
+	 *
+	 * @since 6.0.7
+	 * @return array
+	 */
+	public static function store_pages_quiet() {
+		$quiet = get_option( self::STORE_PAGES_QUIET, array() );
+		return is_array( $quiet ) ? array_values( array_filter( array_map( 'strval', $quiet ) ) ) : array();
+	}
+
+	/**
+	 * Does the merchant say this store page shows its store another way ( built without the shortcode, with a page builder
+	 * or a template file )? Then it is not a problem anywhere until another page is chosen.
+	 *
+	 * @since 6.0.7
+	 * @param string $key Option key.
+	 * @param int    $id  Page.
+	 * @return bool
+	 */
+	public static function store_page_built_another_way( $key, $id ) {
+		return (int) $id > 0 && in_array( $key . ':' . (int) $id . ':no_shortcode', self::store_pages_quiet(), true );
+	}
+
+	/**
+	 * Don't show a store page's problem again ( for the whole store ), or show it again ( $quiet false ).
+	 *
+	 * @since 6.0.7
+	 * @param string $key    Option key.
+	 * @param int    $id     Page.
+	 * @param string $status Problem ( no_shortcode, unpublished, missing, none ).
+	 * @param bool   $quiet  True to stop showing it.
+	 */
+	public static function set_store_page_quiet( $key, $id, $status, $quiet = true ) {
+		$sig   = sanitize_key( $key ) . ':' . (int) $id . ':' . sanitize_key( $status );
+		$list  = array_diff( self::store_pages_quiet(), array( $sig ) );
+		if ( $quiet ) {
+			$list[] = $sig;
+		}
+		update_option( self::STORE_PAGES_QUIET, array_values( array_slice( $list, -20 ) ), false );
 	}
 
 	/**
@@ -312,7 +378,8 @@ class wp_easycart_admin_settings_page_v2 {
 					$status = 'unpublished';
 					/* translators: 1: page title, 2: post status such as draft */
 					$text = sprintf( __( '“%1$s” is not published (status: %2$s), so shoppers cannot open it.', 'wp-easycart' ), $title, $post->post_status );
-				} elseif ( ! self::page_has_store_content( $post, $key, $spec['shortcode'] ) ) {
+				} elseif ( ! self::store_page_built_another_way( $key, $id ) && ! self::page_has_store_content( $post, $key, $spec['shortcode'] ) ) {
+					/* 6.0.7: unless the merchant said this page shows it another way ( store_page_built_another_way() ). */
 					$status = 'no_shortcode';
 					/* translators: 1: page title, 2: shortcode such as [ec_store], 3: what the shortcode shows */
 					$text = sprintf( __( '“%1$s” does not contain the %2$s shortcode, so it will not show %3$s. Add the shortcode to the page or pick a different one.', 'wp-easycart' ), $title, $spec['shortcode'], $spec['what'] );
@@ -440,11 +507,15 @@ class wp_easycart_admin_settings_page_v2 {
 		}
 		$dismissed = get_transient( self::STORE_NOTICE_TRANSIENT . get_current_user_id() );
 		$dismissed = is_array( $dismissed ) ? $dismissed : array();
+		$quiet     = self::store_pages_quiet();
 		$pending   = array();
+		$built     = false;
 		foreach ( $problems as $problem ) {
 			$sig = $problem['key'] . ':' . (int) $problem['id'];
-			if ( ! in_array( $sig, $dismissed, true ) ) {
+			/* 6.0.7: "Don't show this again" keeps a problem out of the notice for the whole store ( STORE_PAGES_QUIET ). */
+			if ( ! in_array( $sig, $dismissed, true ) && ! in_array( $sig . ':' . $problem['status'], $quiet, true ) ) {
 				$pending[ $sig ] = $problem;
+				$built           = $built || 'no_shortcode' === $problem['status'];
 			}
 		}
 		if ( empty( $pending ) ) {
@@ -464,18 +535,26 @@ class wp_easycart_admin_settings_page_v2 {
 						<li><b><?php echo esc_html( $problem['label'] ); ?>:</b> <?php echo esc_html( $problem['text'] ); ?></li>
 					<?php endforeach; ?>
 				</ul>
-				<p><button type="button" id="ec_store_pages_notice_dismiss" style="border:0;background:none;padding:0;margin:0;cursor:pointer;font-size:12px;color:#646970;text-decoration:underline;"><?php esc_html_e( 'Dismiss for today', 'wp-easycart' ); ?></button></p>
+				<?php if ( $built ) : ?>
+					<p><?php esc_html_e( 'Built your page with a page builder or a template that shows the store another way? Choose Don’t show this again and EasyCart stops checking that page until you choose a different one.', 'wp-easycart' ); ?></p>
+				<?php endif; ?>
+				<p style="display:flex;flex-wrap:wrap;gap:4px 16px;">
+					<button type="button" id="ec_store_pages_notice_forever" style="border:0;background:none;padding:0;margin:0;cursor:pointer;font-size:12px;color:#646970;text-decoration:underline;"><?php esc_html_e( 'Don’t show this again', 'wp-easycart' ); ?></button>
+					<button type="button" id="ec_store_pages_notice_dismiss" style="border:0;background:none;padding:0;margin:0;cursor:pointer;font-size:12px;color:#646970;text-decoration:underline;"><?php esc_html_e( 'Dismiss for today', 'wp-easycart' ); ?></button>
+				</p>
 			</div>
 			<a class="wpec-pro-notice-button" href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Open Store details', 'wp-easycart' ); ?></a>
 		</div>
 		<script>
 		( function() {
-			var btn = document.getElementById( 'ec_store_pages_notice_dismiss' ), box = document.getElementById( 'ec_store_pages_notice' );
-			if ( ! btn || ! box || ! window.jQuery ) { return; }
-			btn.addEventListener( 'click', function() {
+			var box = document.getElementById( 'ec_store_pages_notice' );
+			if ( ! box || ! window.jQuery ) { return; }
+			function dismiss( forever ) {
 				box.style.display = 'none';
-				window.jQuery.post( <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, { action: 'ecv2_settings_dismiss_store_notice', nonce: box.getAttribute( 'data-nonce' ), sigs: box.getAttribute( 'data-sigs' ) } );
-			} );
+				window.jQuery.post( <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, { action: 'ecv2_settings_dismiss_store_notice', nonce: box.getAttribute( 'data-nonce' ), sigs: box.getAttribute( 'data-sigs' ), forever: forever ? 1 : 0 } );
+			}
+			document.getElementById( 'ec_store_pages_notice_dismiss' ).addEventListener( 'click', function() { dismiss( false ); } );
+			document.getElementById( 'ec_store_pages_notice_forever' ).addEventListener( 'click', function() { dismiss( true ); } );
 		} )();
 		</script>
 		<?php
@@ -657,7 +736,7 @@ class wp_easycart_admin_settings_page_v2 {
 			<div class="ecdv2-card-header ecst-section-head">
 				<span class="ecst-sec-ic<?php echo 'mark' === $glyph['type'] ? ' is-mark' : ''; ?>"><?php echo $glyph['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG / escaped lettermark from wp_easycart_admin_settings_icons. ?></span>
 				<div class="ecst-sec-titles">
-					<h3 class="ecdv2-card-title"><?php echo esc_html( $section['title'] ); ?><?php $head_lock = $section['pro'] ? $section : self::section_lock( $section ); ?><?php if ( $head_lock ) : ?> <span class="ecst-pro-chip"><?php echo esc_html( self::locked_badge( $head_lock ) ); ?></span><?php endif; ?></h3>
+					<h3 class="ecdv2-card-title"><?php echo esc_html( $section['title'] ); ?><?php $head_lock = $section['pro'] ? $section : self::section_lock( $section ); ?><?php if ( $head_lock ) : ?><?php $head_badge = self::locked_badge( $head_lock ); ?> <span class="ecst-pro-chip <?php echo esc_attr( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::chip_state( $head_badge ) : '' ); ?>"><?php echo esc_html( $head_badge ); ?></span><?php endif; ?></h3>
 					<?php if ( '' !== $section['hint'] ) : ?><span class="ecdv2-card-hint"><?php echo esc_html( $section['hint'] ); ?></span><?php endif; ?>
 				</div>
 				<span class="ecst-grow"></span>
@@ -764,7 +843,32 @@ class wp_easycart_admin_settings_page_v2 {
 	 */
 	private static function render_rows( $page, $section, $fields, $section_locked ) {
 		$group_keys = array();
+		$cluster    = ''; // 6.0.7: rows declared with the same 'cluster' are one row, a cell each ( Design's columns by screen size ).
 		foreach ( $fields as $field ) {
+			$in = ( '' !== $field['cluster'] && '' === $field['parent'] ) ? sanitize_key( (string) $field['cluster'] ) : '';
+			if ( '' !== $in ) {
+				if ( $in !== $cluster ) {
+					if ( $group_keys || '' !== $cluster ) {
+						echo '' !== $cluster ? '</div></div>' : '</div>';
+					}
+					$group_keys = array();
+					$cluster    = $in;
+					$decl       = ( isset( $section['clusters'][ $in ] ) && is_array( $section['clusters'][ $in ] ) ) ? $section['clusters'][ $in ] : array();
+					$head_id    = 'ecst-cluster-' . $section['slug'] . '-' . $in;
+					echo '<div class="ecst-group ecst-cluster" data-cluster="' . esc_attr( $in ) . '">';
+					echo '<div class="ecst-cluster-head"><span class="ecst-label" id="' . esc_attr( $head_id ) . '">' . esc_html( isset( $decl['title'] ) ? (string) $decl['title'] : $section['title'] ) . '</span>';
+					if ( ! empty( $decl['hint'] ) ) {
+						echo '<span class="ecst-row-desc">' . esc_html( (string) $decl['hint'] ) . '</span>';
+					}
+					echo '</div><div class="ecst-cluster-cells" role="group" aria-labelledby="' . esc_attr( $head_id ) . '">';
+				}
+				self::render_row( $page, $section, $field, $section_locked, true );
+				continue;
+			}
+			if ( '' !== $cluster ) {
+				echo '</div></div>';
+				$cluster = '';
+			}
 			$joins = ( '' !== $field['parent'] && isset( $group_keys[ $field['parent'] ] ) );
 			if ( ! $joins ) {
 				if ( $group_keys ) {
@@ -776,12 +880,18 @@ class wp_easycart_admin_settings_page_v2 {
 			$group_keys[ $field['key'] ] = true;
 			self::render_row( $page, $section, $field, $section_locked );
 		}
-		if ( $group_keys ) {
+		if ( '' !== $cluster ) {
+			echo '</div></div>';
+		} elseif ( $group_keys ) {
 			echo '</div>';
 		}
 	}
 
-	private static function render_row( $page, $section, $field, $section_locked ) {
+	/**
+	 * One row. 6.0.7: as a cell of a cluster ( $cell ) it shows its short label ( 'cell' ) above its control and leaves its
+	 * description to the cluster's line.
+	 */
+	private static function render_row( $page, $section, $field, $section_locked, $cell = false ) {
 		$key    = $field['key'];
 		$locked = $section_locked || wp_easycart_admin_settings_registry::is_locked( $field );
 		$value  = wp_easycart_admin_settings_registry::value( $field );
@@ -793,6 +903,8 @@ class wp_easycart_admin_settings_page_v2 {
 		if ( $field['advanced'] ) { $classes[] = 'is-advanced'; }
 		if ( '' !== $field['parent'] ) { $classes[] = 'is-child'; }
 		if ( ! empty( $field['attach'] ) ) { $classes[] = 'has-attach'; }
+		if ( $cell ) { $classes[] = 'is-cell'; }
+		$shown_label = ( $cell && '' !== (string) $field['cell'] ) ? (string) $field['cell'] : $field['label'];
 		$problem = isset( self::$problems[ $key ] ) ? self::$problems[ $key ] : false;
 		if ( $problem ) { $classes[] = 'has-error'; }
 		$search_text = strtolower( $field['label'] . ' ' . $field['desc'] . ' ' . implode( ' ', $field['keywords'] ) . ' ' . $key );
@@ -803,8 +915,8 @@ class wp_easycart_admin_settings_page_v2 {
 			<?php else : ?>
 				<?php if ( 'toggle' === $field['type'] ) : ?><span class="ecst-bar" aria-hidden="true"></span><?php endif; ?>
 				<div class="ecst-row-text">
-					<label class="ecst-label" for="ecst_f_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $field['label'] ); ?><?php if ( '' !== $field['help'] ) : ?> <span class="ecst-help" title="<?php echo esc_attr( $field['help'] ); ?>" tabindex="0">ⓘ</span><?php endif; ?></label>
-					<?php if ( '' !== $field['desc'] ) : ?><span class="ecst-row-desc"><?php echo esc_html( $field['desc'] ); ?></span><?php endif; ?>
+					<label class="ecst-label" for="ecst_f_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $shown_label ); ?><?php if ( '' !== $field['help'] ) : ?> <span class="ecst-help" title="<?php echo esc_attr( $field['help'] ); ?>" tabindex="0">ⓘ</span><?php endif; ?></label>
+					<?php if ( '' !== $field['desc'] && ! $cell ) : ?><span class="ecst-row-desc"><?php echo esc_html( $field['desc'] ); ?></span><?php endif; ?>
 					<span class="ecst-row-msg<?php echo $problem ? ' is-error' : ''; ?>" id="ecst_msg_<?php echo esc_attr( $key ); ?>"<?php echo $problem ? '' : ' hidden'; ?>><?php if ( $problem ) { echo esc_html( $problem['text'] ); } ?></span>
 				</div>
 				<div class="ecst-row-control">
@@ -1145,6 +1257,237 @@ class wp_easycart_admin_settings_page_v2 {
 	/* ------------------------------------------------------------------ */
 
 	/** POST page, changes = JSON { key: value }. Saves every valid key; reports per-key errors and warnings. */
+	/**
+	 * Write one setting the way a save does: the option, then the field's own save side effects ( on_save ), then
+	 * wp_easycart_settings_saved. The value must already be clean ( sanitized, or a value this engine saved before: the settings
+	 * history's Undo puts one back through here ).
+	 *
+	 * @since 6.0.7
+	 * @param string     $slug  Settings page slug.
+	 * @param string     $key   Setting key.
+	 * @param mixed      $value Clean value.
+	 * @param array|null $field The field, when the caller has it.
+	 * @return true|WP_Error
+	 */
+	public static function apply_value( $slug, $key, $value, $field = null ) {
+		if ( null === $field ) {
+			$field = wp_easycart_admin_settings_registry::field( $slug, $key );
+		}
+		if ( ! $field || 'html' === $field['type'] ) {
+			return new WP_Error( 'unknown', __( 'This setting cannot be saved from here.', 'wp-easycart' ) );
+		}
+		$old = get_option( $key );
+		update_option( $key, $value );
+		if ( is_callable( $field['on_save'] ) ) {
+			call_user_func( $field['on_save'], $value, $old, $field );
+		}
+		do_action( 'wp_easycart_settings_saved', $key, $value, $old, $slug );
+		return true;
+	}
+
+	/**
+	 * Rows of a declared settings page drawn inside another screen ( 6.0.7: a setup page's Fine-tune ), saved by the same script
+	 * and AJAX as the page itself. One embed per screen ( the script binds #ecst ). Rows keep their locks, children and drawers'
+	 * inline parts; a row whose key the page does not declare is skipped.
+	 *
+	 * @since 6.0.7
+	 * @param string $slug Settings page slug.
+	 * @param array  $keys Setting keys, in the order to draw them.
+	 * @param array  $args source ( setup-<area>: saves are listed under it in the settings history ), empty ( text when no row is drawn ),
+	 *                     groups ( 6.0.7: rows for some stores only, each a closed box above the rows: id, title, text, state, tone ok | warn |
+	 *                     off | plan, open, keys, actions ( a section whose actions the box shows ) ), groups_head and rows_head ( markup the
+	 *                     caller escaped, printed above the boxes and above the rows ).
+	 * @return int Rows drawn.
+	 */
+	public static function render_embedded( $slug, $keys, $args = array() ) {
+		$page = wp_easycart_admin_settings_registry::page( $slug );
+		if ( ! $page ) {
+			return 0;
+		}
+		$args        = wp_parse_args( (array) $args, array( 'source' => '', 'empty' => '', 'groups' => array(), 'groups_head' => '', 'rows_head' => '' ) );
+		$page_locked = wp_easycart_admin_settings_registry::is_locked( $page );
+		self::$problems = self::page_problems( $page );
+		$rows = array();
+		foreach ( (array) $keys as $key ) {
+			$section = self::section_of( $page, $key );
+			if ( $section ) {
+				$rows[] = array( $section, $section['fields'][ $key ] );
+			}
+		}
+		/* 6.0.7: a deep link ( &highlight=<key> ) to a row in a box under the page opens the box and points the row out. */
+		$highlight = ( ! wp_doing_ajax() && isset( $_GET['highlight'] ) ) ? sanitize_key( wp_unslash( $_GET['highlight'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only deep link into the page.
+		?>
+		<div class="ecst-wrap ecst-embed" id="ecst" data-page="<?php echo esc_attr( $page['slug'] ); ?>" data-highlight="<?php echo esc_attr( $highlight ); ?>" data-upsell="<?php echo esc_attr( $page['upsell'] ); ?>" data-source="<?php echo esc_attr( sanitize_key( (string) $args['source'] ) ); ?>">
+			<span class="ecst-status" id="ecst_status" hidden></span>
+			<div class="ecst-embed-body">
+			<?php self::render_embedded_groups( $page, (array) $args['groups'], (string) $args['groups_head'], $page_locked ); ?>
+			<?php echo (string) $args['rows_head']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup the caller escaped. ?>
+			<?php if ( ! $rows && '' !== (string) $args['empty'] ) : ?>
+				<p class="ecst-desc"><?php echo esc_html( $args['empty'] ); ?></p>
+			<?php endif; ?>
+			<div class="ecst-rows ecst-rows-fine">
+				<?php foreach ( $rows as $pair ) : ?>
+					<?php self::render_row( $page, $pair[0], $pair[1], $page_locked || wp_easycart_admin_settings_registry::is_locked( $pair[0] ) ); ?>
+				<?php endforeach; ?>
+			</div>
+			</div>
+			<div class="ecst-savebar ecst-savebar-embed" id="ecst_savebar" hidden>
+				<b id="ecst_savebar_count"></b>
+				<span class="ecst-savebar-names" id="ecst_savebar_names"></span>
+				<span class="ecst-grow"></span>
+				<button type="button" class="ecv2-btn ecst-btn-ghost" id="ecst_discard"><?php esc_html_e( 'Discard', 'wp-easycart' ); ?></button>
+				<button type="button" class="ecv2-btn ecv2-btn-primary" id="ecst_save"><?php esc_html_e( 'Save changes', 'wp-easycart' ); ?></button>
+			</div>
+		</div>
+		<?php
+		return count( $rows );
+	}
+
+	/**
+	 * The boxes of an embed's groups ( render_embedded() 'groups' ): rows for some stores only, one closed box each, open when the
+	 * caller says the group applies ( 6.0.7: Store setup › Checkout's withdrawal button, pickup times and text messages ).
+	 *
+	 * @param array  $page        Page declaration.
+	 * @param array  $groups      Groups.
+	 * @param string $head        Markup above the boxes ( escaped by the caller ).
+	 * @param bool   $page_locked Whether the page is locked.
+	 */
+	private static function render_embedded_groups( $page, $groups, $head, $page_locked ) {
+		if ( ! $groups ) {
+			return;
+		}
+		/* 6.0.7: a group may be a side drawer ( 'drawer' => true: Carriers & labels' carrier details ), a <dialog> inside the embed, so the
+		   settings engine's listeners on #ecst reach its rows; a button with data-ecsu-open="ecst_group_<id>" opens it. Drawers alone draw
+		   no heading. */
+		$drawers_only = true;
+		foreach ( $groups as $group ) {
+			if ( empty( $group['drawer'] ) ) {
+				$drawers_only = false;
+			}
+		}
+		echo '<div class="ecst-embed-groups' . ( $drawers_only ? ' is-drawers' : '' ) . '">' . ( $drawers_only ? '' : $head ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup the caller escaped.
+		foreach ( $groups as $group ) {
+			$group = wp_parse_args(
+				(array) $group,
+				array(
+					'id'      => '',
+					'title'   => '',
+					'text'    => '',
+					'state'   => '',
+					'tone'    => 'off',
+					'open'    => false,
+					'keys'     => array(),
+					'actions'  => '',
+					'drawer'   => false,
+					'sections' => array(),
+					'skip'     => array(),
+				)
+			);
+			$id = sanitize_key( (string) $group['id'] );
+			if ( $group['drawer'] ) {
+				self::render_embedded_drawer( $page, $group, $id, $page_locked );
+				continue;
+			}
+			echo '<details class="ecst-embed-group" id="ecst_group_' . esc_attr( $id ) . '" data-group="' . esc_attr( $id ) . '"' . ( $group['open'] ? ' open' : '' ) . '>';
+			echo '<summary class="ecst-embed-group-head"><span class="ecst-embed-group-text"><b>' . esc_html( $group['title'] ) . '</b>' . ( '' !== (string) $group['text'] ? '<span>' . esc_html( $group['text'] ) . '</span>' : '' ) . '</span>';
+			if ( '' !== (string) $group['state'] ) {
+				echo '<span class="ecst-embed-group-state is-' . esc_attr( sanitize_key( (string) $group['tone'] ) ) . '">' . esc_html( $group['state'] ) . '</span>';
+			}
+			echo '<span class="ecst-embed-group-chev" aria-hidden="true"></span></summary>';
+			/* 6.0.7 ( Settings › Email marketing ): whole declared sections in one box, each as the declared page draws it: every row ( none
+			   behind advanced ), the section's own panel ( 'render', e.g. WP EasyCart PRO's connection status ) and its actions. */
+			foreach ( (array) $group['sections'] as $section_key ) {
+				if ( ! isset( $page['sections'][ $section_key ] ) ) {
+					continue;
+				}
+				$section        = $page['sections'][ $section_key ];
+				$section_locked = $page_locked || wp_easycart_admin_settings_registry::is_locked( $section );
+				echo '<div class="ecst-group-section" data-section="' . esc_attr( $section_key ) . '">';
+				/* A section named as its box needs no heading of its own. */
+				if ( (string) $section['title'] !== (string) $group['title'] ) {
+					echo '<h3 class="ecst-group-section-title">' . esc_html( $section['title'] ) . '</h3>';
+				}
+				echo '<div class="ecst-rows ecst-group-rows">';
+				foreach ( (array) $section['fields'] as $field_key => $field ) {
+					/* A row the page's own card draws ( 'skip' ) is not drawn twice. */
+					if ( in_array( (string) $field_key, (array) $group['skip'], true ) ) {
+						continue;
+					}
+					self::render_row( $page, $section, $field, $section_locked );
+				}
+				echo '</div>';
+				if ( isset( $section['render'] ) && is_callable( $section['render'] ) ) {
+					echo '<div class="ecst-custom">';
+					call_user_func( $section['render'], $page, $section );
+					echo '</div>';
+				}
+				if ( ! empty( $section['actions'] ) ) {
+					self::render_actions( $page, $section, $section_locked, '' );
+				}
+				echo '</div>';
+			}
+			echo '<div class="ecst-rows ecst-group-rows">';
+			foreach ( (array) $group['keys'] as $key ) {
+				$section = self::section_of( $page, $key );
+				if ( $section ) {
+					self::render_row( $page, $section, $section['fields'][ $key ], $page_locked || wp_easycart_admin_settings_registry::is_locked( $section ) );
+				}
+			}
+			echo '</div>';
+			if ( '' !== (string) $group['actions'] && isset( $page['sections'][ $group['actions'] ] ) ) {
+				$section = $page['sections'][ $group['actions'] ];
+				if ( ! empty( $section['actions'] ) ) {
+					self::render_actions( $page, $section, $page_locked || wp_easycart_admin_settings_registry::is_locked( $section ), '' );
+				}
+			}
+			echo '</details>';
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * One embed group drawn as a side drawer ( render_embedded_groups() ).
+	 *
+	 * @param array  $page        Page declaration.
+	 * @param array  $group       Group.
+	 * @param string $id          Its id.
+	 * @param bool   $page_locked Whether the page is locked.
+	 */
+	private static function render_embedded_drawer( $page, $group, $id, $page_locked ) {
+		$locked = $page_locked;
+		echo '<dialog class="ecsu-dialog ecst-embed-drawer" id="ecst_group_' . esc_attr( $id ) . '" data-group="' . esc_attr( $id ) . '" aria-labelledby="ecst_group_' . esc_attr( $id ) . '_title">';
+		echo '<div class="ecsu-dialog-head"><h2 id="ecst_group_' . esc_attr( $id ) . '_title">' . esc_html( $group['title'] ) . '</h2>';
+		if ( '' !== (string) $group['state'] ) {
+			echo '<span class="ecst-embed-group-state is-' . esc_attr( sanitize_key( (string) $group['tone'] ) ) . '">' . esc_html( $group['state'] ) . '</span>';
+		}
+		echo '<button type="button" class="ecsu-dialog-x" data-ecst-drawer-close aria-label="' . esc_attr__( 'Close', 'wp-easycart' ) . '">&times;</button></div>';
+		echo '<div class="ecsu-dialog-body">';
+		if ( '' !== (string) $group['text'] ) {
+			echo '<p class="ecsu-dialog-intro">' . esc_html( $group['text'] ) . '</p>';
+		}
+		echo '<div class="ecst-rows ecst-group-rows">';
+		foreach ( (array) $group['keys'] as $key ) {
+			$section = self::section_of( $page, $key );
+			if ( $section ) {
+				$row_locked = $page_locked || wp_easycart_admin_settings_registry::is_locked( $section );
+				$locked     = $locked || $row_locked;
+				self::render_row( $page, $section, $section['fields'][ $key ], $row_locked );
+			}
+		}
+		echo '</div>';
+		if ( '' !== (string) $group['actions'] && isset( $page['sections'][ $group['actions'] ] ) ) {
+			$section = $page['sections'][ $group['actions'] ];
+			if ( ! empty( $section['actions'] ) ) {
+				self::render_actions( $page, $section, $page_locked || wp_easycart_admin_settings_registry::is_locked( $section ), '' );
+			}
+		}
+		echo '</div>';
+		echo '<div class="ecsu-dialog-foot ecst-embed-drawer-foot"><button type="button" class="ecv2-btn ecst-btn-ghost" data-ecst-drawer-close>' . esc_html__( 'Done', 'wp-easycart' ) . '</button>';
+		if ( ! $locked ) {
+			echo '<button type="button" class="ecv2-btn ecv2-btn-primary" data-ecst-drawer-save>' . esc_html__( 'Save changes', 'wp-easycart' ) . '</button>';
+		}
+		echo '</div></dialog>';
+	}
 	public static function ajax_save() {
 		ecv2_settings_guard();
 		$slug = isset( $_POST['page'] ) ? sanitize_key( wp_unslash( $_POST['page'] ) ) : '';
@@ -1181,12 +1524,26 @@ class wp_easycart_admin_settings_page_v2 {
 				$errors[ $key ] = $clean->get_error_message();
 				continue;
 			}
-			$old = get_option( $key );
-			update_option( $key, $clean );
-			if ( is_callable( $field['on_save'] ) ) {
-				call_user_func( $field['on_save'], $clean, $old, $field );
+			/* 6.0.7: the value and its words before the change, for the settings history ( read as the page shows it: a row kept in
+			   ec_setting has no option of its own ). */
+			$history_field = array_merge( $field, array( 'key' => $key ) );
+			$before        = wp_easycart_admin_settings_registry::value( $history_field );
+			$before_text   = wp_easycart_admin_settings_registry::value_text( $history_field );
+			self::apply_value( $slug, $key, $clean, $field );
+			if ( class_exists( 'wp_easycart_settings_history' ) ) {
+				wp_easycart_settings_history::note(
+					array(
+						'page'     => $slug,
+						'key'      => $key,
+						'label'    => $field['label'],
+						'old'      => $before,
+						'new'      => $clean,
+						'old_text' => $before_text,
+						'new_text' => wp_easycart_admin_settings_registry::value_text( array_merge( $history_field, array( 'default' => $clean, 'current' => null ) ) ),
+						'secret'   => wp_easycart_settings_history::is_secret( $key, $field ),
+					)
+				);
 			}
-			do_action( 'wp_easycart_settings_saved', $key, $clean, $old, $slug );
 			if ( is_callable( $field['validate'] ) ) {
 				$to_validate[ $key ] = array( $clean, $field );
 			}
@@ -1204,8 +1561,10 @@ class wp_easycart_admin_settings_page_v2 {
 				$warnings[ $key ] = $warning;
 			}
 		}
+		$history_source = ( isset( $_POST['source'] ) && preg_match( '/^setup-[a-z]+$/', sanitize_key( wp_unslash( $_POST['source'] ) ) ) ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : 'settings'; // 6.0.7: Fine-tune rows on a setup page say so.
+		$history_batch  = class_exists( 'wp_easycart_settings_history' ) ? wp_easycart_settings_history::commit( $history_source ) : '';
 		/* translators: %d: number of settings saved. */
-		$reply = array( 'saved' => $saved, 'errors' => $errors, 'warnings' => $warnings, 'message' => count( $saved ) === 1 ? __( 'Saved.', 'wp-easycart' ) : sprintf( __( 'Saved %d settings.', 'wp-easycart' ), count( $saved ) ) );
+		$reply = array( 'saved' => $saved, 'errors' => $errors, 'warnings' => $warnings, 'message' => count( $saved ) === 1 ? __( 'Saved.', 'wp-easycart' ) : sprintf( __( 'Saved %d settings.', 'wp-easycart' ), count( $saved ) ), 'history' => $history_batch );
 		/**
 		 * Filter the save reply, e.g. to return state the page redraws without a reload ( Shipping settings sends the
 		 * carriers' fresh connection status ).
@@ -1238,11 +1597,18 @@ class wp_easycart_admin_settings_page_v2 {
 		$raw   = isset( $_POST['sigs'] ) ? sanitize_text_field( wp_unslash( $_POST['sigs'] ) ) : '';
 		$valid = array();
 		foreach ( self::store_pages_health() as $problem ) {
-			$valid[] = $problem['key'] . ':' . (int) $problem['id'];
+			$valid[ $problem['key'] . ':' . (int) $problem['id'] ] = $problem;
 		}
-		$wanted = array_values( array_intersect( array_map( 'trim', explode( ',', $raw ) ), $valid ) );
+		$wanted = array_values( array_intersect( array_map( 'trim', explode( ',', $raw ) ), array_keys( $valid ) ) );
 		if ( empty( $wanted ) ) {
 			wp_send_json_error( array( 'message' => __( 'Nothing to dismiss.', 'wp-easycart' ) ) );
+		}
+		/* 6.0.7: Don't show this again, for the whole store ( a page built another way is then fine everywhere ). */
+		if ( ! empty( $_POST['forever'] ) ) {
+			foreach ( $wanted as $sig ) {
+				self::set_store_page_quiet( $valid[ $sig ]['key'], $valid[ $sig ]['id'], $valid[ $sig ]['status'] );
+			}
+			wp_send_json_success( array( 'quiet' => $wanted ) );
 		}
 		$name      = self::STORE_NOTICE_TRANSIENT . get_current_user_id();
 		$dismissed = get_transient( $name );

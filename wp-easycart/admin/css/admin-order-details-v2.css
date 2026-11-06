@@ -104,7 +104,7 @@
 .ecodv2-line-items .ec_admin_order_details_item_details > a.ecodv2-line-title-link { display: inline-flex; vertical-align: middle; margin-bottom: 0; }
 .ecodv2-line-items .ec_admin_order_details_item_details > span.ecodv2-chip { display: inline-flex; width: auto; margin: 0 0 2px 6px; font-size: 10.5px; font-weight: 600; line-height: 1.6; vertical-align: middle; }
 .ecodv2-item-meta { font-size: 11.5px; color: var(--ecv2-g500); line-height: 1.7; }
-.ecodv2-item-meta .ec_details_option_label { display: inline; float: none; font-size: 11.5px; color: var(--ecv2-g400); font-weight: 500; margin: 0; line-height: inherit; }
+.ecodv2-item-meta .ec_details_option_label { display: inline; float: none; font-size: 11.5px; color: var(--ecv2-g500); font-weight: 500; margin: 0; line-height: inherit; }
 .ecodv2-item-meta .ec_details_option_value { display: inline; float: none; font-size: 11.5px; color: var(--ecv2-g600); margin: 0 8px 0 2px; line-height: inherit; }
 .ecodv2-item-meta .ec_details_option_value a { color: var(--ecv2-blue, #2563eb); }
 .ecodv2-item-meta .ec_details_option_pricing { font-size: 11px; color: var(--ecv2-g400); }
@@ -183,6 +183,9 @@
 .ecodv2-grand-row .ecodv2-trow-total { font-weight: 700; font-size: 14.5px; color: var(--ecv2-g900); }
 /* 6.0.2: Paid and the balance under the grand total ( wp_easycart_order_payments ). */
 .ecodv2-trow.ecodv2-trow-balance { margin-top: 4px; padding: 7px 10px; border-radius: 8px; background: var(--ecv2-g50, #f9fafb); }
+/* 6.0.7: Record payment for a deposit, locked without WP EasyCart PRO 6.0.7. */
+.ecodv2-record-pay-locked { margin: 8px 0 0; text-align: right; }
+.ecodv2-record-pay-locked .dashicons { font-size: 14px; width: 14px; height: 14px; margin-top: 2px; }
 /* 6.0.2: each payment of an order paid more than once ( wp_easycart_order_refunds ). */
 .ecodv2-payments { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ecv2-g200, #e5e7eb); display: flex; flex-direction: column; gap: 8px; }
 .ecodv2-payments-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ecv2-g500, #6b7280); }
@@ -402,7 +405,7 @@
 .ecodv2-block { position: relative; float: none; width: 100%; padding: 0; margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--ecv2-g700); border: none; background: transparent; }
 .ecodv2-block + .ecodv2-block,
 .ecodv2-block + div + .ecodv2-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ecv2-g100); }
-.ecodv2-eyebrow { font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: .5px; text-transform: uppercase; color: var(--ecv2-g400) !important; margin: 0 0 6px !important; padding: 0 !important; float: none !important; width: auto !important; background: transparent !important; display: block; }
+.ecodv2-eyebrow { font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: .5px; text-transform: uppercase; color: var(--ecv2-g500) !important; margin: 0 0 6px !important; padding: 0 !important; float: none !important; width: auto !important; background: transparent !important; display: block; }
 .ecodv2-block-edit { position: absolute; top: -3px; right: 0; float: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--ecv2-g300); border-radius: 6px; background: #fff; font-size: 12px; line-height: 1.4; color: var(--ecv2-g600); cursor: pointer; margin: 0; }
 .ecodv2-block-edit:hover { border-color: var(--ecv2-primary); color: var(--ecv2-primary); }
 .ecodv2-block-edit .dashicons-before:before { font-size: 13px; background: transparent !important; padding: 0 !important; margin: 0 !important; color: inherit !important; border-radius: 0 !important; }
@@ -454,7 +457,7 @@
 .ecodv2-block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
 .ecodv2-block-head .ecodv2-eyebrow { margin: 0 !important; }
 .ecodv2-block-head .ecodv2-edit-link .dashicons{ margin-top:-5px; }
-.ecodv2-edit-link { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; color: var(--ecv2-g400); font-weight: 500; cursor: pointer; line-height: 1.6; }
+.ecodv2-edit-link { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; color: var(--ecv2-g500); font-weight: 500; cursor: pointer; line-height: 1.6; }
 .ecodv2-edit-link:hover { color: var(--ecv2-primary); background: #f0fdf4; }
 .ecodv2-edit-link .dashicons { font-size: 12px; width: 12px; height: 12px; margin-top: 2px; }
 .ecodv2-kv-name { font-weight: 600; color: var(--ecv2-g900); }
@@ -586,7 +589,7 @@ body.ecodv2-drawer-open { overflow: hidden; }
 .ecodv2-payment-text .ecodv2-cc-line:not(:has( b )):not(:has( .ecodv2-cc-exp )) { display: none; }
 
 /* 8. Copy link ( address blocks ). */
-.ecodv2-copy-link { display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; color: var(--ecv2-g400); font-weight: 500; cursor: pointer; line-height: 1.6; }
+.ecodv2-copy-link { display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; color: var(--ecv2-g500); font-weight: 500; cursor: pointer; line-height: 1.6; }
 .ecodv2-copy-link:hover { color: var(--ecv2-blue, #2563eb); background: var(--ecv2-blue-soft, #eff6ff); }
 .ecodv2-copy-link.is-copied { color: var(--ecv2-primary-deep, #166534); background: var(--ecv2-primary-soft, #dcfce7); }
 .ecodv2-copy-link .dashicons { font-size: 12px; width: 12px; height: 12px; margin-top: -5px; }
@@ -753,7 +756,7 @@ body > .select2-container { z-index: 9999999 !important; }
 /* 6.0.5: the three fields wrap as the card narrows ( they squeezed to a word a line in a narrow column ); Edit stays at the right. */
 .ecodv2-shipment-details { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-start; }
 .ecodv2-shipment-field { display: flex; flex-direction: column; gap: 3px; flex: 1 1 130px; min-width: 0; }
-.ecodv2-shipment-label { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--ecv2-g400); }
+.ecodv2-shipment-label { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--ecv2-g500); }
 .ecodv2-shipment-value { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; line-height: 1.5; color: var(--ecv2-g800, #1f2937); font-weight: 500; overflow-wrap: anywhere; }
 .ecodv2-shipment-value br { display: none; }
 .ecodv2-shipment-value > span[data-empty]:empty::before { content: attr(data-empty); color: var(--ecv2-g400); font-weight: 400; }
@@ -776,7 +779,7 @@ body.ecodv2-label-open .ecodv2-label-backdrop { opacity: 1; pointer-events: auto
 body.ecodv2-label-open .ecodv2-label-popup { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
 .ecodv2-label-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--ecv2-g100); position: sticky; top: 0; background: #fff; z-index: 2; }
 .ecodv2-label-head h3 { margin: 0; font-size: 15px; }
-.ecodv2-label-ref { font-size: 12px; color: var(--ecv2-g400); }
+.ecodv2-label-ref { font-size: 12px; color: var(--ecv2-g500); }
 .ecodv2-label-head .ecodv2-drawer-x { margin-left: auto; }
 .ecodv2-label-body { padding: 18px 20px; }
 .ecodv2-label-body > .ecodv2-eyebrow { display: block; margin-bottom: 8px; }
@@ -789,19 +792,19 @@ body.ecodv2-label-open .ecodv2-label-popup { opacity: 1; pointer-events: auto; t
 .ecodv2-svc-sub { font-size: 11.5px; color: var(--ecv2-g500); }
 .ecodv2-svc-cta { margin-left: auto; font-size: 11.5px; color: var(--ecv2-g400); white-space: nowrap; }
 .ecodv2-svc-integrated .ecodv2-svc-cta { color: var(--ecv2-primary-deep, #166534); font-weight: 600; }
-.ecodv2-svc-install { border-style: dashed; opacity: .88; }
+.ecodv2-svc-install { border-style: dashed; }
 .ecodv2-svc-install .ecodv2-svc-cta { color: var(--ecv2-blue, #2563eb); }
 
 .ecodv2-label-carriers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 4px; }
 .ecodv2-label-carrier { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 13px 8px 11px; border: 1px solid var(--ecv2-g200); border-radius: 11px; background: #fff; text-decoration: none; }
 .ecodv2-label-carrier:hover { border-color: var(--ecv2-g800); }
 .ecodv2-label-carrier.is-suggested { border-color: var(--ecv2-primary); background: #f6fdf8; }
-.ecodv2-label-sug { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: var(--ecv2-primary); color: #fff; font-size: 9px; font-weight: 700; letter-spacing: .4px; padding: 1px 8px; border-radius: 999px; }
+.ecodv2-label-sug { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: var(--ecv2-primary-hover); color: #fff; font-size: 9px; font-weight: 700; letter-spacing: .4px; padding: 1px 8px; border-radius: 999px; }
 .ecodv2-label-carrier-name { font-weight: 800; font-size: 13px; color: var(--ecv2-g800); }
-.ecodv2-label-carrier-sub { font-size: 10px; color: var(--ecv2-g400); }
+.ecodv2-label-carrier-sub { font-size: 10px; color: var(--ecv2-g500); }
 .ecodv2-label-helper { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 12px 14px; background: var(--ecv2-g50); border: 1px solid var(--ecv2-g200); border-radius: 11px; margin: 14px 0 16px; font-size: 12px; }
 .ecodv2-label-line { color: var(--ecv2-g700); line-height: 1.55; min-width: 0; }
-.ecodv2-label-line b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--ecv2-g400); margin-bottom: 1px; }
+.ecodv2-label-line b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--ecv2-g500); margin-bottom: 1px; }
 .ecodv2-label-after { border-top: 1px dashed var(--ecv2-g200); padding-top: 14px; }
 .ecodv2-label-after-row { display: flex; gap: 8px; }
 .ecodv2-label-after-row select { width: 130px; border: 1px solid var(--ecv2-g300); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; background: #fff; }
@@ -992,7 +995,7 @@ body.ecodv2-add-open .ecodv2-add-modal { opacity: 1; pointer-events: auto; trans
 body.ecodv2-hdrawer-open { overflow: hidden; }
 
 /* ---------- Free-edition PRO markers on the order page ---------- */
-.ecodv2-pro-pill { display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px; background:var(--ecv2-amber, #f59e0b); color:#fff; font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; margin-left:6px; vertical-align:middle; }
+.ecodv2-pro-pill { display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; margin-left:6px; vertical-align:middle; }
 .ecodv2-toolbar-menu .ecodv2-menu-locked { color:var(--ecv2-g500); }
 .ecodv2-toolbar-menu .ecodv2-menu-locked .dashicons { color:var(--ecv2-g400); }
 .ecodv2-toolbar-menu .ecodv2-menu-locked .ecodv2-pro-pill { margin-left:auto; }
@@ -1010,6 +1013,7 @@ body.ecodv2-hdrawer-open { overflow: hidden; }
 .ecodv2-history-cta:hover { border-color:#fcd34d; background:#fffbeb; }
 .ecodv2-history-cta strong { display:block; font-size:12.5px; color:var(--ecv2-g800); }
 .ecodv2-history-cta span { display:block; font-size:11.5px; color:var(--ecv2-g500); }
+.ecodv2-history-cta .ecodv2-pro-pill { color:var(--ecv2-plan-fg, #5b21b6); }
 .ecodv2-history-cta .ecodv2-history-cta-text { flex:1 1 auto; }
 
 /* Product picker results ( Add Line modal ) */
@@ -1120,7 +1124,8 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 .ecodv2-send-modal.has-ext { max-width: 560px; }
 .ecodv2-send-order { font-weight: 500; color: var(--ecv2-g400); }
 .ecodv2-send-label { font-size: 12.5px; font-weight: 600; color: var(--ecv2-g700); }
-.ecodv2-send-pro { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; background: var(--ecv2-g900); color: #fff; font-size: 9.5px; font-weight: 700; letter-spacing: .05em; line-height: 1.4; text-transform: uppercase; white-space: nowrap; }
+.ecodv2-send-pro { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; background: var(--ecv2-plan-bg, #ede9fe); color: var(--ecv2-plan-fg, #5b21b6); font-size: 9.5px; font-weight: 700; letter-spacing: .05em; line-height: 1.4; text-transform: uppercase; white-space: nowrap; }
+.ecodv2-send-pro.is-update { background: var(--ecv2-g900); color: #fff; } /* 6.0.7: Update keeps its black; the plan chip is the one plan look */
 /* 6.0.2: the email picker ( a button over a listbox ) and the recipients ( "To  address" rows that open on a click,
    Cc / Bcc on request ). Owner bug round 4, items 3 and 4. */
 .ecodv2-send-picker { position: relative; }
@@ -1145,7 +1150,7 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 .ecodv2-send-choice.is-active .ecodv2-send-choice-text b { color: var(--ec-brand, var(--ecv2-primary-hover)); }
 .ecodv2-send-choice-check { margin-left: auto; color: var(--ec-brand, var(--ecv2-primary)); visibility: hidden; }
 .ecodv2-send-choice.is-active .ecodv2-send-choice-check { visibility: visible; }
-.ecodv2-send-choice.is-locked { opacity: .75; }
+.ecodv2-send-choice.is-locked > :not(.ecodv2-send-pro) { opacity: .75; } /* 6.0.7: the plan chip stays at full strength ( 4.5:1 ) */
 .ecodv2-send-choice.is-locked .ecodv2-send-choice-icon.dashicons { background: var(--ecv2-g100); color: var(--ecv2-g500); }
 .ecodv2-send-choice .ecodv2-send-pro { margin-left: auto; }
 .ecodv2-send-rcpts { display: flex; flex-direction: column; gap: 4px; margin: 0 0 4px; padding: 6px 0; border-top: 1px solid var(--ecv2-g100); border-bottom: 1px solid var(--ecv2-g100); }
@@ -1272,7 +1277,7 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 .ecodv2-v3 .ecodv2-status-pill { width: auto; min-width: 170px; max-width: 240px; border: 1px solid var(--ecv2-g300); font-weight: 500; font-size: 12.5px; gap: 7px; }
 .ecodv2-v3 .ecodv2-status-pill:hover { border-color: var(--ecv2-g500); background: #fff; }
 .ecodv2-v3 .ecodv2-status-pill:focus-visible { outline: none; border-color: var(--ec-brand, var(--ecv2-primary)); box-shadow: 0 0 0 3px var(--ec-brand-soft, rgba(22,163,74,.14)); }
-.ecodv2-status-eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ecv2-g400); }
+.ecodv2-status-eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ecv2-g500); }
 .ecodv2-status-pill.is-busy { opacity: .7; cursor: progress; }
 .ecodv2-status-pill.is-busy .ecodv2-status-dot { animation: ecodv2-pulse 1s ease-in-out infinite; }
 @keyframes ecodv2-pulse { 50% { opacity: .3; } }
@@ -1377,11 +1382,11 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 .ecodv2-method-line[hidden], .ecodv2-method-card[hidden] { display: none; }
 .ecodv2-method-text { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
 .ecodv2-method-sep { color: var(--ecv2-g300); }
-.ecodv2-muted { color: var(--ecv2-g400); }
+.ecodv2-muted { color: var(--ecv2-g500); }
 .ecodv2-amt-raw { display: none !important; }
 .ecodv2-amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ecodv2-v3 .ecodv2-totals-box #ec_admin_order_details_totals_content { max-width: 440px; }
-.ecodv2-trow-note { margin-left: 4px; font-size: 11.5px; color: var(--ecv2-g400); font-weight: 400; }
+.ecodv2-trow-note { margin-left: 4px; font-size: 11.5px; color: var(--ecv2-g500); font-weight: 400; }
 .ecodv2-trow-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
 .ecodv2-trow-toggle:hover .ecodv2-trow-note, .ecodv2-trow-toggle:focus-visible .ecodv2-trow-note { color: var(--ec-brand, var(--ecv2-primary)); }
 .ecodv2-trow-toggle:focus-visible { outline: 2px solid var(--ec-brand, var(--ecv2-primary)); outline-offset: 2px; border-radius: 4px; }
@@ -1434,6 +1439,23 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 .ecodv2-confirm p[hidden] { display: none; }
 .ecodv2-confirm-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
 .ecodv2-confirm-alt[hidden] { display: none; }
+
+/* ---- 6.0.7: what was received ( a paid status on an order that still owes ) and Correct on a payment ---- */
+.ecodv2-confirm.ecodv2-pay-dialog { width: 480px; }
+.ecodv2-pay-fields { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.ecodv2-pay-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ecv2-g700, #374151); }
+.ecodv2-pay-field .ecv2-input { width: 100%; max-width: none; min-height: 38px; box-sizing: border-box; font-weight: 400; }
+.ecodv2-pay-field[hidden], .ecodv2-pay-check[hidden], .ecodv2-confirm p.ecodv2-pay-part[hidden], .ecodv2-pay-dialog .ecv2-btn[hidden] { display: none; }
+.ecodv2-confirm p.ecodv2-pay-part { margin-top: -4px; font-size: 12px; }
+.ecodv2-pay-part-link { padding: 0; border: 0; background: none; color: var(--ec-brand, #2271b1); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.ecodv2-pay-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ecv2-g700, #374151); }
+.ecodv2-confirm p.ecodv2-pay-says { margin-top: 14px; color: var(--ecv2-g800, #1f2937); font-weight: 500; }
+.ecodv2-confirm p.ecodv2-pay-says:empty { display: none; }
+.ecodv2-confirm p.ecodv2-pay-error { margin-top: 8px; color: #b42318; }
+.ecodv2-pay-dialog .ecodv2-pay-remove { border-color: #fda29b; color: #b42318; }
+.ecodv2-payment-fix { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 28px; padding: 0 9px; border: 1px solid var(--ecv2-g300, #d0d5dd); border-radius: 6px; background: #fff; color: var(--ecv2-g700, #374151); font-size: 12px; font-weight: 500; cursor: pointer; }
+.ecodv2-payment-fix:hover, .ecodv2-payment-fix:focus-visible { border-color: var(--ecv2-g500, #6b7280); color: var(--ecv2-g900, #111827); }
+.ecodv2-payment-fix .dashicons { width: 14px; height: 14px; font-size: 14px; }
 
 /* ---- Saving: a thin bar at the top of the window ( the old full-page overlays ) ---- */
 #ec_admin_order_management.ecodv2-busy-bar,

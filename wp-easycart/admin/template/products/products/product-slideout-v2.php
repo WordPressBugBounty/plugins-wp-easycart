@@ -93,7 +93,7 @@ $ecpsv2_lang = array(
 	'opt_no_match'     => __( 'No option sets match', 'wp-easycart' ),
 	'searching'        => __( 'Searching…', 'wp-easycart' ),
 	/* translators: %s is the option-set names joined with ×. */
-	'opt_summary'      => __( 'Variants: %s', 'wp-easycart' ),
+	'opt_summary'      => __( 'Variations: %s', 'wp-easycart' ),
 	'opt_combo_one'    => __( '1 combination', 'wp-easycart' ),
 	/* translators: %d is a count. */
 	'opt_combos'       => __( '%d combinations', 'wp-easycart' ),
@@ -419,7 +419,7 @@ endif;
 						<select class="ecv2-select" id="ecpsv2_stock">
 							<option value="0"><?php esc_html_e( 'Not tracked', 'wp-easycart' ); ?></option>
 							<option value="1"><?php esc_html_e( 'Total', 'wp-easycart' ); ?></option>
-							<option value="2"<?php echo $variants_pro ? '' : ' data-pro="1"'; ?>><?php esc_html_e( 'Per variant', 'wp-easycart' ); ?><?php echo $variants_pro ? '' : ' (' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . ')'; ?></option>
+							<option value="2"<?php echo $variants_pro ? '' : ' data-pro="1"'; ?>><?php esc_html_e( 'Per variation', 'wp-easycart' ); ?><?php echo $variants_pro ? '' : ' (' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . ')'; ?></option>
 						</select>
 					</div>
 					<div class="ecpsv2-f" id="ecpsv2_qty_f">
@@ -496,11 +496,11 @@ endif;
 					<?php endif; ?>
 				</div>
 
-				<?php if ( $is_pro ) : /* Modifiers ( advanced option sets ) are Pro; a free store reads about them in the locked row below. */ ?>
+				<?php if ( $is_pro ) : /* Modifiers are Pro; a free store reads about them in the locked row below. */ ?>
 				<div class="ecpsv2-optgroup" id="ecpsv2_modrows">
 					<div class="ecpsv2-optgroup-head">
 						<strong><?php esc_html_e( 'Modifiers', 'wp-easycart' ); ?></strong>
-						<span><?php esc_html_e( 'Extras on top of a variation: add-ons, text boxes, uploads. They can change the price.', 'wp-easycart' ); ?></span>
+						<span><?php esc_html_e( 'Choices on top of a variation, such as gift wrap, a text box or an upload. They can change the price.', 'wp-easycart' ); ?></span>
 					</div>
 					<div class="ecpsv2-opt-chips" id="ecpsv2_mod_list" role="list" aria-label="<?php esc_attr_e( 'Chosen modifiers', 'wp-easycart' ); ?>"></div>
 					<div class="ecpsv2-opt-search" id="ecpsv2_mod_search_wrap" data-nonce="<?php echo esc_attr( $ecpsv2_option_set_nonce ); ?>">
@@ -527,7 +527,7 @@ endif;
 			</div>
 
 			<?php if ( ! $variants_pro ) : ?>
-			<?php ecpsv2_locked_row( 'variants', __( 'Up to 5 option sets, modifiers & per-variation pricing', 'wp-easycart' ), sprintf( /* translators: 1: free-edition option set limit, 2: plan name ( Pro/Premium, Pro or Premium ). */ __( 'The free edition allows %1$d option sets per product. %2$s allows 5, plus modifiers ( text, uploads, add-ons ) and a price and SKU for every combination.', 'wp-easycart' ), $max_opt_sets, wp_easycart_admin_edition::plan_name() ), $lock_svg ); ?>
+			<?php ecpsv2_locked_row( 'variants', __( 'Up to 5 option sets, modifiers & per-variation pricing', 'wp-easycart' ), sprintf( /* translators: 1: free-edition option set limit, 2: plan name ( Pro/Premium, Pro or Premium ). */ __( 'The free edition allows %1$d option sets per product. %2$s allows 5, plus modifiers ( text boxes, uploads, priced choices ) and a price and SKU for every combination.', 'wp-easycart' ), $max_opt_sets, wp_easycart_admin_edition::plan_name() ), $lock_svg ); ?>
 			<?php endif; ?>
 		<?php ecpsv2_card_close(); ?>
 

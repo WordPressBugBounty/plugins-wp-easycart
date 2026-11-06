@@ -145,14 +145,21 @@ class wp_easycart_admin_settings_icons {
 				'terms'        => 'calendar',
 			),
 			'initial-setup' => array( 'store-pages' => 'file-text', 'currency' => 'coins', 'goals' => 'target', 'demo-data' => 'database' ),
-			'integrations' => array(
+			'ai-assistants' => array( 'ai-assistants' => 'zap' ), /* 6.0.7: Settings › AI assistants, moved from Integrations */
+			'analytics' => array( /* 6.0.7: Settings › Analytics & ads, moved from Integrations */
+				'cookie-consent'   => 'shield',
 				'google-analytics' => array( 'text' => 'GA', 'bg' => '#e37400' ),
 				'google-ads'       => array( 'text' => 'Ads', 'bg' => '#4285f4' ),
-				'google-merchant'  => array( 'text' => 'GM', 'bg' => '#34a853' ),
 				'meta-pixel'       => array( 'text' => 'f', 'bg' => '#0866ff' ),
-				'email-marketing'  => 'mail', /* 6.0.2: MailerLite, Kit and ActiveCampaign moved to Settings › Email marketing */
-				'cookie-consent'   => 'shield', /* 6.0.2 */
 				'shareasale'       => array( 'text' => 'SAS', 'bg' => '#ff6b00' ),
+				'order-sources'    => 'target',
+				'store-activity'   => 'chart',
+			),
+			'integrations' => array(
+				'ai-assistants-moved' => 'zap', /* 6.0.7: moved to Settings › AI assistants */
+				'analytics'        => 'chart', /* 6.0.7: moved to Settings › Analytics & ads */
+				'google-merchant'  => array( 'text' => 'GM', 'bg' => '#34a853' ),
+				'email-marketing'  => 'mail', /* 6.0.2: MailerLite, Kit and ActiveCampaign moved to Settings › Email marketing */
 				'amazon-s3'        => array( 'text' => 'S3', 'bg' => '#ff9900' ),
 				'deconetwork'      => array( 'text' => 'D', 'bg' => '#e5322d' ),
 				'cart-importer'    => 'download',

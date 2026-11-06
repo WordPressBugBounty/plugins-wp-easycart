@@ -810,7 +810,7 @@ class ec_wpoptionset{
 																							array_push($this->wp_option_groups, 'ec-store-setup-group');
 
 		// Payment Options
-		array_push($this->wp_option_names, 'ec_option_use_direct_deposit');					array_push($this->wp_option_defaults, '1' );
+		array_push($this->wp_option_names, 'ec_option_use_direct_deposit');					array_push($this->wp_option_defaults, '0' ); /* 6.0.7 ( Matt ): new stores start with bank transfer off */
 																							array_push($this->wp_option_groups, 'ec-payment-group');
 		array_push($this->wp_option_names, 'ec_option_direct_deposit_message');				array_push($this->wp_option_defaults, 'You have selected a manual payment method.' );
 																							array_push($this->wp_option_groups, 'ec-payment-group');
@@ -1460,6 +1460,7 @@ class ec_wpoptionset{
 		array_push($this->wp_option_names, 'ec_option_stripe_grabpay');						array_push($this->wp_option_defaults, '0' );
 																							array_push($this->wp_option_groups, 'ec-payment-group');
 		array_push($this->wp_option_names, 'ec_option_stripe_klarna');						array_push($this->wp_option_defaults, '0' );
+		array_push($this->wp_option_names, 'ec_option_stripe_amazon_pay');					array_push($this->wp_option_defaults, '0' ); /* 6.0.7: Amazon Pay through Stripe */
 																							array_push($this->wp_option_groups, 'ec-payment-group');
 		array_push($this->wp_option_names, 'ec_option_stripe_konbini');						array_push($this->wp_option_defaults, '0' );
 																							array_push($this->wp_option_groups, 'ec-payment-group');

@@ -137,8 +137,8 @@ return array(
 				),
 				'ec_option_admin_product_show_variant_option' => array(
 					'type'     => 'toggle',
-					'label'    => __( 'Variant fields', 'wp-easycart' ),
-					'desc'     => __( 'Adds the option-set picker to the quick-add panel so variants can be attached while creating a product.', 'wp-easycart' ),
+					'label'    => __( 'Option set fields', 'wp-easycart' ),
+					'desc'     => __( 'Adds the option set picker to the Quick add panel so option sets can be added while creating a product.', 'wp-easycart' ),
 					'default'  => 1,
 					'keywords' => array( 'options', 'option set', 'variations', 'new product' ),
 					'legacy'   => array( 'page' => 'miscellaneous', 'section' => 'Product Quick Add Options', 'label' => 'Show Variants' ),

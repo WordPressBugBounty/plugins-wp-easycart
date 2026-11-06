@@ -167,42 +167,7 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 
 		/** DB row -> editor model ( derives a single price/weight "type" from the five legacy columns ). */
 		public static function item_to_model( $it ) {
-			$price_type = 'add'; $price = (float) $it->optionitem_price;
-			if ( (float) $it->optionitem_price_override != -1 ) { $price_type = 'override'; $price = (float) $it->optionitem_price_override; }
-			else if ( (float) $it->optionitem_price_multiplier != 0 ) { $price_type = 'multiply'; $price = (float) $it->optionitem_price_multiplier; }
-			else if ( (float) $it->optionitem_price_onetime != 0 ) { $price_type = 'onetime'; $price = (float) $it->optionitem_price_onetime; }
-			else if ( (float) $it->optionitem_price_per_character != 0 ) { $price_type = 'per_char'; $price = (float) $it->optionitem_price_per_character; }
-
-			$weight_type = 'add'; $weight = (float) $it->optionitem_weight;
-			if ( (float) $it->optionitem_weight_override != -1 ) { $weight_type = 'override'; $weight = (float) $it->optionitem_weight_override; }
-			else if ( (float) $it->optionitem_weight_multiplier != 0 ) { $weight_type = 'multiply'; $weight = (float) $it->optionitem_weight_multiplier; }
-			else if ( (float) $it->optionitem_weight_onetime != 0 ) { $weight_type = 'onetime'; $weight = (float) $it->optionitem_weight_onetime; }
-
-			$icon = trim( (string) $it->optionitem_icon );
-			$is_color = '' !== $icon && ( class_exists( 'ec_optionitem' ) ? (bool) ec_optionitem::swatch_colors( $icon ) : (bool) self::swatch_colors_fallback( $icon ) );
-			if ( '' !== $icon && ! $is_color && 0 !== strpos( $icon, 'http' ) ) {
-				/* legacy image swatches are stored as a file name under wp-easycart-data/products/swatches */
-				$icon = plugins_url( '/wp-easycart-data/products/swatches/' . ltrim( $icon, '/' ), EC_PLUGIN_DATA_DIRECTORY );
-			}
-			return array(
-				'id'                 => (int) $it->optionitem_id,
-				'name'               => wp_unslash( (string) $it->optionitem_name ),
-				'sku'                => (string) $it->optionitem_model_number,
-				'price_type'         => $price_type,
-				'price'              => $price,
-				'weight_type'        => $weight_type,
-				'weight'             => $weight,
-				'icon'               => $icon,
-				'initially_selected' => (bool) $it->optionitem_initially_selected,
-				'initial_value'      => (string) $it->optionitem_initial_value,
-				'custom_label_on'    => (bool) $it->optionitem_enable_custom_price_label,
-				'custom_label'       => wp_unslash( (string) $it->optionitem_custom_price_label ),
-				'allow_download'     => (bool) $it->optionitem_allow_download,
-				'disallow_shipping'  => (bool) $it->optionitem_disallow_shipping,
-				'download_override'  => self::download_field_to_text( $it->optionitem_download_override_file, 'override' ),
-				'download_addition'  => self::download_field_to_text( $it->optionitem_download_addition_file, 'additional' ),
-				'order'              => (int) $it->optionitem_order,
-			);
+			return wp_easycart_option_set_writer::model( $it ); /* 6.0.7: the choice model lives in the core writer */
 		}
 
 		/** Editor model -> DB columns ( resets every adjustment column, then sets the chosen one ). */
@@ -217,24 +182,10 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 		 * The V2 editor shows one text field: a file name, a URL, or "s3:key" for an Amazon object.
 		 */
 		public static function download_field_to_text( $raw, $kind ) {
-			$raw = trim( (string) $raw );
-			if ( '' === $raw || '{}' === $raw || '{' === $raw ) { return ''; }
-			$o = json_decode( $raw, true );
-			if ( ! is_array( $o ) ) { return $raw; } /* plain file name from an older version */
-			$on = ! empty( $o[ 'is_' . $kind . '_file' ] );
-			if ( ! $on ) { return ''; }
-			if ( ! empty( $o[ 'is_' . $kind . '_amazon' ] ) ) { return 's3:' . (string) ( isset( $o[ $kind . '_amazon_key' ] ) ? $o[ $kind . '_amazon_key' ] : '' ); }
-			return (string) ( isset( $o[ $kind . '_file_name' ] ) ? $o[ $kind . '_file_name' ] : '' );
+			return wp_easycart_option_set_writer::download_field_to_text( $raw, $kind );
 		}
 		public static function download_text_to_field( $text, $kind ) {
-			$text = trim( (string) $text );
-			$s3 = 0 === stripos( $text, 's3:' );
-			return wp_json_encode( array(
-				'is_' . $kind . '_file'   => '' !== $text ? 1 : 0,
-				'is_' . $kind . '_amazon' => $s3 ? 1 : 0,
-				$kind . '_amazon_key'     => $s3 ? trim( substr( $text, 3 ) ) : '',
-				$kind . '_file_name'      => $s3 ? '' : $text,
-			) );
+			return wp_easycart_option_set_writer::download_text_to_field( $text, $kind );
 		}
 
 		/**
@@ -247,11 +198,7 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 		 * @return int
 		 */
 		public static function swatch_size( $size ) {
-			$size = (float) $size;
-			if ( $size <= 0 ) {
-				return 30;
-			}
-			return (int) max( 5, min( 200, (int) round( $size / 5 ) * 5 ) );
+			return wp_easycart_option_set_writer::swatch_size( $size );
 		}
 
 		/**
@@ -282,32 +229,12 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 		}
 
 		public static function sanitize_icon( $icon, $is_pro, $optionitem_id = 0 ) {
-			$icon = trim( (string) $icon );
-			if ( '' === $icon ) { return ''; }
-			$colors = class_exists( 'ec_optionitem' ) ? ec_optionitem::swatch_colors( $icon ) : self::swatch_colors_fallback( $icon );
-			if ( $colors ) { return implode( ',', $colors ); }
-			if ( $is_pro ) { return esc_url_raw( $icon ); }
-			if ( $optionitem_id ) {
-				global $wpdb;
-				$existing = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT optionitem_icon FROM ec_optionitem WHERE optionitem_id = %d', $optionitem_id ) );
-				if ( '' !== $existing && $existing === $icon ) { return $existing; }
-			}
-			return '';
+			return wp_easycart_option_set_writer::sanitize_icon( $icon, $is_pro, $optionitem_id ); /* 6.0.7: an image swatch the choice already has is kept as stored */
 		}
 
 		/** Same rules as ec_optionitem::swatch_colors(), for admin contexts where core isn't loaded. */
 		public static function swatch_colors_fallback( $icon ) {
-			$icon = trim( (string) $icon );
-			if ( '' === $icon || '#' !== $icon[0] ) { return false; }
-			$parts = array_map( 'trim', explode( ',', $icon ) );
-			if ( count( $parts ) > 2 ) { return false; }
-			$out = array();
-			foreach ( $parts as $c ) {
-				if ( ! preg_match( '/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $c ) ) { return false; }
-				if ( 4 === strlen( $c ) ) { $c = '#' . $c[1] . $c[1] . $c[2] . $c[2] . $c[3] . $c[3]; }
-				$out[] = strtolower( $c );
-			}
-			return $out;
+			return wp_easycart_option_set_writer::swatch_colors( $icon );
 		}
 
 		/**
@@ -319,44 +246,11 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 		 * @return string
 		 */
 		public static function adjustment( $value, $signed ) {
-			$number = wp_easycart_admin_verification()->filter_float( $value );
-			if ( $signed && '' !== $number && 0 != (float) $number && 0 === strpos( trim( (string) $value ), '-' ) ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- any non-zero amount.
-				return '-' . $number;
-			}
-			return $number;
+			return wp_easycart_option_set_writer::adjustment( $value, $signed );
 		}
 
 		public static function model_to_columns( $m, $option_id, $order, $is_pro, $is_basic ) {
-			$pt = ( $is_pro && ! $is_basic && isset( $m['price_type'] ) ) ? sanitize_key( $m['price_type'] ) : 'add';
-			$wt = ( $is_pro && ! $is_basic && isset( $m['weight_type'] ) ) ? sanitize_key( $m['weight_type'] ) : 'add';
-			/* 6.0.5: an Add or One-time adjustment keeps its minus sign ( a cheaper choice, -100 ); filter_float() alone dropped it, so -100 saved as +100. */
-			$price  = self::adjustment( isset( $m['price'] ) ? $m['price'] : 0, in_array( $pt, array( 'add', 'onetime' ), true ) );
-			$weight = self::adjustment( isset( $m['weight'] ) ? $m['weight'] : 0, in_array( $wt, array( 'add', 'onetime' ), true ) );
-			$cols = array(
-				'option_id'                            => (int) $option_id,
-				'optionitem_name'                      => sanitize_text_field( isset( $m['name'] ) ? $m['name'] : '' ),
-				'optionitem_model_number'              => preg_replace( '/[^A-Za-z0-9\-_]/', '', isset( $m['sku'] ) ? $m['sku'] : '' ),
-				'optionitem_price'                     => 'add' === $pt ? $price : 0,
-				'optionitem_price_onetime'             => 'onetime' === $pt ? $price : 0,
-				'optionitem_price_override'            => 'override' === $pt ? $price : -1,
-				'optionitem_price_multiplier'          => 'multiply' === $pt ? $price : 0,
-				'optionitem_price_per_character'       => 'per_char' === $pt ? $price : 0,
-				'optionitem_weight'                    => 'add' === $wt ? $weight : 0,
-				'optionitem_weight_onetime'            => 'onetime' === $wt ? $weight : 0,
-				'optionitem_weight_override'           => 'override' === $wt ? $weight : -1,
-				'optionitem_weight_multiplier'         => 'multiply' === $wt ? $weight : 0,
-				'optionitem_order'                     => (int) $order,
-				'optionitem_icon'                      => self::sanitize_icon( isset( $m['icon'] ) ? $m['icon'] : '', $is_pro, isset( $m['id'] ) ? (int) $m['id'] : 0 ),
-				'optionitem_initially_selected'        => ! empty( $m['initially_selected'] ) ? 1 : 0,
-				'optionitem_initial_value'             => sanitize_text_field( isset( $m['initial_value'] ) ? $m['initial_value'] : '' ),
-				'optionitem_enable_custom_price_label' => ( $is_pro && ! empty( $m['custom_label_on'] ) ) ? 1 : 0,
-				'optionitem_custom_price_label'        => $is_pro ? sanitize_text_field( isset( $m['custom_label'] ) ? $m['custom_label'] : '' ) : '',
-				'optionitem_allow_download'            => isset( $m['allow_download'] ) ? ( ! empty( $m['allow_download'] ) ? 1 : 0 ) : 1,
-				'optionitem_disallow_shipping'         => ! empty( $m['disallow_shipping'] ) ? 1 : 0,
-				'optionitem_download_override_file'    => self::download_text_to_field( $is_pro ? sanitize_text_field( isset( $m['download_override'] ) ? $m['download_override'] : '' ) : '', 'override' ),
-				'optionitem_download_addition_file'    => self::download_text_to_field( $is_pro ? sanitize_text_field( isset( $m['download_addition'] ) ? $m['download_addition'] : '' ) : '', 'additional' ),
-			);
-			return $cols;
+			return wp_easycart_option_set_writer::columns( $m, $option_id, $order, $is_pro, $is_basic );
 		}
 
 		/* ------------------------------------------------------------------ */
@@ -419,6 +313,8 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 				'money'      => function_exists( 'wp_easycart_admin_money_format' ) ? wp_easycart_admin_money_format() : array(),
 				'weight_unit'=> function_exists( 'wp_easycart_admin_weight_unit' ) ? wp_easycart_admin_weight_unit() : ( get_option( 'ec_option_paypal_weight_unit' ) ? get_option( 'ec_option_paypal_weight_unit' ) : 'lbs' ),
 				'types'      => wp_easycart_admin_option_table::types(),
+				/* 6.0.7: the header's kind in the option builder's words, per type ( option-editor-v2.js apply_type() ). */
+				'kinds'      => method_exists( 'wp_easycart_admin_option_table', 'kind_text' ) ? array_combine( array_keys( wp_easycart_admin_option_table::types() ), array_map( array( 'wp_easycart_admin_option_table', 'kind_text' ), array_keys( wp_easycart_admin_option_table::types() ) ) ) : array(),
 				'nonce'      => wp_create_nonce( self::NONCE ),
 				'delete_nonce' => wp_create_nonce( wp_easycart_admin_safe_delete::NONCE ),
 				'list_url'   => admin_url( 'admin.php?page=wp-easycart-products&subpage=option' ),
@@ -428,14 +324,14 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 					'saved'         => __( 'Saved', 'wp-easycart' ),
 					'saving'        => __( 'Saving…', 'wp-easycart' ),
 					/* translators: %d: number of products. */
-					'rebuild_left'  => __( '%d more products get their new variants when each is next opened or saved.', 'wp-easycart' ),
+					'rebuild_left'  => __( '%d more products get their new variations when each is next opened or saved.', 'wp-easycart' ),
 					'unsaved'       => __( 'Unsaved changes', 'wp-easycart' ),
 					'error'         => __( 'Something went wrong. Please try again.', 'wp-easycart' ),
 					'name_required' => __( 'Give the option set a name.', 'wp-easycart' ),
 					'choice_name'   => __( 'Choice name', 'wp-easycart' ),
 					'remove_title'  => __( 'Remove choice?', 'wp-easycart' ),
 					/* translators: 1: choice name, 2: stock rows, 3: products */
-					'remove_impact' => __( 'Removing “%1$s” deletes %2$d variant stock rows across %3$d products. Continue and save to apply.', 'wp-easycart' ),
+					'remove_impact' => __( 'Removing “%1$s” deletes %2$d variations across %3$d products. Continue and save to apply.', 'wp-easycart' ),
 					'remove_simple' => __( 'Remove “%s”? It has no stock rows yet.', 'wp-easycart' ),
 					'paste_title'   => __( 'Paste choices', 'wp-easycart' ),
 					'paste_hint'    => __( 'One per line. Optional: name, price, SKU suffix — e.g. “XL, 2.00, -XL”.', 'wp-easycart' ),
@@ -444,7 +340,7 @@ if ( ! class_exists( 'wp_easycart_admin_option_editor_v2' ) ) :
 					'pick_photo'    => __( 'Choose a swatch image', 'wp-easycart' ),
 					'use_photo'     => __( 'Use this image', 'wp-easycart' ),
 					'pro_swatch'    => wp_easycart_admin_edition::requires_text( __( 'Swatch image support', 'wp-easycart' ), 'pro' ),
-					'type_warn'     => __( 'Switching to a modifier type removes variant stock tracking on %d products.', 'wp-easycart' ),
+					'type_warn'     => __( 'Switching to a modifier removes the variations, and their stock, on %d products.', 'wp-easycart' ),
 					'type_safe'     => __( 'Changing between Dropdown and Swatch is safe for the %d products using this set.', 'wp-easycart' ),
 					'type_input'    => __( 'This type has no list of choices; the shopper types or picks a value.', 'wp-easycart' ),
 					'min_choices'   => __( 'Add at least one choice, or switch to an input type.', 'wp-easycart' ),
@@ -477,21 +373,48 @@ function ecv2_osv2_guard() {
 }
 
 /**
- * Save the whole set. POST: option_id, set ( JSON ), choices ( JSON array ), removed ( JSON array of ids ).
+ * Save the whole set: the editor's Save and, 6.0.7, the option builder window's Edit ( every product, or a product's own copy:
+ * wp_easycart_admin_option_builder::save_for_product() ). Choices with an id are updated, the rest added; choices left out are removed
+ * with their variations.
+ *
+ * @since 6.0.7 ( the body of ecv2_option_save() )
+ * @param int   $option_id Option set.
+ * @param array $set       type, name, label, required, error_text, meta, cart_label.
+ * @param array $choices   Editor models ( wp_easycart_admin_option_editor_v2::item_to_model() ).
+ * @return array|WP_Error What ecv2_option_save() answers.
+ */
+function ecv2_option_save_set( $option_id, $set, $choices ) {
+	/* 6.0.7: the save itself is wp_easycart_option_set_writer::save(), which the WP EasyCart API's option sets share. */
+	$result = wp_easycart_option_set_writer::save( $option_id, $set, $choices, array( 'pro' => wp_easycart_admin_option_editor_v2::is_pro() ) );
+	if ( is_wp_error( $result ) ) {
+		return 'pro_required' === $result->get_error_code() ? $result : new WP_Error( 'wp_easycart_option', $result->get_error_message() );
+	}
+
+	$editor = new wp_easycart_admin_option_editor_v2();
+	$editor->load( (int) $option_id );
+	$models = array();
+	foreach ( $editor->items as $it ) {
+		$models[] = wp_easycart_admin_option_editor_v2::item_to_model( $it );
+	}
+	return array(
+		'choices'       => $models,
+		'id_map'        => $result['id_map'],
+		'stock_deleted' => $result['stock_deleted'],
+		'rebuild_left'  => $result['rebuild_left'],
+		'health'        => $editor->health(),
+		'usage'         => $editor->usage_total,
+		'stock_rows'    => $editor->stock_rows,
+		'message'       => __( 'Saved', 'wp-easycart' ),
+	);
+}
+
+/**
+ * Save the whole set. POST: option_id, set ( JSON ), choices ( JSON array ), removed ( JSON array of ids; a choice left out is removed ).
  */
 add_action( 'wp_ajax_ecv2_option_save', 'ecv2_option_save' );
 function ecv2_option_save() {
 	ecv2_osv2_guard();
-	global $wpdb;
 	$option_id = isset( $_POST['option_id'] ) ? (int) $_POST['option_id'] : 0;
-	$existing  = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_option WHERE option_id = %d', $option_id ) );
-	if ( ! $existing ) { wp_send_json_error( array( 'message' => __( 'Option set not found.', 'wp-easycart' ) ) ); }
-
-	$is_pro  = wp_easycart_admin_option_editor_v2::is_pro();
-	/* Modifier ( advanced ) sets are PRO: without it they are read-only, whatever the payload asks for. */
-	if ( ! $is_pro && wp_easycart_admin_option_editor_v2::is_modifier_type( $existing->option_type ) ) {
-		wp_send_json_error( array( 'message' => wp_easycart_admin_option_editor_v2::lock_message(), 'code' => 'pro_required' ) );
-	}
 	// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON payloads; every field is sanitized where it is used ( model_to_columns(), the $meta array below ).
 	$set     = json_decode( wp_unslash( isset( $_POST['set'] ) ? $_POST['set'] : '{}' ), true );
 	$choices = json_decode( wp_unslash( isset( $_POST['choices'] ) ? $_POST['choices'] : '[]' ), true );
@@ -499,156 +422,15 @@ function ecv2_option_save() {
 	// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	if ( ! is_array( $set ) || ! is_array( $choices ) ) { wp_send_json_error( array( 'message' => __( 'Invalid payload.', 'wp-easycart' ) ) ); }
 
-	$types = wp_easycart_admin_option_table::types();
-	$type  = isset( $set['type'] ) ? sanitize_text_field( $set['type'] ) : $existing->option_type;
-	if ( 'dimension1' === $type ) { $type = 'dimensions1'; } if ( 'dimension2' === $type ) { $type = 'dimensions2'; }
-	if ( ! isset( $types[ $type ] ) ) { wp_send_json_error( array( 'message' => __( 'Unknown option type.', 'wp-easycart' ) ) ); }
-	$is_basic = in_array( $type, wp_easycart_admin_option_editor_v2::basic_types(), true );
-	if ( ! $is_pro && ! $is_basic && $type !== $existing->option_type ) {
-		wp_send_json_error( array( 'message' => wp_easycart_admin_edition::requires_text( __( 'Modifier support', 'wp-easycart' ), 'pro' ) ) );
-	}
-	$name = isset( $set['name'] ) ? sanitize_text_field( $set['name'] ) : '';
-	if ( '' === $name ) { wp_send_json_error( array( 'message' => __( 'A name is required.', 'wp-easycart' ) ) ); }
-	$label = isset( $set['label'] ) ? wp_easycart_escape_html( $set['label'] ) : '';
-	if ( '' === trim( $label ) ) { $label = $name; }
-	$required = ( $is_basic || ! empty( $set['required'] ) ) ? 1 : 0;
-	$meta_in = isset( $set['meta'] ) && is_array( $set['meta'] ) ? $set['meta'] : array();
-	$meta = array(
-		'min'         => isset( $meta_in['min'] ) ? sanitize_text_field( $meta_in['min'] ) : '',
-		'max'         => isset( $meta_in['max'] ) ? sanitize_text_field( $meta_in['max'] ) : '',
-		'min_length'  => isset( $meta_in['min_length'] ) ? sanitize_text_field( $meta_in['min_length'] ) : '',
-		'max_length'  => isset( $meta_in['max_length'] ) ? sanitize_text_field( $meta_in['max_length'] ) : '',
-		'step'        => isset( $meta_in['step'] ) ? sanitize_text_field( $meta_in['step'] ) : '',
-		'url_var'     => isset( $meta_in['url_var'] ) ? preg_replace( '/[^a-zA-Z0-9\_]+/', '', sanitize_text_field( $meta_in['url_var'] ) ) : '',
-		'swatch_size' => isset( $meta_in['swatch_size'] ) ? wp_easycart_admin_option_editor_v2::swatch_size( $meta_in['swatch_size'] ) : 30, /* 6.0.5: 5 to 200 in steps of 5, as the storefront draws them */
-	);
-	/* 6.0.0 input rules ( text / textarea ): text_case, text_allowed, placeholder. Kept for every type so a type switch doesn't lose them. */
-	if ( class_exists( 'wp_easycart_text_input_rules' ) ) {
-		$meta = array_merge( $meta, wp_easycart_text_input_rules::sanitize_meta( $meta_in ) );
-	}
-	/* 6.0.0 file upload types: known, never-dangerous type keys only; empty = the store default list. Kept for every type like the rules above. */
-	if ( class_exists( 'wp_easycart_customer_uploads' ) ) {
-		$meta['file_types'] = wp_easycart_customer_uploads::sanitize_extensions( isset( $meta_in['file_types'] ) ? $meta_in['file_types'] : array() );
-	}
-
-	$takes_list = $types[ $type ]['list'];
-	$clean = array();
-	if ( $takes_list ) {
-		foreach ( $choices as $c ) {
-			if ( ! is_array( $c ) || '' === trim( isset( $c['name'] ) ? $c['name'] : '' ) ) { continue; }
-			$clean[] = $c;
+	$result = ecv2_option_save_set( $option_id, $set, $choices );
+	if ( is_wp_error( $result ) ) {
+		$data = array( 'message' => $result->get_error_message() );
+		if ( 'pro_required' === $result->get_error_code() ) {
+			$data['code'] = 'pro_required';
 		}
-		if ( empty( $clean ) ) { wp_send_json_error( array( 'message' => __( 'Add at least one choice, or switch to an input type.', 'wp-easycart' ) ) ); }
+		wp_send_json_error( $data );
 	}
-
-	/* ---- Set row ---- */
-	$set_row = array(
-		'option_name'       => $name,
-		'option_label'      => $label,
-		'option_type'       => $type,
-		'option_required'   => $required,
-		'option_error_text' => isset( $set['error_text'] ) ? wp_easycart_escape_html( $set['error_text'] ) : '',
-		'option_meta'       => maybe_serialize( $meta ),
-	);
-	/* 6.0.6: the name in the cart and on orders ( empty = worked out from the label ); its column exists from EC_UPGRADE_DB 134. */
-	if ( class_exists( 'wp_easycart_option_names' ) && wp_easycart_option_names::ready() && isset( $set['cart_label'] ) ) {
-		$set_row['option_cart_label'] = trim( wp_easycart_escape_html( (string) $set['cart_label'] ) );
-	}
-	$wpdb->update( 'ec_option', $set_row, array( 'option_id' => $option_id ) );
-	wp_cache_delete( 'wpeasycart-option-' . $option_id, 'wpeasycart-options' );
-	if ( class_exists( 'wp_easycart_option_names' ) ) {
-		wp_easycart_option_names::forget();
-	}
-
-	/* ---- Choices ---- */
-	$existing_ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT optionitem_id FROM ec_optionitem WHERE option_id = %d', $option_id ) ) );
-	$kept_ids = array(); $id_map = array(); $stock_deleted = 0;
-
-	if ( $takes_list ) {
-		$order = 1; $default_seen = false;
-		foreach ( $clean as $c ) {
-			if ( ! empty( $c['initially_selected'] ) ) { if ( $default_seen ) { $c['initially_selected'] = 0; } $default_seen = true; }
-			$cols = wp_easycart_admin_option_editor_v2::model_to_columns( $c, $option_id, $order++, $is_pro, $is_basic );
-			$cid = isset( $c['id'] ) ? (int) $c['id'] : 0;
-			if ( $cid && in_array( $cid, $existing_ids, true ) ) {
-				$wpdb->update( 'ec_optionitem', $cols, array( 'optionitem_id' => $cid ) );
-				$kept_ids[] = $cid;
-			} else {
-				$wpdb->insert( 'ec_optionitem', $cols );
-				$new_id = (int) $wpdb->insert_id;
-				$kept_ids[] = $new_id;
-				if ( isset( $c['tmp'] ) ) { $id_map[ (string) $c['tmp'] ] = $new_id; }
-			}
-		}
-		/* Anything in the DB that wasn't in the payload is a removal ( explicit list or silent ) */
-		$to_delete = array_diff( $existing_ids, $kept_ids );
-	} else {
-		/* Input types keep one hidden item row carrying default value / price rules, like the legacy code */
-		$to_delete = $existing_ids;
-		$single = ! empty( $clean ) ? $clean[0] : ( ! empty( $choices ) && is_array( $choices[0] ) ? $choices[0] : array() );
-		$single['name'] = isset( $single['name'] ) && '' !== $single['name'] ? $single['name'] : $types[ $type ]['label'];
-		$cols = wp_easycart_admin_option_editor_v2::model_to_columns( $single, $option_id, 1, $is_pro, false );
-		if ( count( $existing_ids ) ) {
-			$wpdb->update( 'ec_optionitem', $cols, array( 'optionitem_id' => $existing_ids[0] ) );
-			$kept_ids[] = $existing_ids[0];
-			$to_delete = array_slice( $existing_ids, 1 );
-		} else {
-			$wpdb->insert( 'ec_optionitem', $cols );
-			$kept_ids[] = (int) $wpdb->insert_id;
-		}
-	}
-	if ( ! empty( $to_delete ) ) {
-		$in = implode( ',', array_map( 'intval', $to_delete ) );
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is an implode of intval-cast ids built on the line above.
-		$stock_deleted = (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_optionitemquantity WHERE optionitem_id_1 IN ($in) OR optionitem_id_2 IN ($in) OR optionitem_id_3 IN ($in) OR optionitem_id_4 IN ($in) OR optionitem_id_5 IN ($in)" );
-		$wpdb->query( "DELETE FROM ec_optionitemquantity WHERE optionitem_id_1 IN ($in) OR optionitem_id_2 IN ($in) OR optionitem_id_3 IN ($in) OR optionitem_id_4 IN ($in) OR optionitem_id_5 IN ($in)" );
-		$wpdb->query( "DELETE FROM ec_optionitemimage WHERE optionitem_id IN ($in)" );
-		$wpdb->query( "DELETE FROM ec_optionitem WHERE optionitem_id IN ($in)" );
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	}
-
-	/* Type family change: variation -> modifier drops stock rows for products using the set */
-	$was_basic = in_array( $existing->option_type, wp_easycart_admin_option_editor_v2::basic_types(), true );
-	if ( $was_basic && ! $is_basic ) {
-		$in = implode( ',', array_map( 'intval', $kept_ids ) );
-		if ( '' !== $in ) {
-			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is an implode of intval-cast ids built above.
-			$stock_deleted += (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_optionitemquantity WHERE optionitem_id_1 IN ($in) OR optionitem_id_2 IN ($in) OR optionitem_id_3 IN ($in) OR optionitem_id_4 IN ($in) OR optionitem_id_5 IN ($in)" );
-			$wpdb->query( "DELETE FROM ec_optionitemquantity WHERE optionitem_id_1 IN ($in) OR optionitem_id_2 IN ($in) OR optionitem_id_3 IN ($in) OR optionitem_id_4 IN ($in) OR optionitem_id_5 IN ($in)" );
-			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		}
-	}
-
-	// 6.0.2: every product that uses the set as a variation set gets a variant row for each new choice; its other rows keep
-	// their id, SKU, price and stock ( wp_easycart_variants::rebuild() ). Before, new choices had no rows until the product
-	// was opened in its editor. Only when choices were added ( or the set just became a variation set ): a rename, a new
-	// price or a new order changes no combination, and removed choices already took their rows above. At most
-	// wp_easycart_variant_rebuild_limit products per save; the rest get their rows when next opened or saved.
-	$added_ids    = array_diff( $kept_ids, $existing_ids );
-	$rebuild_left = 0;
-	if ( $is_basic && ( ! empty( $added_ids ) || ! $was_basic ) && class_exists( 'wp_easycart_variants' ) ) {
-		$stock_deleted += wp_easycart_variants::rebuild_for_options( array( $option_id ) );
-		$batch          = method_exists( 'wp_easycart_variants', 'last_batch' ) ? wp_easycart_variants::last_batch() : array();
-		$rebuild_left   = isset( $batch['left'] ) ? (int) $batch['left'] : 0;
-	}
-
-	do_action( 'wp_easycart_optionset_updated', $option_id );
-	wp_cache_delete( 'wpeasycart-settings', 'wpeasycart-settings' );
-
-	$editor = new wp_easycart_admin_option_editor_v2();
-	$editor->load( $option_id );
-	$models = array();
-	foreach ( $editor->items as $it ) { $models[] = wp_easycart_admin_option_editor_v2::item_to_model( $it ); }
-	wp_send_json_success( array(
-		'choices'       => $models,
-		'id_map'        => $id_map,
-		'stock_deleted' => $stock_deleted,
-		'rebuild_left'  => $rebuild_left,
-		'health'        => $editor->health(),
-		'usage'         => $editor->usage_total,
-		'stock_rows'    => $editor->stock_rows,
-		'message'       => __( 'Saved', 'wp-easycart' ),
-	) );
+	wp_send_json_success( $result );
 }
 
 /** Impact of removing specific choices ( before save ). POST: ids[] */

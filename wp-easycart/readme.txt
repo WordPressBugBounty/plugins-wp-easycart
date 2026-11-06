@@ -4,7 +4,7 @@ Tags: ecommerce, shopping cart, online store, store, sell online
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.3
-Stable tag: 6.0.6
+Stable tag: 6.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,7 +160,7 @@ WP EasyCart connects to these services only when you use the feature that needs 
 
 * **WP EasyCart Connect** ( connect.wpeasycart.com ) connects your Stripe, Square and PayPal accounts and passes their payment notifications to your store, installs WP EasyCart PRO when you start a trial or add a license, and, only if you choose to share anonymous usage data, receives a weekly summary of how the store is set up ( no customer or order details ); turning sharing off deletes what it kept. [Privacy policy](https://www.wpeasycart.com/privacy-policy/), [terms](https://www.wpeasycart.com/terms-and-conditions/).
 * **WP EasyCart documentation** ( docs.wpeasycart.com ) supplies the list of help articles the admin search looks through, once a week, while you manage the store. Nothing you type in the search is sent. [Privacy policy](https://www.wpeasycart.com/privacy-policy/).
-* **WP EasyCart demo data** ( support.wpeasycart.com ) supplies sample products and images when you install demo data from the setup wizard.
+* **WP EasyCart demo data** ( support.wpeasycart.com ) supplies sample products and images when you install demo data from the setup wizard, and the pictures of the two example products in the products CSV starter template.
 * **Stripe** processes card and wallet payments when you connect Stripe. It receives the order total and the customer's payment and billing details. [Privacy policy](https://stripe.com/privacy), [terms](https://stripe.com/legal).
 * **Square** processes payments when you connect Square. It receives the order total and the customer's payment and billing details. [Privacy policy](https://squareup.com/legal/general/privacy), [terms](https://squareup.com/legal/general/ua).
 * **PayPal** processes payments when you connect PayPal. It receives the order and the customer's details needed for payment. [Privacy policy](https://www.paypal.com/webapps/mpp/ua/privacy-full), [terms](https://www.paypal.com/webapps/mpp/ua/useragreement-full).
@@ -170,8 +170,54 @@ WP EasyCart connects to these services only when you use the feature that needs 
 * **HMRC** ( through WP EasyCart Connect ), the UK's Check a UK VAT number service, receives a UK ( GB ) VAT number a customer enters, and nothing else, when your store collects VAT numbers and needs to know whether a UK business is registered. Connect passes the number to HMRC and returns the answer. [HMRC privacy notice](https://www.gov.uk/government/publications/data-protection-act-dpa-information-hm-revenue-and-customs-hold-about-you), [WP EasyCart privacy policy](https://www.wpeasycart.com/privacy-policy/).
 * **Vatlayer** receives the VAT number a customer enters, when you turn on VAT number checks. **TaxCloud** receives the order's address and items when you turn it on with WP EasyCart PRO.
 * **Amazon S3** serves download files you choose to store there.
+* **Your site's AI service** ( the provider you set up in WordPress under Settings › Connectors ) receives a product's name, its details such as brand, options and categories, and the text you ask it to improve, only when a store manager clicks Write with AI; WordPress's AI Client sends it, and that provider's own terms and privacy policy apply.
+* **An AI app you connect** ( such as Claude, ChatGPT or Gemini ) receives what you ask it for, as the WordPress user who pressed Allow on your site, only after you connect it in Settings › AI assistants. When an app names itself by a web address, your store reads that address, at most once a day, to learn the app's name and where to send you back after you sign in. The app's own terms and privacy policy apply.
 
 == Changelog ==
+= 6.0.7 =
+* New Feature - Store setup: Settings walks a new store through setup, then shows what each part of your store does today, the few things worth a look, and every settings change from the last 30 days with Undo.
+* New Feature - Settings › Payments: connect Stripe, Square or PayPal in one click or try each with a test account first, see every way shoppers can pay in one list, switch between live and test, turn on Amazon Pay through Stripe, and check what to do before you go live; new stores start with bank transfer off.
+* New Feature - Shipping in three pages: choose how shoppers pay for shipping, set each zone's prices right where you see them, connect carriers and labels in one place, and test any cart to any address to see every rate and how it was worked out.
+* New Feature - Settings › Taxes starts from the settings most stores in your country use, edits your rates in place, and shows what a shopper pays at test addresses you choose.
+* New Feature - Checkout and account settings show what shoppers see as you change them, your terms, privacy and returns pages can be drafted from your store's own answers, and subscriptions can ask for a separate yes to renewals.
+* New Feature - Add product asks what you’re selling in your own words, then only what that product needs, with its page drawn beside it; Quick start makes a product like one you already sell, so you just add the name, price and photos.
+* New Feature - One option builder for products and the option sets list: reuse an option set or modifier, or make one by typing “Size: S, M, L”, see it as shoppers will, merge copies into one, and choose whether a change is for every product that uses it or only this one.
+* New Feature - Categories that fill themselves: start from ideas drawn from your catalog, such as best sellers, new arrivals or gifts under a price, or set your own rules, and products join and leave on their own.
+* New Feature - Email and documents: check that your receipts will arrive, send yourself a test, add your logo and business details, and preview every email, packing slip and invoice as customers get it.
+* New Feature - Marketing in one place: your newsletter list, cart reminders, review requests, offers, email service, analytics tags and how your products read in Google and to AI assistants, each with its last 30 days.
+* New Feature - Your own AI assistant, such as Claude, ChatGPT or Gemini, can help set up and run your store: settings, tax, shipping, products and photos, your site's look and pages, orders to ship, returns, offers and reports, with every change previewed, approved by you and undoable; connect it by signing in with your WordPress account; payment connections, refunds and deletes stay with you ( WordPress 6.9 or newer with the MCP Adapter plugin ).
+* New Feature - Write with AI: your site's AI service drafts a product's description, short description, specifications and search details for you to review ( WordPress 7.0 or newer ).
+* New Feature - Match my theme: product cards, prices, buttons and checkout take your theme's colors and fonts and stay readable; on for new stores, one switch for yours.
+* New Feature - Notes for buyers for the whole store, shown once on the order confirmation page, the receipt and My Account, on every order or only orders with a download, a members-only page or something to ship.
+* New Feature - Deposits: record a deposit taken outside the store, show what is still due on the order, receipt, invoice and My Account, and mark the order paid when the rest arrives.
+* New Feature - Product Tracking for Elementor: a widget shoppers never see that tells Meta, Google, Pinterest, TikTok, Snapchat, Microsoft Advertising and Reddit when a product is viewed, and can run your own tracking code.
+* Improvement - Store details shows prices as shoppers see them, offers your country's usual currency, format and units, sets exchange rates for prices in other currencies, and warns when your store's clock is set to the wrong time zone.
+* Improvement - Product settings show the product page and store page as you change them, with the filter sidebar's choices found as you type and inquiry spam protection in three levels.
+* Improvement - Checkout protection shows the last week's stopped card tests, what each level really limits, and sets up and tests its human check in three steps.
+* Improvement - Restaurants and cafés say when they open next on the store, product and cart pages and can take orders for pickup then, and [ec_store_hours] shows your opening hours on any page.
+* Improvement - "Hide rates until an address is entered" keeps shipping out of the total on the cart and the first checkout step until the shopper chooses a rate.
+* Improvement - Google Ads counts each purchase through the Google tag once the shopper agrees, and an older conversion tag moves to it in one click.
+* Improvement - Flex-fees are set up in one window that says in a sentence what the fee will do.
+* Improvement - A store with no products is offered only the imports that work on its site, from WooCommerce, Square or a spreadsheet, and the CSV import has a starter template.
+* Improvement - A development copy of your store on a subdomain with dev, test or staging in its name, such as teststore.yourstore.com, shares the live store's license.
+* Improvement - Store pages built with more page builders are recognized.
+* Improvement - The Extensions page lists WP EasyCart API, a REST API and webhooks for connecting your store to other systems.
+* Improvement - Stripe's secret keys and signing secrets stay hidden on screen until you choose Show.
+* Improvement - The forgot password page links to Create Account.
+* Improvement - Danish, German, Spanish, French and Italian translations cover everything new in this release.
+* Bug Fix - Pickup orders offer only the days and hours your schedule allows, in your store's time zone, follow days marked Closed, and always record a pickup day and hour, through PayPal, Apple Pay and Google Pay too, so none reads December 31, 1969.
+* Bug Fix - Buy one, get one promotions take their discount off once, on the cheaper item of each pair, and tax is charged on the right amount.
+* Bug Fix - Duplicating a product whose options show or hide each other no longer stops with an error.
+* Bug Fix - Notes for buyers that use [ec_account] or another store page shortcode no longer leave an order's page in My Account loading, and a note several products share shows once.
+* Bug Fix - On stores set up years ago, the Orders page counts and abandoned carts no longer fail with a database error ( "Illegal mix of collations" ).
+* Bug Fix - Reports' research export downloads again, and order and tax CSV exports show each order's date and status on every line.
+* Bug Fix - Importing a products CSV file works on Windows servers.
+* Bug Fix - New products show in New arrivals at the right time on every server.
+* Bug Fix - The product editor's Add Modifier and Add Option Set buttons open the option set builder again instead of a new tab.
+* Bug Fix - Zoom on hover works only with a mouse or trackpad, not on phones, tablets or touch screens.
+* Bug Fix - Buttons and links on the account and cart pages keep their text size when pointed at or focused, whatever your theme sets.
+* Bug Fix - Changing several settings quickly no longer makes switches flicker or switch back.
+
 = 6.0.6 =
 * New Feature - EU product safety details ( GPSR ): enter each manufacturer's contact and responsible person in the EU once, add each product's warnings, and product pages show them in a Product safety tab for stores that sell in the EU.
 * New Feature - QuickBooks Online extension: paid orders become sales receipts, unpaid orders invoices with their payments, refunds become refund receipts, and an invoice paid in QuickBooks marks the order paid.

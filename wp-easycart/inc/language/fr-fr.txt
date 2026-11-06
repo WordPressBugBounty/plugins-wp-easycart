@@ -2095,6 +2095,10 @@
 					"title":"Cart, Cart Totals, Shipping",
 					"value":"Livraison"
 				},
+				"cart_totals_shipping_next_step":{
+					"title":"Cart, Cart Totals, Shipping Calculated at Next Step",
+					"value":"Calculé à l'étape suivante"
+				},
 				"cart_totals_tax":{
 					"title":"Cart, Cart Totals, Tax",
 					"value":"TTC"
@@ -2219,6 +2223,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Continuer"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"J'accepte que mon abonnement soit renouvelé automatiquement au prix de [price] jusqu'à ce que je le résilie. Je peux le résilier à tout moment depuis mon compte."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"J'accepte que mon abonnement soit renouvelé automatiquement au prix de [price]. Je peux le résilier à tout moment depuis mon compte."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"Veuillez accepter les conditions de renouvellement pour continuer."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2793,6 +2809,22 @@
 					"title":"Cart, Payment Information, Review Order Button",
 					"value":"ORDRE DE REVUE"
 				},
+				"checkout_policy_terms":{
+					"title":"Checkout, Policy Link: Terms",
+					"value":"Conditions"
+				},
+				"checkout_policy_privacy":{
+					"title":"Checkout, Policy Link: Privacy",
+					"value":"Confidentialité"
+				},
+				"checkout_policy_returns":{
+					"title":"Checkout, Policy Link: Returns",
+					"value":"Retours"
+				},
+				"checkout_policy_label":{
+					"title":"Checkout, Policy Links ( Screen Readers )",
+					"value":"Politiques de la boutique"
+				},
 				"cart_payment_information_submit_order_button":{
 					"title":"Cart, Payment Information, Submit Order Button",
 					"value":"COMMANDER ET PAYER"
@@ -2897,6 +2929,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Sélectionnez l'heure de ramassage"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Aucune date de retrait n’est disponible pour ces articles pour le moment. Veuillez nous contacter pour convenir d’un retrait."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Instructions de ramassage"
@@ -2944,6 +2980,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"Nous ne pouvons pas accepter les paiements par carte pour le moment. Veuillez réessayer dans quelques minutes ou nous contacter si le problème persiste."
+				},
+				"restaurant_when_today":{
+					"title":"Restaurant, Opens Today ( [time] )",
+					"value":"aujourd’hui à [time]"
+				},
+				"restaurant_when_tomorrow":{
+					"title":"Restaurant, Opens Tomorrow ( [time] )",
+					"value":"demain à [time]"
+				},
+				"restaurant_when_day":{
+					"title":"Restaurant, Opens On A Day ( [day], [time] )",
+					"value":"[day] à [time]"
+				},
+				"restaurant_opens":{
+					"title":"Restaurant Closed, When Ordering Opens ( product page )",
+					"value":"Les commandes ouvrent [when]"
+				},
+				"restaurant_closed_opens":{
+					"title":"Restaurant Closed, Store Page And Cart Notice",
+					"value":"Nous sommes fermés pour le moment. Les commandes ouvrent [when]."
+				},
+				"restaurant_order_ahead":{
+					"title":"Restaurant Closed, Order Now For Later",
+					"value":"Vous pouvez commander dès maintenant et retirer votre commande à l’ouverture."
+				},
+				"restaurant_pickup_opening":{
+					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value":"Dès l’ouverture ( [when] )"
 				}
 			}
 		},
@@ -6123,6 +6187,14 @@
 				"account_pay_balance":{
 					"title":"My Account Order Balance Due Notice ( the amount follows )",
 					"value":"Cette commande a été modifiée après son paiement. Solde dû :"
+				},
+				"pay_deposit_label":{
+					"title":"Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+					"value":"Acompte payé"
+				},
+				"account_pay_deposit":{
+					"title":"My Account Order Deposit Notice ( the balance due follows )",
+					"value":"Nous avons bien reçu votre acompte. Solde dû :"
 				}
 			}
 		},

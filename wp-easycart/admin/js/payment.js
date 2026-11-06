@@ -1629,7 +1629,7 @@ function ec_admin_stripe_connect_fields( data ){
 	var ids = [
 		'ec_option_stripe_currency', 'ec_option_stripe_company_country', 'ec_option_stripe_payment_theme', 'ec_option_stripe_payment_layout',
 		'ec_option_stripe_subscription_notices', 'ec_option_stripe_address_autocomplete', 'ec_option_stripe_connect_webhook_secret', 'ec_option_stripe_sandbox_webhook_secret',
-		'ec_option_stripe_affirm', 'ec_option_stripe_afterpay', 'ec_option_stripe_klarna', 'ec_option_stripe_pay_later_minimum',
+		'ec_option_stripe_affirm', 'ec_option_stripe_afterpay', 'ec_option_stripe_klarna', 'ec_option_stripe_amazon_pay', 'ec_option_stripe_pay_later_minimum',
 		'ec_option_stripe_enable_apple_pay', 'ec_option_stripe_disable_wallet_first', 'ec_option_stripe_alipay', 'ec_option_stripe_grabpay',
 		'ec_option_stripe_wechat', 'ec_option_stripe_link', 'ec_option_stripe_bancontact', 'ec_option_stripe_blik', 'ec_option_stripe_eps',
 		'ec_option_stripe_fpx', 'ec_option_stripe_giropay', 'ec_option_stripe_enable_ideal', 'ec_option_stripe_p24', 'ec_option_stripe_sofort',

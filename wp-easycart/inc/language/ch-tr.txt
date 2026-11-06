@@ -2092,6 +2092,10 @@
 					"title":"Cart, Cart Totals, Shipping",
 					"value":"送貨"
 				},
+				"cart_totals_shipping_next_step":{
+					"title":"Cart, Cart Totals, Shipping Calculated at Next Step",
+					"value":"在下一步计算"
+				},
 				"cart_totals_tax":{
 					"title":"Cart, Cart Totals, Tax",
 					"value":"稅款"
@@ -2216,6 +2220,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"繼續"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"\u6211\u540c\u610f\u6211\u7684\u65b9\u6848\u4ee5 [price] \u81ea\u52d5\u7e8c\u8a02\uff0c\u76f4\u5230\u6211\u53d6\u6d88\u70ba\u6b62\u3002\u6211\u53ef\u4ee5\u96a8\u6642\u5728\u6211\u7684\u5e33\u6236\u4e2d\u53d6\u6d88\u3002"
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"\u6211\u540c\u610f\u6211\u7684\u65b9\u6848\u4ee5 [price] \u81ea\u52d5\u7e8c\u8a02\u3002\u6211\u53ef\u4ee5\u96a8\u6642\u5728\u6211\u7684\u5e33\u6236\u4e2d\u53d6\u6d88\u3002"
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"\u8acb\u540c\u610f\u7e8c\u8a02\u689d\u6b3e\u4ee5\u7e7c\u7e8c\u3002"
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2790,6 +2806,22 @@
 					"title":"Cart, Payment Information, Review Order Button",
 					"value":"複查訂單"
 				},
+				"checkout_policy_terms":{
+					"title":"Checkout, Policy Link: Terms",
+					"value":"\u689d\u6b3e"
+				},
+				"checkout_policy_privacy":{
+					"title":"Checkout, Policy Link: Privacy",
+					"value":"\u96b1\u79c1"
+				},
+				"checkout_policy_returns":{
+					"title":"Checkout, Policy Link: Returns",
+					"value":"\u9000\u8ca8"
+				},
+				"checkout_policy_label":{
+					"title":"Checkout, Policy Links ( Screen Readers )",
+					"value":"\u5546\u5e97\u653f\u7b56"
+				},
 				"cart_payment_information_submit_order_button":{
 					"title":"Cart, Payment Information, Submit Order Button",
 					"value":"提交訂單"
@@ -2894,6 +2926,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"選擇接送時間"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"這些商品目前沒有可選的取貨日期。請與我們聯絡以安排取貨。"
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"領取須知"
@@ -2941,6 +2977,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"目前無法接受信用卡付款。請在幾分鐘後再試一次；若問題持續發生，請與我們聯絡。"
+				},
+				"restaurant_when_today":{
+					"title":"Restaurant, Opens Today ( [time] )",
+					"value":"今天 [time]"
+				},
+				"restaurant_when_tomorrow":{
+					"title":"Restaurant, Opens Tomorrow ( [time] )",
+					"value":"明天 [time]"
+				},
+				"restaurant_when_day":{
+					"title":"Restaurant, Opens On A Day ( [day], [time] )",
+					"value":"[day] [time]"
+				},
+				"restaurant_opens":{
+					"title":"Restaurant Closed, When Ordering Opens ( product page )",
+					"value":"[when]開始接單"
+				},
+				"restaurant_closed_opens":{
+					"title":"Restaurant Closed, Store Page And Cart Notice",
+					"value":"我們目前休息中。[when]開始接單。"
+				},
+				"restaurant_order_ahead":{
+					"title":"Restaurant Closed, Order Now For Later",
+					"value":"您可以現在下單，開店後取餐。"
+				},
+				"restaurant_pickup_opening":{
+					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value":"開店後立即取餐 ( [when] )"
 				}
 			}
 		},
@@ -6120,6 +6184,14 @@
 				"account_pay_balance":{
 					"title":"My Account Order Balance Due Notice ( the amount follows )",
 					"value":"此訂單在付款後有所變更。應付餘額："
+				},
+				"pay_deposit_label":{
+					"title":"Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+					"value":"已付訂金"
+				},
+				"account_pay_deposit":{
+					"title":"My Account Order Deposit Notice ( the balance due follows )",
+					"value":"我們已收到您的訂金。應付餘額："
 				}
 			}
 		},

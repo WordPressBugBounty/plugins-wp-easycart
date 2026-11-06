@@ -22,6 +22,12 @@ if ( ! class_exists( 'wp_easycart_admin_settings_home' ) ) :
 
 class wp_easycart_admin_settings_home {
 
+	/** 6.0.7: list pages that left the menu => the page that now holds them ( the sidebar marks it on their old addresses ). */
+	const MOVED = array(
+		'perpage'    => 'products',
+		'pricepoint' => 'products',
+	);
+
 	/**
 	 * Every settings page, converted or not. Converted pages are overridden by
 	 * their registry declaration ( title, description, count, url, group, order ).
@@ -33,7 +39,7 @@ class wp_easycart_admin_settings_home {
 			'products'          => array( 'group' => 'store', 'order' => 20, 'icon' => 'products', 'title' => __( 'Products', 'wp-easycart' ), 'description' => __( 'Product pages, lists, reviews, inventory and store defaults.', 'wp-easycart' ) ),
 			'checkout'          => array( 'group' => 'cart-checkout', 'order' => 10, 'icon' => 'cart', 'title' => __( 'Checkout', 'wp-easycart' ), 'description' => __( 'Cart behavior, checkout form fields, order statuses and stock control.', 'wp-easycart' ) ),
 			'account'           => array( 'group' => 'store', 'order' => 30, 'icon' => 'admin-users', 'title' => __( 'Accounts', 'wp-easycart' ), 'description' => __( 'Registration requirements, account page and spam protection.', 'wp-easycart' ) ),
-			'payment'           => array( 'group' => 'payments-taxes', 'order' => 10, 'icon' => 'money-alt', 'title' => __( 'Payment', 'wp-easycart' ), 'description' => __( 'Live gateway, third-party checkout, bill later and test mode.', 'wp-easycart' ) ),
+			'payment'           => array( 'group' => 'payments-taxes', 'order' => 10, 'icon' => 'money-alt', 'title' => __( 'Payments', 'wp-easycart' ), 'description' => __( 'Who takes your card payments, every other way to pay, live or test.', 'wp-easycart' ) ),
 			'tax'               => array( 'group' => 'payments-taxes', 'order' => 20, 'icon' => 'media-spreadsheet', 'title' => __( 'Taxes', 'wp-easycart' ), 'description' => __( 'Global, state, country, VAT, duty and Canada tax.', 'wp-easycart' ) ),
 			'fee'               => array( 'group' => 'payments-taxes', 'order' => 30, 'icon' => 'tag', 'title' => __( 'Flex-Fees', 'wp-easycart' ), 'description' => __( 'Percentage or flat fees and discounts by location, role or payment type.', 'wp-easycart' ), 'plan' => 'pro' ),
 			'shipping-settings' => array( 'group' => 'shipping', 'order' => 10, 'icon' => 'car', 'title' => __( 'Shipping settings', 'wp-easycart' ), 'description' => __( 'Shipping method, zones, packing slip and live-rate carriers.', 'wp-easycart' ) ),
@@ -43,8 +49,8 @@ class wp_easycart_admin_settings_home {
 			'language-editor'   => array( 'group' => 'appearance', 'order' => 20, 'icon' => 'translation', 'title' => __( 'Language', 'wp-easycart' ), 'description' => __( 'Every storefront phrase, editable.', 'wp-easycart' ) ),
 			'email-setup'       => array( 'group' => 'emails-documents', 'order' => 10, 'icon' => 'email', 'title' => __( 'Email', 'wp-easycart' ), 'description' => __( 'Sender, order receipts, account emails and a test send.', 'wp-easycart' ) ),
 			'country'           => array( 'group' => 'store', 'order' => 40, 'icon' => 'admin-site-alt3', 'title' => __( 'Countries & Regions', 'wp-easycart' ), 'description' => __( 'Where you ship, and the regions shoppers can pick.', 'wp-easycart' ), 'aliases' => array( 'states' ) ),
-			'perpage'           => array( 'group' => 'appearance', 'order' => 30, 'icon' => 'grid-view', 'title' => __( 'Per page options', 'wp-easycart' ), 'description' => __( 'How many products a shopper can show per page.', 'wp-easycart' ) ),
-			'pricepoint'        => array( 'group' => 'appearance', 'order' => 40, 'icon' => 'filter', 'title' => __( 'Price points', 'wp-easycart' ), 'description' => __( 'Price ranges shoppers filter by.', 'wp-easycart' ) ),
+			/* 6.0.7 ( D15 ): Per page options and Price points left the menu: Settings › Products › Store page opens them in dialogs.
+			   Their addresses still open the lists ( MOVED marks Products in the sidebar there ). */
 			'schedule'          => array( 'group' => 'store', 'order' => 50, 'icon' => 'clock', 'title' => __( 'Schedule & locations', 'wp-easycart' ), 'description' => __( 'Opening hours, holidays and pickup windows, plus the store locations shoppers pick up from.', 'wp-easycart' ), 'plan' => 'pro', 'aliases' => array( 'location' ) ),
 			'third-party'       => array( 'group' => 'advanced', 'order' => 20, 'icon' => 'admin-plugins', 'title' => __( 'Third party', 'wp-easycart' ), 'description' => __( 'Google Analytics, Amazon, DecoNetwork.', 'wp-easycart' ) ),
 			'cart-importer'     => array( 'group' => 'advanced', 'order' => 30, 'icon' => 'download', 'title' => __( 'Import products', 'wp-easycart' ), 'description' => __( 'Bring products in from WooCommerce, Square or a CSV file.', 'wp-easycart' ), 'url' => admin_url( 'admin.php?page=wp-easycart-products&subpage=import' ) ), /* 6.0.3: Products › Import */
@@ -174,6 +180,9 @@ class wp_easycart_admin_settings_home {
 	 */
 	public static function current_page( $subpage, $nav ) {
 		$subpage = sanitize_key( (string) $subpage );
+		if ( isset( self::MOVED[ $subpage ] ) ) {
+			$subpage = self::MOVED[ $subpage ];
+		}
 		foreach ( $nav as $group ) {
 			foreach ( $group['pages'] as $slug => $entry ) {
 				if ( $subpage === $slug || in_array( $subpage, (array) $entry['aliases'], true ) ) {
@@ -252,6 +261,99 @@ class wp_easycart_admin_settings_home {
 		return empty( $state['dismissed_importer'] ) ? $item : null;
 	}
 
+	/**
+	 * The setup wizard while it is not finished ( 6.0.7, Matt's review: on All settings a new store could miss it, and with it
+	 * what Store details holds ): the four steps with what each sets and where the store is, one button to go on, and what
+	 * Store details adds once setup is done. Replaces the one-line "Finish setting up your store" card.
+	 *
+	 * @since 6.0.7
+	 * @param object $wizard     wp_easycart_admin_setup_wizard().
+	 * @param string $wizard_url The wizard's address ( resumes where the store left it ).
+	 */
+	private static function print_setup_hero( $wizard, $wizard_url ) {
+		$steps = method_exists( $wizard, 'get_steps' ) ? (array) $wizard->get_steps() : array();
+		if ( ! $steps ) {
+			return;
+		}
+		$done  = method_exists( $wizard, 'completed_through' ) ? (int) $wizard->completed_through() : 0;
+		$keys  = array_keys( $steps );
+		$last  = (int) end( $keys );
+		$next  = min( $last, $done + 1 );
+		$count = 0;
+		foreach ( $keys as $key ) {
+			$count += ( (int) $key <= $done ) ? 1 : 0;
+		}
+		$url      = function ( $step ) use ( $wizard, $wizard_url ) {
+			return method_exists( $wizard, 'step_url' ) ? $wizard->step_url( $step ) : $wizard_url;
+		};
+		$importer = self::importer_suggestion( $wizard );
+		/* Dismiss = the wizard's own Skip setup ( finished; Run the setup wizard again brings it back ), back to this page. */
+		$dismiss = method_exists( $wizard, 'skip_url' ) ? $wizard->skip_url( 'home' ) : '';
+		?>
+		<section class="ecst-setup-hero" id="ecst_setup_hero" aria-labelledby="ecst_setup_hero_title">
+			<?php if ( $dismiss ) : ?>
+				<a class="ecst-setup-hero-dismiss" href="<?php echo esc_url( $dismiss ); ?>" aria-label="<?php esc_attr_e( 'Dismiss setup', 'wp-easycart' ); ?>" title="<?php esc_attr_e( 'Dismiss setup ( you can run it again any time )', 'wp-easycart' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></a>
+			<?php endif; ?>
+			<div class="ecst-setup-hero-main">
+				<span class="ecst-setup-hero-kicker">
+					<?php
+					echo esc_html(
+						$count
+							/* translators: 1: steps done, 2: steps in all */
+							? sprintf( __( '%1$d of %2$d steps done', 'wp-easycart' ), $count, count( $steps ) )
+							/* translators: %d: number of steps */
+							: sprintf( _n( '%d short step, about five minutes', '%d short steps, about five minutes', count( $steps ), 'wp-easycart' ), count( $steps ) )
+					);
+					?>
+				</span>
+				<h2 class="ecst-setup-hero-title" id="ecst_setup_hero_title"><?php echo esc_html( $count ? __( 'Finish setting up your store', 'wp-easycart' ) : __( 'Set up your store', 'wp-easycart' ) ); ?></h2>
+				<p class="ecst-setup-hero-text"><?php esc_html_e( 'Answer a few questions and WP EasyCart sets the basics: your currency, units and tax, how shoppers pay you, starter shipping rates, then your store pages and emails. Every other setting is below and in the Settings menu, whenever you want it.', 'wp-easycart' ); ?></p>
+				<div class="ecst-setup-hero-actions">
+					<a class="ecv2-btn ecv2-btn-primary ecst-setup-hero-go" href="<?php echo esc_url( $url( $next ) ); ?>">
+						<?php
+						echo esc_html(
+							$count
+								/* translators: %s: the next step's name, such as Payments & checkout */
+								? sprintf( __( 'Continue: %s', 'wp-easycart' ), isset( $steps[ $next ]['label'] ) ? $steps[ $next ]['label'] : '' )
+								: __( 'Start setup', 'wp-easycart' )
+						);
+						?>
+					</a>
+					<a class="ecst-setup-hero-all" href="#ecsu_all_settings"><?php esc_html_e( 'See every setting', 'wp-easycart' ); ?></a>
+					<?php if ( $dismiss ) : ?>
+						<a class="ecst-setup-hero-skip" href="<?php echo esc_url( $dismiss ); ?>"><?php esc_html_e( 'Dismiss setup', 'wp-easycart' ); ?></a>
+					<?php endif; ?>
+				</div>
+			</div>
+			<ol class="ecst-setup-hero-steps">
+				<?php foreach ( $steps as $n => $step ) : ?>
+					<?php
+					$state = ( (int) $n <= $done ) ? 'done' : ( (int) $n === $next ? 'next' : 'todo' );
+					$words = array(
+						'done' => __( 'Done', 'wp-easycart' ),
+						'next' => __( 'Next', 'wp-easycart' ),
+						'todo' => __( 'To do', 'wp-easycart' ),
+					);
+					?>
+					<li class="ecst-setup-hero-step is-<?php echo esc_attr( $state ); ?>"<?php echo 'next' === $state ? ' aria-current="step"' : ''; ?>>
+						<a href="<?php echo esc_url( $url( $n ) ); ?>">
+							<span class="ecst-setup-hero-mark" aria-hidden="true"><?php echo 'done' === $state ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : (int) $n; ?></span>
+							<span class="ecst-setup-hero-step-t"><b><?php echo esc_html( $step['label'] ); ?></b><small><?php echo esc_html( isset( $step['sub'] ) ? $step['sub'] : '' ); ?></small></span>
+							<span class="ecst-setup-hero-state"><?php echo esc_html( $words[ $state ] ); ?></span>
+						</a>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+			<div class="ecst-setup-hero-foot">
+				<span><?php esc_html_e( 'After setup, Store details holds your business name and address for receipts, your logo, your store pages and a monthly sales goal.', 'wp-easycart' ); ?></span>
+				<?php if ( $importer ) : ?>
+					<span><b><?php echo esc_html( $importer['label'] ); ?></b> &middot; <?php echo esc_html( $importer['sub'] ); ?> <a href="<?php echo esc_url( $importer['action_url'] ); ?>"><?php echo esc_html( $importer['action_label'] ); ?></a></span>
+				<?php endif; ?>
+			</div>
+		</section>
+		<?php
+	}
+
 	public static function render() {
 		wp_easycart_admin_settings_page_v2::enqueue();
 		$groups  = self::build_navigation();
@@ -264,12 +366,24 @@ class wp_easycart_admin_settings_home {
 			<div class="ecv2-page-header ecst-header">
 				<div class="ecv2-page-header-left">
 					<h1 class="ecv2-page-title"><?php esc_html_e( 'Settings', 'wp-easycart' ); ?></h1>
-					<div class="ecst-desc"><?php esc_html_e( 'Everything about how your store works, in one place.', 'wp-easycart' ); ?></div>
+					<div class="ecst-desc"><?php esc_html_e( 'What your store does now, and every setting, in one place.', 'wp-easycart' ); ?></div>
+					<?php echo class_exists( 'wp_easycart_admin_ai_assistants' ) && method_exists( 'wp_easycart_admin_ai_assistants', 'home_line' ) ? wp_easycart_admin_ai_assistants::home_line() : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built ( 6.0.7 D11 ). ?>
 				</div>
-				<div class="ecv2-page-header-right">
-					<a class="ecv2-btn" href="<?php echo esc_url( $wizard_url ); ?>"><?php echo esc_html( $wizard_done ? __( 'Run the setup wizard again', 'wp-easycart' ) : __( 'Continue setup', 'wp-easycart' ) ); ?></a>
-				</div>
+				<?php if ( $wizard_done ) : ?>
+					<div class="ecv2-page-header-right">
+						<a class="ecv2-btn" href="<?php echo esc_url( $wizard_url ); ?>"><?php esc_html_e( 'Run the setup wizard again', 'wp-easycart' ); ?></a>
+					</div>
+				<?php endif; ?>
 			</div>
+
+			<?php
+			// 6.0.7 ( Matt's review: a new store could miss the wizard here ): until it is finished, the wizard leads the page.
+			if ( $wizard && ! $wizard_done ) {
+				self::print_setup_hero( $wizard, $wizard_url );
+			} elseif ( $wizard_done && isset( $_GET['ec_setup_dismissed'] ) && class_exists( 'wp_easycart_admin' ) && method_exists( 'wp_easycart_admin', 'notice_html' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only notice after the nonced Skip setup.
+				echo wp_easycart_admin::notice_html( 'success', __( 'Setup is dismissed. Every setting is below; Run the setup wizard again, at the top of this page, brings the guided steps back any time.', 'wp-easycart' ), array( 'class' => 'ecst-setup-dismissed' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- notice_html() escapes.
+			}
+			?>
 
 			<?php wp_easycart_admin_settings_page_v2::print_search( 'large', 'home' ); ?>
 
@@ -281,31 +395,28 @@ class wp_easycart_admin_settings_home {
 			}
 			?>
 
-			<?php if ( $wizard && ( ! $wizard_done || $remaining > 0 ) ) : ?>
+			<?php if ( $wizard && $wizard_done && $remaining > 0 ) : ?>
 				<div class="ecdv2-card ecst-wizard-card">
 					<div class="ecdv2-card-header">
-						<h3 class="ecdv2-card-title"><?php echo esc_html( $wizard_done ? __( 'Launch checklist', 'wp-easycart' ) : __( 'Finish setting up your store', 'wp-easycart' ) ); ?></h3>
-						<span class="ecdv2-card-hint"><?php echo esc_html( $wizard_done ? sprintf( _n( '%d item left', '%d items left', $remaining, 'wp-easycart' ), $remaining ) : __( 'Location, payments, shipping and pages, in four short steps.', 'wp-easycart' ) ); ?></span>
+						<h3 class="ecdv2-card-title"><?php esc_html_e( 'Launch checklist', 'wp-easycart' ); ?></h3>
+						<?php /* translators: %d: checklist items still to do. */ ?>
+						<span class="ecdv2-card-hint" data-ecwz-left><?php echo esc_html( sprintf( _n( '%d item left', '%d items left', $remaining, 'wp-easycart' ), $remaining ) ); ?></span>
 						<span class="ecst-grow"></span>
 						<?php /* 6.0.6: the checklist is the wizard's Done step, whichever step the wizard last saw. */ ?>
-						<a class="ecv2-btn ecv2-btn-primary" href="<?php echo esc_url( $wizard_done ? admin_url( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=5' ) : $wizard_url ); ?>"><?php echo esc_html( $wizard_done ? __( 'Open checklist', 'wp-easycart' ) : __( 'Continue setup', 'wp-easycart' ) ); ?></a>
+						<a class="ecv2-btn ecv2-btn-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=5' ) ); ?>"><?php esc_html_e( 'Open checklist', 'wp-easycart' ); ?></a>
 					</div>
-					<?php if ( $wizard_done && method_exists( $wizard, 'render_checklist' ) ) : ?>
+					<?php if ( method_exists( $wizard, 'render_checklist' ) ) : ?>
 						<div class="ecdv2-card-body ecst-checklist"><?php echo self::checklist_html( $wizard ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- partial output, escaped where it is built. ?></div>
-					<?php elseif ( ! $wizard_done ) : ?>
-						<?php
-						// The launch checklist only appears once the wizard is done. A store moving from Square or
-						// WooCommerce should not have to finish the wizard to find the importer, so surface that one item.
-						$importer = self::importer_suggestion( $wizard );
-						?>
-						<?php if ( $importer ) : ?>
-							<div class="ecdv2-card-body ecst-importer-hint">
-								<p class="ecst-desc" style="margin:0;"><b><?php echo esc_html( $importer['label'] ); ?></b> &middot; <?php echo esc_html( $importer['sub'] ); ?> <a href="<?php echo esc_url( $importer['action_url'] ); ?>"><?php echo esc_html( $importer['action_label'] ); ?></a></p>
-							</div>
-						<?php endif; ?>
 					<?php endif; ?>
 				</div>
 			<?php endif; ?>
+
+			<?php
+			/* 6.0.7: Settings opens on the Store setup overview ( D1 ), then every settings page under All settings. */
+			if ( class_exists( 'wp_easycart_admin_setup' ) ) {
+				wp_easycart_admin_setup::render_overview();
+			}
+			?>
 
 			<?php do_action( 'wp_easycart_settings_home_before_groups' ); ?>
 
@@ -315,7 +426,7 @@ class wp_easycart_admin_settings_home {
 					<div class="ecst-group-head"><h2><?php echo esc_html( $group['label'] ); ?></h2><span><?php echo esc_html( $group['hint'] ); ?></span></div>
 					<div class="ecst-tiles">
 						<?php foreach ( $entries as $slug => $entry ) : ?>
-							<a class="ecst-tile<?php echo $entry['legacy'] ? ' is-legacy' : ''; ?>" href="<?php echo esc_url( $entry['url'] ); ?>">
+							<a class="ecst-tile<?php echo $entry['legacy'] ? ' is-legacy' : ''; ?><?php echo ! empty( $entry['setup'] ) ? ' is-setup' : ''; ?>" href="<?php echo esc_url( $entry['url'] ); ?>">
 								<?php $tile_svg = class_exists( 'wp_easycart_admin_settings_icons' ) ? wp_easycart_admin_settings_icons::svg( wp_easycart_admin_settings_icons::for_page( $entry ) ) : ''; ?>
 								<span class="ecst-tile-ic"><?php if ( '' !== $tile_svg ) { echo $tile_svg; /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG from wp_easycart_admin_settings_icons. */ } else { ?><span class="dashicons dashicons-<?php echo esc_attr( $entry['icon'] ); ?>"></span><?php } ?></span>
 								<span class="ecst-tile-text">

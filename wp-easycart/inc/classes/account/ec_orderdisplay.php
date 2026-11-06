@@ -1495,40 +1495,18 @@ class ec_orderdisplay {
 		echo "<a href=\"" . esc_url( wpeasycart_links()->get_account_page( 'subscription_details', array( 'subscription_id' => (int) $this->subscription_id ) ) ) . "\">" . esc_attr( $text ) . "</a>";
 	}
 
+	/* 6.0.7: the products' notes for buyers go through wp_easycart_buyer_notes: no shortcode that draws a whole page ( [ec_account]
+	   in a note drew the account page inside the order's own page, which never finished loading ), each different note once. */
 	public function display_order_customer_notes( ){
-		global $wpdb;
-		$order_notes = $wpdb->get_results( $wpdb->prepare( "SELECT ec_product.order_completed_note FROM ec_order, ec_orderdetail, ec_product WHERE ec_order.order_id = %d AND ec_orderdetail.order_id = ec_order.order_id AND ec_product.product_id = ec_orderdetail.product_id GROUP BY ec_orderdetail.product_id", $this->order_id ) );
-		foreach( $order_notes as $order_note ){
-			if( $order_note->order_completed_note != '' ){
-				$content = do_shortcode( stripslashes( $order_note->order_completed_note ) );
-				$content = str_replace( ']]>', ']]&gt;', $content );
-				echo wp_easycart_escape_html( $content );
-			}
-		}
+		wp_easycart_buyer_notes::print_order( $this->order_id, 'confirmation' );
 	}
 
 	public function display_order_customer_email_notes( ){
-		global $wpdb;
-		$order_notes = $wpdb->get_results( $wpdb->prepare( "SELECT ec_product.order_completed_email_note FROM ec_order, ec_orderdetail, ec_product WHERE ec_order.order_id = %d AND ec_orderdetail.order_id = ec_order.order_id AND ec_product.product_id = ec_orderdetail.product_id GROUP BY ec_orderdetail.product_id", $this->order_id ) );
-		foreach( $order_notes as $order_note ){
-			if( $order_note->order_completed_email_note != '' ){
-				$content = do_shortcode( stripslashes( $order_note->order_completed_email_note ) );
-				$content = str_replace( ']]>', ']]&gt;', $content );
-				echo wp_easycart_escape_html( $content );
-			}
-		}
+		wp_easycart_buyer_notes::print_order( $this->order_id, 'email' );
 	}
 
 	public function display_order_customer_details_notes( ){
-		global $wpdb;
-		$order_notes = $wpdb->get_results( $wpdb->prepare( "SELECT ec_product.order_completed_details_note FROM ec_order, ec_orderdetail, ec_product WHERE ec_order.order_id = %d AND ec_orderdetail.order_id = ec_order.order_id AND ec_product.product_id = ec_orderdetail.product_id GROUP BY ec_orderdetail.product_id", $this->order_id ) );
-		foreach( $order_notes as $order_note ){
-			if( $order_note->order_completed_details_note != '' ){
-				$content = do_shortcode( stripslashes( $order_note->order_completed_details_note ) );
-				$content = str_replace( ']]>', ']]&gt;', $content );
-				echo wp_easycart_escape_html( $content );
-			}
-		}
+		wp_easycart_buyer_notes::print_order( $this->order_id, 'account' );
 	}
 
 	public function has_membership_page( ){

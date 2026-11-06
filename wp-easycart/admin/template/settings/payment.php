@@ -96,7 +96,7 @@ if ( ! function_exists( 'ecst_payment_render_subscriptions' ) ) {
 
 return array(
 	'slug'        => 'payment',
-	'title'       => __( 'Payment', 'wp-easycart' ),
+	'title'       => __( 'Payments', 'wp-easycart' ), /* 6.0.7: drawn as the Payments page ( wp_easycart_admin_setup_payments ) */
 	'description' => __( 'What shoppers can pay with, whether each gateway is connected, and whether it is live or in test mode.', 'wp-easycart' ),
 	'group'       => 'payments-taxes',
 	'order'       => 10,

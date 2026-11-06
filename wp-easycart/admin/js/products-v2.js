@@ -2777,7 +2777,7 @@
 		var types = [
 			{ key: 'unlimited', name: T( 'Not tracked' ),   desc: T( 'Do not track stock' ),     pro: false },
 			{ key: 'basic',     name: T( 'Total' ),         desc: T( 'Track overall quantity' ), pro: false },
-			{ key: 'option',    name: T( 'Per variant' ),   desc: T( 'Track per variation' ),    pro: true  }
+			{ key: 'option',    name: T( 'Per variation' ),   desc: T( 'Track per variation' ),    pro: true  }
 		];
 		for ( var i = 0; i < types.length; i++ ) {
 			var t = types[ i ];

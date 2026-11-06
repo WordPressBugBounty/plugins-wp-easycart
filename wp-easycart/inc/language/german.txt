@@ -2087,6 +2087,10 @@
                     "title": "Warebkorb, Warenkorb betr\u00e4gt, Versand",
                     "value": "Versand"
                 },
+                "cart_totals_shipping_next_step": {
+                    "title": "Cart, Cart Totals, Shipping Calculated at Next Step",
+                    "value": "Wird im n\u00e4chsten Schritt berechnet"
+                },
                 "cart_totals_tax": {
                     "title": "Warenkorb, Warenkorb betr\u00e4gt, Steuer",
                     "value": "Steuer"
@@ -2211,6 +2215,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Weiter"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"Ich stimme zu, dass sich mein Abo automatisch zu [price] verl\u00e4ngert, bis ich k\u00fcndige. Ich kann jederzeit in meinem Konto k\u00fcndigen."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"Ich stimme zu, dass sich mein Abo automatisch zu [price] verl\u00e4ngert. Ich kann jederzeit in meinem Konto k\u00fcndigen."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"Bitte stimmen Sie den Verl\u00e4ngerungsbedingungen zu, um fortzufahren."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2785,6 +2801,22 @@
                     "title": "Cart, Payment Information, Review Order Button",
                     "value": "BESTELLUNG \u00dcBERPR\u00dcFEN"
                 },
+                "checkout_policy_terms": {
+                    "title": "Checkout, Policy Link: Terms",
+                    "value": "AGB"
+                },
+                "checkout_policy_privacy": {
+                    "title": "Checkout, Policy Link: Privacy",
+                    "value": "Datenschutz"
+                },
+                "checkout_policy_returns": {
+                    "title": "Checkout, Policy Link: Returns",
+                    "value": "R\u00fcckgabe"
+                },
+                "checkout_policy_label": {
+                    "title": "Checkout, Policy Links ( Screen Readers )",
+                    "value": "Richtlinien des Shops"
+                },
                 "cart_payment_information_submit_order_button": {
                     "title": "Warenkorb, Zahlungsinformationen, Bestellung absenden Taste",
                     "value": "ZAHLUNGSPFLICHTIG BESTELLEN"
@@ -2889,6 +2921,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Wählen Sie eine Abholzeit"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Für diese Artikel sind derzeit keine Abholtermine verfügbar. Bitte kontaktieren Sie uns, um eine Abholung zu vereinbaren."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Anweisungen zur Abholung"
@@ -2936,6 +2972,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"Kartenzahlungen sind im Moment leider nicht möglich. Bitte versuchen Sie es in ein paar Minuten erneut oder kontaktieren Sie uns, falls das Problem weiterhin besteht."
+				},
+				"restaurant_when_today": {
+					"title": "Restaurant, Opens Today ( [time] )",
+					"value": "heute um [time]"
+				},
+				"restaurant_when_tomorrow": {
+					"title": "Restaurant, Opens Tomorrow ( [time] )",
+					"value": "morgen um [time]"
+				},
+				"restaurant_when_day": {
+					"title": "Restaurant, Opens On A Day ( [day], [time] )",
+					"value": "am [day] um [time]"
+				},
+				"restaurant_opens": {
+					"title": "Restaurant Closed, When Ordering Opens ( product page )",
+					"value": "Bestellungen ab [when]"
+				},
+				"restaurant_closed_opens": {
+					"title": "Restaurant Closed, Store Page And Cart Notice",
+					"value": "Wir haben gerade geschlossen. Bestellungen ab [when]."
+				},
+				"restaurant_order_ahead": {
+					"title": "Restaurant Closed, Order Now For Later",
+					"value": "Sie können jetzt bestellen und bei Öffnung abholen."
+				},
+				"restaurant_pickup_opening": {
+					"title": "Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value": "Sobald wir öffnen ( [when] )"
 				}
             }
         },
@@ -6111,6 +6175,14 @@
                 "account_pay_balance": {
                     "title": "My Account Order Balance Due Notice ( the amount follows )",
                     "value": "Diese Bestellung wurde nach der Zahlung geändert. Offener Restbetrag:"
+                },
+                "pay_deposit_label": {
+                    "title": "Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+                    "value": "Anzahlung bezahlt"
+                },
+                "account_pay_deposit": {
+                    "title": "My Account Order Deposit Notice ( the balance due follows )",
+                    "value": "Wir haben Ihre Anzahlung erhalten. Offener Restbetrag:"
                 }
             }
         },

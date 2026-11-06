@@ -204,7 +204,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 	?><?php if( ( isset( $this->atts['show_breadcrumbs'] ) && $this->atts['show_breadcrumbs'] ) || ( ! isset( $this->atts['show_breadcrumbs'] ) && get_option( 'ec_option_show_breadcrumbs' ) ) ){ ?>
 	<h4 class="ec_details_breadcrumbs" id="ec_breadcrumbs_type1">
 		<a href="<?php echo esc_attr( home_url( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_home_link' ); ?></a> / 
-		<a href="<?php echo esc_attr( $this->store_page ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_store_link' ); ?></a> <?php if( $this->product->menuitems[0]->menulevel1_1_name ){ ?> / 
+		<a href="<?php echo esc_attr( $this->store_page ); ?>"><?php /* 6.0.7: named after the store page while the words are the default "Shop" */ echo class_exists( 'wp_easycart_classic_theme' ) ? esc_html( wp_easycart_classic_theme::store_crumb() ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_store_link' ); ?></a> <?php if( $this->product->menuitems[0]->menulevel1_1_name ){ ?> / 
 		<a href="<?php if( !get_option( 'ec_option_use_old_linking_style' ) && $this->product->post_id != "0" ){ 
 			echo esc_attr( get_permalink( $this->product->menuitems[0]->menulevel1_1_post_id ) ); 
 		}else{ 
@@ -1281,7 +1281,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 			<?php if( ( isset( $this->atts['show_breadcrumbs'] ) && $this->atts['show_breadcrumbs'] ) || ( ! isset( $this->atts['show_breadcrumbs'] ) && get_option( 'ec_option_show_breadcrumbs' ) ) ){ ?>
 			<h4 class="ec_details_breadcrumbs ec_small" id="ec_breadcrumbs_type2">
 			<a href="<?php echo esc_attr( home_url( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_home_link' ); ?></a> / 
-			<a href="<?php echo esc_attr( $this->store_page ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_store_link' ); ?></a> 
+			<a href="<?php echo esc_attr( $this->store_page ); ?>"><?php /* 6.0.7: named after the store page while the words are the default "Shop" */ echo class_exists( 'wp_easycart_classic_theme' ) ? esc_html( wp_easycart_classic_theme::store_crumb() ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_store_link' ); ?></a> 
 			<?php if( $this->product->menuitems[0]->menulevel1_1_name ){ ?> / 
 			<a href="<?php if( !get_option( 'ec_option_use_old_linking_style' ) && $this->product->post_id != "0" ){ 
 				echo esc_attr( get_permalink( $this->product->menuitems[0]->menulevel1_1_post_id ) ); 
@@ -2279,7 +2279,8 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 				$theme = get_option( 'ec_option_latest_theme' );
 			}
 			?>
-			<?php if( ( isset( $this->atts['show_social'] ) && $this->atts['show_social'] ) || ( ! isset( $this->atts['show_social'] ) ) ){ ?>
+			<?php /* 6.0.7: no empty share box when every share icon is off */ $wpec_share_on = false; foreach ( array( 'facebook', 'twitter', 'email', 'pinterest', 'googleplus', 'linkedin', 'myspace', 'digg', 'delicious' ) as $wpec_share ) { if ( get_option( 'ec_option_use_' . $wpec_share . '_icon' ) ) { $wpec_share_on = true; } } ?>
+			<?php if( $wpec_share_on && ( ( isset( $this->atts['show_social'] ) && $this->atts['show_social'] ) || ( ! isset( $this->atts['show_social'] ) ) ) ){ ?>
 			<div class="ec_details_social">
 
 				<?php if( get_option( 'ec_option_use_facebook_icon' ) ){ ?>

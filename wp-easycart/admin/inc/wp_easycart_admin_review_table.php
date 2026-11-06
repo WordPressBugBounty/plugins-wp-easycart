@@ -315,10 +315,8 @@ function ecv2_rv_guard( $nonce = 'wp-easycart-ecv2-inline-update', $field = 'wp_
 	check_ajax_referer( $nonce, $field );
 }
 function ecv2_review_set_approved( $id, $val ) {
-	global $wpdb;
-	$wpdb->update( 'ec_review', array( 'approved' => $val ? 1 : 0 ), array( 'review_id' => (int) $id ) );
-	do_action( $val ? 'wpeasycart_review_approved' : 'wpeasycart_review_unapproved', (int) $id );
-	do_action( 'wpeasycart_review_updated', (int) $id );
+	/* 6.0.7: one writer for showing or hiding a review ( the product rows and rating summary forgotten, the hooks once ). */
+	return wp_easycart_review_writer::set_approved( (int) $id, (bool) $val, 'admin' );
 }
 
 add_action( 'wp_ajax_ecv2_review_toggle', 'ecv2_review_toggle' );
@@ -339,7 +337,7 @@ function ecv2_review_bulk() {
 	$done = 0; $snap = array();
 	foreach ( $ids as $id ) {
 		if ( 'approve' === $op || 'deny' === $op ) { ecv2_review_set_approved( $id, 'approve' === $op ); $done++; }
-		else if ( 'delete' === $op ) { $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_review WHERE review_id = %d', $id ), ARRAY_A ); if ( $row ) { $snap[] = $row; do_action( 'wpeasycart_review_deleting', $id ); $wpdb->delete( 'ec_review', array( 'review_id' => $id ) ); $done++; } }
+		else if ( 'delete' === $op ) { $row = wp_easycart_review_writer::delete( $id, 'admin' ); if ( is_array( $row ) ) { $snap[] = $row; $done++; } } /* 6.0.7: the review writer */
 	}
 	$undo = '';
 	if ( $snap ) { $undo = 'rv_' . time() . '_' . wp_rand( 100, 999 ); set_transient( 'ec_review_undo_' . $undo, $snap, 15 * MINUTE_IN_SECONDS ); }
@@ -350,10 +348,8 @@ add_action( 'wp_ajax_ecv2_review_delete', 'ecv2_review_delete' );
 function ecv2_review_delete() {
 	ecv2_rv_guard(); global $wpdb;
 	$id = isset( $_POST['review_id'] ) ? (int) $_POST['review_id'] : 0;
-	$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_review WHERE review_id = %d', $id ), ARRAY_A );
-	if ( ! $row ) { wp_send_json_error( array( 'message' => __( 'Review not found.', 'wp-easycart' ) ) ); }
-	do_action( 'wpeasycart_review_deleting', $id );
-	$wpdb->delete( 'ec_review', array( 'review_id' => $id ) );
+	$row = wp_easycart_review_writer::delete( $id, 'admin' ); /* 6.0.7: the review writer */
+	if ( ! is_array( $row ) ) { wp_send_json_error( array( 'message' => __( 'Review not found.', 'wp-easycart' ) ) ); }
 	$undo = 'rv_' . time() . '_' . wp_rand( 100, 999 );
 	set_transient( 'ec_review_undo_' . $undo, array( $row ), 15 * MINUTE_IN_SECONDS );
 	wp_send_json_success( array( 'undo' => $undo, 'message' => sprintf( __( 'Deleted review “%s”.', 'wp-easycart' ), wp_unslash( $row['title'] ) ) ) );
@@ -384,11 +380,14 @@ function ecv2_review_save() {
 		'description' => isset( $d['description'] ) ? wp_easycart_escape_html( $d['description'] ) : '',
 		'reviewer_name' => isset( $d['reviewer_name'] ) ? sanitize_text_field( $d['reviewer_name'] ) : '',
 		'rating' => $rating,
-		'approved' => ! empty( $d['approved'] ) ? 1 : 0,
 	);
 	if ( $date ) { $upd['date_submitted'] = $date; }
 	$wpdb->update( 'ec_review', $upd, array( 'review_id' => $id ) );
-	do_action( 'wpeasycart_review_updated', $id );
+	$upd['approved'] = ! empty( $d['approved'] ) ? 1 : 0;
+	if ( true !== wp_easycart_review_writer::set_approved( $id, $upd['approved'], 'admin' ) ) { /* 6.0.7: shown or hidden through the writer; it fires the hooks when that changed */
+		wp_easycart_review_writer::changed( $id );
+		do_action( 'wpeasycart_review_updated', $id );
+	}
 	$ed = new wp_easycart_admin_review_editor_v2(); $ed->load( $id );
 	wp_send_json_success( array( 'message' => __( 'Saved', 'wp-easycart' ), 'health' => $ed->health(), 'approved' => $upd['approved'] ) );
 }

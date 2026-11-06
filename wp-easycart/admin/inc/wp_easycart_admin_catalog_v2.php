@@ -152,7 +152,7 @@ function wp_easycart_admin_catalog_v2_enqueue( $mode ) {
 				'bulk_done'              => __( 'Updated %d items.', 'wp-easycart' ),
 				'bulk_deleted'           => __( 'Deleted %d items.', 'wp-easycart' ),
 				'bulk_delete_options'    => __( 'Delete %d option sets?', 'wp-easycart' ),
-				'bulk_delete_options_msg'=> __( 'Each set is removed from its products and their variant stock rows for it are deleted. Each deletion can be undone for 30 days.', 'wp-easycart' ),
+				'bulk_delete_options_msg'=> __( 'Each set is removed from its products, and the variations it made are deleted. Each deletion can be undone for 30 days.', 'wp-easycart' ),
 				'bulk_delete_categories' => __( 'Delete %d categories?', 'wp-easycart' ),
 				'bulk_delete_categories_msg' => __( 'Products are never deleted. Subcategories move up a level and old URLs redirect to the store page. Each deletion can be undone for 30 days.', 'wp-easycart' ),
 				'nested'                 => __( 'Moved into “%s”', 'wp-easycart' ),
@@ -169,10 +169,24 @@ function wp_easycart_admin_catalog_v2_enqueue( $mode ) {
 				'drop_not_allowed'       => __( 'Can’t drop here', 'wp-easycart' ),
 				'drag_keys'              => __( 'Move: arrow keys ( left / right change level )', 'wp-easycart' ),
 				'no_page'                => __( 'This category has no page yet — save it once in the editor.', 'wp-easycart' ),
-				'assign_title'           => __( 'Assign to products', 'wp-easycart' ),
-				'assign'                 => __( 'Assign', 'wp-easycart' ),
-				'assigned'               => __( 'Assigned to %d products.', 'wp-easycart' ),
-				'stock_created'          => __( '%d variant stock rows created.', 'wp-easycart' ),
+				'assign_title'           => __( 'Add to products', 'wp-easycart' ),
+				'assign'                 => __( 'Add', 'wp-easycart' ),
+				/* 6.0.7: the Option sets list's Merge copies and Let other products use it ( wp_easycart_admin_option_builder ). */
+				'merge_title'            => __( 'Merge copies', 'wp-easycart' ),
+				/* translators: %s: an option set. */
+				'merge_lead'             => __( 'These products each have their own copy of %s. Merged, they all use the one saved set: a change to it reaches every one of them.', 'wp-easycart' ),
+				/* translators: %s: a product. */
+				'merge_share'            => __( 'It is %s’s own set now, so it is saved to your option sets first.', 'wp-easycart' ),
+				'merge_kept'             => __( 'Each product keeps where the modifier shows, who sees it and its rules. Carts and past orders keep what was chosen. Recent changes lists each product with Undo.', 'wp-easycart' ),
+				'merge_left'             => __( 'Left as they are', 'wp-easycart' ),
+				'merge_none'             => __( 'No copy can be merged into it yet:', 'wp-easycart' ),
+				/* translators: %d: products. */
+				'merge_go'               => __( 'Merge %d copies', 'wp-easycart' ),
+				'merge_go_one'           => __( 'Merge 1 copy', 'wp-easycart' ),
+				/* translators: %d: products. */
+				'merged'                 => __( 'Merged: %d products use the saved set now.', 'wp-easycart' ),
+				'assigned'               => __( 'Added to %d products.', 'wp-easycart' ),
+				'stock_created'          => __( '%d variations created.', 'wp-easycart' ),
 				'slots_note'             => __( 'Products have %d option-set slots. Products with every slot full are shown but cannot be selected.', 'wp-easycart' ),
 				'slots_full'             => __( 'Slots full', 'wp-easycart' ),
 				'modifier_note'          => __( 'This modifier is added after any modifiers the product already has.', 'wp-easycart' ),

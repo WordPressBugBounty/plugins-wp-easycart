@@ -16,7 +16,8 @@
 	function post( action, data, ok, fail ) {
 		data = $.extend( { action: action, nonce: V.nonce }, data );
 		return $.post( V.ajax, data ).done( function( r ) {
-			if ( r && r.success ) { ok( r.data || {} ); } else { fail( ( r && r.data && r.data.message ) ? r.data.message : t( 'failed', 'Could not save.' ) ); }
+			/* 6.0.7: Settings › Taxes' setup page ( setup-tax-v2.js ) draws its summary and preview again after a rate is saved. */
+			if ( r && r.success ) { ok( r.data || {} ); $( document ).trigger( 'ectx:saved', [ action ] ); } else { fail( ( r && r.data && r.data.message ) ? r.data.message : t( 'failed', 'Could not save.' ) ); }
 		} ).fail( function() { fail( t( 'failed', 'Could not save.' ) ); } );
 	}
 
@@ -378,8 +379,11 @@
 		/* only meaningful while VAT is on and varies by country */
 		var $use = $( '#ecst_f_ec_option_use_vat_tax' ), $by = $( '#ecst_f_ec_vat_by_country' );
 		function visible() { $box.prop( 'hidden', ! ( $use.is( ':checked' ) && $by.is( ':checked' ) ) ); }
-		$use.add( $by ).on( 'change', visible );
-		visible();
+		/* 6.0.7: on Settings › Taxes' setup page the switches are the page's own ( it draws the box only while both are on ). */
+		if ( $use.length && $by.length && ! $box.closest( '#ecsu' ).length ) {
+			$use.add( $by ).on( 'change', visible );
+			visible();
+		}
 		refreshEmpty( $box );
 	}
 
@@ -439,7 +443,7 @@
 
 		/* follows the declared enable toggle: the server ticks / unticks every province on save; mirror that here */
 		var $enable = $( '#ecst_f_ec_option_enable_easy_canada_tax' );
-		$enable.on( 'change', function() {
+		$enable.off( 'change.ectxCanada' ).on( 'change.ectxCanada', function() {
 			var on = $( this ).is( ':checked' );
 			$box.prop( 'hidden', ! on );
 			$box.find( '.ectx-row' ).each( function() {
@@ -449,11 +453,21 @@
 		} );
 	}
 
-	$( function() {
-		$( '.ectx-rates[data-kind="state"], .ectx-rates[data-kind="country"]' ).each( function() { initRates( $( this ) ); } );
-		$( '.ectx-rates[data-kind="vat"]' ).each( function() { initVatCountries( $( this ) ); } );
-		$( '.ectx-canada' ).each( function() { initCanada( $( this ) ); } );
-	} );
+	/* 6.0.7: each box once, and again for a box drawn later ( Settings › Taxes' setup page draws its rates card again in place ). */
+	function startAll() {
+		function once( sel, init ) {
+			$( sel ).each( function() {
+				if ( $( this ).data( 'ectxReady' ) ) { return; }
+				$( this ).data( 'ectxReady', true );
+				init( $( this ) );
+			} );
+		}
+		once( '.ectx-rates[data-kind="state"], .ectx-rates[data-kind="country"]', initRates );
+		once( '.ectx-rates[data-kind="vat"]', initVatCountries );
+		once( '.ectx-canada', initCanada );
+	}
+	$( startAll );
+	$( document ).on( 'ecsu:redrawn ecst:rows', startAll );
 } )( jQuery );
 
 /* 6.0.2: Automated tax services — each service row ( TaxCloud, TaxJar ) follows what its drawer just saved. */
@@ -511,9 +525,12 @@
 		$.post( ajax, { action: 'ecv2_tax_setup_preview', nonce: $card.attr( 'data-nonce' ), input: value, context: 'card' } ).done( function( r ) {
 			if ( r && r.success && r.data ) {
 				$list.html( r.data.html );
-				$card.find( '[data-ectx-apply]' ).text( r.data.button ).prop( 'disabled', ! r.data.count );
+				/* 6.0.7: Store setup › Tax's dialog ( a tax service in use ) keeps Apply on with nothing to change: it turns the service off. */
+				var $apply = $card.find( '[data-ectx-apply]' ), service = String( $apply.attr( 'data-service' ) || '' );
+				if ( r.data.count || ! service ) { $apply.text( r.data.button ); }
+				$apply.prop( 'disabled', ! r.data.count && ! service );
 				$card.find( '.ectx-setup-notes, .ectx-setup-fine' ).remove();
-				$card.find( '.ectx-setup-card' ).append( r.data.notes );
+				if ( $card.find( '.ectx-setup-card' ).length ) { $card.find( '.ectx-setup-card' ).append( r.data.notes ); } else { $card.find( '.ectx-setup-actions' ).before( r.data.notes ); }
 			}
 		} ).always( function() { $list.removeAttr( 'aria-busy' ); } );
 	} );

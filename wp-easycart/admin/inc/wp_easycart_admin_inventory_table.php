@@ -104,7 +104,7 @@ if ( ! class_exists( 'wp_easycart_admin_inventory_table' ) ) :
 					'label' => __( 'Item Type', 'wp-easycart' ),
 					'data'  => array(
 						(object) array( 'value' => 'basic', 'label' => __( 'Simple Products', 'wp-easycart' ) ),
-						(object) array( 'value' => 'variant', 'label' => __( 'Variants', 'wp-easycart' ) ),
+						(object) array( 'value' => 'variant', 'label' => __( 'Variations', 'wp-easycart' ) ),
 					),
 				),
 				array(
@@ -491,7 +491,7 @@ if ( ! class_exists( 'wp_easycart_admin_inventory_table' ) ) :
 					break;
 				case 'row_type':
 					if ( 'variant' === $result->row_type ) {
-						echo '<span class="ecv2-chip ecv2-chip-blue">' . esc_html__( 'Variant', 'wp-easycart' ) . '</span>';
+						echo '<span class="ecv2-chip ecv2-chip-blue">' . esc_html__( 'Variation', 'wp-easycart' ) . '</span>';
 					} else {
 						echo '<span class="ecv2-chip ecv2-chip-gray">' . esc_html__( 'Product', 'wp-easycart' ) . '</span>';
 					}

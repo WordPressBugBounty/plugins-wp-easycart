@@ -58,53 +58,9 @@ class ec_promotion{
 						}
 					}
 				}
-			} else if( $this->promotions[$i]->promotion_type == 9 ){
-				$matching_items = array( );
-				$matching_discountable_total = $subtotal;
-				if( $this->promotions[$i]->product_id_1 != 0 || $this->promotions[$i]->manufacturer_id_1 != 0 || $this->promotions[$i]->category_id_1 != 0 ){
-					for( $j=0; $j<count( $cart ); $j++ ){
-						$match_found = false;
-						// Promotion applies to the product_id match
-						if( $this->promotions[$i]->product_id_1 != 0 && $this->promotions[$i]->product_id_1 == $cart[$j]->product_id ){
-							$match_found = true;
-						}
-						if( $this->promotions[$i]->manufacturer_id_1 != 0 && $this->promotions[$i]->manufacturer_id_1 == $cart[$j]->manufacturer_id ){
-							$match_found = true;
-						}
-						if( $this->promotions[$i]->category_id_1 != 0 && $this->mysqli->has_category_match( $this->promotions[$i]->category_id_1, $cart[$j]->product_id ) ){
-							$match_found = true;
-						}
-						if( $match_found ){
-							for( $k=0; $k<$cart[$j]->quantity; $k++ ){
-								$matching_items[] = $cart[$j];
-							}
-						}
-					}
-				}
-
-				if( count( $matching_items ) > 1 ){
-					// Sort pricing high to low
-					usort( $matching_items, array( $this, 'sort_bogo' ) );
-					$max_redeem = count( $matching_items );
-					if( $this->promotions[$i]->number2 > 0 && $max_redeem > ( $this->promotions[$i]->number2 * 2 ) ){
-						$max_redeem = $this->promotions[$i]->number2 * 2;
-					}
-					for( $k=0; $k<$max_redeem; $k++ ){
-						if( $k % 2 ){
-							if( $this->promotions[$i]->price1 != 0 ){
-								if( $this->promotions[$i]->price1 > $matching_items[$k]->unit_price ){
-									$cart_discount_total += $matching_items[$k]->unit_price;
-								}else{
-									$cart_discount_total += $this->promotions[$i]->price1;
-								}
-							}else{
-								$cart_discount_total += ( $matching_items[$k]->unit_price * $this->promotions[$i]->percentage1 / 100 );
-							}
-						}
-					}
-					$cart_discount_name = $this->promotions[$i]->promotion_name;
-				}
 			}
+			/* 6.0.7: a buy one, get one is a discount on its lines, not in the Discounts row ( apply_promotions_to_cart() ), so it no
+			   longer names that row here. */
 		}
 		if ( $cart_discount_total > 0 ) {
 			return (object) array(
@@ -147,68 +103,33 @@ class ec_promotion{
 					}
 				}
 
-			} else if( $this->promotions[$i]->promotion_type == 9 ){
-				$matching_items = $cart_items_total;
-				$matching_discountable_total = $subtotal;
-				if( $this->promotions[$i]->product_id_1 != 0 || $this->promotions[$i]->manufacturer_id_1 != 0 || $this->promotions[$i]->category_id_1 != 0 ){
-					$matching_items = array( );
-					for( $j=0; $j<count( $cart ); $j++ ){
-						$match_found = false;
-						// Promotion applies to the product_id match
-						if( $this->promotions[$i]->product_id_1 != 0 && $this->promotions[$i]->product_id_1 == $cart[$j]->product_id ){
-							$match_found = true;
-						}
-						if( $this->promotions[$i]->manufacturer_id_1 != 0 && $this->promotions[$i]->manufacturer_id_1 == $cart[$j]->manufacturer_id ){
-							$match_found = true;
-						}
-						if( $this->promotions[$i]->category_id_1 != 0 && $this->mysqli->has_category_match( $this->promotions[$i]->category_id_1, $cart[$j]->product_id ) ){
-							$match_found = true;
-						}
-						if( $match_found ){
-							for( $k=0; $k<$cart[$j]->quantity; $k++ ){
-								$matching_items[] = $cart[$j];
-							}
-						}
-					}
-				}
-
-				if( count( $matching_items ) > 1 ){
-
-					// Sort pricing high to low
-					usort( $matching_items, array( $this, 'sort_bogo' ) );
-
+			} else if ( 9 == $this->promotions[ $i ]->promotion_type ) {
+				/* 6.0.7: buy one, get one takes its discount off the lines it picks, as the per-item promotions do: each line's total_price
+				   comes down and promotion_discount_line_total keeps what it saved ( the cart's struck line total, the order line's
+				   total_discount_promotion ). It is no longer also returned as a cart discount: ec_cart keeps this answer as
+				   cart_promo_discount, which ec_discount adds to discount_total and the taxable subtotal takes off again, so the second item
+				   came off twice ( two $18 mugs, one free, came to $0 ). bogo_units(): no product, manufacturer or category = every item;
+				   the pairs run from the dearest unit down. */
+				$matching_items = $this->bogo_units( $this->promotions[ $i ], $cart );
+				if ( count( $matching_items ) > 1 ) {
 					$max_redeem = count( $matching_items );
-					if( $this->promotions[$i]->number2 > 0 && $max_redeem > ( $this->promotions[$i]->number2 * 2 ) ){
-						$max_redeem = $this->promotions[$i]->number2 * 2;
+					if ( $this->promotions[ $i ]->number2 > 0 && $max_redeem > ( $this->promotions[ $i ]->number2 * 2 ) ) {
+						$max_redeem = $this->promotions[ $i ]->number2 * 2;
 					}
-
-					for( $k=0; $k<$max_redeem; $k++ ){
-						if( $k % 2 ){
-							if( $this->promotions[$i]->price1 != 0 ){
-								if( $this->promotions[$i]->price1 > $matching_items[$k]->unit_price ){
-									$discount_amount = $matching_items[$k]->unit_price;
-									$cart_discount_total += $discount_amount;
-									$matching_items[$k]->promotion_discount_total += $discount_amount;
-									$matching_items[$k]->promotion_price = $matching_items[$k]->unit_price - $matching_items[$k]->promotion_discount_total;
-									$matching_items[$k]->total_price -= $discount_amount;
-								}else{
-									$discount_amount = $this->promotions[$i]->price1;
-									$cart_discount_total += $discount_amount;
-									$matching_items[$k]->promotion_discount_total += $discount_amount;
-									$matching_items[$k]->promotion_price = $matching_items[$k]->unit_price - $matching_items[$k]->promotion_discount_total;
-									$matching_items[$k]->total_price -= $discount_amount;
-								}
-							}else{
-								$discount_amount = ( $matching_items[$k]->unit_price * $this->promotions[$i]->percentage1 / 100 );
-								$cart_discount_total += $discount_amount;
-								$matching_items[$k]->promotion_price = $matching_items[$k]->unit_price - $discount_amount;
-								$matching_items[$k]->promotion_discount_line_total += ( $matching_items[$k]->unit_price - $matching_items[$k]->promotion_price );
-								$matching_items[$k]->total_price -= $discount_amount;
-							}
-							$matching_items[$k]->promotion_text= $this->promotions[$i]->promotion_name;
+					for ( $k = 1; $k < $max_redeem; $k += 2 ) {
+						$unit = (float) $matching_items[ $k ]->unit_price;
+						if ( 0 != $this->promotions[ $i ]->price1 ) {
+							$discount_amount = min( (float) $this->promotions[ $i ]->price1, $unit );
+						} else {
+							$discount_amount = $unit * $this->promotions[ $i ]->percentage1 / 100;
 						}
+						$matching_items[ $k ]->promotion_discount_line_total += $discount_amount;
+						$matching_items[ $k ]->total_price                   -= $discount_amount;
+						if ( isset( $matching_items[ $k ]->converted_total_price ) && isset( $GLOBALS['currency'] ) ) {
+							$matching_items[ $k ]->converted_total_price -= $GLOBALS['currency']->convert_price( $discount_amount ); // the line as a converted currency shows it.
+						}
+						$matching_items[ $k ]->promotion_text                 = $this->promotions[ $i ]->promotion_name;
 					}
-					$total_promotion_text = $this->promotions[$i]->promotion_name;
 				}
 			}
 		}
@@ -216,8 +137,43 @@ class ec_promotion{
 		return $cart_discount_total;
 	}
 
-	private function sort_bogo( $a, $b ){
-		return ( $a->total_price < $b->total_price ) ? 1 : -1;
+	/* 6.0.7: pairs are made from the dearest unit down, so the cheaper item of each pair is the one discounted ( it sorted by line
+	   total: a line of three $20 socks came before one $50 shirt, which then became the free one ). */
+	private function sort_bogo( $a, $b ) {
+		return ( (float) $a->unit_price < (float) $b->unit_price ) ? 1 : -1;
+	}
+
+	/**
+	 * The units a buy one, get one promotion pairs up: each unit of a matching line once ( the same line object ), dearest first. A
+	 * promotion with no product, manufacturer or category counts every item in the cart ( 6.0.7: it was a number where a list was
+	 * needed, so nothing came off on PHP 7 and the cart failed with a TypeError on PHP 8 ).
+	 *
+	 * @param object $promotion ec_promotion_item.
+	 * @param array  $cart      ec_cartitem lines.
+	 * @return array
+	 */
+	private function bogo_units( $promotion, &$cart ) {
+		$targeted = ( 0 != $promotion->product_id_1 || 0 != $promotion->manufacturer_id_1 || 0 != $promotion->category_id_1 );
+		$units    = array();
+		for ( $j = 0; $j < count( $cart ); $j++ ) {
+			$match = ! $targeted;
+			if ( ! $match && 0 != $promotion->product_id_1 && $promotion->product_id_1 == $cart[ $j ]->product_id ) {
+				$match = true;
+			}
+			if ( ! $match && 0 != $promotion->manufacturer_id_1 && $promotion->manufacturer_id_1 == $cart[ $j ]->manufacturer_id ) {
+				$match = true;
+			}
+			if ( ! $match && 0 != $promotion->category_id_1 && $this->mysqli->has_category_match( $promotion->category_id_1, $cart[ $j ]->product_id ) ) {
+				$match = true;
+			}
+			if ( $match ) {
+				for ( $k = 0; $k < $cart[ $j ]->quantity; $k++ ) {
+					$units[] = $cart[ $j ];
+				}
+			}
+		}
+		usort( $units, array( $this, 'sort_bogo' ) );
+		return $units;
 	}
 
 	public function get_shipping_discounts( $cart_subtotal, $shipping_total, &$shipping_promotion_text ){

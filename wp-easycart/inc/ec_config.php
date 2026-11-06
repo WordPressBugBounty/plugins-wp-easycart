@@ -367,6 +367,7 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_googleanalytics.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_db.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_db_admin.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-cache.php' ); /* 6.0.4: storefront changes forget only the cached keys they change ( no whole-site cache flush ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-collation.php' ); /* 6.0.7: one collation for WP EasyCart's tables ( FREE #697 ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_db_manager.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_discount.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_language.php' );
@@ -405,7 +406,13 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-email-lookups.php' ); /* 6.0.5: how often the storefront may say whether an email has an account ( limits and the human check ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-signup.php' ); /* 6.0.5: the subscription page asks for the email first; a new subscriber may choose a password after paying */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-checkout-signup.php' ); /* 6.0.5: the checkout asks for the email first when the order needs an account; the account can be made at purchase */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-checkout-policies.php' ); /* 6.0.7: the terms, privacy and returns pages, linked at the foot of checkout */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-renewal-consent.php' ); /* 6.0.7: a separate yes to a subscription's renewals, kept with the order */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-checkout-needs.php' ); /* 6.0.6: the phone and terms box every order needs, the express buttons too */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-pickup.php' ); /* 6.0.7: the preorder pickup day and hour and the restaurant time, checked before every order */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-store-hours.php' ); /* 6.0.7: [ec_store_hours], the store schedule's hours on any page */
+wp_easycart_store_hours::init();
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-store-clock.php' ); /* 6.0.7: the store's clock ( WordPress's time zone ): when it can't be the store's, the zone that fits, the change */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-short.php' ); /* 6.0.5: the short subscription checkout ( the name, the place and the payment on one screen ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-cart-fit.php' ); /* 6.0.5: the cart and checkout laid out for the space the theme gives them */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-levels.php' ); /* 6.0.5: usage-based levels ( a flat price per level, or a price per unit ), chosen on a pricing table and changed in My Account */
@@ -413,8 +420,12 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-gift.php' ); /* 6.0.2: gift orders on the storefront, in emails and on the order screen ( asked by WP EasyCart PRO ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-consent.php' ); /* 6.0.2: cookie consent ( WP Consent API, Google Consent Mode, Cookiebot, CookieYes, Complianz ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-meta.php' ); /* 6.0.2: Meta content IDs, the browser Pixel and storefront event announcements */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-google-ads.php' ); /* 6.0.7: Google Ads purchases through the Google tag */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-packages.php' ); /* 6.0.2: box library and packing */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipments.php' ); /* 6.0.2: an order's packages, labels, tracking and delivery */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipping-test.php' ); /* 6.0.7: shipping test carts priced as checkout prices them */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipping-rates.php' ); /* 6.0.7: the one writer for shipping rate rows and places, with Undo */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipping-wait.php' ); /* 6.0.7: shipping left out of the totals shown before a rate is chosen */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipping-receipts.php' ); /* 6.0.6: shipping receipts on orders and packages */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-carriers.php' ); /* 6.0.3: the carriers the order screens offer, and their tracking pages */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-regions.php' ); /* 6.0.5: whether a country's region is required, and its address labels */
@@ -437,7 +448,10 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-checkout-gua
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-fields.php' ); /* 6.0.2: checkout field answers kept on orders ( asked by WP EasyCart PRO ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-source.php' ); /* 6.0.2: where each order came from */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-schema.php' ); /* 6.0.2: product data for search engines and AI assistants */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-views.php' ); /* 6.0.7: a product page's view events in one place ( the Elementor Product Tracking widget decides for its page ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-image.php' ); /* 6.0.3: the picture a product shows first, from its row ( the products export ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-records.php' ); /* 6.0.7: orders, customers, subscriptions and products as other systems read them ( WP EasyCart API ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-writer.php' ); /* 6.0.7: corrections to a placed order ( addresses, email, notes ): the order screen and the WP EasyCart API */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-store-schema.php' ); /* 6.0.2: store return and shipping policy for search engines */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-wordpress-users.php' ); /* 6.0.2: store accounts and WordPress users ( WordPress User Sync ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscribers.php' ); /* 6.0.2: newsletter subscribers: one event for every change, and a consent record */
@@ -446,6 +460,14 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-variants.php
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-storefront-access.php' ); /* 6.0.2: what a shopper may add to the cart, download and open ( memberships ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-page-access.php' ); /* 6.0.5: Limit Access rules: who may open a page, where everyone else goes */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-writer.php' ); /* 6.0.2: create and update products from code ( importers, catalog extensions ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-catalog-writer.php' ); /* 6.0.7: categories and manufacturers from code ( WP EasyCart API ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-option-set-writer.php' ); /* 6.0.7: option sets from code, the option set editor's save ( WP EasyCart API ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-inventory.php' ); /* 6.0.7: the one way to change stock from code ( Products › Inventory's helper ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-customer-writer.php' ); /* 6.0.7: customer accounts from code ( WP EasyCart API, Users › Customers ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-role-writer.php' ); /* 6.0.7: customer roles from code ( WP EasyCart API, Users › Customer roles ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-writer.php' ); /* 6.0.7: cancel a Stripe subscription now or at its period's end, or take that back ( WP EasyCart API ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-country-writer.php' ); /* 6.0.7: the countries and regions the store ships to, and the region rule ( WP EasyCart API, Settings › Countries & Regions ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-review-writer.php' ); /* 6.0.7: show or hide a customer review ( WP EasyCart API, Products › Reviews, the product editor ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-drafts.php' ); /* 6.0.4: the product editor's hidden new-product drafts */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/import/class-wp-easycart-import.php' ); /* 6.0.3: the import framework ( WooCommerce, Square ), its WP-Cron runner and old address redirects */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-fulfillment.php' ); /* 6.0.2: fulfillment partners ( print on demand ): order lines, release, state */
@@ -454,6 +476,8 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-withdrawals.
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-lookup.php' ); /* 6.0.4: guest order lookup ( order number + email, the order's link emailed ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-account-lists.php' ); /* 6.0.6: paged and searchable lists in My Account ( orders, downloads ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-confirmation.php' ); /* 6.0.4: the order confirmation page's items, totals, details and addresses */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-buyer-notes.php' ); /* 6.0.7: a product's notes for buyers, without the shortcodes that draw a whole page */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-store-notes.php' ); /* 6.0.7: store-wide notes for buyers, printed once an order */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-cart-quantity.php' ); /* 6.0.4: cart quantity limits and what the cart says about them */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipping-groups.php' ); /* 6.0.2: checkout shipping for lines a fulfillment partner ships */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_page_options.php' );
@@ -478,6 +502,9 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_shipping.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_subscription.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_tax.php' );
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-tax-providers.php' ); /* 6.0.2: tax services ( Avalara AvaTax ) answer the engine */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-tax-test.php' ); /* 6.0.7: tax test addresses priced as checkout prices them */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-tax-rates.php' ); /* 6.0.7: tax rates by state, by country and VAT by country, written with Undo */
+wp_easycart_tax_rates::init();
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-vatlayer.php' ); /* 6.0.2: the Vatlayer VAT number check ( checkout and Settings › Taxes › Test Vatlayer ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/ec_taxcloud.php' );
 // 6.0.2: TaxJar is PRO code and runs only while PRO is active ( it was loaded from the PRO folder even when PRO was
@@ -630,6 +657,43 @@ function wpeasycart_load_admin( ){
 	if( ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_manager' ) ) && is_admin( ) ){
 		include( EC_PLUGIN_DIRECTORY . '/admin/admin-init.php' );
 	}
+}
+
+/* 6.0.7: the site's look ( global styles, header, footer, menus, store templates, drafted pages ), written for AI assistants the way
+   the Site Editor saves it; its template, publishing, cart icon and Undo hooks run on every request. */
+require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-site-look.php';
+
+/* 6.0.7: Match my theme for the Classic store ( Settings › Design ), on 6.1's theme reader shared unchanged ( inc/storefront ). */
+require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-classic-theme.php';
+wp_easycart_classic_theme::init();
+
+/* 6.0.7: what AI assistants can do in the store ( WordPress's Abilities API, 6.9+ ) and the store's own MCP server ( with the MCP
+   Adapter plugin ). Nothing loads on an older WordPress. */
+if ( function_exists( 'wp_register_ability' ) ) {
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-setup.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-store.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-orders.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-shipping.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-returns.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-catalog.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-products.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-media.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-marketing.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-site.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-payments.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-tax.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-abilities-option-sets.php';
+	require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/abilities/class-wp-easycart-oauth.php';
+	wp_easycart_abilities::init();
+	wp_easycart_abilities_catalog::init();
+	wp_easycart_abilities_products::init();
+	wp_easycart_abilities_media::init();
+	wp_easycart_abilities_shipping::init();
+	wp_easycart_abilities_payments::init();
+	wp_easycart_abilities_tax::init();
+	wp_easycart_abilities_option_sets::init();
+	wp_easycart_oauth::init();
 }
 
 /* 6.0.4: WP-CLI commands ( wp easycart ). Checked with defined(), never class_exists( 'WP_CLI' ): the test kit defines a WP_CLI

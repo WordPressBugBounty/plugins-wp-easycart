@@ -164,6 +164,16 @@ if ( ! class_exists( 'wp_easycart_admin_category_table' ) ) :
 			return class_exists( 'ec_smart_categories_support' ) && ec_smart_categories_support::columns_exist();
 		}
 
+		/**
+		 * The health tiles, then ( 6.0.7 ) the ideas strip: categories that fill themselves, from the store's catalog.
+		 */
+		protected function print_health_dashboard() {
+			parent::print_health_dashboard();
+			if ( self::smart_available() && class_exists( 'wp_easycart_admin_category_ideas' ) ) {
+				wp_easycart_admin_category_ideas::print_strip();
+			}
+		}
+
 		public static function columns() {
 			return array(
 				array( 'name' => 'category_name', 'label' => __( 'Category', 'wp-easycart' ), 'format' => 'cat_name', 'linked' => true ),
@@ -178,6 +188,7 @@ if ( ! class_exists( 'wp_easycart_admin_category_table' ) ) :
 				array( 'name' => 'priority', 'format' => 'hidden', 'label' => '' ),
 				array( 'name' => 'short_description', 'format' => 'hidden', 'label' => '' ),
 				array( 'select' => ( self::smart_available() ? 'ec_category.smart_mode' : '0 AS smart_mode' ), 'name' => 'smart_mode', 'format' => 'hidden', 'label' => '' ),
+				array( 'select' => ( self::smart_available() ? 'ec_category.smart_rules' : "'' AS smart_rules" ), 'name' => 'smart_rules', 'format' => 'hidden', 'label' => '' ), /* 6.0.7: the rule in words under the Smart chip */
 				array( 'select' => "( SELECT p.post_name FROM {$GLOBALS['wpdb']->posts} p WHERE p.ID = ec_category.post_id ) AS slug", 'name' => 'slug', 'format' => 'hidden', 'label' => '' ),
 				array( 'select' => '( SELECT COUNT(*) FROM ec_category c3 WHERE c3.category_id = ec_category.parent_id ) AS parent_exists', 'name' => 'parent_exists', 'format' => 'hidden', 'label' => '' ),
 			);
@@ -438,6 +449,10 @@ if ( ! class_exists( 'wp_easycart_admin_category_table' ) ) :
 			if ( (int) $result->parent_id && empty( $result->parent_exists ) ) { $subs[] = '<span class="ecv2-sub-danger">' . esc_html__( 'Parent category was deleted — now top level', 'wp-easycart' ) . '</span>'; }
 			if ( empty( $result->image ) ) { $subs[] = '<span class="ecv2-sub-warn">' . esc_html__( 'No image', 'wp-easycart' ) . '</span>'; }
 			if ( $subs ) { echo '<span class="ecv2-sub">' . implode( ' · ', $subs ) . '</span>'; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every $subs entry is built from esc_html()/esc_html__() and literal markup above.
+			/* 6.0.7: what a category that fills itself holds, in words. */
+			if ( ! empty( $result->smart_mode ) && ! empty( $result->smart_rules ) && class_exists( 'wp_easycart_admin_category_ideas' ) ) {
+				echo '<span class="ecv2-sub eccat-rule-line">' . esc_html( wp_easycart_admin_category_ideas::sentence( (string) $result->smart_rules ) ) . '</span>';
+			}
 			echo '</div></div>';
 		}
 
@@ -600,10 +615,44 @@ function ecv2_category_create() {
 	$image  = isset( $_POST['image'] ) ? sanitize_text_field( wp_unslash( $_POST['image'] ) ) : '';
 	if ( '' === $name ) { wp_send_json_error( array( 'message' => __( 'Name is required.', 'wp-easycart' ) ) ); }
 	/* 6.0.6: one way to make a category, shared with the products list ( ecv2_category_insert(), wp_easycart_admin_product_table.php ). */
+	/* 6.0.7: a category that fills itself ( the New category window's Fill it automatically ), only while WP EasyCart PRO's engine
+	 * is on: rules checked before anything is made, then saved and the category filled at once. */
+	$smart_mode  = isset( $_POST['smart_mode'] ) ? (int) $_POST['smart_mode'] : 0;
+	$smart_rules = null;
+	if ( $smart_mode > 0 ) {
+		if ( ! wp_easycart_admin_category_table::smart_available() || ! ec_smart_categories_support::enabled() || ! class_exists( 'ec_smart_categories' ) ) {
+			wp_send_json_error( array( 'message' => wp_easycart_admin_edition::requires_text( __( 'Categories that fill themselves', 'wp-easycart' ), 'pro' ) ) );
+		}
+		$smart_rules = ec_smart_categories::sanitize_rules( json_decode( isset( $_POST['smart_rules'] ) ? wp_unslash( $_POST['smart_rules'] ) : '{}', true ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, cleaned by sanitize_rules().
+		if ( empty( $smart_rules['rules'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Add a rule, or pick an idea.', 'wp-easycart' ) ) );
+		}
+		$smart_mode = ( 2 === $smart_mode ) ? 2 : 1;
+	}
 	$made        = ecv2_category_insert( $name, $parent, $active, $image );
 	$category_id = (int) $made['category_id'];
 	$post_id     = (int) $made['post_id'];
-	wp_send_json_success( array( 'category_id' => $category_id, 'edit_url' => wp_easycart_admin_category_table::editor_url( $category_id ), 'url' => $post_id ? get_permalink( $post_id ) : '' ) );
+	/* translators: %s: category name. */
+	$message = sprintf( __( 'Created “%s”', 'wp-easycart' ), $name );
+	$smart   = null;
+	if ( $smart_rules && $category_id ) {
+		$wpdb->update(
+			'ec_category',
+			array(
+				'smart_mode'  => $smart_mode,
+				'smart_rules' => wp_json_encode( $smart_rules ),
+			),
+			array( 'category_id' => $category_id )
+		);
+		$smart = ec_smart_categories::sync_category( $category_id );
+		ec_smart_categories::maybe_schedule();
+		do_action( 'wpeasycart_category_updated', $category_id );
+		if ( is_array( $smart ) ) {
+			/* translators: 1: category name, 2: number of products. */
+			$message = sprintf( _n( 'Created “%1$s” with %2$d product. It keeps itself up to date.', 'Created “%1$s” with %2$d products. It keeps itself up to date.', (int) $smart['total'], 'wp-easycart' ), $name, (int) $smart['total'] );
+		}
+	}
+	wp_send_json_success( array( 'category_id' => $category_id, 'edit_url' => wp_easycart_admin_category_table::editor_url( $category_id ), 'url' => $post_id ? get_permalink( $post_id ) : '', 'smart' => $smart, 'message' => $message ) );
 }
 
 add_action( 'wp_ajax_ecv2_category_bulk', 'ecv2_category_bulk' );

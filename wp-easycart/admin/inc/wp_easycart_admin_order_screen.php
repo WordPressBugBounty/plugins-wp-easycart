@@ -77,6 +77,9 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 			add_action( 'wp_ajax_ecv2_order_screen_delivered', array( __CLASS__, 'ajax_delivered' ) );
 			/* 6.0.2 bug round 14: a paid order whose stock was never taken ( the Stock not taken notice ). */
 			add_action( 'wp_ajax_ecv2_order_screen_stock', array( __CLASS__, 'ajax_stock' ) );
+			/* 6.0.7: a paid status on an order that still owes asks what was received; a payment recorded by mistake is corrected. */
+			add_action( 'wp_ajax_ecv2_order_screen_mark_paid', array( __CLASS__, 'ajax_mark_paid' ) );
+			add_action( 'wp_ajax_ecv2_order_screen_fix_payment', array( __CLASS__, 'ajax_fix_payment' ) );
 			add_filter( 'wp_easycart_admin_order_history_entry', array( __CLASS__, 'history_entry' ), 5, 3 );
 			/* Address and contact corrections ( free from 6.0.2 ). These run before WP EasyCart PRO's handlers for the same
 			   actions ( PRO registers later ), and do what they did, so an older PRO's script saves through them too. */
@@ -237,7 +240,8 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 				$badge = array( 'class' => 'payment-processing', 'label' => __( 'Processing', 'wp-easycart' ) );
 			}
 			if ( is_array( $summary ) && ! empty( $summary['recorded'] ) && 'partial' === $summary['state'] ) {
-				$badge = array( 'class' => 'payment-processing', 'label' => __( 'Balance due', 'wp-easycart' ) );
+				/* 6.0.7: a deposit on an order not paid yet. */
+				$badge = array( 'class' => 'payment-processing', 'label' => ! empty( $summary['deposit'] ) ? __( 'Deposit paid', 'wp-easycart' ) : __( 'Balance due', 'wp-easycart' ) );
 			} elseif ( is_array( $summary ) && ! empty( $summary['recorded'] ) && 'overpaid' === $summary['state'] ) {
 				$badge = array( 'class' => 'payment-neutral', 'label' => __( 'Refund due', 'wp-easycart' ) );
 			}
@@ -2567,6 +2571,28 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 		 * @return array|null
 		 */
 		public static function history_entry( $entry, $key = '', $meta = array() ) {
+			if ( null === $entry && 'order-payment-corrected' === (string) $key ) {
+				$from = isset( $meta['from'] ) ? (float) $meta['from'] : 0.0;
+				$to   = isset( $meta['to'] ) ? (float) $meta['to'] : 0.0;
+				$name = ( isset( $meta['payment_name'] ) && '' !== (string) $meta['payment_name'] ) ? (string) $meta['payment_name'] : __( 'A payment', 'wp-easycart' );
+				$sub  = array_filter(
+					array(
+						isset( $meta['note'] ) ? (string) $meta['note'] : '',
+						/* translators: %s: who did it. */
+						! empty( $meta['author'] ) ? sprintf( __( 'By %s', 'wp-easycart' ), (string) $meta['author'] ) : '',
+					)
+				);
+				return array(
+					'title'    => ( $to < 0.005 )
+						/* translators: 1: payment name, 2: amount. */
+						? sprintf( __( '%1$s of %2$s removed: recorded by mistake', 'wp-easycart' ), $name, self::money( $from ) )
+						/* translators: 1: payment name, 2: amount before, 3: amount now. */
+						: sprintf( __( '%1$s corrected from %2$s to %3$s', 'wp-easycart' ), $name, self::money( $from ), self::money( $to ) ),
+					'subtitle' => esc_html( implode( ' · ', $sub ) ),
+					'icon'     => 'dashicons-edit',
+					'category' => 'payments',
+				);
+			}
 			if ( null !== $entry || ! in_array( (string) $key, array( 'order-stock-taken', 'order-stock-corrected' ), true ) ) {
 				return $entry;
 			}
@@ -2602,7 +2628,10 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 		 */
 		public static function ajax_save_billing() {
 			ecv2_order_screen_guard();
-			self::save_address( 'billing' );
+			$saved = self::save_address( 'billing' );
+			if ( is_wp_error( $saved ) ) {
+				wp_send_json_error( array( 'message' => $saved->get_error_message(), 'field' => 'billing_country' ) );
+			}
 			wp_send_json_success( array( 'message' => __( 'Billing address saved.', 'wp-easycart' ), 'place' => self::saved_place( 'billing' ) ) );
 		}
 
@@ -2611,7 +2640,10 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 		 */
 		public static function ajax_save_shipping() {
 			ecv2_order_screen_guard();
-			self::save_address( 'shipping' );
+			$saved = self::save_address( 'shipping' );
+			if ( is_wp_error( $saved ) ) {
+				wp_send_json_error( array( 'message' => $saved->get_error_message(), 'field' => 'shipping_country' ) );
+			}
 			wp_send_json_success( array( 'message' => __( 'Shipping address saved.', 'wp-easycart' ), 'place' => self::saved_place( 'shipping' ) ) );
 		}
 
@@ -2635,9 +2667,9 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 		 * Save one of the order's addresses, as WP EasyCart PRO 6.0.1 did ( the same hook, columns and order log ).
 		 *
 		 * @param string $type billing | shipping.
+		 * @return true|WP_Error WP_Error for a country the store does not know.
 		 */
 		private static function save_address( $type ) {
-			global $wpdb;
 			$order    = self::request_order();
 			$order_id = (int) $order->order_id;
 			$parts    = array( 'first_name', 'last_name', 'company_name', 'address_line_1', 'address_line_2', 'city', 'state', 'country', 'zip', 'phone' );
@@ -2646,19 +2678,8 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the callers ran ecv2_order_screen_guard().
 				$values[ $part ] = isset( $_POST[ $type . '_' . $part ] ) ? sanitize_text_field( wp_unslash( $_POST[ $type . '_' . $part ] ) ) : '';
 			}
-			do_action( 'wpeasycart_admin_order_' . $type . '_update', $order_id, $values['first_name'], $values['last_name'], $values['company_name'], $values['address_line_1'], $values['address_line_2'], $values['city'], $values['state'], $values['country'], $values['zip'], $values['phone'] );
-			$columns = array();
-			foreach ( $values as $part => $value ) {
-				$columns[ $type . '_' . $part ] = $value;
-			}
-			$wpdb->update( 'ec_order', $columns, array( 'order_id' => $order_id ) );
-			$wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET last_updated = NOW() WHERE order_id = %d', $order_id ) );
-			$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log( order_id, order_log_key ) VALUES( %d, %s )', $order_id, 'order-' . $type . '-update' ) );
-			$log_id = (int) $wpdb->insert_id;
-			foreach ( array( 'first_name', 'last_name', 'company_name', 'address_line_1', 'address_line_2', 'city', 'state', 'zip', 'country', 'phone' ) as $part ) {
-				$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, %s, %s )', $log_id, $order_id, $type . '_' . $part, $values[ $part ] ) );
-			}
-			do_action( 'wpeasycart_order_updated', $order_id );
+			/* 6.0.7: through WP EasyCart's order writer ( the same hook, columns and order log; the WP EasyCart API writes the same way ). */
+			return wp_easycart_order_writer::set_address( $order_id, $type, $values, array( 'replace' => true ) );
 		}
 
 		/**
@@ -2689,15 +2710,254 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 					)
 				);
 			}
-			$wpdb->update( 'ec_order', $values, array( 'order_id' => $order_id ) );
-			$wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET last_updated = NOW() WHERE order_id = %d', $order_id ) );
-			$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log( order_id, order_log_key ) VALUES( %d, "order-credit-card-update" )', $order_id ) );
-			$log_id = (int) $wpdb->insert_id;
-			foreach ( $values as $key => $value ) {
-				$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_order_log_meta( order_log_id, order_id, order_log_meta_key, order_log_meta_value ) VALUES( %d, %d, %s, %s )', $log_id, $order_id, $key, $value ) );
+			/* 6.0.7: through WP EasyCart's order writer ( the same columns and order log ). */
+			$saved = wp_easycart_order_writer::set_contact( $order_id, $values );
+			if ( is_wp_error( $saved ) ) {
+				$data = $saved->get_error_data();
+				wp_send_json_error(
+					array(
+						'message' => $saved->get_error_message(),
+						'field'   => is_array( $data ) && isset( $data['field'] ) ? (string) $data['field'] : 'user_email',
+					)
+				);
 			}
-			do_action( 'wpeasycart_order_updated', $order_id );
 			wp_send_json_success( array( 'message' => __( 'Customer details saved.', 'wp-easycart' ) ) );
+		}
+
+		/* ------------------------------------------------------------------ */
+		/* Payments received and corrected ( 6.0.7 )                          */
+		/* ------------------------------------------------------------------ */
+
+		/**
+		 * May staff record a payment below the amount due ( a deposit )? WP EasyCart PRO 6.0.7's Record payment answers the
+		 * filter on licensed stores; otherwise what was received is the whole amount due.
+		 *
+		 * @param object $order Order row.
+		 * @return bool
+		 */
+		public static function records_part( $order ) {
+			return (bool) apply_filters( 'wp_easycart_admin_order_records_deposits', false, $order );
+		}
+
+		/**
+		 * Does a status that counts as paid, chosen on this order, ask what was received first? An order not paid yet whose
+		 * payments are recorded, that still owes, and that a payment could be taken on ( not a draft, a payment in progress,
+		 * or an order paid then put on hold: that one keeps the 6.0.2 balance reading ).
+		 *
+		 * @param object $order   Order row ( ec_order.*, is_approved ).
+		 * @param array  $summary wp_easycart_order_payments::summary().
+		 * @return bool
+		 */
+		public static function paid_status_asks( $order, $summary ) {
+			return is_array( $summary ) && ! empty( $summary['recorded'] ) && empty( $order->is_approved ) && in_array( $summary['state'], array( 'unpaid', 'partial' ), true ) && $summary['due'] >= 0.005
+				&& class_exists( 'wp_easycart_order_pay' ) && method_exists( 'wp_easycart_order_pay', 'mark_paid' ) && 'payable' === wp_easycart_order_pay::state( $order ) && ! wp_easycart_order_pay::is_balance( $order );
+		}
+
+		/**
+		 * The page script's payment settings ( #ecodv2_screen_data pay ): whether a paid status asks, what is due and paid,
+		 * whether part of it may be recorded.
+		 *
+		 * @param object     $order   Order row.
+		 * @param array|null $summary wp_easycart_order_payments::summary().
+		 * @return array
+		 */
+		public static function pay_config( $order, $summary ) {
+			$asks = self::paid_status_asks( $order, $summary );
+			return array(
+				'asks'    => $asks ? 1 : 0,
+				'due'     => $asks ? round( (float) $summary['due'], 2 ) : 0,
+				'paid'    => is_array( $summary ) ? round( (float) $summary['paid'], 2 ) : 0,
+				'deposit' => ( is_array( $summary ) && ! empty( $summary['deposit'] ) ) ? 1 : 0,
+				'part'    => self::records_part( $order ) ? 1 : 0,
+			);
+		}
+
+		/**
+		 * The statuses an order can go back to when a payment is corrected: every status that doesn't count as paid, but
+		 * Refunded, Partial refund, Cancelled and the order builder's Draft.
+		 *
+		 * @return array status_id => name
+		 */
+		public static function unpaid_statuses() {
+			global $wpdb;
+			$skip = array( 16, 17, 19, (int) get_option( 'ec_option_orderstatus_draft', 0 ) );
+			$out  = array();
+			foreach ( (array) $wpdb->get_results( 'SELECT * FROM ec_orderstatus WHERE is_approved = 0 ORDER BY status_id ASC' ) as $row ) {
+				if ( in_array( (int) $row->status_id, $skip, true ) ) {
+					continue;
+				}
+				$out[ (int) $row->status_id ] = function_exists( 'wp_easycart_order_status_label' ) ? wp_strip_all_tags( wp_easycart_order_status_label( $row ) ) : (string) $row->order_status;
+			}
+			return $out;
+		}
+
+		/**
+		 * The status a corrected payment puts the order back to: the one it had before that payment made it paid, else
+		 * Direct Deposit Pending ( 14 ) for an order paid by bank transfer or Bill later, else the first that doesn't count
+		 * as paid.
+		 *
+		 * @param object $order Order row.
+		 * @param array  $entry wp_easycart_order_refunds::payments() entry.
+		 * @return int
+		 */
+		public static function back_status( $order, $entry ) {
+			$statuses = self::unpaid_statuses();
+			if ( ! empty( $entry['from_status'] ) && isset( $statuses[ (int) $entry['from_status'] ] ) ) {
+				return (int) $entry['from_status'];
+			}
+			if ( isset( $statuses[14] ) && in_array( strtolower( (string) $order->payment_method ), array( '', 'manual_bill', 'direct_deposit', 'manual' ), true ) ) {
+				return 14;
+			}
+			return $statuses ? (int) key( $statuses ) : 0;
+		}
+
+		/**
+		 * The dialog the two flows below share: what was received, or the correction of a payment. Filled by the page script.
+		 *
+		 */
+		public static function print_pay_dialog() {
+			$statuses = self::unpaid_statuses();
+			?>
+	<div class="ecodv2-confirm-backdrop" id="ecodv2_pay_backdrop" hidden></div>
+	<div class="ecodv2-confirm ecodv2-pay-dialog" id="ecodv2_pay_dialog" role="dialog" aria-modal="true" aria-labelledby="ecodv2_pay_dialog_title" aria-describedby="ecodv2_pay_dialog_body" hidden data-ecodv2-dialog>
+		<h3 id="ecodv2_pay_dialog_title"></h3>
+		<p id="ecodv2_pay_dialog_body"></p>
+		<div class="ecodv2-pay-fields">
+			<label class="ecodv2-pay-field" id="ecodv2_pay_amount_field"><span id="ecodv2_pay_amount_label"></span><input type="number" class="ecv2-input" id="ecodv2_pay_amount" step="0.01" min="0" inputmode="decimal" /></label>
+			<p class="ecodv2-pay-part" id="ecodv2_pay_part" hidden>
+				<?php esc_html_e( 'Received only part of it? Recording a deposit needs', 'wp-easycart' ); ?>
+				<button type="button" class="ecodv2-pay-part-link" onclick="ecodv2_locked( 'payments' ); return false;"><?php echo esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : __( 'Pro/Premium', 'wp-easycart' ) ); ?></button>
+			</p>
+			<?php if ( $statuses ) { ?>
+			<label class="ecodv2-pay-field" id="ecodv2_pay_status_field" hidden><span><?php esc_html_e( 'Then set the status to', 'wp-easycart' ); ?></span><select class="ecv2-input" id="ecodv2_pay_status">
+				<?php foreach ( $statuses as $status_id => $label ) { ?>
+				<option value="<?php echo (int) $status_id; ?>"><?php echo esc_html( $label ); ?></option>
+				<?php } ?>
+			</select></label>
+			<?php } ?>
+			<label class="ecodv2-pay-field"><span id="ecodv2_pay_note_label"></span><input type="text" class="ecv2-input" id="ecodv2_pay_note" maxlength="100" /></label>
+			<label class="ecodv2-pay-check" id="ecodv2_pay_receipt_field"><input type="checkbox" id="ecodv2_pay_receipt" /> <?php esc_html_e( 'Email the customer a receipt', 'wp-easycart' ); ?></label>
+		</div>
+		<p class="ecodv2-pay-says" id="ecodv2_pay_says" role="status" aria-live="polite"></p>
+		<p class="ecodv2-pay-error" id="ecodv2_pay_error" role="alert" hidden></p>
+		<div class="ecodv2-confirm-actions">
+			<button type="button" class="ecv2-btn ecodv2-pay-remove" id="ecodv2_pay_alt" hidden></button>
+			<div class="ecodv2-drawer-foot-spacer"></div>
+			<button type="button" class="ecv2-btn" id="ecodv2_pay_no"><?php esc_html_e( 'Cancel', 'wp-easycart' ); ?></button>
+			<button type="button" class="ecv2-btn ecv2-btn-primary" id="ecodv2_pay_yes"></button>
+		</div>
+	</div>
+			<?php
+		}
+
+		/**
+		 * AJAX ecv2_order_screen_mark_paid: a status that counts as paid, chosen on an order that still owes ( paid_status_asks() ),
+		 * with what was received. The amount due ( or more ) marks it paid with that status; less is a deposit, which needs
+		 * records_part(), and the order keeps its status. Through wp_easycart_order_pay::mark_paid(): stock, the paid hooks,
+		 * the receipt when asked, the order's timeline.
+		 *
+		 * POST order_id, status, amount, note ( the payment's reference ), receipt.
+		 */
+		public static function ajax_mark_paid() {
+			ecv2_order_screen_guard();
+			$order = self::request_order();
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- ecv2_order_screen_guard() above.
+			$status  = isset( $_POST['status'] ) ? absint( $_POST['status'] ) : 0;
+			$amount  = ( isset( $_POST['amount'] ) && is_numeric( wp_unslash( $_POST['amount'] ) ) ) ? round( (float) wp_unslash( $_POST['amount'] ), 2 ) : 0.0; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- is_numeric() and a float cast.
+			$note    = isset( $_POST['note'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['note'] ) ), 0, 100 ) : '';
+			$receipt = ! empty( $_POST['receipt'] );
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
+			$summary = wp_easycart_order_payments::summary( $order );
+			if ( ! self::paid_status_asks( $order, $summary ) ) {
+				wp_send_json_error( array( 'message' => __( 'This order no longer owes anything. Reload the page.', 'wp-easycart' ) ) );
+			}
+			if ( $amount < 0.01 ) {
+				wp_send_json_error( array( 'message' => __( 'Enter the amount received.', 'wp-easycart' ) ) );
+			}
+			$deposit = $amount < (float) $summary['due'] - 0.005;
+			if ( $deposit && ! self::records_part( $order ) ) {
+				wp_send_json_error( array( 'message' => __( 'Recording part of the amount due needs WP EasyCart PRO. Record the whole amount, or leave the status as it is.', 'wp-easycart' ) ) );
+			}
+			$done = wp_easycart_order_pay::mark_paid(
+				(int) $order->order_id,
+				array(
+					'source'       => 'admin',
+					'source_label' => __( 'Staff', 'wp-easycart' ),
+					'status'       => $status,
+					'payment'      => $amount,
+					'reference'    => $note,
+					'date'         => current_time( 'Y-m-d' ),
+					'receipt'      => $receipt,
+				)
+			);
+			if ( is_wp_error( $done ) ) {
+				wp_send_json_error( array( 'message' => $done->get_error_message() ) );
+			}
+			if ( true !== $done ) {
+				wp_send_json_error( array( 'message' => __( 'This order no longer owes anything. Reload the page.', 'wp-easycart' ) ) );
+			}
+			wp_send_json_success(
+				array(
+					/* translators: %s: amount. */
+					'message' => $deposit ? sprintf( __( 'Deposit of %s recorded. The order keeps its status.', 'wp-easycart' ), wp_strip_all_tags( self::money( $amount ) ) ) : __( 'Payment recorded. The order is paid.', 'wp-easycart' ),
+					'deposit' => $deposit,
+				)
+			);
+		}
+
+		/**
+		 * AJAX ecv2_order_screen_fix_payment: correct a payment recorded by mistake, or remove it, through
+		 * wp_easycart_order_payments::correct(). Removing is open to every store ( it puts the order back as it was ); another
+		 * amount is a deposit's job, so it needs records_part().
+		 *
+		 * POST order_id, payment_id, amount, remove ( 1 ), status ( where the order goes when it no longer is paid in full ), note.
+		 */
+		public static function ajax_fix_payment() {
+			ecv2_order_screen_guard();
+			$order = self::request_order();
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- ecv2_order_screen_guard() above.
+			$payment_id = isset( $_POST['payment_id'] ) ? absint( $_POST['payment_id'] ) : 0;
+			$remove     = ! empty( $_POST['remove'] );
+			$amount     = ( isset( $_POST['amount'] ) && is_numeric( wp_unslash( $_POST['amount'] ) ) ) ? round( (float) wp_unslash( $_POST['amount'] ), 2 ) : -1.0; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- is_numeric() and a float cast.
+			$status     = isset( $_POST['status'] ) ? absint( $_POST['status'] ) : 0;
+			$note       = isset( $_POST['note'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['note'] ) ), 0, 100 ) : '';
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
+			if ( $remove ) {
+				$amount = 0.0;
+			} elseif ( $amount < 0 ) {
+				wp_send_json_error( array( 'message' => __( 'Enter what the payment should be.', 'wp-easycart' ) ) );
+			} elseif ( ! self::records_part( $order ) ) {
+				wp_send_json_error( array( 'message' => __( 'Changing a payment’s amount needs WP EasyCart PRO. You can remove it and record the right amount.', 'wp-easycart' ) ) );
+			}
+			if ( ! class_exists( 'wp_easycart_order_payments' ) || ! method_exists( 'wp_easycart_order_payments', 'correct' ) ) {
+				wp_send_json_error( array( 'message' => __( 'Payments can’t be corrected on this store yet.', 'wp-easycart' ) ) );
+			}
+			$done = wp_easycart_order_payments::correct(
+				(int) $order->order_id,
+				$payment_id,
+				$amount,
+				array(
+					'status' => $status,
+					'note'   => $note,
+				)
+			);
+			if ( is_wp_error( $done ) ) {
+				wp_send_json_error( array( 'message' => $done->get_error_message() ) );
+			}
+			if ( $done['new'] < 0.005 ) {
+				$message = __( 'Payment removed.', 'wp-easycart' );
+			} else {
+				/* translators: %s: amount. */
+				$message = sprintf( __( 'Payment corrected to %s.', 'wp-easycart' ), wp_strip_all_tags( self::money( $done['new'] ) ) );
+			}
+			if ( $done['moved'] ) {
+				$statuses = self::unpaid_statuses();
+				if ( isset( $statuses[ (int) $done['moved'] ] ) ) {
+					/* translators: %s: order status name. */
+					$message .= ' ' . sprintf( __( 'The order is %s again.', 'wp-easycart' ), $statuses[ (int) $done['moved'] ] );
+				}
+			}
+			wp_send_json_success( array( 'message' => $message ) );
 		}
 	}
 

@@ -32,6 +32,13 @@
  * bypasses WP EasyCart. Those keep the old reading: paid in full when the status counts as paid or something was refunded,
  * else unpaid.
  *
+ * Deposits ( 6.0.7 ): a payment below the amount due recorded on an order whose status does not count as paid
+ * ( wp_easycart_order_pay::mark_paid() with a payment, WP EasyCart PRO's Record payment ) is a deposit. The order keeps its
+ * status and stock until the rest is paid. A deposit order is one whose status does not count as paid and whose every
+ * payment was a deposit ( deposits(), summary()'s deposit ): paying its rest completes it as for any unpaid order, and a paid
+ * status set on it records the rest ( stamp() ). Any other order with money recorded and a status that does not count as
+ * paid ( paid, put On Hold, then changed ) keeps the 6.0.2 reading: a balance payment leaves its status.
+ *
  * Accounting extensions read both columns from ec_order ( ready() first ) or summary(), and hear
  * wp_easycart_order_payment_recorded( $order_id, $amount, $args ) for every payment recorded.
  *
@@ -83,6 +90,13 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 		 */
 		private static $approved = array();
 
+		/**
+		 * Deposits recorded on each order ( per request, deposits() ).
+		 *
+		 * @var array
+		 */
+		private static $deposits = array();
+
 		/** Register hooks. */
 		public static function init() {
 			add_action( 'wpeasycart_order_inserted', array( __CLASS__, 'stamp' ), 1, 1 );
@@ -114,6 +128,52 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 		public static function reset() {
 			self::$ready    = null;
 			self::$approved = array();
+			self::$deposits = array();
+		}
+
+		/**
+		 * What was recorded on the order as deposits: payments below the amount due taken while its status did not count as
+		 * paid ( order log order-marked-paid entries with meta deposit, written by wp_easycart_order_pay::mark_paid() ), and
+		 * what corrections changed them by ( order-payment-corrected entries with meta deposit, correct() ).
+		 *
+		 * @since 6.0.7
+		 * @param int  $order_id Order.
+		 * @param bool $fresh    Read again ( a deposit was just recorded ).
+		 * @return float
+		 */
+		public static function deposits( $order_id, $fresh = false ) {
+			global $wpdb;
+			$order_id = (int) $order_id;
+			if ( $order_id <= 0 ) {
+				return 0.0;
+			}
+			if ( $fresh || ! isset( self::$deposits[ $order_id ] ) ) {
+				self::$deposits[ $order_id ] = round(
+					(float) $wpdb->get_var(
+						$wpdb->prepare(
+							"SELECT SUM( CAST( wpec_amount.order_log_meta_value AS DECIMAL( 15, 3 ) ) ) FROM ec_order_log
+							INNER JOIN ec_order_log_meta AS wpec_deposit ON wpec_deposit.order_log_id = ec_order_log.order_log_id AND wpec_deposit.order_log_meta_key = 'deposit' AND wpec_deposit.order_log_meta_value = '1'
+							INNER JOIN ec_order_log_meta AS wpec_amount ON wpec_amount.order_log_id = ec_order_log.order_log_id AND wpec_amount.order_log_meta_key = 'amount'
+							WHERE ec_order_log.order_id = %d AND ec_order_log.order_log_key IN ( 'order-marked-paid', 'order-payment-corrected' )",
+							$order_id
+						)
+					),
+					2
+				);
+			}
+			return self::$deposits[ $order_id ];
+		}
+
+		/**
+		 * Was everything the order has been paid recorded as deposits?
+		 *
+		 * @since 6.0.7
+		 * @param int   $order_id Order.
+		 * @param float $paid     What the order has been paid ( amount_paid ).
+		 * @return bool
+		 */
+		public static function paid_by_deposits( $order_id, $paid ) {
+			return (float) $paid >= 0.005 && self::deposits( $order_id ) >= round( (float) $paid, 2 ) - 0.005;
 		}
 
 		/**
@@ -189,7 +249,7 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 					'is_approved'    => null,
 				)
 			);
-			return self::stamp( $order_id, $became_paid );
+			return self::stamp( $order_id, $became_paid, $became_paid ? (int) $previous : 0 );
 		}
 
 		/**
@@ -200,9 +260,10 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 		 * @param int  $order_id    Order.
 		 * @param bool $became_paid The order has just become paid ( wpeasycart_order_status_update from a status that did not
 		 *                          count as paid ): it was paid its total even when its lines were changed while it was unpaid.
+		 * @param int  $from_status 6.0.7: the status before ( kept on the payment, so a correction can move the order back ).
 		 * @return bool Whether the order's payments are recorded now.
 		 */
-		public static function stamp( $order_id, $became_paid = false ) {
+		public static function stamp( $order_id, $became_paid = false, $from_status = 0 ) {
 			global $wpdb;
 			$order_id = (int) $order_id;
 			if ( $order_id <= 0 || ! self::ready() ) {
@@ -227,7 +288,29 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 				// its webhook, or staff setting a paid status ). Not an order that was paid with nothing to pay ( free, or all
 				// gift card ) and changed after: it owes what was added.
 				if ( 1 === (int) $wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET amount_paid = %s WHERE order_id = %d AND amount_paid < 0.005', (string) $total, $order_id ) ) ) {
-					self::announce( $order_id, $total, array( 'source' => 'approved' ) );
+					self::announce(
+						$order_id,
+						$total,
+						array(
+							'source'      => 'approved',
+							'from_status' => (int) $from_status,
+						)
+					);
+				}
+			} elseif ( $became_paid && self::status_approved( (int) $row->orderstatus_id ) && self::paid_by_deposits( $order_id, $row->amount_paid ) ) {
+				// 6.0.7: staff set a paid status on a deposit order: the customer paid the rest, as a paid status set on an unpaid
+				// order means it was paid its total. A pay link or Record payment records the rest before the status changes.
+				$before = round( (float) $row->amount_paid, 3 );
+				$rest   = round( $total - $before + (float) $row->overpaid_refund_total, 3 );
+				if ( $rest >= 0.005 && 1 === (int) $wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET amount_paid = amount_paid + %s WHERE order_id = %d AND ABS( amount_paid - %s ) < 0.0005', (string) $rest, $order_id, (string) $before ) ) ) {
+					self::announce(
+						$order_id,
+						$rest,
+						array(
+							'source'      => 'approved',
+							'from_status' => (int) $from_status,
+						)
+					);
 				}
 			}
 			return true;
@@ -278,6 +361,168 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 		}
 
 		/**
+		 * Correct a payment recorded by mistake ( 6.0.7 ): change its amount, or remove it ( 0 ). Not a refund: no money moves and
+		 * the order's refunds stay as they are. Only a payment staff recorded, or the one a paid status recorded, with nothing
+		 * refunded from it ( wp_easycart_order_refunds::payments()' correctable ).
+		 *
+		 * When the order is no longer paid in full and $args['status'] names a status that does not count as paid, the order
+		 * moves there ( its paid date is cleared ). What it is still paid then counts as its deposits ( an order log
+		 * order-payment-corrected entry with meta deposit ), so paying the rest completes it as for any deposit order.
+		 *
+		 * @since 6.0.7
+		 * @param int   $order_id   Order.
+		 * @param int   $payment_id The payment: its ec_order_transaction id, as payments() lists it.
+		 * @param float $amount     What the payment should be ( 0 removes it ).
+		 * @param array $args       status ( 0 keeps the order's status ), note.
+		 * @return array|WP_Error old, new, moved ( the status it moved to, or 0 ), previous ( the status before ).
+		 */
+		public static function correct( $order_id, $payment_id, $amount, $args = array() ) {
+			global $wpdb;
+			$order_id = (int) $order_id;
+			$args     = wp_parse_args(
+				(array) $args,
+				array(
+					'status' => 0,
+					'note'   => '',
+				)
+			);
+			if ( $order_id <= 0 || ! self::ready() || ! class_exists( 'wp_easycart_order_refunds' ) || ! class_exists( 'wp_easycart_order_ledger' ) || ! wp_easycart_order_ledger::ready() ) {
+				return new WP_Error( 'wpec_payment_correct', __( 'Payments can’t be corrected on this store yet.', 'wp-easycart' ) );
+			}
+			$lock = 'wpec_order_pay_' . $order_id; /* the lock wp_easycart_order_pay::mark_paid() and pay links hold */
+			if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 15 )', $lock ) ) ) {
+				return new WP_Error( 'wpec_payment_busy', __( 'The order is being updated. Try again in a moment.', 'wp-easycart' ) );
+			}
+			$done = self::correct_locked( $order_id, (int) $payment_id, max( 0, round( (float) $amount, 2 ) ), $args );
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) );
+			if ( is_wp_error( $done ) ) {
+				return $done;
+			}
+			wp_cache_delete( 'wpeasycart-order-list-' . (int) $done['user_id'], 'wpeasycart-orders' );
+			wp_cache_delete( 'wpeasycart-order-' . (int) $done['user_id'] . '-' . $order_id, 'wpeasycart-orders' );
+			if ( $done['moved'] ) {
+				do_action( 'wpeasycart_order_status_update', $order_id, (int) $done['moved'], (int) $done['previous'] );
+			}
+			/**
+			 * A payment recorded by mistake was corrected or removed ( wp_easycart_order_payments::correct() ). Not a refund: no
+			 * money moved. ec_order.amount_paid went from what it was by new − old.
+			 *
+			 * @since 6.0.7
+			 * @param int   $order_id   Order.
+			 * @param int   $payment_id The payment ( ec_order_transaction id ).
+			 * @param float $old        Its amount before.
+			 * @param float $new        Its amount now ( 0: removed ).
+			 * @param array $done       moved ( the status the order moved to, or 0 ), previous, note.
+			 */
+			do_action( 'wp_easycart_order_payment_corrected', $order_id, (int) $payment_id, $done['old'], $done['new'], $done );
+			do_action( 'wpeasycart_order_updated', $order_id );
+			return $done;
+		}
+
+		/**
+		 * correct()'s work, under the order's lock.
+		 *
+		 * @param int   $order_id   Order.
+		 * @param int   $payment_id Payment.
+		 * @param float $amount     What it should be.
+		 * @param array $args       status, note.
+		 * @return array|WP_Error
+		 */
+		private static function correct_locked( $order_id, $payment_id, $amount, $args ) {
+			global $wpdb;
+			$order = $wpdb->get_row( $wpdb->prepare( 'SELECT ec_order.*, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_id = %d', $order_id ) );
+			if ( ! $order || null === $order->amount_paid ) {
+				return new WP_Error( 'wpec_payment_correct', __( 'The order could not be found.', 'wp-easycart' ) );
+			}
+			if ( in_array( (int) $order->orderstatus_id, array( 16, 19 ), true ) ) {
+				return new WP_Error( 'wpec_payment_correct', __( 'The order was refunded or cancelled, so its payments stay as they are.', 'wp-easycart' ) );
+			}
+			$entry = null;
+			foreach ( wp_easycart_order_refunds::payments( $order ) as $payment ) {
+				if ( (int) $payment['id'] === $payment_id ) {
+					$entry = $payment;
+				}
+			}
+			if ( ! $entry ) {
+				return new WP_Error( 'wpec_payment_correct', __( 'This payment is no longer on the order. Reload the page.', 'wp-easycart' ) );
+			}
+			if ( empty( $entry['correctable'] ) ) {
+				return new WP_Error( 'wpec_payment_correct', __( 'Only a payment recorded by hand can be corrected. Refund this one instead.', 'wp-easycart' ) );
+			}
+			$old      = round( (float) $entry['amount'], 2 );
+			$delta    = round( $amount - $old, 2 );
+			$before   = round( (float) $order->amount_paid, 3 );
+			$new_paid = round( max( 0, $before + $delta ), 2 );
+			$owes     = round( (float) $order->grand_total - $new_paid + (float) $order->overpaid_refund_total, 2 ) >= 0.005;
+			$current  = (int) $order->orderstatus_id;
+			$status   = (int) $args['status'];
+			$move     = false;
+			if ( $status > 0 && $status !== $current ) {
+				if ( self::status_approved( $status ) || ! (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_orderstatus WHERE status_id = %d', $status ) ) ) {
+					return new WP_Error( 'wpec_payment_status', __( 'Choose a status that doesn’t count as paid.', 'wp-easycart' ) );
+				}
+				$move = $owes;
+			}
+			$paid_after = $move ? false : (bool) (int) $order->is_approved;
+			if ( abs( $delta ) < 0.005 && ! $move ) {
+				return new WP_Error( 'wpec_payment_same', __( 'Nothing changed: the payment already has that amount.', 'wp-easycart' ) );
+			}
+			if ( $paid_after && $new_paid < 0.005 ) {
+				/* A paid status with nothing recorded reads as paid in full ( summary() ), so the last payment goes with the status. */
+				return new WP_Error( 'wpec_payment_status', __( 'Removing every payment needs a status that doesn’t count as paid. Choose one.', 'wp-easycart' ) );
+			}
+			if ( 1 !== (int) $wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET amount_paid = %s WHERE order_id = %d AND ABS( amount_paid - %s ) < 0.0005', (string) $new_paid, $order_id, (string) $before ) ) && abs( $delta ) >= 0.005 ) {
+				return new WP_Error( 'wpec_payment_busy', __( 'The order is being updated. Try again in a moment.', 'wp-easycart' ) );
+			}
+			if ( $move ) {
+				ec_db::update_order_status( $order_id, $status, false ); /* announced by correct() once the lock is released */
+				$wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET paid_at = NULL WHERE order_id = %d', $order_id ) );
+			}
+			if ( abs( $delta ) >= 0.005 ) {
+				wp_easycart_order_ledger::payment_recorded(
+					$order_id,
+					$delta,
+					array(
+						'source'       => 'correction',
+						'source_label' => __( 'Correction', 'wp-easycart' ),
+						'correction'   => 1,
+						'payment_id'   => $payment_id,
+					)
+				);
+			}
+			/* Not paid now: what it is still paid is its deposits. */
+			$deposit_change = $paid_after ? 0.0 : round( $new_paid - self::deposits( $order_id, true ), 2 );
+			$user           = wp_get_current_user();
+			$note           = substr( sanitize_text_field( (string) $args['note'] ), 0, 255 );
+			if ( function_exists( 'wp_easycart_order_log' ) ) {
+				wp_easycart_order_log(
+					$order_id,
+					'order-payment-corrected',
+					array(
+						'payment'      => (string) $payment_id,
+						'payment_name' => (string) $entry['name'],
+						'from'         => (string) $old,
+						'to'           => (string) $amount,
+						'note'         => $note,
+						'author'       => ( $user && $user->exists() ) ? $user->user_login : '',
+						'status'       => $move ? (string) $status : '',
+						'deposit'      => abs( $deposit_change ) >= 0.005 ? '1' : '',
+						'amount'       => abs( $deposit_change ) >= 0.005 ? (string) $deposit_change : null,
+					)
+				);
+			}
+			self::deposits( $order_id, true );
+			return array(
+				'old'      => $old,
+				'new'      => $amount,
+				'moved'    => $move ? $status : 0,
+				'previous' => $current,
+				'note'     => $note,
+				'user_id'  => (int) $order->user_id,
+			);
+		}
+
+		/**
 		 * Actions wpeasycart_partial_order_refund / wpeasycart_full_order_refund: the part of a refund that gave back an
 		 * overpayment ( the order came to less than was paid ) is kept apart, so it does not count as taking something off the
 		 * order as well.
@@ -322,6 +567,8 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 		 *     @type float  $due               The balance still to pay ( 0 on a refunded or cancelled order ).
 		 *     @type float  $over              The overpayment still to give back ( 0 on a refunded or cancelled order ).
 		 *     @type string $state             unpaid | partial | paid | overpaid | refunded | cancelled.
+		 *     @type bool   $deposit           6.0.7: a deposit order ( state partial, its status does not count as paid and all it
+		 *                                     was paid was deposits ): what was paid is the deposit, paying the due completes it.
 		 * }
 		 */
 		public static function summary( $order ) {
@@ -339,6 +586,7 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 				'due'               => 0.0,
 				'over'              => 0.0,
 				'state'             => 'unpaid',
+				'deposit'           => false,
 			);
 			if ( ! is_object( $order ) || ! isset( $order->grand_total ) ) {
 				return $out;
@@ -373,6 +621,8 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 				$state = 'paid';
 			}
 			$closed = in_array( $state, array( 'refunded', 'cancelled' ), true );
+			/* 6.0.7: part paid while the status does not count as paid, all of it deposits ( one query, only for such orders ). */
+			$deposit = $recorded && 'partial' === $state && ! $paid_now && isset( $order->order_id ) && self::paid_by_deposits( (int) $order->order_id, $paid );
 			return array(
 				'recorded'          => $recorded,
 				'total'             => $total,
@@ -384,6 +634,7 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 				'due'               => $closed ? 0.0 : max( 0.0, $balance ),
 				'over'              => $closed ? 0.0 : max( 0.0, -1 * $balance ),
 				'state'             => $state,
+				'deposit'           => $deposit,
 			);
 		}
 

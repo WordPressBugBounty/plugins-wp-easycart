@@ -506,7 +506,7 @@
 					"title":"Cart, Cart Totals, Apply Custom Tip",
 					"value":"Piesakies bezatlīdzības"
 				},
-				"cart_totals_shipping":{"title":"Cart, Cart Totals, Shipping","value":"Pieg\u0101de"},"cart_totals_tax":{"title":"Cart, Cart Totals, Tax","value":"Nodok\u013ci"},"cart_totals_discounts":{"title":"Cart, Cart Totals, Discounts","value":"Atlaides"},"cart_totals_vat":{"title":"Cart, Cart Totals, VAT","value":"PVN"},"cart_totals_duty":{"title":"Cart, Cart Totals, Duty","value":"Par\u0101ds"},"cart_totals_grand_total":{"title":"Cart, Cart Totals, Grand Total","value":"Kopsumma"},
+				"cart_totals_shipping":{"title":"Cart, Cart Totals, Shipping","value":"Pieg\u0101de"},"cart_totals_shipping_next_step":{"title":"Cart, Cart Totals, Shipping Calculated at Next Step","value":"Tiek apr\u0113\u0137in\u0101ts n\u0101kamaj\u0101 sol\u012b"},"cart_totals_tax":{"title":"Cart, Cart Totals, Tax","value":"Nodok\u013ci"},"cart_totals_discounts":{"title":"Cart, Cart Totals, Discounts","value":"Atlaides"},"cart_totals_vat":{"title":"Cart, Cart Totals, VAT","value":"PVN"},"cart_totals_duty":{"title":"Cart, Cart Totals, Duty","value":"Par\u0101ds"},"cart_totals_grand_total":{"title":"Cart, Cart Totals, Grand Total","value":"Kopsumma"},
 				"cart_totals_label":{"title":"Cart Totals Label","value":"Groza kopsummas"},
 				"cart_totals_gst":{"title":"Cart, Cart Totals, Canada GST","value":"GST"},
 				"cart_totals_pst":{"title":"Cart, Cart Totals, Canada PST","value":"PST"},
@@ -554,6 +554,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Turpināt"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"Es piekr\u012btu, ka mans pl\u0101ns tiek autom\u0101tiski atjaunots par [price], l\u012bdz es to atce\u013cu. Es varu to atcelt jebkur\u0101 laik\u0101 sav\u0101 kont\u0101."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"Es piekr\u012btu, ka mans pl\u0101ns tiek autom\u0101tiski atjaunots par [price]. Es varu to atcelt jebkur\u0101 laik\u0101 sav\u0101 kont\u0101."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"Lai turpin\u0101tu, l\u016bdzu, piekr\u012btiet atjauno\u0161anas noteikumiem."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -843,7 +855,7 @@
 					"title":"Cart, Payment Information, Amazon Payment Label",
 					"value":"Maksājiet ar Amazon"
 				},
-				"cart_payment_information_payment_method":{"title":"Cart, Payment Information, Payment Method Label","value":"Apmaksas veids"},"cart_payment_information_card_holder_name":{"title":"Cart, Payment Information, Card Holder Label","value":"Kartes \u012bpa\u0161nieka v\u0101rds"},"cart_payment_information_card_number":{"title":"Cart, Payment Information, Card Number Label","value":"Kartes numurs"},"cart_payment_information_expiration_date":{"title":"Cart, Payment Information, Expiration Date Label","value":"Der\u012bguma termi\u0146\u0161"},"cart_payment_information_security_code":{"title":"Cart, Payment Information, Security Code Label","value":" Dro\u0161\u012bbas kods"},"cart_payment_information_checkout_text":{"title":"Cart, Payment Information, Checkout Text","value":"Iesniedzot savu pas\u016bt\u012bjumu, j\u016bs piekr\u012btat [terms]noteikumiem un nosac\u012bjumiem[/terms] un [privacy]priv\u0101tuma politikai[/privacy] m\u016bsu m\u0101jas lap\u0101. Kad j\u016bs noklik\u0161\u0137in\u0101siet uz PAS\u016aT\u012aT UN SAMAKS\u0100T, iepirk\u0161an\u0101s process b\u016bs pabeigts, un nek\u0101das izmai\u0146as nevar veikt. Paldies par iepirk\u0161anos kop\u0101 ar mums!"},"cart_payment_information_review_checkout_text":{"title":"Cart, Payment Information, Review Checkout Text","value":"Pirms iesniegsiet savu pas\u016bt\u012bjumu, jums tiks dota iesp\u0113ja p\u0101rskat\u012bt un apstiprin\u0101t gal\u012bg\u0101s kopsummas. L\u016bdzu, noklik\u0161\u0137iniet uz pogas p\u0101rskat\u012bt pas\u016bt\u012bjumu, kad b\u016bsiet gatavi p\u0101rskat\u012bt, apstiprin\u0101t, un iesniegt savu pas\u016bt\u012bjumu."},"cart_payment_information_review_order_button":{"title":"Cart, Payment Information, Review Order Button","value":"P\u0100RSKAT\u012aT PAS\u016aT\u012aJUMU"},"cart_payment_information_submit_order_button":{"title":"Cart, Payment Information, Submit Order Button","value":"PAS\u016aT\u012aT UN SAMAKS\u0100T"},"cart_payment_information_cancel_order_button":{"title":"Cart, Payment Information, Edit Order Button","value":"REDI\u0122\u0112T PAS\u016aT\u012aJUMU"},"cart_payment_information_order_notes_title":{"title":"Cart, Payment Information, Customer Notes Title","value":"PAS\u016aT\u012aJUMA piez\u012bmes"},"cart_payment_information_order_notes_message":{"title":"Cart, Payment Information, Customer Notes Message","value":"Ja jums ir k\u0101das \u012bpa\u0161as pras\u012bbas par pas\u016bt\u012bjumu, ievadiet tos \u0161eit."},"cart_payment_information_review_title":{"title":"Cart, Review Cart Title","value":"P\u0101rskatiet savu grozu"},"cart_payment_information_edit_cart_link":{"title":"Cart, edit cart items link","value":"redi\u0123\u0113t groza saturu"},"cart_payment_information_edit_billing_link":{"title":"Cart, edit billing link","value":"redi\u0123\u0113t nor\u0113\u0137inu adresi"},"cart_payment_information_edit_shipping_link":{"title":"Cart, edit shipping link","value":"redi\u0123\u0113t pieg\u0101des adresi"},"cart_payment_information_edit_shipping_method_link":{"title":"Cart, edit shipping link","value":"redi\u0123\u0113t pieg\u0101des veidu"},"cart_payment_review_totals_title":{"title":"Cart, Review Total Title","value":"P\u0101rskatiet groza kopsummas"},"cart_payment_review_agree":{"title":"Cart, Review Agree Text","value":"Es piekr\u012btu noteikumiem un nosac\u012bjumiem \u0161aj\u0101 vietn\u0113."},
+				"cart_payment_information_payment_method":{"title":"Cart, Payment Information, Payment Method Label","value":"Apmaksas veids"},"cart_payment_information_card_holder_name":{"title":"Cart, Payment Information, Card Holder Label","value":"Kartes \u012bpa\u0161nieka v\u0101rds"},"cart_payment_information_card_number":{"title":"Cart, Payment Information, Card Number Label","value":"Kartes numurs"},"cart_payment_information_expiration_date":{"title":"Cart, Payment Information, Expiration Date Label","value":"Der\u012bguma termi\u0146\u0161"},"cart_payment_information_security_code":{"title":"Cart, Payment Information, Security Code Label","value":" Dro\u0161\u012bbas kods"},"cart_payment_information_checkout_text":{"title":"Cart, Payment Information, Checkout Text","value":"Iesniedzot savu pas\u016bt\u012bjumu, j\u016bs piekr\u012btat [terms]noteikumiem un nosac\u012bjumiem[/terms] un [privacy]priv\u0101tuma politikai[/privacy] m\u016bsu m\u0101jas lap\u0101. Kad j\u016bs noklik\u0161\u0137in\u0101siet uz PAS\u016aT\u012aT UN SAMAKS\u0100T, iepirk\u0161an\u0101s process b\u016bs pabeigts, un nek\u0101das izmai\u0146as nevar veikt. Paldies par iepirk\u0161anos kop\u0101 ar mums!"},"cart_payment_information_review_checkout_text":{"title":"Cart, Payment Information, Review Checkout Text","value":"Pirms iesniegsiet savu pas\u016bt\u012bjumu, jums tiks dota iesp\u0113ja p\u0101rskat\u012bt un apstiprin\u0101t gal\u012bg\u0101s kopsummas. L\u016bdzu, noklik\u0161\u0137iniet uz pogas p\u0101rskat\u012bt pas\u016bt\u012bjumu, kad b\u016bsiet gatavi p\u0101rskat\u012bt, apstiprin\u0101t, un iesniegt savu pas\u016bt\u012bjumu."},"cart_payment_information_review_order_button":{"title":"Cart, Payment Information, Review Order Button","value":"P\u0100RSKAT\u012aT PAS\u016aT\u012aJUMU"},"checkout_policy_terms":{"title":"Checkout, Policy Link: Terms","value":"Noteikumi"},"checkout_policy_privacy":{"title":"Checkout, Policy Link: Privacy","value":"Priv\u0101tums"},"checkout_policy_returns":{"title":"Checkout, Policy Link: Returns","value":"Atgrie\u0161ana"},"checkout_policy_label":{"title":"Checkout, Policy Links ( Screen Readers )","value":"Veikala noteikumi"},"cart_payment_information_submit_order_button":{"title":"Cart, Payment Information, Submit Order Button","value":"PAS\u016aT\u012aT UN SAMAKS\u0100T"},"cart_payment_information_cancel_order_button":{"title":"Cart, Payment Information, Edit Order Button","value":"REDI\u0122\u0112T PAS\u016aT\u012aJUMU"},"cart_payment_information_order_notes_title":{"title":"Cart, Payment Information, Customer Notes Title","value":"PAS\u016aT\u012aJUMA piez\u012bmes"},"cart_payment_information_order_notes_message":{"title":"Cart, Payment Information, Customer Notes Message","value":"Ja jums ir k\u0101das \u012bpa\u0161as pras\u012bbas par pas\u016bt\u012bjumu, ievadiet tos \u0161eit."},"cart_payment_information_review_title":{"title":"Cart, Review Cart Title","value":"P\u0101rskatiet savu grozu"},"cart_payment_information_edit_cart_link":{"title":"Cart, edit cart items link","value":"redi\u0123\u0113t groza saturu"},"cart_payment_information_edit_billing_link":{"title":"Cart, edit billing link","value":"redi\u0123\u0113t nor\u0113\u0137inu adresi"},"cart_payment_information_edit_shipping_link":{"title":"Cart, edit shipping link","value":"redi\u0123\u0113t pieg\u0101des adresi"},"cart_payment_information_edit_shipping_method_link":{"title":"Cart, edit shipping link","value":"redi\u0123\u0113t pieg\u0101des veidu"},"cart_payment_review_totals_title":{"title":"Cart, Review Total Title","value":"P\u0101rskatiet groza kopsummas"},"cart_payment_review_agree":{"title":"Cart, Review Agree Text","value":"Es piekr\u012btu noteikumiem un nosac\u012bjumiem \u0161aj\u0101 vietn\u0113."},
 				"cart_change_payment_method":{
 					"title":"Cart, Change Payment Method",
 					"value":"Mainīt maksājuma veidu"
@@ -904,6 +916,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Izvēlieties Saņemšanas laiks"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Šīm precēm pašlaik nav pieejamu saņemšanas datumu. Lūdzu, sazinieties ar mums, lai vienotos par saņemšanu."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Paņemšanas instrukcijas"
@@ -951,6 +967,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"Pašlaik nevaram pieņemt maksājumus ar karti. Lūdzu, mēģiniet vēlreiz pēc dažām minūtēm vai sazinieties ar mums, ja problēma atkārtojas."
+				},
+				"restaurant_when_today":{
+					"title":"Restaurant, Opens Today ( [time] )",
+					"value":"šodien plkst. [time]"
+				},
+				"restaurant_when_tomorrow":{
+					"title":"Restaurant, Opens Tomorrow ( [time] )",
+					"value":"rīt plkst. [time]"
+				},
+				"restaurant_when_day":{
+					"title":"Restaurant, Opens On A Day ( [day], [time] )",
+					"value":"[day] plkst. [time]"
+				},
+				"restaurant_opens":{
+					"title":"Restaurant Closed, When Ordering Opens ( product page )",
+					"value":"Pasūtīšana sākas [when]"
+				},
+				"restaurant_closed_opens":{
+					"title":"Restaurant Closed, Store Page And Cart Notice",
+					"value":"Pašlaik esam slēgti. Pasūtīšana sākas [when]."
+				},
+				"restaurant_order_ahead":{
+					"title":"Restaurant Closed, Order Now For Later",
+					"value":"Varat pasūtīt jau tagad un saņemt, kad atvērsim."
+				},
+				"restaurant_pickup_opening":{
+					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value":"Tiklīdz atveram ( [when] )"
 				}
 			}
 		},
@@ -2427,6 +2471,14 @@
 				"account_pay_balance":{
 					"title":"My Account Order Balance Due Notice ( the amount follows )",
 					"value":"Šis pasūtījums tika mainīts pēc apmaksas. Atlikusī summa:"
+				},
+				"pay_deposit_label":{
+					"title":"Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+					"value":"Avanss samaksāts"
+				},
+				"account_pay_deposit":{
+					"title":"My Account Order Deposit Notice ( the balance due follows )",
+					"value":"Esam saņēmuši jūsu avansu. Atlikusī summa:"
 				}
 			}
 		},

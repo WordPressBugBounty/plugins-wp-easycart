@@ -506,6 +506,16 @@ class ec_accountpage {
 		echo "</form>";
 	}
 
+	/**
+	 * 6.0.7 ( Matt: the forgot password page had no way to create an account but the browser's Back ): "Don't have an account?
+	 * Create Account" under the form, in the one-page checkout's words ( cart_onepage create_account_question / create_account_link ).
+	 */
+	public function display_account_forgot_password_register_link() {
+		$question = function_exists( 'wp_easycart_checkout_wait_text' ) ? wp_easycart_checkout_wait_text( 'create_account_question' ) : wp_easycart_language()->get_text( 'cart_onepage', 'create_account_question' );
+		echo '<p class="ec_account_forgot_password_register"><span class="ec_account_forgot_password_register_question">' . esc_html( $question ) . '</span> ';
+		echo '<a href="' . esc_url( wpeasycart_links()->get_account_page( 'register' ) ) . '" class="ec_account_forgot_password_register_link">' . wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'create_account_link' ) ) . '</a></p>';
+	}
+
 	public function display_account_forgot_password_email_input() {
 		echo "<input type=\"email\" name=\"ec_account_forgot_password_email\" id=\"ec_account_forgot_password_email\" class=\"ec_account_forgot_password_input_field\">";	
 	}
@@ -1384,6 +1394,9 @@ class ec_accountpage {
 			$close_last_state_group = false;
 
 			foreach ($states as $state) {
+				if ( ! isset( $state->iso2_cnt ) ) {
+					continue; /* 6.0.7: a region whose country was deleted has no country code; skip it so no stray options print. */
+				}
 				if ( $current_country != $state->iso2_cnt ) {
 					if ( $close_last_state ) {
 						echo "</select>";
@@ -1561,6 +1574,9 @@ class ec_accountpage {
 			$close_last_state_group = false;
 
 			foreach ($states as $state) {
+				if ( ! isset( $state->iso2_cnt ) ) {
+					continue; /* 6.0.7: a region whose country was deleted has no country code; skip it so no stray options print. */
+				}
 				if ( $current_country != $state->iso2_cnt ) {
 					if ( $close_last_state ) {
 						echo "</select>";

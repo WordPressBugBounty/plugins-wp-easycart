@@ -413,6 +413,7 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 				'ec_option_stripe_affirm',
 				'ec_option_stripe_afterpay',
 				'ec_option_stripe_klarna',
+				'ec_option_stripe_amazon_pay',
 				'ec_option_stripe_enable_apple_pay',
 				'ec_option_stripe_disable_wallet_first',
 				'ec_option_stripe_alipay',
@@ -447,7 +448,7 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 		public function save_stripe_connect_option() {
 			ecv2_payment_settings_guard();
 
-			$options = array( 'ec_option_stripe_affirm', 'ec_option_stripe_afterpay', 'ec_option_stripe_klarna', 'ec_option_stripe_enable_apple_pay', 'ec_option_stripe_disable_wallet_first', 'ec_option_stripe_alipay', 'ec_option_stripe_grabpay', 'ec_option_stripe_wechat', 'ec_option_stripe_link', 'ec_option_stripe_bancontact', 'ec_option_stripe_blik', 'ec_option_stripe_eps', 'ec_option_stripe_fpx', 'ec_option_stripe_giropay', 'ec_option_stripe_enable_ideal', 'ec_option_stripe_p24', 'ec_option_stripe_sofort', 'ec_option_stripe_bacs', 'ec_option_stripe_becs', 'ec_option_stripe_sepa', 'ec_option_stripe_pix', 'ec_option_stripe_paynow', 'ec_option_stripe_promptpay', 'ec_option_stripe_boleto', 'ec_option_stripe_konbini', 'ec_option_stripe_oxxo' );
+			$options = array( 'ec_option_stripe_affirm', 'ec_option_stripe_afterpay', 'ec_option_stripe_klarna', 'ec_option_stripe_amazon_pay', 'ec_option_stripe_enable_apple_pay', 'ec_option_stripe_disable_wallet_first', 'ec_option_stripe_alipay', 'ec_option_stripe_grabpay', 'ec_option_stripe_wechat', 'ec_option_stripe_link', 'ec_option_stripe_bancontact', 'ec_option_stripe_blik', 'ec_option_stripe_eps', 'ec_option_stripe_fpx', 'ec_option_stripe_giropay', 'ec_option_stripe_enable_ideal', 'ec_option_stripe_p24', 'ec_option_stripe_sofort', 'ec_option_stripe_bacs', 'ec_option_stripe_becs', 'ec_option_stripe_sepa', 'ec_option_stripe_pix', 'ec_option_stripe_paynow', 'ec_option_stripe_promptpay', 'ec_option_stripe_boleto', 'ec_option_stripe_konbini', 'ec_option_stripe_oxxo' );
 			
 			$text_options = array( 'ec_option_stripe_pay_later_minimum' );
 			
@@ -469,6 +470,9 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 			}
 
 			if ( $_GET['ec_admin_form_action'] == 'stripe_onboard' && isset( $_GET['error'] ) ) {
+				if ( $this->back_to_setup( array( 'error' => 'stripe-onboarding-error' ) ) ) {
+					die();
+				}
 				if ( isset( $_GET['goto'] ) && $_GET['goto'] == 'wizard' ) {
 					wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=3&error=stripe-onboarding-error' );
 				} else {
@@ -505,6 +509,9 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 
 				// Reject the return if any required credential is missing or blank. Do NOT save or enable the gateway.
 				if ( '' == $stripe_access_token || '' == $stripe_publishable_key || '' == $stripe_user_id ) {
+					if ( $this->back_to_setup( array( 'error' => 'stripe-onboarding-error' ) ) ) {
+						die();
+					}
 					if ( isset( $_GET['goto'] ) && $_GET['goto'] == 'wizard' ) {
 						wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=3&error=stripe-onboarding-error' );
 					} else {
@@ -523,6 +530,9 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 				update_option( 'ec_option_default_payment_type', 'credit_card' );
 				do_action( 'wpeasycart_live_gateway_updated', get_option( 'ec_option_payment_process_method' ) );
 				$stripe_success_message = ( 'sandbox' == $stripe_env ) ? 'stripe-sandbox-connected' : 'stripe-live-connected';
+				if ( $this->back_to_setup( array( 'success' => $stripe_success_message ) ) ) {
+					die();
+				}
 				if ( isset( $_GET['goto'] ) && $_GET['goto'] == 'wizard' ) {
 					wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=3&success=' . $stripe_success_message );
 				} else {
@@ -663,6 +673,8 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 
 				if ( $for_import ) {
 					wp_redirect( 'admin.php?page=wp-easycart-products&subpage=import&source=square&connected=1' );
+				} else if ( $this->back_to_setup( array( 'success' => 'square-connected' ) ) ) {
+					die();
 				} else if ( isset( $_GET['goto'] ) && $_GET['goto'] == 'wizard' ) {
 					wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=3&success=square-connected' );
 				} else {
@@ -711,6 +723,21 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 		}
 
 		/**
+		 * A Connect link started on Store setup › Payments ( goto = setup ) goes back there with what happened.
+		 *
+		 * @since 6.0.7
+		 * @param array $args success or error code.
+		 * @return bool Whether it redirected ( the caller dies ).
+		 */
+		private function back_to_setup( $args ) {
+			if ( ! isset( $_GET['goto'] ) || 'setup' !== $_GET['goto'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the handler that calls this checked its nonce.
+				return false;
+			}
+			wp_safe_redirect( add_query_arg( array_map( 'rawurlencode', (array) $args ), admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' ) ) );
+			return true;
+		}
+
+		/**
 		 * Connect Square did not finish: back to where it started, with the error ( never returns ).
 		 *
 		 * @since 6.0.4 ( the wpeasycart_square_failed branch of process_square_app() )
@@ -718,6 +745,8 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 		private function square_connect_failed() {
 			if ( isset( $_GET['goto'] ) && 'import' === $_GET['goto'] ) { /* 6.0.3: Products › Import */
 				wp_redirect( 'admin.php?page=wp-easycart-products&subpage=import&source=square&error=square-failed-to-connect' );
+			} else if ( $this->back_to_setup( array( 'error' => 'square-failed-to-connect' ) ) ) {
+				die();
 			} else if ( isset( $_GET['goto'] ) && $_GET['goto'] == 'wizard' ) {
 				wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=3&error=square-failed-to-connect' );
 			} else {

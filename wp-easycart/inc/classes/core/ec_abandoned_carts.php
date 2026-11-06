@@ -443,10 +443,10 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 			global $wpdb; if ( ! self::tables_exist() ) { return 0; }
 			$days = (int) self::settings()['expire_days'];
 			// 6.0.2: open snapshots saved before lines carried the cart's own price ( no "total" ) are taken again once.
-			$sessions = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT t.session_id FROM ec_tempcart t INNER JOIN ec_tempcart_data d ON d.session_id = t.session_id LEFT JOIN ec_abandoned_cart a ON a.session_id = t.session_id WHERE d.email != '' AND t.last_changed_date >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND ( a.abandoned_cart_id IS NULL OR a.last_activity < ( SELECT MAX( t2.last_changed_date ) FROM ec_tempcart t2 WHERE t2.session_id = t.session_id ) OR ( a.status IN ( 'active', 'reminded' ) AND a.items_json NOT LIKE %s ) ) LIMIT %d", $days, '%"total":%', $limit ) );
+			$sessions = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT t.session_id FROM ec_tempcart t INNER JOIN ec_tempcart_data d ON d.session_id = t.session_id LEFT JOIN ec_abandoned_cart a ON " . wp_easycart_collation::eq( 'a.session_id', 't.session_id', 'ec_abandoned_cart' ) . " WHERE d.email != '' AND t.last_changed_date >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND ( a.abandoned_cart_id IS NULL OR a.last_activity < ( SELECT MAX( t2.last_changed_date ) FROM ec_tempcart t2 WHERE t2.session_id = t.session_id ) OR ( a.status IN ( 'active', 'reminded' ) AND a.items_json NOT LIKE %s ) ) LIMIT %d", $days, '%"total":%', $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- wp_easycart_collation::eq() is column names and a fixed CONVERT / COLLATE.
 			// 6.0.6: sessions checking out a subscription ( no cart lines ), new or changed since their snapshot.
 			if ( count( $sessions ) < $limit && class_exists( 'wp_easycart_subscription_options' ) && wp_easycart_subscription_options::ready() ) {
-				$sessions = array_merge( $sessions, $wpdb->get_col( $wpdb->prepare( "SELECT d.session_id FROM ec_tempcart_data d LEFT JOIN ec_abandoned_cart a ON a.session_id = d.session_id WHERE d.subscription_product_id > 0 AND d.email != '' AND d.tempcart_time >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND ( a.abandoned_cart_id IS NULL OR ( a.status IN ( 'active', 'reminded', 'expired' ) AND a.last_activity < d.tempcart_time ) ) AND NOT EXISTS ( SELECT 1 FROM ec_tempcart t WHERE t.session_id = d.session_id ) LIMIT %d", $days, $limit - count( $sessions ) ) ) );
+				$sessions = array_merge( $sessions, $wpdb->get_col( $wpdb->prepare( "SELECT d.session_id FROM ec_tempcart_data d LEFT JOIN ec_abandoned_cart a ON " . wp_easycart_collation::eq( 'a.session_id', 'd.session_id', 'ec_abandoned_cart' ) . " WHERE d.subscription_product_id > 0 AND d.email != '' AND d.tempcart_time >= DATE_SUB( NOW(), INTERVAL %d DAY ) AND ( a.abandoned_cart_id IS NULL OR ( a.status IN ( 'active', 'reminded', 'expired' ) AND a.last_activity < d.tempcart_time ) ) AND NOT EXISTS ( SELECT 1 FROM ec_tempcart t WHERE t.session_id = d.session_id ) LIMIT %d", $days, $limit - count( $sessions ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- wp_easycart_collation::eq() is column names and a fixed CONVERT / COLLATE.
 			}
 			$n = 0; foreach ( $sessions as $sid ) { if ( self::capture( $sid ) ) { $n++; } }
 			return $n;
@@ -530,7 +530,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 		/** Cron reconciliation for orders that never hit the success page ( webhooks, offline ). */
 		public static function reconcile_orders() {
 			global $wpdb;
-			$rows = $wpdb->get_results( "SELECT a.abandoned_cart_id, a.email, a.session_id, o.order_id, o.grand_total, o.order_date FROM ec_abandoned_cart a INNER JOIN ec_order o ON o.user_email = a.email AND o.order_date >= a.first_seen WHERE a.status IN ( 'active', 'reminded' ) ORDER BY o.order_date ASC LIMIT 200" );
+			$rows = $wpdb->get_results( "SELECT a.abandoned_cart_id, a.email, a.session_id, o.order_id, o.grand_total, o.order_date FROM ec_abandoned_cart a INNER JOIN ec_order o ON " . wp_easycart_collation::eq( 'o.user_email', 'a.email', 'ec_order' ) . " AND o.order_date >= a.first_seen WHERE a.status IN ( 'active', 'reminded' ) ORDER BY o.order_date ASC LIMIT 200" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- wp_easycart_collation::eq() is column names and a fixed CONVERT / COLLATE.
 			$done = array();
 			foreach ( $rows as $r ) { if ( isset( $done[ $r->abandoned_cart_id ] ) ) { continue; } $done[ $r->abandoned_cart_id ] = 1; self::attribute_order( (int) $r->order_id, $r->email, '', (float) $r->grand_total, $r->order_date ); }
 			return count( $done );
@@ -812,7 +812,7 @@ if ( ! class_exists( 'ec_abandoned_carts' ) ) :
 		}
 		private static function live_session_for_email( $email ) {
 			global $wpdb; if ( '' === $email ) { return ''; }
-			return (string) $wpdb->get_var( $wpdb->prepare( "SELECT a.session_id FROM ec_abandoned_cart a INNER JOIN ec_tempcart t ON t.session_id = a.session_id WHERE a.email = %s AND a.status NOT IN ( 'recovered', 'converted_other', 'purchased' ) ORDER BY a.last_activity DESC LIMIT 1", $email ) );
+			return (string) $wpdb->get_var( $wpdb->prepare( "SELECT a.session_id FROM ec_abandoned_cart a INNER JOIN ec_tempcart t ON " . wp_easycart_collation::eq( 't.session_id', 'a.session_id', 'ec_tempcart' ) . " WHERE a.email = %s AND a.status NOT IN ( 'recovered', 'converted_other', 'purchased' ) ORDER BY a.last_activity DESC LIMIT 1", $email ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- wp_easycart_collation::eq() is column names and a fixed CONVERT / COLLATE.
 		}
 		/** Adopt $sid in this browser, rotate it ( the link may have been forwarded ), pin the coupon. Returns the new id. */
 		private static function restore_session( $sid, $coupon = '' ) {

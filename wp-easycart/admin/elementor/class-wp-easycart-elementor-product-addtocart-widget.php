@@ -1284,7 +1284,7 @@ class Wp_Easycart_Elementor_Product_Addtocart_Widget extends \Elementor\Widget_B
 		$this->start_controls_section(
 			'ec_adtw_style_section_label_message',
 			array(
-				'label' => esc_attr__( 'Variant/Modifier Label', 'wp-easycart' ),
+				'label' => esc_attr__( 'Variation/Modifier Label', 'wp-easycart' ),
 				'tab' => Controls_Manager::TAB_STYLE,
 				'condition' => array(
 					'enable_v2' => array( 'yes' ),
@@ -4772,7 +4772,7 @@ class Wp_Easycart_Elementor_Product_Addtocart_Widget extends \Elementor\Widget_B
 		$this->start_controls_section(
 			'ec_adtw_style_section_variants',
 			array(
-				'label' => esc_attr__( 'Variant Container', 'wp-easycart' ),
+				'label' => esc_attr__( 'Variation Container', 'wp-easycart' ),
 				'tab' => Controls_Manager::TAB_STYLE,
 				'condition' => array(
 					'enable_v2' => array( 'yes' ),

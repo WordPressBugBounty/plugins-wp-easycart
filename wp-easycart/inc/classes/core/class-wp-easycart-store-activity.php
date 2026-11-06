@@ -885,7 +885,7 @@ if ( ! class_exists( 'wp_easycart_store_activity' ) ) :
 		 * @since 6.0.2
 		 */
 		public static function store_status_rows() {
-			$settings = admin_url( 'admin.php?page=wp-easycart-settings&subpage=integrations' );
+			$settings = admin_url( 'admin.php?page=wp-easycart-settings&subpage=analytics' );
 			if ( ! get_option( self::OPTION, 1 ) ) {
 				self::status_row( 'warning', esc_html__( 'Store activity is off, so Reports counts no product views, searches, visits or checkout steps.', 'wp-easycart' ) . ' <a href="' . esc_url( $settings . '#ecst-sec-store-activity' ) . '">' . esc_html__( 'Open Store activity', 'wp-easycart' ) . '</a>' );
 				return;

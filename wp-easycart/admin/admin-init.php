@@ -13,6 +13,8 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_settings_icons.php'
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_settings_registry.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_settings_page_v2.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_settings_home.php' );
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_settings_history.php' ); /* 6.0.7: settings history with Undo */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_setup.php' ); /* 6.0.7: Store setup ( the overview and the setup pages ) */
 // The Language settings page saves phrases through its own AJAX handlers ( ecv2_language_* ), so it must also load on admin-ajax requests.
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_language_v2.php' );
 // 6.0.1: Settings › Documents saves and previews profiles through its own AJAX handlers ( ecv2_documents_* ), so it must also load on admin-ajax requests.
@@ -26,6 +28,8 @@ include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_js_text.php' )
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_dashboard_widget.php' ); /* 6.0.5: the store on the WordPress Dashboard */
 // The Shipping settings page edits zones through its own AJAX handlers ( ecv2_shipping_zone_* ), so it must also load on admin-ajax requests.
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_shipping_settings_v2.php' );
+include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_shipping_places.php' ); /* 6.0.7: Rates' places, zone rule and who pays what */
+include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_shipping_carriers.php' ); /* 6.0.7: Carriers & labels ( a view of Shipping settings ) */
 // The Taxes settings page edits its rate tables, VAT country rates and the Canada grid through its own AJAX handlers ( ecv2_tax_* ), so it must also load on admin-ajax requests.
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_tax_v2.php' );
 // The Shipping rates settings page edits ec_shippingrate rows through its own AJAX handlers ( ecv2_shipping_rate_* ), so it must also load on admin-ajax requests.
@@ -73,6 +77,7 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_orders.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_packages.php' ); /* 6.0.2: Settings › Shipping › Boxes and the order screen's Packages */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_shipping_receipts.php' ); /* 6.0.6: shipping receipts on the order screen */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_order_screen.php' ); /* 6.0.2: the order screen's helpers and actions */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_policy_drafts.php' ); /* 6.0.7: terms, privacy and returns drafted from the store's answers ( D22 ) */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_withdrawals.php' ); /* 6.0.4: the EU withdrawal button's settings, order notice, orders list tile and product switch */
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_direct_affirm.php' ); /* 6.0.6: direct Affirm retired: the notice for a store that had it on */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_cart_fit.php' ); /* 6.0.5: Settings › Design's Fit the cart to your theme's content area: the measurement and the recommendation */
@@ -81,6 +86,10 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_search.php' ); /* 6
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_payments.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_preloader.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_products.php' );
+require_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_ai.php' ); /* 6.0.7: Write with AI ( WordPress's AI Client ) for the builder and the product editor */
+require_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_ai_assistants.php' ); /* 6.0.7: Settings › AI assistants ( the abilities and the store's MCP server ) */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_builder.php' ); /* 6.0.7: Products › Add product, the product builder */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_option_builder.php' ); /* 6.0.7: the option builder window ( pick, make, change option sets from a product or the list ) */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_price_history.php' ); /* 6.0.5: the product editor's lowest price of the last 30 days */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_tax_setup.php' ); /* 6.0.5: recommended tax settings by store country */
 

@@ -228,6 +228,10 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 			if ( in_array( $tab, self::pro_tabs(), true ) ) {
 				return 'enabled';
 			}
+			/* 6.0.7: a request without the admin ( the WP EasyCart API, WP-CLI ) reads the same gate. */
+			if ( ! class_exists( 'wp_easycart_admin_pro_gate' ) && defined( 'EC_PLUGIN_DIRECTORY' ) && file_exists( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_pro_gate.php' ) ) {
+				include_once EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_pro_gate.php';
+			}
 			if ( ! class_exists( 'wp_easycart_admin_pro_gate' ) ) {
 				return 'upsell';
 			}
@@ -1529,8 +1533,14 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 			/* Bug round 7: the Pro tabs' notes name a Cookie consent setting nothing can answer, so a change of it starts a new payload. */
 			$block = ( class_exists( 'wp_easycart_store_activity' ) && method_exists( 'wp_easycart_store_activity', 'consent_block' ) && wp_easycart_store_activity::consent_block() ) ? 1 : 0;
 			$key   = 'reports|' . md5( wp_json_encode( array( $args, $state, self::rollup_version(), $block ) ) );
-			if ( $admin && method_exists( $admin, 'report_cache_get' ) ) {
+			$cache = ( $admin && method_exists( $admin, 'report_cache_get' ) ) ? null : self::core_cache_key( $key );
+			if ( null === $cache && $admin ) {
 				$cached = $admin->report_cache_get( $key );
+				if ( is_array( $cached ) ) {
+					return $cached;
+				}
+			} elseif ( null !== $cache ) {
+				$cached = get_transient( $cache );
 				if ( is_array( $cached ) ) {
 					return $cached;
 				}
@@ -1560,10 +1570,35 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 			}
 			$data['tab']   = $tab;
 			$data['range'] = self::range_label( $args['start'], $args['end'] );
-			if ( $admin && method_exists( $admin, 'report_cache_set' ) ) {
+			if ( null === $cache && $admin && method_exists( $admin, 'report_cache_set' ) ) {
 				$admin->report_cache_set( $key, $data, 10 * MINUTE_IN_SECONDS );
+			} elseif ( null !== $cache ) {
+				set_transient( $cache, $data, 10 * MINUTE_IN_SECONDS );
 			}
 			return $data;
+		}
+
+		/**
+		 * The cache key of a payload in a request without the admin ( the WP EasyCart API, WP-CLI ): as the admin's report cache, it
+		 * follows new orders ( the order stats version and the newest order ) and the money format; it also follows every payment and
+		 * refund ( the ledger's newest row ), which a status change in a request without the admin writes ( the payload's own key
+		 * follows order edits through the rollup generation ).
+		 *
+		 * @since 6.0.7
+		 * @param string $key The payload's key.
+		 * @return string Transient name.
+		 */
+		private static function core_cache_key( $key ) {
+			global $wpdb;
+			$money = array();
+			foreach ( array( 'ec_option_base_currency', 'ec_option_currency', 'ec_option_currency_symbol_location', 'ec_option_currency_negative_location', 'ec_option_currency_decimal_symbol', 'ec_option_currency_decimal_places', 'ec_option_currency_thousands_seperator', 'ec_option_show_currency_code', 'ec_option_currency_symbol_space' ) as $option ) {
+				$money[] = (string) get_option( $option, '' );
+			}
+			$orders = (string) get_option( 'ec_option_order_stats_version', '1' ) . '-' . (int) $wpdb->get_var( 'SELECT MAX( order_id ) FROM ec_order' );
+			if ( class_exists( 'wp_easycart_order_ledger' ) && wp_easycart_order_ledger::ready() ) {
+				$orders .= '-' . (int) $wpdb->get_var( 'SELECT MAX( transaction_id ) FROM ec_order_transaction' );
+			}
+			return 'wpec_rep_' . md5( $key . '|' . $orders . '|' . implode( '|', $money ) . '|' . get_locale() );
 		}
 
 		/**
@@ -2123,9 +2158,9 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 				'locks'     => $locks,
 				'activity'  => array(
 					'on'         => class_exists( 'wp_easycart_store_activity' ) && wp_easycart_store_activity::enabled(),
-					'url'        => admin_url( 'admin.php?page=wp-easycart-settings&subpage=integrations' ),
+					'url'        => admin_url( 'admin.php?page=wp-easycart-settings&subpage=analytics' ),
 					'consent'    => $block ? $block['message'] : '',
-					'consentUrl' => admin_url( 'admin.php?page=wp-easycart-settings&subpage=integrations#ecst-sec-cookie-consent' ),
+					'consentUrl' => admin_url( 'admin.php?page=wp-easycart-settings&subpage=analytics#ecst-sec-cookie-consent' ),
 				),
 				'upgrade'   => array(
 					'trial' => ( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'menu_offers_trial' ) && wp_easycart_admin()->menu_offers_trial() ) ? wp_easycart_admin()->pro_install_url( 'trial', true ) : '', /* 6.0.6: only where the trial can start */

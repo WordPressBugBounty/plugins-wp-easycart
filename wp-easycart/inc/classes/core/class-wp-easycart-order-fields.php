@@ -692,7 +692,7 @@ if ( ! class_exists( 'wp_easycart_order_fields' ) ) :
 				}
 			}
 			if ( 1 === $page ) {
-				$remembered = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ec_user_field.field_key, ec_user_field.field_value, ec_checkout_field.label, ec_checkout_field.field_type, ec_checkout_field.settings FROM ec_user_field INNER JOIN ec_user ON ec_user.user_id = ec_user_field.user_id LEFT JOIN ec_checkout_field ON ec_checkout_field.field_key = ec_user_field.field_key WHERE ec_user.email = %s', $email ) );
+				$remembered = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT ec_user_field.field_key, ec_user_field.field_value, ec_checkout_field.label, ec_checkout_field.field_type, ec_checkout_field.settings FROM ec_user_field INNER JOIN ec_user ON ec_user.user_id = ec_user_field.user_id LEFT JOIN ec_checkout_field ON ' . wp_easycart_collation::eq( 'ec_checkout_field.field_key', 'ec_user_field.field_key', 'ec_checkout_field' ) . ' WHERE ec_user.email = %s', $email ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- wp_easycart_collation::eq() is column names and a fixed CONVERT / COLLATE.
 				$items      = array();
 				foreach ( $remembered as $row ) {
 					/* 6.0.2: as the customer reads it ( a choice's label, Yes / No, a date ), not the stored value. */
@@ -734,7 +734,7 @@ if ( ! class_exists( 'wp_easycart_order_fields' ) ) :
 				$removed += self::erase_from_invoices( $email, $deleted );
 				$removed += (int) $wpdb->query( $wpdb->prepare( 'DELETE ec_user_field FROM ec_user_field INNER JOIN ec_user ON ec_user.user_id = ec_user_field.user_id WHERE ec_user.email = %s', $email ) );
 				if ( self::sessions_ready() ) {
-					$removed += (int) $wpdb->query( $wpdb->prepare( 'DELETE ec_tempcart_field FROM ec_tempcart_field INNER JOIN ec_tempcart_data ON ec_tempcart_data.session_id = ec_tempcart_field.session_id WHERE ec_tempcart_data.email = %s', $email ) );
+					$removed += (int) $wpdb->query( $wpdb->prepare( 'DELETE ec_tempcart_field FROM ec_tempcart_field INNER JOIN ec_tempcart_data ON ' . wp_easycart_collation::eq( 'ec_tempcart_data.session_id', 'ec_tempcart_field.session_id', 'ec_tempcart_data' ) . ' WHERE ec_tempcart_data.email = %s', $email ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- wp_easycart_collation::eq() is column names and a fixed CONVERT / COLLATE.
 				}
 				self::forget();
 			}

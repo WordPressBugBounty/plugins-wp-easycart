@@ -484,19 +484,32 @@ function wpeasycart_init( container ) {
 			function() {
 				var product_id = jQuery( this ).attr( 'data-product-id' );
 				var rand_id = jQuery( this ).attr( 'data-rand-id' );
+				var holder = this;
+				/* 6.0.7: no zoom on phones and tablets: the page leaves the box out only for an iPhone or iPad by name, so an Android tap
+				 * and an iPad that names itself a Mac zoomed. Zoom needs a mouse or trackpad, as the Elementor gallery's does. */
+				if ( ! wpeasycart_can_hover_zoom( ) ) {
+					return;
+				}
+				holder.wpecMagOver = true;
 				img = new Image( );
 				img.onload = function( ) {
 					img_width = this.width;
 					img_height = this.height;
-					jQuery( '.ec_details_magbox_' + product_id + '_' + rand_id ).css( 'width', jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).width( ) + 'px' ).css( 'height', jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).height( ) + 'px' );
-					jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).css( 'width', jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).width( ) + 'px' ).css( 'height', jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).height( ) + 'px' );
+					var shown = jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).width( );
+					/* 6.0.7: no zoom box for a photo no larger than it is shown ( it drew a 512px photo small in a box beside it ), nor after the pointer left */
+					if ( ! holder.wpecMagOver || ! shown || img_width < shown * 1.5 ) {
+						return;
+					}
+					jQuery( '.ec_details_magbox_' + product_id + '_' + rand_id ).css( 'width', shown + 'px' ).css( 'height', jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).height( ) + 'px' );
+					jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).css( 'width', shown + 'px' ).css( 'height', jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).height( ) + 'px' );
+					jQuery( '.ec_details_magbox_' + product_id + '_' + rand_id ).fadeIn( 'fast' );
 				}
 				img.src = jQuery( this ).find( 'img' ).attr( 'src' );
-				jQuery( '.ec_details_magbox_' + product_id + '_' + rand_id ).fadeIn( 'fast' ); 
 			}, 
 			function() {
 				var product_id = jQuery( this ).attr( 'data-product-id' );
 				var rand_id = jQuery( this ).attr( 'data-rand-id' );
+				this.wpecMagOver = false;
 				jQuery( '.ec_details_magbox_' + product_id + '_' + rand_id ).fadeOut( 'fast' ); 
 			} 
 		);
@@ -1463,6 +1476,10 @@ jQuery( document ).ready( function( ){
 	jQuery( document ).on( 'change', '#preorder_pickup_date', function() {
 		ec_cart_save_pickup_date_time();
 	} );
+	/* 6.0.7: the day list ( or the calendar drawn over it, which sets it ): the hours of that day are drawn by the page's own script first. */
+	jQuery( document ).on( 'change', '#preorder_pickup_day', function() {
+		ec_cart_save_pickup_date_time();
+	} );
 	jQuery( document ).on( 'change', '#preorder_pickup_time', function() {
 		ec_cart_save_pickup_date_time();
 	} );
@@ -1519,39 +1536,106 @@ function ec_cart_restaurant_start_timer() {
 		}
 	}, 1000 );
 }
-function ec_cart_save_pickup_date_time() {
-	var pickup_date = '';
-	var pickup_date_time = '';
-	var pickup_asap = 0;
-	var pickup_time = '';
-	if ( jQuery( '#preorder_pickup_date' ).length ) {
-		pickup_date = jQuery( '#preorder_pickup_date' ).datepicker( 'getDate' );
-		pickup_date_time = jQuery( '#preorder_pickup_time' ).val();
-		if ( pickup_date && '' != pickup_date_time ) {
-			jQuery( '#ec_preorder_pickup_error' ).hide();
+/*
+ * 6.0.7: the preorder pickup the page shows: { day: "Y-m-d", time: "HH:MM" } ( '' for what is not chosen ), or null when the page has no
+ * pickup day. The day list WP EasyCart 6.0.7 prints, else a store's copy of an older template ( the calendar alone ); never a call that
+ * throws when the jQuery UI datepicker is not loaded ( it threw, and the order went on without a day: December 31, 1969 ).
+ */
+function wpeasycart_pickup_choice() {
+	var day = jQuery( '#preorder_pickup_day' );
+	var picked = '';
+	if ( day.length ) {
+		picked = day.val() || '';
+	} else if ( jQuery( '#preorder_pickup_date' ).length ) {
+		try {
+			var date = ( jQuery.fn.datepicker && jQuery( '#preorder_pickup_date' ).hasClass( 'hasDatepicker' ) ) ? jQuery( '#preorder_pickup_date' ).datepicker( 'getDate' ) : null;
+			picked = date ? jQuery.datepicker.formatDate( 'yy-mm-dd', date ) : '';
+		} catch ( e ) {
+			picked = '';
+		}
+	} else {
+		return null;
+	}
+	return { day: picked, time: jQuery( '#preorder_pickup_time' ).val() || '' };
+}
+
+/* 6.0.7: whether the pickup day and hour are chosen ( null: the page has none ). Unless quiet, a missing one shows the page's message
+   and takes the focus: Place order, PayPal's button and the Apple Pay / Google Pay buttons all ask before anything is paid. */
+function wpeasycart_pickup_ready( quiet ) {
+	var choice = wpeasycart_pickup_choice();
+	if ( null === choice ) {
+		return null;
+	}
+	var ready = '' !== choice.day && '' !== choice.time;
+	if ( ready ) {
+		jQuery( '#ec_preorder_pickup_error' ).hide();
+	} else if ( ! quiet ) {
+		jQuery( '#ec_preorder_pickup_error' ).show();
+		var field = '' === choice.day ? jQuery( '#preorder_pickup_date:visible, #preorder_pickup_day:visible' ).first() : jQuery( '#preorder_pickup_time' );
+		if ( field.length ) {
+			try {
+				field[0].scrollIntoView( { block: 'center', behavior: 'smooth' } );
+				field[0].focus( { preventScroll: true } );
+			} catch ( e ) {}
 		}
 	}
+	return ready;
+}
+
+/* 6.0.7: the pickup's own nonce ( printed with the fields ), else the nonce of the form the fields sit in, else the page's first: a one-page
+   checkout can print the sign-in form's ec_cart_form_nonce first, which the save refuses. */
+function wpeasycart_pickup_nonce() {
+	var own = jQuery( '#wpec_pickup_nonce' ).val();
+	if ( own ) {
+		return own;
+	}
+	var form = jQuery( '#preorder_pickup_day, #preorder_pickup_date, #restaurant_pickup_time_asap' ).first().closest( 'form' );
+	var in_form = form.length ? form.find( 'input[name="ec_cart_form_nonce"]' ).val() : '';
+	return in_form || jQuery( '#ec_cart_form_nonce' ).val();
+}
+
+function ec_cart_save_pickup_date_time() {
+	var choice = wpeasycart_pickup_choice();
+	var pickup_asap = 0;
+	var pickup_time = '';
+	if ( choice && '' !== choice.day && '' !== choice.time ) {
+		jQuery( '#ec_preorder_pickup_error' ).hide();
+	}
+	wpeasycart_express_changed(); /* the express buttons wait for the pickup too ( wpeasycart_express_ready() ) */
 	if ( jQuery( '#restaurant_pickup_time_asap' ).length && jQuery( '#restaurant_pickup_time_asap' ).is( ':checked' ) ) {
 		pickup_asap = 1;
 	}
 	if ( jQuery( '#restaurant_pickup_time' ).length ) {
-		pickup_time = jQuery( '#restaurant_pickup_time' ).val();
+		pickup_time = jQuery( '#restaurant_pickup_time' ).val() || '';
 	}
+	/* 6.0.7: the day as a day ( "2026-11-05" ), never a JavaScript Date the store had to read back. */
 	var data = {
 		action: 'ec_ajax_save_pickup_info',
-		pickup_date: pickup_date,
-		pickup_date_time: pickup_date_time,
+		pickup_date: choice ? choice.day : '',
+		pickup_date_time: choice ? choice.time : '',
 		pickup_asap: pickup_asap,
 		pickup_time: pickup_time,
-		nonce: jQuery( '#ec_cart_form_nonce' ).val()
+		nonce: wpeasycart_pickup_nonce()
 	};
-	jQuery.ajax( { 
+	return jQuery.ajax( {
 		url: wpeasycart_ajax_object.ajax_url,
 		type: 'post',
 		data: data,
 		cache: false
 	} );
 }
+
+/* 6.0.7: the pickup is part of every way to pay that skips the page's own checks: PayPal's button runs the page's validators, and the
+   one-page Place order saves the page ( savers ) one request after another before the store's check, so a day picked a moment before
+   is never lost to an address save that rewrote the session. */
+window.wpeasycart_checkout_validators = window.wpeasycart_checkout_validators || [];
+window.wpeasycart_checkout_validators.push( function() {
+	return false !== wpeasycart_pickup_ready();
+} );
+window.wpeasycart_checkout_savers = window.wpeasycart_checkout_savers || [];
+window.wpeasycart_checkout_savers.push( function() {
+	return ( null !== wpeasycart_pickup_choice() || jQuery( '#restaurant_pickup_time_asap' ).length ) ? ec_cart_save_pickup_date_time() : null;
+} );
 var wpeasycart_login_recaptcha;
 var wpeasycart_register_recaptcha;
 var wpeasycart_product_stock_recaptcha;
@@ -1839,6 +1923,26 @@ function wpeasycart_account_shipping_country_update( ){
 }
 function wpeasycart_isTouchDevice() {
       return 'ontouchstart' in window || !!(navigator.msMaxTouchPoints);
+}
+/* 6.0.7: hover zoom only for a mouse or trackpad: a device that can hover with a fine pointer ( phones and tablets can't ), and not
+ * when a finger or pen last reached the page ( a laptop's touch screen sends a mouseenter after a tap ). */
+var wpeasycart_last_pointer = '';
+if ( window.addEventListener ) {
+	window.addEventListener( 'pointerover', function( e ) {
+		wpeasycart_last_pointer = e.pointerType || '';
+	}, true );
+	window.addEventListener( 'pointerdown', function( e ) {
+		wpeasycart_last_pointer = e.pointerType || '';
+	}, true );
+	window.addEventListener( 'touchstart', function( ) {
+		wpeasycart_last_pointer = 'touch';
+	}, { capture: true, passive: true } );
+}
+function wpeasycart_can_hover_zoom() {
+	if ( 'touch' === wpeasycart_last_pointer || 'pen' === wpeasycart_last_pointer ) {
+		return false;
+	}
+	return !! ( window.matchMedia && window.matchMedia( '(hover: hover) and (pointer: fine)' ).matches );
 }
 function ec_product_show_quick_view_link( modelnum ){
 	jQuery( document.getElementById( 'ec_product_quickview_container_' + modelnum ) ).fadeIn(100);	
@@ -2459,6 +2563,30 @@ jQuery( document ).on( 'click', '.ec_cart_table_qty_step, .ec_cart_summary_qty_s
 	}
 	input.val( next );
 	input[0].dispatchEvent( new Event( 'change', { bubbles: true } ) );
+} );
+
+/* 6.0.7: the store card's quantity stepper ( ec_product.php, the related products ): − and + change the box within its min and max,
+   as typing a number does; Add to cart reads the box by its id as before. */
+jQuery( document ).on( 'click', '.ec_product_addtocart_qty_step', function( e ) {
+	e.preventDefault();
+	var input = jQuery( this ).closest( '.ec_product_addtocart_qty' ).find( 'input.ec_product_addtocart_quantity' ).first();
+	var step = parseInt( jQuery( this ).attr( 'data-step' ), 10 ) || 0;
+	if ( ! input.length || input.prop( 'disabled' ) ) {
+		return;
+	}
+	var value = parseInt( input.val(), 10 ) || 0;
+	var min = parseInt( input.attr( 'min' ), 10 ), max = parseInt( input.attr( 'max' ), 10 );
+	if ( isNaN( min ) || min < 1 ) {
+		min = 1;
+	}
+	var next = Math.max( value + step, min );
+	if ( ! isNaN( max ) && max > 0 && next > max ) {
+		next = max;
+	}
+	if ( next !== value ) {
+		input.val( next );
+		input[0].dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	}
 } );
 
 /* 6.0.4: a click on the words, or the empty part of the row, of a checkout tick box ( terms, newsletter ) or a payment choice works as
@@ -3995,6 +4123,10 @@ function wpeasycart_subscription_cart_update_totals( data_arr ) {
 	if ( 'undefined' != typeof data_arr['renewal_note'] ) {
 		jQuery( '.ec_subscription_renewal' ).text( data_arr['renewal_note'] ).css( 'display', ( '' == data_arr['renewal_note'] ) ? 'none' : '' );
 	}
+	if ( 'undefined' != typeof data_arr['renewal_consent'] && '' != data_arr['renewal_consent'] ) { /* 6.0.7: the renewal box says the price it renews at */
+		jQuery( '.ec_renewal_consent_text' ).text( data_arr['renewal_consent'] );
+		jQuery( document.getElementById( 'ec_renewal_consent_words' ) ).val( data_arr['renewal_consent'] );
+	}
 	if ( 'undefined' != typeof data_arr['trial_text'] && '' != data_arr['trial_text'] ) { /* 6.0.3: the free trial's first payment, with the code */
 		jQuery( '.ec_subscription_trial_text' ).text( data_arr['trial_text'] );
 	}
@@ -4380,6 +4512,26 @@ function wpeasycart_cart_count( lines ) {
 	} );
 }
 
+/**
+ * 6.0.7: the cart answer as the page shows it. Where the cart page or the classic checkout's details step drew its totals without shipping
+ * ( the store hides rates until an address is entered: .ec_cart_shipping_wait, wp_easycart_shipping_wait::marker() ), the answer's
+ * shipping_wait figures stand in for its totals: always on the cart page, until a rate is chosen on the details step.
+ *
+ * @param {Object} response_obj The cart answer ( ec_get_cart_data() ).
+ * @return {Object} The answer, or a copy with those totals.
+ */
+function wpeasycart_shipping_wait_totals( response_obj ) {
+	var place = jQuery( '.ec_cart_shipping_wait' ).first().attr( 'data-wpec-shipping-wait' );
+	var wait = ( response_obj && response_obj.order_totals ) ? response_obj.order_totals.shipping_wait : null;
+	if ( ! place || ! wait || ( 'cart' !== place && '1' == wait.chosen ) ) {
+		return response_obj;
+	}
+	var shown = jQuery.extend( {}, response_obj );
+	shown.order_totals = jQuery.extend( {}, response_obj.order_totals, wait );
+	shown.has_discount = wait.has_discount;
+	return shown;
+}
+
 function ec_update_cart( response_obj ){
 
 	if( response_obj.cart.length == 0 ){
@@ -4429,6 +4581,11 @@ function ec_update_cart( response_obj ){
 			wpeasycart_cart_quantity_notes_clear();
 			wpeasycart_cart_quantity_note( response_obj.quantity_notice.id, response_obj.quantity_notice.message, ( 'min' === response_obj.quantity_notice.reason ) ? 'min' : 'max' );
 		}
+
+		/* 6.0.7: the cart page and the classic details step show their totals without shipping while the store hides rates until an
+		   address is entered ( order_totals.shipping_wait, wpeasycart_shipping_wait_totals() ), down to the discount rows. */
+		var wpec_answer = response_obj;
+		response_obj = wpeasycart_shipping_wait_totals( response_obj );
 
 		// Update Cart Totals
 		jQuery( document.getElementById( 'ec_cart_subtotal' ) ).html( response_obj.order_totals.sub_total );
@@ -4545,6 +4702,7 @@ function ec_update_cart( response_obj ){
 			jQuery( '.ec_no_discount' ).hide( );
 			jQuery( '.ec_has_discount' ).hide( );
 		}
+		response_obj = wpec_answer; /* 6.0.7: the rest follows the cart as it is */
 		
 		// Hide/Show Backorder
 		if( response_obj.has_backorder ){
@@ -6056,16 +6214,11 @@ function ec_validate_submit_order( validate_only ){ /* 6.0.2: validate_only answ
 		}
 	}
 
-	if ( jQuery( '#preorder_pickup_date' ).length ) {
-		if ( ! jQuery( '#preorder_pickup_date' ).datepicker( 'getDate' ) ) {
-			pickup_info_complete = false;
-			jQuery( '#ec_preorder_pickup_error' ).show();
-		} else if ( '' == jQuery( '#preorder_pickup_time' ).val() ) {
-			pickup_info_complete = false;
-			jQuery( '#ec_preorder_pickup_error' ).show();
-		} else {
-			jQuery( '#ec_preorder_pickup_error' ).hide();
-		}
+	/* 6.0.7: one answer for the pickup ( wpeasycart_pickup_ready() ): it never throws when the datepicker is not loaded ( the check threw,
+	   and the form posted without a day ), and a time list whose chosen hour is no longer offered reads as no hour. */
+	if ( false === wpeasycart_pickup_ready( true ) ) {
+		pickup_info_complete = false;
+		jQuery( '#ec_preorder_pickup_error' ).show();
 	}
 
 	var payment_method_complete = ec_validate_payment_method( );
@@ -6164,6 +6317,7 @@ function ec_validate_submit_subscription( ){
 	var create_account_complete = true;
 	var payment_method_complete = ec_validate_payment_method( );
 	var terms_complete = ec_validate_terms( );
+	var renewal_complete = wpeasycart_validate_renewal_consent(); /* 6.0.7 */
 	
 	if ( jQuery( document.getElementById( 'ec_user_login_form' ) ).is( ':visible' ) ) {
 		login_complete = ec_validate_cart_login( );
@@ -6181,7 +6335,7 @@ function ec_validate_submit_subscription( ){
 		shipping_complete = ec_validate_address_block( 'ec_cart_shipping' );
 	}
 		
-	if( login_complete && billing_complete && shipping_complete && email_complete && create_account_complete && payment_method_complete && terms_complete ){
+	if( login_complete && billing_complete && shipping_complete && email_complete && create_account_complete && payment_method_complete && terms_complete && renewal_complete ){
 		ec_hide_error( 'ec_checkout' ); /* 6.0.5: "Please correct the errors" goes once they are, with Stripe too ( it stayed over a corrected form ) */
 		if( !document.getElementById( 'ec_stripe_card_row' ) && !document.getElementById( 'wpec_braintree_dropin' ) ){
 			jQuery( document.getElementById( 'ec_cart_submit_order' ) ).hide( );
@@ -6489,6 +6643,20 @@ function ec_validate_payment_method( ){
 	
 	return ( !errors );
 	
+}
+
+/* 6.0.7: a subscription's separate yes to its renewals ( wp_easycart_renewal_consent ); true where the page has no box. */
+function wpeasycart_validate_renewal_consent() {
+	var box = document.getElementById( 'ec_renewal_consent' );
+	if ( ! box ) {
+		return true;
+	}
+	if ( box.checked ) {
+		ec_hide_error( 'ec_renewal_consent' );
+		return true;
+	}
+	ec_show_error( 'ec_renewal_consent' );
+	return false;
 }
 
 function ec_validate_terms( ){
@@ -7008,6 +7176,11 @@ function wpeasycart_express_phone() {
 
 /* Whether an express button ( kind paypal | wallet ) can open now. quiet: answer only ( PayPal's buttons are switched on and off by it ). */
 function wpeasycart_express_ready( kind, quiet ) {
+	/* 6.0.7: a pickup day and hour first: the wallets on the payment step skip the page's own checks, and an order went through with no
+	   day ( December 31, 1969 ). A page without pickup fields answers as before. */
+	if ( false === wpeasycart_pickup_ready( quiet ) ) {
+		return false;
+	}
 	var block = wpeasycart_express_block();
 	if ( ! block.length ) {
 		return null;

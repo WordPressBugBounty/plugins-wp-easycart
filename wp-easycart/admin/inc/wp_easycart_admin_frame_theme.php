@@ -249,11 +249,11 @@ function wp_easycart_shell_breadcrumb() {
 			'products'          => __( 'Products', 'wp-easycart' ),
 			'checkout'          => __( 'Checkout', 'wp-easycart' ),
 			'account'           => __( 'Accounts', 'wp-easycart' ),
-			'payment'           => __( 'Payment', 'wp-easycart' ),
+			'payment'           => __( 'Payments', 'wp-easycart' ),
 			'tax'               => __( 'Taxes', 'wp-easycart' ),
 			'fee'               => __( 'Flex-Fees', 'wp-easycart' ),
-			'shipping-settings' => __( 'Shipping Settings', 'wp-easycart' ),
-			'shipping-rates'    => __( 'Shipping Rates', 'wp-easycart' ),
+			'shipping-settings' => __( 'Shipping', 'wp-easycart' ), /* 6.0.7: the three shipping pages: Shipping, Rates, Carriers & labels */
+			'shipping-rates'    => __( 'Rates', 'wp-easycart' ),
 			'miscellaneous'     => __( 'Additional Settings', 'wp-easycart' ),
 			'design'            => __( 'Design', 'wp-easycart' ),
 			'language-editor'   => __( 'Language', 'wp-easycart' ),
@@ -286,6 +286,11 @@ function wp_easycart_shell_breadcrumb() {
 		if ( '' === $sub_label && 'wp-easycart-settings' === $page && '' !== $subpage && class_exists( 'wp_easycart_admin_settings_registry' ) ) {
 			$decl      = wp_easycart_admin_settings_registry::page( $subpage );
 			$sub_label = ( $decl && 'settings' === $decl['host'] && ! empty( $decl['title'] ) ) ? (string) $decl['title'] : '';
+		}
+		/* 6.0.7: a setup page names itself ( setup-<area>: Carriers & labels, Taxes setup … ). */
+		if ( '' === $sub_label && 'wp-easycart-settings' === $page && 0 === strpos( $subpage, 'setup-' ) && class_exists( 'wp_easycart_admin_setup' ) ) {
+			$ecsh_area = wp_easycart_admin_setup::area( substr( $subpage, 6 ) );
+			$sub_label = $ecsh_area ? (string) $ecsh_area->nav_title() : '';
 		}
 		/* Same-named default subpages (products/products, orders/orders) collapse to two levels. */
 		if ( '' !== $sub_label && $sub_label !== $pages[ $page ] ) {

@@ -336,12 +336,9 @@
 	outline: 2px solid var(--wpec-acc-focus);
 	outline-offset: 2px;
 }
-/* 6.0.6 ( Matt: Cancel shrank under the pointer ): the store's classic rules give the Cancel buttons ( .ec_account_*_information_button,
-   .ec_account_password_button ) and Create account 12px !important when hovered. Hovered, focused or pressed they keep their size:
-   Buttons › Typography's size ( the control sets --wpec-acc-button-size beside the size it prints ), else the 15px above. */
-.elementor-element .wpec-acc :is(.ec_cart_button_row > a > input[type="button"], .ec_account_login_create_account_button):is(:hover, :focus, :active) {
-	font-size: var(--wpec-acc-button-size, 15px) !important;
-}
+/* 6.0.7: hovered, focused or pressed, a button keeps the size it has at rest. ec-store.css's hover rules no longer set a text size
+   ( the classic Cancel and Create account ones gave 12px !important ), so nothing here pins one either: 6.0.6's 15px !important for
+   those states outranked a store's own button size ( Matt's client: 14px !important in the page's CSS grew to 15px under the pointer ). */
 .elementor-element .wpec-acc :is(.ec_account_order_item_buy_button, .ec_account_order_item_download_button) {
 	background-color: transparent;
 }
@@ -384,13 +381,13 @@
 /* ---------------------------------------------------------------------------------------------------------------------
  * Links ( 6.0.6: and the dashboard's "Pages you can open", which took the theme's link colour, Hello Elementor's #CC3366 ).
  * ------------------------------------------------------------------------------------------------------------------- */
-.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a, .ec_account_download_line_title > a, .ec_account_order_details_info a, .ec_order_lookup_link > a, .ec_account_dashboard_pages_list a) {
+.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a, .ec_account_download_line_title > a, .ec_account_order_details_info a, .ec_order_lookup_link > a, .ec_account_forgot_password_register > a, .ec_account_dashboard_pages_list a) {
 	color: var(--wpec-acc-link-color, var(--wpec-acc-link)) !important;
 	/* 6.0.6: Links › Typography's family ( the store's Design font is forced on some of these ). */
 	font-family: var(--wpec-acc-link-font, inherit) !important;
 	text-decoration: none;
 }
-.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a, .ec_account_download_line_title > a, .ec_account_order_details_info a, .ec_order_lookup_link > a, .ec_account_dashboard_pages_list a):is(:hover, :focus-visible) {
+.elementor-element .wpec-acc :is(.ec_cart_input_row > a, .ec_cart_button_row a.ec_account_login_link, .ec_account_dashboard_order_info_link, .wpec-acc-link, .ec_account_subscription_v2_back a, .ec_account_order_details_item_display_title > a, .ec_account_order_header_column_left > div > a, .ec_account_download_line_title > a, .ec_account_order_details_info a, .ec_order_lookup_link > a, .ec_account_forgot_password_register > a, .ec_account_dashboard_pages_list a):is(:hover, :focus-visible) {
 	color: var(--wpec-acc-link-hover-color, var(--wpec-acc-link-color, var(--wpec-acc-link))) !important;
 	text-decoration: underline;
 }
@@ -990,7 +987,7 @@
 
 /* 6.0.6: text links underlined, as on [ec_account] ( a browser underlines links; Elementor's frontend.css takes it off every link on
    its pages, .elementor a ). Links › Typography's decoration sets its own ( 0,5,0 ). */
-.elementor-element .wpec-acc--modern :is(.ec_account_dashboard_order_v2 a:not(.ec_account_order_item_buy_button a), a.ec_account_dashboard_link:not(.ec_account_dashboard_row_divider a), .ec_account_download_line_title > a, .ec_account_order_details_info a, a.ec_account_subscription_v2_all_orders, .ec_order_lookup_link > a, .ec_account_dashboard_pages_list a, .wpec-acc-downloads__meta > a.wpec-acc-link) {
+.elementor-element .wpec-acc--modern :is(.ec_account_dashboard_order_v2 a:not(.ec_account_order_item_buy_button a), a.ec_account_dashboard_link:not(.ec_account_dashboard_row_divider a), .ec_account_download_line_title > a, .ec_account_order_details_info a, a.ec_account_subscription_v2_all_orders, .ec_order_lookup_link > a, .ec_account_forgot_password_register > a, .ec_account_dashboard_pages_list a, .wpec-acc-downloads__meta > a.wpec-acc-link) {
 	text-decoration: underline;
 	text-decoration-thickness: 1px;
 	text-underline-offset: 2px;

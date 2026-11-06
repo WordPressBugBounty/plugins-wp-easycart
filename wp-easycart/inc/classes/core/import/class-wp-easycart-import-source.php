@@ -70,6 +70,26 @@ if ( ! class_exists( 'wp_easycart_import_source' ) ) :
 		abstract public function detect( $fresh = false );
 
 		/**
+		 * What the products list of a store with no products says about the source ( 6.0.7 ): worked out from this site's own
+		 * data and saved options only, never a request to the source ( detect() may ask it ), since the list draws it on load.
+		 *
+		 * @since 6.0.7
+		 * @return array state found ( has something to bring in ) | ready ( can be used, nothing counted ) | connect ( needs connecting
+		 *               first: url ) | none ( nothing here: shown, not offered ) | off ( left out ), status ( one line ), note ( a second
+		 *               line ), count ( int or null ), url ( '' = the Import page with this source ), action ( the label for url ).
+		 */
+		public function glance() {
+			return array(
+				'state'  => 'ready',
+				'status' => $this->description(),
+				'note'   => '',
+				'count'  => null,
+				'url'    => '',
+				'action' => '',
+			);
+		}
+
+		/**
 		 * What can come across.
 		 *
 		 * @param array $detect From detect().

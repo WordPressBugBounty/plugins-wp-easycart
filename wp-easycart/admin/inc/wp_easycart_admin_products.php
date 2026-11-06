@@ -229,7 +229,8 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 			} else if ( isset( $_GET['success'] ) && 'product-deactivate-single' == $_GET['success'] ) {
 				$messages[] = __( 'Product successfully deactivated', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && 'option-items-imported' == $_GET['success'] ) {
-				$messages[] = __( 'Product quantities successfully imported', 'wp-easycart' );
+				/* 6.0.7: the import writes each variation's stock, SKU and price and removes the variations the file leaves out ( WP EasyCart PRO's Import variations card ). */
+				$messages[] = __( 'Variations updated from your spreadsheet: stock, SKUs and prices come from the file.', 'wp-easycart' );
 			}
 			return $messages;
 		}
@@ -258,15 +259,49 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 		public function load_products_list() {
 			if ( isset( $_GET['product_id'] ) && isset( $_GET['ec_admin_form_action'] ) && 'edit' == $_GET['ec_admin_form_action'] ) {
 				$this->load_product_details_editor( 'edit' );
-			} else if ( isset( $_GET['ec_admin_form_action'] ) && 'add-new' == $_GET['ec_admin_form_action'] ) {
-				/* 6.0.1: a product is created in the quick-add panel, not in the editor ( which needs a saved product ).
-				   An add-new link now opens the list with that panel up, the way the manufacturers and subscribers
-				   lists already handle their own add-new links. */
-				include( $this->product_list_file );
-				echo '<script>jQuery( function() { if ( "function" === typeof window.ecpsv2_open_create ) { window.ecpsv2_open_create(); } else if ( "function" === typeof window.wp_easycart_admin_open_slideout ) { wp_easycart_admin_open_slideout( "new_product_box" ); } } );</script>';
+			} else if ( isset( $_GET['ec_admin_form_action'] ) && 'add-new' == $_GET['ec_admin_form_action'] && class_exists( 'wp_easycart_admin_product_builder' ) ) {
+				/* 6.0.7 ( D5 ): Add product is one page, the product builder, which makes nothing until Create ( 6.0.1 to 6.0.6 opened
+				   the Quick add panel over the list here; Quick edit still uses that panel ). */
+				wp_easycart_admin_product_builder::render();
 			} else {
+				$this->print_created_notice();
 				include( $this->product_list_file );
 			}
+		}
+
+		/**
+		 * After the product builder's Create ( 6.0.7 ): the product it made, at the top of the list, with Edit and View.
+		 */
+		private function print_created_notice() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the product just made, read only.
+			$product_id = isset( $_GET['wpec_created'] ) ? (int) $_GET['wpec_created'] : 0;
+			if ( $product_id <= 0 || ! class_exists( 'wp_easycart_admin' ) || ! method_exists( 'wp_easycart_admin', 'notice_html' ) ) {
+				return;
+			}
+			global $wpdb;
+			$product = $wpdb->get_row( $wpdb->prepare( 'SELECT product_id, title, post_id FROM ec_product WHERE product_id = %d', $product_id ) );
+			if ( ! $product ) {
+				return;
+			}
+			$actions = array(
+				array(
+					'label' => __( 'Edit it', 'wp-easycart' ),
+					'url'   => admin_url( 'admin.php?page=wp-easycart-products&subpage=products&ec_admin_form_action=edit&product_id=' . (int) $product->product_id ),
+				),
+			);
+			$view = ( (int) $product->post_id && function_exists( 'wp_easycart_store_post_link' ) ) ? wp_easycart_store_post_link( (int) $product->post_id ) : '';
+			if ( '' !== (string) $view ) {
+				$actions[] = array(
+					'label' => __( 'View it', 'wp-easycart' ),
+					'url'   => $view,
+				);
+			}
+			$actions[] = array(
+				'label' => __( 'Add another product', 'wp-easycart' ),
+				'url'   => wp_easycart_admin_product_new_url(),
+			);
+			/* translators: %s: the product's name. */
+			echo wp_easycart_admin::notice_html( 'success', sprintf( __( '“%s” created.', 'wp-easycart' ), wp_strip_all_tags( wp_unslash( $product->title ) ) ), array( 'actions' => $actions, 'class' => 'ecsh-result ecpb-created-notice' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- notice_html() escapes every part.
 		}
 
 		/**
@@ -419,8 +454,13 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 
 			$product_id = (int) $_GET['product_id'];
 			$product = $wpdb->get_row( $wpdb->prepare( 'SELECT ec_product.* FROM ec_product WHERE product_id = %d', $product_id ) );
+			if ( ! $product ) {
+				return array();
+			}
 			$original_record = $product;
-			$randmodel = rand(1000000, 10000000);
+			do { /* 6.0.7: a SKU no product has */
+				$randmodel = rand(1000000, 10000000);
+			} while ( $wpdb->get_var( $wpdb->prepare( 'SELECT product_id FROM ec_product WHERE model_number = %s LIMIT 1', $randmodel ) ) );
 
 			$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_product( model_number ) VALUES( %s )', $randmodel ) );
 			$newid = $wpdb->insert_id;
@@ -431,10 +471,16 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 				if ( $key != 'product_id' && $key != 'model_number' && $key != 'square_id' ) {
 					if ( $key == 'added_to_db_date' ) {
 						$sql .= '`'.$key.'` = NOW(), ';
+					} else if ( $key == 'post_id' ) {
+						/* 6.0.7: the copy's own store page is made below; until then it never names the original's. */
+						$sql .= '`'.$key.'` = 0, ';
 					} else if ( $key == 'views' ) {
 						$sql .= '`'.$key.'` = "0", ';
 					} else if ( $key == 'subscription_unique_id' ) {
 						$sql .= '`'.$key.'` = "0", ';
+					} else if ( null === $value ) {
+						/* 6.0.7: an empty ( NULL ) field stays empty ( '' put a zero date in last_viewed ). */
+						$sql .= '`'.$key.'` = NULL, ';
 					} else {
 						$sql .= '`'.$key.'` = ' . $wpdb->prepare( '%s', $value ) .', ';
 					}
@@ -486,20 +532,25 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 			}
 
 			$replace_ids = array();
+			$logic_rows  = array();
 			$results = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_option_to_product WHERE product_id = %d ORDER BY option_to_product_id ASC', $product_id ) );
 			foreach ( $results as $row ) {
-				$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_option_to_product( option_id, product_id, role_label, option_order, conditional_logic ) VALUES( %d, %d, %s, %d, %s )', $row->option_id, $newid, $row->role_label, $row->option_order, $row->conditional_logic ) );
-				$replace_ids[ $row->option_to_product_id ] = $wpdb->insert_id;
+				if ( $wpdb->query( $wpdb->prepare( 'INSERT INTO ec_option_to_product( option_id, product_id, role_label, option_order, conditional_logic ) VALUES( %d, %d, %s, %d, %s )', $row->option_id, $newid, $row->role_label, $row->option_order, $row->conditional_logic ) ) ) {
+					$replace_ids[ (int) $row->option_to_product_id ] = (int) $wpdb->insert_id;
+					if ( $row->conditional_logic ) {
+						$logic_rows[ (int) $wpdb->insert_id ] = $row->conditional_logic;
+					}
+				}
 				do_action( 'wp_easycart_option_to_product_created', (int) $row->option_id, (int) $newid );
 			}
-			$results = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_option_to_product WHERE product_id = %d ORDER BY option_to_product_id ASC', $newid ) );
-			foreach ( $results as $row ) {
-				if ( $row->conditional_logic ) {
-					$meta = json_decode( stripslashes( $row->conditional_logic ) );
-					for ( $i = 0; $i < count( $meta->rules ); $i++ ) {
-						$meta->rules[ $i ]->option_id = $replace_ids[ $meta->rules[ $i ]->option_id ];
-					}
-					$wpdb->query( $wpdb->prepare( 'UPDATE ec_option_to_product SET conditional_logic = %s WHERE option_to_product_id = %d', json_encode( $meta ), $row->option_to_product_id ) );
+			/* 6.0.7: each copied modifier's rules name the copy's own modifiers. The rules were read with stripslashes() and
+			 * count( $meta->rules ), so a rule set without a rule list ( {"enabled":true} ) or a typed value with a quote threw a
+			 * TypeError on PHP 8 after the product, its variants and modifiers were copied: WordPress stopped, the copy kept the
+			 * original's store page and no listener ran ( a customer's report ). */
+			foreach ( $logic_rows as $new_row_id => $logic ) {
+				$copied_logic = $this->duplicate_conditional_logic( $logic, $replace_ids );
+				if ( null !== $copied_logic ) {
+					$wpdb->query( $wpdb->prepare( 'UPDATE ec_option_to_product SET conditional_logic = %s WHERE option_to_product_id = %d', $copied_logic, $new_row_id ) );
 				}
 			}
 
@@ -514,6 +565,9 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 			if ( $post_slug == '' ) {
 				$post_slug = rand( 1000000, 9999999 );
 			}
+			/* 6.0.7: an address no store page has. Only the guid was compared, and a page made by wp_insert_post() has a ?p= guid,
+			 * so the copy took the original's post_name and its link opened the original. */
+			$post_slug = wp_unique_post_slug( (string) $post_slug, 0, $status, 'ec_store', 0 );
 			$store_page = get_permalink( get_option( 'ec_option_storepage' ) );
 			if ( strstr( $store_page, '?' ) ) {
 				$guid = $store_page . '&model_number=' . $randmodel;
@@ -572,6 +626,37 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 				$args['s'] = sanitize_text_field( wp_unslash( $_GET['s'] ) );
 			}
 			return $args;
+		}
+
+		/**
+		 * A copied modifier's conditional rules, naming the copy's own modifiers. The rules are JSON as the editors save them
+		 * ( WP EasyCart's json_encode(), WP EasyCart PRO's JSON.stringify() ), never slashed, so they are read as they are: the
+		 * stripslashes() before turned "Café" into "Cafu00e9" and broke a value with a quote. A rule that names a modifier the
+		 * original no longer has is left as it was, and rules that are not a rule set ( no rule list, not JSON ) stay as copied.
+		 *
+		 * @since 6.0.7
+		 * @param string $logic       The original modifier's ec_option_to_product.conditional_logic.
+		 * @param array  $replace_ids The original's option_to_product_id => the copy's.
+		 * @return string|null The copy's rules, null when they stay as copied.
+		 */
+		private function duplicate_conditional_logic( $logic, $replace_ids ) {
+			$meta = json_decode( (string) $logic );
+			if ( ! is_object( $meta ) ) {
+				$meta = json_decode( stripslashes( (string) $logic ) );
+			}
+			if ( ! is_object( $meta ) || ! isset( $meta->rules ) || ! is_array( $meta->rules ) ) {
+				return null;
+			}
+			$changed = false;
+			foreach ( $meta->rules as $rule ) {
+				if ( ! is_object( $rule ) || ! isset( $rule->option_id ) || ! is_numeric( $rule->option_id ) || ! isset( $replace_ids[ (int) $rule->option_id ] ) ) {
+					continue;
+				}
+				$new_id          = $replace_ids[ (int) $rule->option_id ];
+				$rule->option_id = is_string( $rule->option_id ) ? (string) $new_id : $new_id;
+				$changed         = true;
+			}
+			return $changed ? wp_json_encode( $meta ) : null;
 		}
 
 		/**
@@ -1652,101 +1737,14 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 		 * @return array|WP_Error tiers, roles ( how many rows each kind has now ).
 		 */
 		public function save_price_rules( $product_id, $tiers, $roles ) {
-			global $wpdb;
-			$product_id = (int) $product_id;
-			$plan       = array();
-			if ( null !== $tiers ) {
-				$rows = array();
-				foreach ( (array) $tiers as $tier ) {
-					$quantity = isset( $tier['quantity'] ) ? (int) $tier['quantity'] : 0;
-					$price    = isset( $tier['price'] ) ? (float) wp_easycart_admin_verification()->filter_float( sanitize_text_field( (string) $tier['price'] ) ) : -1;
-					if ( $quantity < 1 || $price < 0 ) {
-						return new WP_Error( 'tier_invalid', __( 'Each price break needs a quantity of 1 or more and a price.', 'wp-easycart' ) );
-					}
-					if ( isset( $rows[ $quantity ] ) ) {
-						/* translators: %d: a quantity. */
-						return new WP_Error( 'tier_duplicate', sprintf( __( 'Two price breaks start at %d. Keep one.', 'wp-easycart' ), $quantity ) );
-					}
-					$rows[ $quantity ] = round( $price, 3 );
-				}
-				ksort( $rows );
-				$saved = array();
-				foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT quantity, price FROM ec_pricetier WHERE product_id = %d', $product_id ) ) as $row ) {
-					$saved[ (int) $row->quantity ] = round( (float) $row->price, 3 );
-				}
-				ksort( $saved );
-				if ( $rows !== $saved ) {
-					$plan['tiers'] = array(
-						'rows' => $rows,
-						'adds' => (bool) array_diff_assoc( $rows, $saved ),
-					);
-				}
-			}
-			if ( null !== $roles ) {
-				$rows  = array();
-				$known = array();
-				foreach ( $wpdb->get_col( 'SELECT role_label FROM ec_role' ) as $label ) {
-					$known[ strtolower( (string) $label ) ] = (string) $label;
-				}
-				foreach ( (array) $roles as $role ) {
-					$label = isset( $role['role'] ) ? sanitize_text_field( (string) $role['role'] ) : '';
-					$price = isset( $role['price'] ) ? (float) wp_easycart_admin_verification()->filter_float( sanitize_text_field( (string) $role['price'] ) ) : -1;
-					$key   = strtolower( $label );
-					if ( '' === $label || $price < 0 ) {
-						return new WP_Error( 'role_invalid', __( 'Each role price needs a role and a price.', 'wp-easycart' ) );
-					}
-					if ( isset( $rows[ $key ] ) ) {
-						return new WP_Error( 'role_duplicate', __( 'That role already has a price — edit or remove it first.', 'wp-easycart' ) );
-					}
-					$rows[ $key ] = array( isset( $known[ $key ] ) ? $known[ $key ] : $label, round( $price, 3 ), isset( $known[ $key ] ) );
-				}
-				$saved = array();
-				foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT role_label, role_price FROM ec_roleprice WHERE product_id = %d', $product_id ) ) as $row ) {
-					$saved[ strtolower( (string) $row->role_label ) ] = round( (float) $row->role_price, 3 );
-				}
-				$adds = false;
-				foreach ( $rows as $key => $row ) {
-					if ( ! isset( $saved[ $key ] ) || $saved[ $key ] !== $row[1] ) {
-						$adds = true;
-						if ( ! $row[2] ) {
-							return new WP_Error( 'role_unknown', __( 'That user role no longer exists.', 'wp-easycart' ) );
-						}
-					}
-				}
-				if ( $adds || count( $rows ) !== count( $saved ) ) {
-					$plan['roles'] = array(
-						'rows' => $rows,
-						'adds' => $adds,
-					);
-				}
-			}
-			foreach ( $plan as $kind => $change ) {
-				if ( $change['adds'] ) {
-					$allowed = $this->price_rules_allowed( $kind );
-					if ( is_wp_error( $allowed ) ) {
-						return $allowed;
-					}
-				}
-			}
-			if ( isset( $plan['tiers'] ) ) {
-				$wpdb->query( $wpdb->prepare( 'DELETE FROM ec_pricetier WHERE product_id = %d', $product_id ) );
-				foreach ( $plan['tiers']['rows'] as $quantity => $price ) {
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_pricetier( product_id, price, quantity ) VALUES( %d, %s, %d )', $product_id, $price, $quantity ) );
-				}
-				wp_cache_delete( 'wpeasycart-pricetiers' );
-			}
-			if ( isset( $plan['roles'] ) ) {
-				$wpdb->query( $wpdb->prepare( 'DELETE FROM ec_roleprice WHERE product_id = %d', $product_id ) );
-				foreach ( $plan['roles']['rows'] as $row ) {
-					$wpdb->query( $wpdb->prepare( 'INSERT INTO ec_roleprice( product_id, role_label, role_price ) VALUES( %d, %s, %s )', $product_id, $row[0], $row[1] ) );
-				}
-			}
-			if ( $plan ) {
-				ec_db::product_cache_changed();
+			/* 6.0.7: the rule lives in the product writer, which the WP EasyCart API writes through too. */
+			$saved = wp_easycart_product_writer::set_price_rules( $product_id, $tiers, $roles, array( $this, 'price_rules_allowed' ) );
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
 			}
 			return array(
-				'tiers' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_pricetier WHERE product_id = %d', $product_id ) ),
-				'roles' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_roleprice WHERE product_id = %d', $product_id ) ),
+				'tiers' => $saved['tiers'],
+				'roles' => $saved['roles'],
 			);
 		}
 
@@ -2514,7 +2512,11 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 					$this->importer_respond( true, 0, $line_base, __( 'Invalid file type.', 'wp-easycart' ) );
 				}
 
-				$file =  fopen( esc_url_raw( $file_path ), 'r' );
+				/* 6.0.7: the file's path as it is. esc_url_raw() is for addresses: it gave '' for a Windows path ( C:\… reads as an
+				   unknown scheme ), so every import on a Windows server stopped with a PHP error, and it would encode a space. The path
+				   is the private upload's ( resolve_token() ) or a media file's ( get_attached_file() ); never a stream wrapper. */
+				$file_path = (string) $file_path;
+				$file      = ( '' !== $file_path && false === strpos( $file_path, '://' ) && is_file( $file_path ) ) ? fopen( $file_path, 'r' ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streamed read of the import file.
 				if ( ! $file ) {
 					$this->importer_respond( true, 0, $line_base, __( 'Could not open your import file.', 'wp-easycart' ) );
 				}
@@ -3570,11 +3572,13 @@ function ec_admin_ajax_ecdv2_review_status() {
 	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_products' ) ) {
 		wp_send_json_error();
 	}
-	global $wpdb;
-	$review_id = (int) $_POST['review_id'];
-	$approved = (int) $_POST['approved'] ? 1 : 0;
-	$wpdb->query( $wpdb->prepare( 'UPDATE ec_review SET approved = %d WHERE review_id = %d', $approved, $review_id ) );
-	do_action( 'wpeasycart_review_status_updated', $review_id, $approved );
+	$review_id = isset( $_POST['review_id'] ) ? (int) $_POST['review_id'] : 0;
+	$approved  = ! empty( $_POST['approved'] ) ? 1 : 0;
+	/* 6.0.7: through the review writer, which also forgets the rating summary and product rows ( this switch only fired wpeasycart_review_status_updated ). */
+	$done = wp_easycart_review_writer::set_approved( $review_id, $approved, 'product_editor' );
+	if ( is_wp_error( $done ) ) {
+		wp_send_json_error( array( 'message' => $done->get_error_message() ) );
+	}
 	wp_send_json_success( array( 'approved' => $approved ) );
 }
 
@@ -3811,15 +3815,16 @@ function ec_admin_ajax_save_product_details_price_rules() {
 }
 if ( ! function_exists( 'wp_easycart_admin_product_new_url' ) ) {
 	/**
-	 * Add product's address: the products list with the Quick add panel open ( load_products_list() ). Every Add product goes
-	 * through Quick add ( Matt 2026-10-10 ): the editor's hidden new-product drafts ( wp_easycart_product_drafts ) are no longer
-	 * made, and a draft link from a page opened before lands here too.
+	 * Add product's address: the product builder ( 6.0.7, D5; load_products_list() ). Every Add product goes there ( Matt
+	 * 2026-10-10: one Add product, nothing made until Create, never the editor on a draft ); a draft link from a page opened before
+	 * lands here too.
 	 *
 	 * @since 6.0.4
+	 * @param array $args 6.0.7: query arguments for the builder ( category => id preselects a category ).
 	 * @return string
 	 */
-	function wp_easycart_admin_product_new_url() {
-		return admin_url( 'admin.php?page=wp-easycart-products&subpage=products&ec_admin_form_action=add-new' );
+	function wp_easycart_admin_product_new_url( $args = array() ) {
+		return add_query_arg( array_map( 'rawurlencode', (array) $args ), admin_url( 'admin.php?page=wp-easycart-products&subpage=products&ec_admin_form_action=add-new' ) );
 	}
 }
 add_action( 'wp_ajax_ec_admin_ajax_product_details_delete_category', 'ec_admin_ajax_product_details_delete_category' );
@@ -4409,7 +4414,7 @@ function ec_admin_ajax_get_optionitem_quantity_content() {
 			echo '</div>';
 		}
 	} else {
-		echo '<div id="ec_admin_no_optionitem_quantities">' . esc_attr__( 'No Option Item Quantities Setup', 'wp-easycart' ) . '</div>';
+		echo '<div id="ec_admin_no_optionitem_quantities">' . esc_attr__( 'No Variations Set Up', 'wp-easycart' ) . '</div>';
 	}
 	echo '</div>';
 	die();
@@ -4741,6 +4746,20 @@ function ec_admin_ajax_ecv2_save_option_set() {
 		die();
 	}
 
+	/* 6.0.7: made from a product in the option builder window for that product only ( scope own ): the product owns it, so other
+	   products' pickers leave it out and a change to it never reaches another product. */
+	$owner = 0;
+	if ( isset( $_POST['scope'], $_POST['product_id'] ) && 'own' === $_POST['scope'] && (int) $_POST['product_id'] > 0 && class_exists( 'wp_easycart_product_writer' ) && wp_easycart_product_writer::ready() ) {
+		if ( $wpdb->get_var( $wpdb->prepare( 'SELECT product_id FROM ec_product WHERE product_id = %d', (int) $_POST['product_id'] ) ) ) {
+			$owner = (int) $_POST['product_id'];
+			$wpdb->query( $wpdb->prepare( 'UPDATE ec_option SET owner_product_id = %d WHERE option_id = %d', $owner, $option_id ) );
+		}
+	}
+	/* 6.0.7: the window's "Name in the cart and on orders" ( empty: worked out from the label, as the option set page saves it ). */
+	if ( isset( $_POST['cart_label'] ) && class_exists( 'wp_easycart_option_names' ) && wp_easycart_option_names::ready() ) {
+		$wpdb->query( $wpdb->prepare( 'UPDATE ec_option SET option_cart_label = %s WHERE option_id = %d', trim( wp_easycart_escape_html( wp_unslash( $_POST['cart_label'] ) ) ), $option_id ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wp_easycart_escape_html(), as ecv2_option_save_set() saves it.
+	}
+
 	if ( $takes_list ) {
 		$preselect = ( $is_pro && ! empty( $_POST['preselect_first'] ) );
 		foreach ( $items as $i => $it ) {
@@ -4773,6 +4792,7 @@ function ec_admin_ajax_ecv2_save_option_set() {
 		'option_name' => $name,
 		'option_type' => $type,
 		'item_count'  => $takes_list ? count( $items ) : 0,
+		'owner'       => $owner, /* 6.0.7: the product it belongs to ( 0: the store's, for every product ) */
 		/* The panel sends the merchant here after "Create option set" on the Option Sets screens. */
 		'edit_url'    => class_exists( 'wp_easycart_admin_option_table' ) ? wp_easycart_admin_option_table::editor_url( $option_id ) : admin_url( 'admin.php?page=wp-easycart-products&subpage=option&ec_admin_form_action=edit&option_id=' . $option_id ),
 	) );

@@ -735,27 +735,7 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 		 * @return bool
 		 */
 		public static function delete_product( $product_id ) {
-			global $wpdb;
-			$product_id = (int) $product_id;
-			$product    = $wpdb->get_row( $wpdb->prepare( 'SELECT product_id, post_id FROM ec_product WHERE product_id = %d', $product_id ) );
-			if ( ! $product ) {
-				return false;
-			}
-			do_action( 'wpeasycart_product_deleting', $product_id );
-			if ( (int) $product->post_id && function_exists( 'wp_easycart_post_sync' ) ) {
-				wp_easycart_post_sync()->delete( 'product', $product_id, (int) $product->post_id, true ); /* 6.0.4: only the product's own page */
-			}
-			foreach ( array( 'ec_product', 'ec_optionitemimage', 'ec_pricetier', 'ec_roleprice', 'ec_optionitemquantity', 'ec_option_to_product', 'ec_review', 'ec_categoryitem' ) as $table ) {
-				$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . $table . ' WHERE product_id = %d', $product_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed table names.
-			}
-			if ( class_exists( 'wp_easycart_cache' ) ) {
-				wp_easycart_cache::categories_changed(); /* 6.0.4: the key before had no group and forgot nothing */
-			}
-			do_action( 'wpeasycart_product_deleted', $product_id );
-			if ( class_exists( 'ec_db' ) && method_exists( 'ec_db', 'product_cache_changed' ) ) {
-				ec_db::product_cache_changed();
-			}
-			return true;
+			return wp_easycart_product_writer::delete( $product_id ); /* 6.0.7: one way to delete a product from code */
 		}
 
 		// ---- Old addresses ----.

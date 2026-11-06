@@ -929,7 +929,11 @@ if ( ! class_exists( 'wp_easycart_admin_checkout_protection' ) ) :
 				return;
 			}
 			wp_easycart_checkout_guard::maybe_end_attack();
+			$on_page = isset( $_GET['subpage'] ) && 'checkout-protection' === sanitize_key( wp_unslash( $_GET['subpage'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of the screen.
 			if ( wp_easycart_checkout_guard::attack_active() ) {
+				if ( $on_page && class_exists( 'wp_easycart_admin_setup_protection' ) ) {
+					return; /* 6.0.7: the page draws the attack itself, with its buttons ( one banner a screen ). */
+				}
 				$attack  = wp_easycart_checkout_guard::attack();
 				$summary = wp_easycart_checkout_guard::attack_summary( (int) $attack['started'], time() );
 				$notice = wp_easycart_admin::notice_html(
@@ -964,7 +968,6 @@ if ( ! class_exists( 'wp_easycart_admin_checkout_protection' ) ) :
 				return;
 			}
 			/* The one-time "it's on" notice, but not on the page it points to ( that page marks it seen ). */
-			$on_page  = isset( $_GET['subpage'] ) && 'checkout-protection' === sanitize_key( wp_unslash( $_GET['subpage'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of the screen.
 			$settings = wp_easycart_checkout_guard::settings();
 			if ( ! $on_page && ! get_option( self::NOTICE_OPTION ) && 'off' !== $settings['level'] && wp_easycart_checkout_guard::ready() ) {
 				$notice = wp_easycart_admin::notice_html(

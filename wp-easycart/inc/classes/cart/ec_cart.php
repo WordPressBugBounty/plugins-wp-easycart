@@ -233,66 +233,46 @@ class ec_cart{
 		return false;
 	}
 	
+	/**
+	 * The preorder pickup rules a store's copy of an older payment template reads in the browser ( WP EasyCart 6.0.7's own templates
+	 * print wp_easycart_pickup::print_preorder_fields() ). 6.0.7: every weekday in order, Sunday first, then the holidays: those pages
+	 * read a weekday's rule by its position ( Object.keys( rules )[ date.getDay() ] ), so a store whose weekly rows were in another
+	 * order, or that took a day off preorders, offered the wrong days. A day without a rule is closed; a holiday reads its own Closed
+	 * switch ( it read the last weekday's ); open and close are whole hours ( those pages match them against the hour list, so a day
+	 * opening at 08:30 offered no hour ), and a day with no whole hour is closed.
+	 *
+	 * @return array
+	 */
 	public function get_preorder_schedule() {
-		global $wpdb;
-		$rules = array();
-		$day_of_weeks = array(
-			'SUN' => 'sunday',
-			'MON' => 'monday',
-			'TUE' => 'tuesday',
-			'WED' => 'wednesday',
-			'THU' => 'thursday',
-			'FRI' => 'friday',
-			'SAT' => 'saturday',
-		);
-		if ( get_option( 'ec_option_multiple_location_schedules_enabled' ) && get_option( 'ec_option_pickup_enable_locations' ) && (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location ) {
-			$schedule_standard = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_schedule.* FROM ec_schedule INNER JOIN ec_location_to_schedule ON ec_location_to_schedule.schedule_id = ec_schedule.schedule_id WHERE ec_schedule.apply_to_preorder = 1 AND ec_schedule.is_holiday = 0 AND ec_location_to_schedule.location_id = %d ORDER BY ec_schedule.schedule_id ASC', (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location ) );
-		} else {
-			$schedule_standard = $wpdb->get_results( 'SELECT * FROM ec_schedule WHERE apply_to_preorder = 1 AND is_holiday = 0 ORDER BY schedule_id ASC' );
-		}
-		foreach ( $schedule_standard as $schedule_day ) {
-			$timer_start = ( isset( $schedule_day->preorder_start ) && is_string( $schedule_day->preorder_start ) ) ? explode( ':', $schedule_day->preorder_start ) : array( '00', '00', '00', '00' );
-			$month_start = ( isset( $timer_start[0] ) ) ? $timer_start[0] : '00';
-			$day_start = ( isset( $timer_start[1] ) ) ? $timer_start[1] : '00';
-			$hour_start = ( isset( $timer_start[2] ) ) ? $timer_start[2] : '00';
-			$minute_start = ( isset( $timer_start[3] ) ) ? $timer_start[3] : '00';
-			$timer_end = ( isset( $schedule_day->preorder_end ) && is_string( $schedule_day->preorder_end ) ) ? explode( ':', $schedule_day->preorder_end ) : array( '00', '00', '00', '00' );
-			$month_end = ( isset( $timer_end[0] ) ) ? $timer_end[0] : '00';
-			$day_end = ( isset( $timer_end[1] ) ) ? $timer_end[1] : '00';
-			$hour_end = ( isset( $timer_end[2] ) ) ? $timer_end[2] : '00';
-			$minute_end = ( isset( $timer_end[3] ) ) ? $timer_end[3] : '00';
-			$rules[ $day_of_weeks[ $schedule_day->day_of_week ] ] = array(
-				'min' => ( strtotime( '+' . $month_start . ' month +' . $day_start . ' day +' . $hour_start . ' hour +' . $minute_start . ' minute', strtotime( 'next ' . $schedule_day->day_of_week ) ) - strtotime( 'next ' . $schedule_day->day_of_week ) ) / 60,
-				'max' => ( strtotime( '+' . $month_end . ' month +' . $day_end . ' day +' . $hour_end . ' hour +' . $minute_end . ' minute', strtotime( 'next ' . $schedule_day->day_of_week ) ) - strtotime( 'next ' . $schedule_day->day_of_week ) ) / 60,
-				'open' => $schedule_day->preorder_open_time,
-				'close' => $schedule_day->preorder_close_time,
-				'is_closed' => $schedule_day->preorder_closed,
+		$rule = function ( $row, $from ) {
+			$minutes = function ( $value ) use ( $from ) {
+				$parts = array_pad( array_map( 'abs', array_map( 'intval', explode( ':', (string) $value ) ) ), 4, 0 );
+				return ( strtotime( '+' . $parts[0] . ' month +' . $parts[1] . ' day +' . $parts[2] . ' hour +' . $parts[3] . ' minute', $from ) - $from ) / 60;
+			};
+			$hours = wp_easycart_pickup::hours( $row );
+			return array(
+				'min'       => $minutes( $row->preorder_start ),
+				'max'       => $minutes( $row->preorder_end ),
+				'open'      => $hours ? $hours[0] : '00:00',
+				'close'     => $hours ? sprintf( '%02d:00', (int) substr( $hours[ count( $hours ) - 1 ], 0, 2 ) + 1 ) : '00:00',
+				'is_closed' => ( ! empty( $row->preorder_closed ) || ! $hours ) ? '1' : '0',
 			);
+		};
+		$week = array();
+		foreach ( wp_easycart_pickup::rows( false ) as $schedule_day ) {
+			$week[ strtoupper( (string) $schedule_day->day_of_week ) ] = $schedule_day;
+		}
+		$rules = array();
+		foreach ( wp_easycart_pickup::DAYS as $i => $code ) {
+			if ( isset( $week[ $code ] ) ) {
+				$rules[ wp_easycart_pickup::NAMES[ $i ] ] = $rule( $week[ $code ], strtotime( 'next ' . $code ) );
+			} else {
+				$rules[ wp_easycart_pickup::NAMES[ $i ] ] = array( 'min' => 0, 'max' => 0, 'open' => '00:00', 'close' => '00:00', 'is_closed' => '1' );
+			}
 		}
 		$rules['holidays'] = array();
-		if ( get_option( 'ec_option_multiple_location_schedules_enabled' ) && get_option( 'ec_option_pickup_enable_locations' ) && (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location ) {
-			$holidays = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_schedule.* FROM ec_schedule INNER JOIN ec_location_to_schedule ON ec_location_to_schedule.schedule_id = ec_schedule.schedule_id WHERE ec_schedule.apply_to_preorder = 1 AND ec_schedule.is_holiday = 1 AND ec_location_to_schedule.location_id = %d ORDER BY ec_schedule.schedule_id ASC', (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location ) );
-		} else {
-			$holidays = $wpdb->get_results( 'SELECT * FROM ec_schedule WHERE apply_to_preorder = 1 AND is_holiday = 1 ORDER BY schedule_id ASC' );
-		}
-		foreach ( $holidays as $holiday ) {
-			$timer_start = ( isset( $holiday->preorder_start ) && is_string( $holiday->preorder_start ) ) ? explode( ':', $holiday->preorder_start ) : array( '00', '00', '00', '00' );
-			$month_start = ( isset( $timer_start[0] ) ) ? $timer_start[0] : '00';
-			$day_start = ( isset( $timer_start[1] ) ) ? $timer_start[1] : '00';
-			$hour_start = ( isset( $timer_start[2] ) ) ? $timer_start[2] : '00';
-			$minute_start = ( isset( $timer_start[3] ) ) ? $timer_start[3] : '00';
-			$timer_end = ( isset( $holiday->preorder_end ) && is_string( $holiday->preorder_end ) ) ? explode( ':', $holiday->preorder_end ) : array( '00', '00', '00', '00' );
-			$month_end = ( isset( $timer_end[0] ) ) ? $timer_end[0] : '00';
-			$day_end = ( isset( $timer_end[1] ) ) ? $timer_end[1] : '00';
-			$hour_end = ( isset( $timer_end[2] ) ) ? $timer_end[2] : '00';
-			$minute_end = ( isset( $timer_end[3] ) ) ? $timer_end[3] : '00';
-			$rules['holidays'][ $holiday->holiday_date ] = array(
-				'min' => ( strtotime( '+' . $month_start . ' month +' . $day_start . ' day +' . $hour_start . ' hour +' . $minute_start . ' minute', strtotime( $holiday->holiday_date ) ) - strtotime( $holiday->holiday_date ) ) / 60,
-				'max' => ( strtotime( '+' . $month_end . ' month +' . $day_end . ' day +' . $hour_end . ' hour +' . $minute_end . ' minute', strtotime( $holiday->holiday_date ) ) - strtotime( $holiday->holiday_date ) ) / 60,
-				'open' => date( 'H:i', strtotime( date( 'Y-m-d' ) . ' ' . $holiday->preorder_open_time ) ),
-				'close' => date( 'H:i', strtotime( date( 'Y-m-d' ) . ' ' . $holiday->preorder_close_time ) ),
-				'is_closed' => $schedule_day->preorder_closed,
-			);
+		foreach ( wp_easycart_pickup::rows( true ) as $holiday ) {
+			$rules['holidays'][ $holiday->holiday_date ] = $rule( $holiday, strtotime( $holiday->holiday_date ) );
 		}
 		return $rules;
 	}
@@ -305,17 +285,17 @@ class ec_cart{
 		} else {
 			$gmt_offset = get_option('gmt_offset');
 			if ( $gmt_offset !== false ) {
-				$timezone_offset = $gmt_offset * 3600;
 				@date_default_timezone_set( 'Etc/GMT' . ( $gmt_offset < 0 ? '+' : '-' ) . abs( $gmt_offset ) );
 			}
 		}
-		$current_time = time();
-		if ( isset( $timezone_offset ) ) {
-			$current_time += $timezone_offset;
-		}
+		/* 6.0.7: now in the store's time zone ( wp_timezone() ). A store set to a UTC offset ( "UTC-6" ) added the offset to time() and
+		   printed it in that offset's zone too, so its restaurant read the clock twice the offset away. */
+		$now = wp_easycart_pickup::now();
 		$start_hour = $start_minute = $end_hour = $end_minute = 0;
-		$holiday = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 && is_holiday = 1 AND holiday_date = %s', date( 'Y-m-d', $current_time ) ) );
+		$closed = true; /* 6.0.7: a day marked Closed on the Restaurant card ( or with no restaurant hours ) takes no order, whatever hours it keeps */
+		$holiday = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 && is_holiday = 1 AND holiday_date = %s', $now->format( 'Y-m-d' ) ) );
 		if ( $holiday ) {
+			$closed = ! empty( $holiday->restaurant_closed );
 			$start_time = explode( ':', $holiday->restaurant_start );
 			if ( is_array( $start_time ) && count( $start_time ) == 2 ) {
 				$start_hour = $start_time[0];
@@ -336,8 +316,9 @@ class ec_cart{
 				'friday' => 'FRI',
 				'saturday' => 'SAT',
 			);
-			$day = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 && is_holiday = 0 AND day_of_week = %s', $day_of_weeks[ strtolower( date( 'l', $current_time ) ) ] ) );
+			$day = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 && is_holiday = 0 AND day_of_week = %s', $day_of_weeks[ strtolower( $now->format( 'l' ) ) ] ) );
 			if ( $day ) {
+				$closed = ! empty( $day->restaurant_closed );
 				$start_time = explode( ':', $day->restaurant_start );
 				if ( is_array( $start_time ) && count( $start_time ) == 2 ) {
 					$start_hour = $start_time[0];
@@ -350,8 +331,14 @@ class ec_cart{
 				}
 			}
 		}
-		$now_hour = (int) date( 'G', $current_time );
-		$now_minute = (int) date( 'i', $current_time );
+		$now_hour = (int) $now->format( 'G' );
+		$now_minute = (int) $now->format( 'i' );
+		if ( $closed ) {
+			$start_hour   = 0;
+			$start_minute = 0;
+			$end_hour     = 0;
+			$end_minute   = 0;
+		}
 		return (object) array(
 			'start_hour' => (int) $start_hour,
 			'start_minute' => (int) $start_minute,
@@ -359,11 +346,15 @@ class ec_cart{
 			'end_minute' => (int) $end_minute,
 			'now_hour' => (int) $now_hour,
 			'now_minute' => (int) $now_minute,
+			'closed' => (bool) $closed,
 		);
 	}
 
 	public function is_restaurant_open() {
 		$today_hours = $this->get_restaurant_hours();
+		if ( ! empty( $today_hours->closed ) ) {
+			return false;
+		}
 		if ( $today_hours->start_hour > $today_hours->now_hour ) {
 			return false;
 		}

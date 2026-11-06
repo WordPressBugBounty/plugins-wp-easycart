@@ -239,7 +239,7 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 			$p = __( 'Products', 'wp-easycart' );
 			$add( 'wpec_products', $p, '', $a . 'wp-easycart-products&subpage=products', 'catalog items list' );
 			$add( 'wpec_products', __( 'Inventory', 'wp-easycart' ), $p, $a . 'wp-easycart-products&subpage=inventory', 'stock quantity' );
-			$add( 'wpec_products', __( 'Option Sets', 'wp-easycart' ), $p, $a . 'wp-easycart-products&subpage=option', 'variants options sizes colors swatches' );
+			$add( 'wpec_products', __( 'Option Sets', 'wp-easycart' ), $p, $a . 'wp-easycart-products&subpage=option', 'variations variants options sizes colors swatches' );
 			$add( 'wpec_products', __( 'Categories', 'wp-easycart' ), $p, $a . 'wp-easycart-products&subpage=category', 'collections groups' );
 			$add( 'wpec_products', __( 'Menus', 'wp-easycart' ), $p, $a . 'wp-easycart-products&subpage=menus', 'store menu levels' );
 			$add( 'wpec_products', __( 'Manufacturers', 'wp-easycart' ), $p, $a . 'wp-easycart-products&subpage=manufacturers', 'brands' );
@@ -281,6 +281,10 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 							);
 						}
 					}
+					/* 6.0.7 ( D15 ): the two lists that left the Settings menu open in dialogs on Settings › Products. */
+					$p = $s . ' › ' . __( 'Products', 'wp-easycart' );
+					$add( '', __( 'Page sizes shoppers pick from', 'wp-easycart' ), $p, $a . 'wp-easycart-settings&subpage=products#ecpr_sizes_dialog', 'per page options products per page page size perpage pagination' );
+					$add( '', __( 'Price ranges', 'wp-easycart' ), $p, $a . 'wp-easycart-settings&subpage=products#ecpr_prices_dialog', 'price points pricepoint price filter buckets sidebar' );
 				}
 			}
 			if ( self::can( 'wpec_manager' ) && class_exists( 'wp_easycart_admin_extensions' ) ) {
@@ -334,7 +338,7 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 			if ( self::can( 'wpec_products' ) ) {
 				$out[] = self::item( 'action', __( 'Add product', 'wp-easycart' ), $where, function_exists( 'wp_easycart_admin_product_new_url' ) ? wp_easycart_admin_product_new_url() : admin_url( $a . 'wp-easycart-products&subpage=products&ec_admin_form_action=add-new' ), array( 'k' => 'new product create item' ) );
 				$out[] = self::item( 'action', __( 'Add category', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-products&subpage=category' ) . '#wpec-add-new', array( 'k' => 'new category create' ) );
-				$out[] = self::item( 'action', __( 'Add option set', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-products&subpage=option' ) . '#wpec-add-new', array( 'k' => 'new option set variants create' ) );
+				$out[] = self::item( 'action', __( 'Add option set', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-products&subpage=option' ) . '#wpec-add-new', array( 'k' => 'new option set variations variants create' ) );
 				$out[] = self::item( 'action', __( 'Add manufacturer', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-products&subpage=manufacturers' ) . '#wpec-add-new', array( 'k' => 'new brand create' ) );
 				$out[] = self::item( 'action', __( 'Import products', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-products&subpage=import' ), array( 'k' => 'import woocommerce square csv' ) );
 			}

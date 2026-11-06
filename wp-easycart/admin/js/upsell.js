@@ -80,6 +80,9 @@
 		return $( '#ec_admin_upsell_popup' );
 	}
 
+	/* 6.0.7: the control that opened the popup gets the focus back when it closes ( the product builder's Pro kinds and switches ). */
+	var opener = null;
+
 	function open( key, feature ) {
 		var $popup = popup_for( key );
 		if ( ! $popup.length ) {
@@ -89,6 +92,7 @@
 			return;
 		}
 		apply( $popup.find( '.ecv2-upsell' ), key, feature );
+		opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
 		$popup.attr( 'data-upsell-feature', feature || '' );
 		track( 'open', key, feature );
 		$popup.stop( true, true ).css( 'display', 'flex' ).hide().fadeIn( 160 );
@@ -112,6 +116,11 @@
 	function close() {
 		$( '#ec_admin_upsell_popup, #ec_admin_premium_popup' ).stop( true, true ).fadeOut( 140 );
 		$( 'body' ).removeClass( 'ecv2-upsell-lock' );
+		var back = opener;
+		opener = null;
+		if ( back && back.focus && document.body.contains( back ) ) {
+			try { back.focus( { preventScroll: true } ); } catch ( err ) { back.focus(); }
+		}
 	}
 
 	/* Page context: the panel's server-rendered context, or the locked page's. */
@@ -147,7 +156,12 @@
 		if ( e.target === this ) { close(); }
 	} );
 	$( document ).on( 'keydown', function( e ) {
-		if ( e.key === 'Escape' && $( '#ec_admin_upsell_popup, #ec_admin_premium_popup' ).is( ':visible' ) ) { close(); }
+		if ( e.key === 'Escape' && $( '#ec_admin_upsell_popup, #ec_admin_premium_popup' ).is( ':visible' ) ) {
+			close();
+			/* 6.0.7: only the upgrade window. A window under it ( New category, the builder ) keeps what was typed: its own
+			   Escape handler on document was bound after this one, at open, so it is skipped. */
+			e.stopImmediatePropagation();
+		}
 	} );
 	/* Locked preview blocks are focusable; Enter/Space opens. */
 	$( document ).on( 'keydown', '.ecv2-locked-preview', function( e ) {

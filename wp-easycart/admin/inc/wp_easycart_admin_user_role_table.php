@@ -96,7 +96,7 @@ if ( ! class_exists( 'wp_easycart_admin_user_role_table' ) ) :
 					break;
 				case 'role_access':
 					if ( self::is_pro() ) { echo '<label class="ecv2-toggle ecv2-toggle-sm"><input type="checkbox" class="ecv2-role-access" data-id="' . esc_attr( $result->role_id ) . '"' . ( $result->admin_access ? ' checked' : '' ) . ' /><span class="ecv2-toggle-slider"></span></label>' . ( $result->admin_access ? ' <span class="ecv2-sub" style="display:inline">' . esc_html__( 'can use the remote admin app', 'wp-easycart' ) . '</span>' : '' ); }
-					else { echo '<span class="ecv2-chip" title="' . esc_attr( wp_easycart_admin_edition::requires_text( __( 'Remote admin access', 'wp-easycart' ), 'pro' ) ) . '"><span class="dashicons dashicons-lock" style="font-size:12px;width:12px;height:12px"></span> ' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>'; }
+					else { echo '<span class="ecv2-chip ecv2-chip-plan" title="' . esc_attr( wp_easycart_admin_edition::requires_text( __( 'Remote admin access', 'wp-easycart' ), 'pro' ) ) . '"><span class="dashicons dashicons-lock" style="font-size:12px;width:12px;height:12px"></span> ' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>'; }
 					break;
 				case 'role_users':
 					$n = (int) $result->user_count;
@@ -233,13 +233,10 @@ function ecv2_role_price_rules_guard() {
 
 add_action( 'wp_ajax_ecv2_role_create', 'ecv2_role_create' );
 function ecv2_role_create() {
-	ecv2_role_guard(); global $wpdb;
-	$label = isset( $_POST['label'] ) ? sanitize_text_field( wp_unslash( $_POST['label'] ) ) : '';
-	if ( '' === $label ) { wp_send_json_error( array( 'message' => __( 'A role name is required.', 'wp-easycart' ) ) ); }
-	if ( $wpdb->get_var( $wpdb->prepare( 'SELECT role_id FROM ec_role WHERE role_label = %s', $label ) ) ) { wp_send_json_error( array( 'message' => __( 'A role with that name already exists.', 'wp-easycart' ) ) ); }
-	$wpdb->insert( 'ec_role', array( 'role_label' => $label, 'admin_access' => 0 ) );
-	$id = (int) $wpdb->insert_id;
-	do_action( 'wpeasycart_user_role_added', $id );
+	ecv2_role_guard();
+	/* 6.0.7: through wp_easycart_role_writer ( the WP EasyCart API makes roles the same way ). */
+	$id = wp_easycart_role_writer::create( isset( $_POST['label'] ) ? wp_unslash( $_POST['label'] ) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the writer cleans the name.
+	if ( is_wp_error( $id ) ) { wp_send_json_error( array( 'message' => $id->get_error_message() ) ); }
 	wp_send_json_success( array( 'role_id' => $id, 'edit_url' => wp_easycart_admin_user_role_table::editor_url( $id ) ) );
 }
 
@@ -263,39 +260,19 @@ function ecv2_role_save() {
 	$label = isset( $d['name'] ) ? sanitize_text_field( $d['name'] ) : $role->role_label;
 	if ( '' === $label ) { wp_send_json_error( array( 'message' => __( 'A role name is required.', 'wp-easycart' ) ) ); }
 	if ( ecv2_role_is_master( $id ) ) { $label = $role->role_label; }
-	$renamed_from = '';
-	if ( $label !== $role->role_label ) {
-		if ( $wpdb->get_var( $wpdb->prepare( 'SELECT role_id FROM ec_role WHERE role_label = %s AND role_id != %d', $label, $id ) ) ) { wp_send_json_error( array( 'message' => __( 'A role with that name already exists.', 'wp-easycart' ) ) ); }
-		$renamed_from = $role->role_label;
-		/* user_level stores the label — cascade */
-		$wpdb->query( $wpdb->prepare( 'UPDATE ec_user SET user_level = %s WHERE user_level = %s', $label, $role->role_label ) );
-		$wpdb->query( $wpdb->prepare( 'UPDATE ec_roleprice SET role_label = %s WHERE role_label = %s', $label, $role->role_label ) );
-		$wpdb->query( $wpdb->prepare( 'UPDATE ec_roleaccess SET role_label = %s WHERE role_label = %s', $label, $role->role_label ) );
-	}
-	$access = (int) $role->admin_access; $panels = array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT admin_panel FROM ec_roleaccess WHERE role_label = %s', $label ) ) );
+	/* 6.0.7: the rename ( customers, role prices, admin panels and wpeasycart_user_role_renamed ) and the save are
+	   wp_easycart_role_writer::update(); remote admin access and its panels stay Pro. */
+	$changes = array( 'label' => $label );
+	$panels  = null;
 	if ( wp_easycart_admin_user_role_table::is_pro() ) {
-		$access = ! empty( $d['admin_access'] ) ? 1 : 0;
+		$changes['admin_access'] = ! empty( $d['admin_access'] ) ? 1 : 0;
 		$allowed = array_keys( wp_easycart_admin_user_role_editor_v2::panels() );
 		$panels = isset( $d['panels'] ) && is_array( $d['panels'] ) ? array_values( array_intersect( array_map( 'sanitize_key', $d['panels'] ), $allowed ) ) : array();
-		$wpdb->delete( 'ec_roleaccess', array( 'role_label' => $label ) );
-		if ( $access ) { foreach ( $panels as $p ) { $wpdb->insert( 'ec_roleaccess', array( 'role_label' => $label, 'admin_panel' => $p ) ); } }
 	}
-	$wpdb->update( 'ec_role', array( 'role_label' => $label, 'admin_access' => $access ), array( 'role_id' => $id ) );
-	if ( '' !== $renamed_from ) {
-		/**
-		 * A role was renamed, after its users, role prices and admin access moved to the new name. Anything else that saved
-		 * the role's name follows it here ( WP EasyCart PRO's Customer role offer conditions; 6.0.6: Limit Access rules,
-		 * wp_easycart_page_access::role_renamed(), and Flex-Fee rules, ec_tax::fee_role_renamed() ).
-		 *
-		 * @since 6.0.4
-		 *
-		 * @param int    $id           ec_role.role_id.
-		 * @param string $label        The new name ( ec_role.role_label, ec_user.user_level ).
-		 * @param string $renamed_from The old name.
-		 */
-		do_action( 'wpeasycart_user_role_renamed', $id, $label, $renamed_from );
-	}
-	do_action( 'wpeasycart_user_role_updated', $id );
+	$saved = wp_easycart_role_writer::update( $id, $changes, array( 'panels' => $panels ) );
+	if ( is_wp_error( $saved ) ) { wp_send_json_error( array( 'message' => $saved->get_error_message() ) ); }
+	$label        = $saved['label'];
+	$renamed_from = $saved['renamed_from'];
 	$ed = new wp_easycart_admin_user_role_editor_v2(); $ed->load( $id );
 	$answer = array(
 		'message' => __( 'Saved', 'wp-easycart' ),
@@ -532,15 +509,9 @@ function ecv2_role_delete() {
 	ecv2_role_guard(); global $wpdb;
 	$id = isset( $_POST['role_id'] ) ? (int) $_POST['role_id'] : 0; $role = ecv2_role_row( $id );
 	if ( ! $role ) { wp_send_json_error( array( 'message' => __( 'Role not found.', 'wp-easycart' ) ) ); }
-	if ( ecv2_role_is_master( $id ) ) { wp_send_json_error( array( 'message' => __( 'Built-in roles cannot be deleted.', 'wp-easycart' ) ) ); }
-	$to = ecv2_role_row( isset( $_POST['to_role_id'] ) ? (int) $_POST['to_role_id'] : 2 ); if ( ! $to ) { $to = ecv2_role_row( 2 ); }
-	$snap = array( 'role' => (array) $role, 'prices' => $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_roleprice WHERE role_label = %s', $role->role_label ), ARRAY_A ), 'access' => $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_roleaccess WHERE role_label = %s', $role->role_label ), ARRAY_A ), 'users' => array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM ec_user WHERE user_level = %s', $role->role_label ) ) ), 'moved_to' => $to ? $to->role_label : 'shopper' );
-	do_action( 'wpeasycart_user_role_deleting', $id );
-	$wpdb->query( $wpdb->prepare( 'UPDATE ec_user SET user_level = %s WHERE user_level = %s', $snap['moved_to'], $role->role_label ) );
-	$wpdb->delete( 'ec_roleprice', array( 'role_label' => $role->role_label ) );
-	$wpdb->delete( 'ec_roleaccess', array( 'role_label' => $role->role_label ) );
-	$wpdb->delete( 'ec_role', array( 'role_id' => $id ) );
-	do_action( 'wpeasycart_user_role_deleted', $id );
+	/* 6.0.7: through wp_easycart_role_writer, which answers what it deleted for the undo below. */
+	$snap = wp_easycart_role_writer::delete( $id, isset( $_POST['to_role_id'] ) ? (int) $_POST['to_role_id'] : 2 );
+	if ( is_wp_error( $snap ) ) { wp_send_json_error( array( 'message' => $snap->get_error_message() ) ); }
 	wp_cache_flush();
 	$undo = 'role_' . time() . '_' . wp_rand( 100, 999 ); set_transient( 'ec_role_undo_' . $undo, $snap, 15 * MINUTE_IN_SECONDS );
 	wp_send_json_success( array( 'undo' => $undo, 'message' => sprintf( __( 'Deleted “%1$s” — %2$d users moved to “%3$s”, %4$d role prices removed.', 'wp-easycart' ), wp_unslash( $role->role_label ), count( $snap['users'] ), wp_unslash( $snap['moved_to'] ), count( $snap['prices'] ) ) ) );

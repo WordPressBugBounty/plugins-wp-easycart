@@ -678,6 +678,7 @@ class wp_easycart_admin_payment_v2 {
 		return array(
 			'ec_option_stripe_enable_apple_pay' => __( 'Apple / Google Pay', 'wp-easycart' ),
 			'ec_option_stripe_link'             => 'Link',
+			'ec_option_stripe_amazon_pay'       => 'Amazon Pay',
 			'ec_option_stripe_affirm'           => 'Affirm',
 			'ec_option_stripe_afterpay'         => self::afterpay_name(),
 			'ec_option_stripe_klarna'           => 'Klarna',
@@ -700,6 +701,64 @@ class wp_easycart_admin_payment_v2 {
 			'ec_option_stripe_konbini'          => 'Konbini',
 			'ec_option_stripe_oxxo'             => 'OXXO',
 		);
+	}
+
+	/**
+	 * Where Stripe offers Amazon Pay: the business countries and the currency each charges in ( 6.0.7; the same rules WP EasyCart
+	 * PRO 6.0.7 applies when it asks Stripe for the method: wp_easycart_pro_stripe_amazon_pay_rules() ).
+	 *
+	 * @since 6.0.7
+	 * @return array country => currencies.
+	 */
+	public static function stripe_amazon_pay_rules() {
+		if ( function_exists( 'wp_easycart_pro_stripe_amazon_pay_rules' ) ) {
+			return (array) wp_easycart_pro_stripe_amazon_pay_rules();
+		}
+		$rules = array(
+			'US' => array( 'USD' ),
+			'GB' => array( 'GBP' ),
+		);
+		foreach ( array( 'AT', 'BE', 'CY', 'FR', 'DE', 'IE', 'IT', 'LU', 'NL', 'PT', 'ES' ) as $country ) {
+			$rules[ $country ] = array( 'EUR' );
+		}
+		return $rules;
+	}
+
+	/**
+	 * Whether Stripe offers Amazon Pay to this Stripe account: its business country and currency ( Settings › Payment › Stripe ).
+	 *
+	 * @since 6.0.7
+	 * @return bool
+	 */
+	public static function stripe_amazon_pay_fits() {
+		$rules    = self::stripe_amazon_pay_rules();
+		$country  = strtoupper( (string) get_option( 'ec_option_stripe_company_country', '' ) );
+		$currency = strtoupper( (string) get_option( 'ec_option_stripe_currency', '' ) );
+		if ( '' === $country ) {
+			$country = self::store_country();
+		}
+		return isset( $rules[ $country ] ) && in_array( '' !== $currency ? $currency : ( isset( $rules[ $country ][0] ) ? $rules[ $country ][0] : '' ), $rules[ $country ], true );
+	}
+
+	/**
+	 * Whether Amazon Pay can be turned on through Stripe here: Stripe takes the card payments, the store's plan includes Stripe's other
+	 * ways to pay, and its WP EasyCart PRO asks Stripe for Amazon Pay ( 6.0.7 ): '' ( yes ), stripe ( Stripe is not the processor ),
+	 * pro ( the plan ), update ( an older WP EasyCart PRO ), country ( Stripe does not offer it for the account's country or currency ).
+	 *
+	 * @since 6.0.7
+	 * @return string
+	 */
+	public static function stripe_amazon_pay_lock() {
+		if ( ! in_array( (string) self::active( 'live' ), array( 'stripe_connect', 'stripe' ), true ) ) {
+			return 'stripe';
+		}
+		if ( ! self::pro_active() ) {
+			return 'pro';
+		}
+		if ( ! class_exists( 'wp_easycart_admin_pro_gate' ) || ! wp_easycart_admin_pro_gate::is_enabled( array( 'min_version' => '6.0.7' ) ) ) {
+			return 'update';
+		}
+		return self::stripe_amazon_pay_fits() ? '' : 'country';
 	}
 
 	/** Keys of every enabled gateway that is currently in sandbox / test mode. */
@@ -834,28 +893,50 @@ class wp_easycart_admin_payment_v2 {
 	/* Onboarding URLs ( same endpoints and return handlers as before )     */
 	/* ------------------------------------------------------------------ */
 
-	/** array( 'live' => url, 'test' => url ) for Connect-style gateways; empty for the rest. */
-	public static function connect_urls( $key ) {
+	/**
+	 * 6.0.7 ( Matt: the Stripe panels showed the signing secrets on screen ): a secret in a gateway's own panel, drawn as dots with Show
+	 * beside it, as the declared forms' secrets ( .ecpay-secret ). The field keeps its name, id and value, so the panel's save reads it
+	 * as before. Password managers are told to leave it alone ( a password box would otherwise be offered the WordPress login ).
+	 *
+	 * @param string $name        The option, also the field's id.
+	 * @param string $value       Saved value.
+	 * @param string $placeholder Placeholder.
+	 * @return string
+	 */
+	public static function secret_input( $name, $value, $placeholder = '' ) {
+		return '<span class="ecpay-secret"><input type="password" name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" /><button type="button" class="ecv2-btn ecv2-btn-sm ecpay-reveal" aria-controls="' . esc_attr( $name ) . '" aria-pressed="false">' . esc_html__( 'Show', 'wp-easycart' ) . '</button></span>';
+	}
+
+	/**
+	 * array( 'live' => url, 'test' => url ) for Connect-style gateways; empty for the rest.
+	 *
+	 * @param string $key  Gateway key.
+	 * @param string $back '' ( Settings › Payment ) | setup ( 6.0.7: Store setup › Payments ).
+	 * @return array
+	 */
+	public static function connect_urls( $key, $back = '' ) {
 		$admin = esc_url_raw( admin_url() );
+		$back  = ( 'setup' === $back ) ? 'setup' : '';
 		switch ( $key ) {
 			case 'stripe_connect':
 				/* 6.0.4: through admin-post to WP EasyCart Connect's /stripe-v2/ ( wp_easycart_stripe_connect_relay ), same return handler. */
 				return array(
-					'live' => wp_easycart_stripe_connect_relay::connect_url( false ),
-					'test' => wp_easycart_stripe_connect_relay::connect_url( true ),
+					'live' => wp_easycart_stripe_connect_relay::connect_url( false, $back ),
+					'test' => wp_easycart_stripe_connect_relay::connect_url( true, $back ),
 				);
 			case 'square':
 				/* 6.0.4: through admin-post to WP EasyCart Connect's /square-v3/ ( wp_easycart_square_relay ), same return handler. */
 				return array(
-					'live' => wp_easycart_square_relay::connect_url( false ),
-					'test' => wp_easycart_square_relay::connect_url( true ),
+					'live' => wp_easycart_square_relay::connect_url( false, $back ),
+					'test' => wp_easycart_square_relay::connect_url( true, $back ),
 				);
 			case 'paypal':
 				/* 6.0.2: WP EasyCart Connect's /paypal-v3/ onboarding ( wp_easycart_paypal_connect ), same return handler. */
 				$nonce = wp_create_nonce( 'wp-easycart-paypal' );
+				$setup = 'setup' === $back ? '&is_setup=true' : '';
 				return array(
-					'live' => wp_easycart_paypal_connect::onboard_url( 'production', $admin . '?wpeasycart_paypal_onboard=production&wp_easycart_nonce=' . $nonce ),
-					'test' => wp_easycart_paypal_connect::onboard_url( 'sandbox', $admin . '?wpeasycart_paypal_onboard=sandbox&wp_easycart_nonce=' . $nonce ),
+					'live' => wp_easycart_paypal_connect::onboard_url( 'production', $admin . '?wpeasycart_paypal_onboard=production' . $setup . '&wp_easycart_nonce=' . $nonce ),
+					'test' => wp_easycart_paypal_connect::onboard_url( 'sandbox', $admin . '?wpeasycart_paypal_onboard=sandbox' . $setup . '&wp_easycart_nonce=' . $nonce ),
 				);
 		}
 		return array();
@@ -1252,6 +1333,46 @@ class wp_easycart_admin_payment_v2 {
 		 * @param string $country ISO code or ''.
 		 */
 		return array_values( (array) apply_filters( 'wp_easycart_stripe_local_methods', $rows, $country ) );
+	}
+
+	/**
+	 * A Stripe method row's option, the currencies Stripe takes it in ( none = any ) and what kind of payment it is ( 6.0.7: Store setup ›
+	 * Payments lists the local ones in What shoppers can pay with; the same lists WP EasyCart PRO's Stripe panels use ).
+	 *
+	 * @since 6.0.7
+	 *
+	 * @param string $row_id Row id, e.g. stripe_use_klarna.
+	 * @return array|null option, currencies, kind ( later | bank | wallet | voucher )
+	 */
+	public static function stripe_method_info( $row_id ) {
+		$map = array(
+			'stripe_use_affirm'     => array( 'ec_option_stripe_affirm', array( 'USD' ), 'later' ),
+			'stripe_use_afterpay'   => array( 'ec_option_stripe_afterpay', array( 'USD', 'CAD', 'GBP', 'AUD', 'NZD', 'EUR' ), 'later' ),
+			'stripe_use_klarna'     => array( 'ec_option_stripe_klarna', array( 'EUR', 'USD', 'GBP', 'DKK', 'SEK', 'NOK' ), 'later' ),
+			'stripe_use_bacs'       => array( 'ec_option_stripe_bacs', array( 'GBP' ), 'bank' ),
+			'stripe_use_becs'       => array( 'ec_option_stripe_becs', array( 'AUD' ), 'bank' ),
+			'stripe_use_sepa'       => array( 'ec_option_stripe_sepa', array( 'EUR' ), 'bank' ),
+			'stripe_use_ideal'      => array( 'ec_option_stripe_enable_ideal', array( 'EUR' ), 'bank' ),
+			'stripe_use_bancontact' => array( 'ec_option_stripe_bancontact', array( 'EUR' ), 'bank' ),
+			'stripe_use_eps'        => array( 'ec_option_stripe_eps', array( 'EUR' ), 'bank' ),
+			'stripe_use_blik'       => array( 'ec_option_stripe_blik', array( 'PLN' ), 'bank' ),
+			'stripe_use_p24'        => array( 'ec_option_stripe_p24', array( 'EUR', 'PLN' ), 'bank' ),
+			'stripe_use_fpx'        => array( 'ec_option_stripe_fpx', array( 'MYR' ), 'bank' ),
+			'stripe_use_grabpay'    => array( 'ec_option_stripe_grabpay', array( 'SGD', 'MYR' ), 'wallet' ),
+			'stripe_use_paynow'     => array( 'ec_option_stripe_paynow', array( 'SGD' ), 'bank' ),
+			'stripe_use_promptpay'  => array( 'ec_option_stripe_promptpay', array( 'THB' ), 'bank' ),
+			'stripe_use_pix'        => array( 'ec_option_stripe_pix', array( 'BRL' ), 'bank' ),
+			'stripe_use_alipay'     => array( 'ec_option_stripe_alipay', array(), 'wallet' ),
+			'stripe_use_wechatpay'  => array( 'ec_option_stripe_wechat', array(), 'wallet' ),
+		);
+		if ( ! isset( $map[ $row_id ] ) ) {
+			return null;
+		}
+		return array(
+			'option'     => $map[ $row_id ][0],
+			'currencies' => $map[ $row_id ][1],
+			'kind'       => $map[ $row_id ][2],
+		);
 	}
 
 	/** A Stripe method row's name ( Afterpay by country ). */
@@ -1948,7 +2069,7 @@ class wp_easycart_admin_payment_v2 {
 		ob_start();
 		self::render_logo( $key, $gw );
 		$logo = ob_get_clean();
-		$tag  = $is_first ? '<span class="ecpay-rec">' . esc_html__( 'Recommended', 'wp-easycart' ) . '</span>' : '';
+		$tag  = ''; /* 6.0.7: no "Recommended" between Stripe and Square, which are equal partners ( $is_first is kept for older callers ) */
 		if ( $s['locked'] ) {
 			echo '<button type="button" class="ecpay-suggest-btn is-locked" onclick="ecst.upsell( \'' . esc_js( $key ) . '\' ); return false;">' . $logo . esc_html( $gw['label'] ) . ' ' . self::svg( 'lock' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts, static SVG.
 			return;
@@ -2186,7 +2307,7 @@ class wp_easycart_admin_payment_v2 {
 	}
 
 	/** Onboarding return codes that the legacy page did not turn into a message. */
-	private static function render_flash() {
+	public static function render_flash() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only flash codes set by the onboarding redirects.
 		$success = isset( $_GET['success'] ) ? sanitize_key( wp_unslash( $_GET['success'] ) ) : '';
 		$error   = isset( $_GET['error'] ) ? sanitize_key( wp_unslash( $_GET['error'] ) ) : '';

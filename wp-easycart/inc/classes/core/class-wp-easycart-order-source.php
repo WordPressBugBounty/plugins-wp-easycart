@@ -619,6 +619,7 @@ if ( ! class_exists( 'wp_easycart_order_source' ) ) :
 				'direct'   => __( 'Direct', 'wp-easycart' ),
 				'staff'    => __( 'Staff', 'wp-easycart' ),
 				'renewal'  => __( 'Renewal', 'wp-easycart' ),
+				'api'      => __( 'API', 'wp-easycart' ),
 			);
 		}
 
@@ -796,21 +797,24 @@ if ( ! class_exists( 'wp_easycart_order_source' ) ) :
 		 * Save where a new order came from. ec_db calls this right after each insert.
 		 *
 		 * @param int    $order_id Order.
-		 * @param string $kind     checkout ( the shopper's visits ) | staff | renewal.
+		 * @param string $kind     checkout ( the shopper's visits ) | staff | renewal | api ( 6.0.7 ).
+		 * @param string $name     api: where the other system says the order came from.
 		 */
-		public static function stamp( $order_id, $kind = 'checkout' ) {
+		public static function stamp( $order_id, $kind = 'checkout', $name = '' ) {
 			global $wpdb;
 			$order_id = (int) $order_id;
 			if ( $order_id <= 0 || ! self::ready() ) {
 				return;
 			}
 			$data = null;
-			if ( 'staff' === $kind || 'renewal' === $kind ) {
-				$row = array(
+			if ( 'staff' === $kind || 'renewal' === $kind || 'api' === $kind ) {
+				/* 6.0.7: an order the WP EasyCart API made is type api, named for where the other system says it came from ( Amazon, Phone ). */
+				$name = 'api' === $kind ? self::cut( sanitize_text_field( (string) $name ), 100 ) : '';
+				$row  = array(
 					'source_type'      => $kind,
-					'source_name'      => '',
+					'source_name'      => $name,
 					'last_source_type' => $kind,
-					'last_source_name' => '',
+					'last_source_name' => $name,
 					'source_data'      => wp_json_encode(
 						array(
 							'v'    => 1,
@@ -1153,7 +1157,7 @@ if ( ! class_exists( 'wp_easycart_order_source' ) ) :
 			<div class="ecdv2-card ecodv2-card-source">
 				<div class="ecdv2-card-header">
 					<h3 class="ecdv2-card-title"><?php esc_html_e( 'Source', 'wp-easycart' ); ?></h3>
-					<span class="ecv2-cl-pro-badge"><?php echo esc_html( $badge ); ?></span>
+					<span class="ecv2-cl-pro-badge <?php echo esc_attr( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::chip_state( $badge ) : '' ); ?>"><?php echo esc_html( $badge ); ?></span>
 				</div>
 				<div class="ecdv2-card-body">
 					<div class="ecodv2-source-lead"><?php echo self::chip( $row->source_type, $row->source_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- chip() escapes every part. ?></div>
@@ -1199,7 +1203,7 @@ if ( ! class_exists( 'wp_easycart_order_source' ) ) :
 			<div class="ecrp-sources is-locked">
 				<div class="ecrp-sources-head">
 					<h3><?php esc_html_e( 'Sales by source', 'wp-easycart' ); ?></h3>
-					<span class="ecv2-cl-pro-badge"><?php echo esc_html( $badge ); ?></span>
+					<span class="ecv2-cl-pro-badge <?php echo esc_attr( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::chip_state( $badge ) : '' ); ?>"><?php echo esc_html( $badge ); ?></span>
 				</div>
 				<button type="button" class="ecrp-sources-locked" onclick="<?php echo esc_attr( $onclick ); ?>">
 					<span class="ecrp-sources-example" aria-hidden="true">

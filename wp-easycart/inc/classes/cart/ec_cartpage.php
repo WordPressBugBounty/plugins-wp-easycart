@@ -67,6 +67,21 @@ class ec_cartpage {
 	 * @var string
 	 */
 	public $checkout_step_now = '';
+	/**
+	 * The place whose totals load_cart_total_lines() is drawing without shipping ( cart | checkout_info, '' otherwise ): the Shipping
+	 * line then says it is worked out at the next step ( get_shipping_total() ).
+	 *
+	 * @since 6.0.7
+	 * @var string
+	 */
+	private $shipping_wait_now = '';
+	/**
+	 * The totals without shipping, worked out once a request ( false: not yet; wp_easycart_shipping_wait::totals() ).
+	 *
+	 * @since 6.0.7
+	 * @var ec_order_totals|null|false
+	 */
+	private $totals_before_shipping = false;
 
 	function __construct( $is_affirm = false ) {
 		$this->is_affirm = $is_affirm;
@@ -537,6 +552,9 @@ class ec_cartpage {
 		} else {
 			include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart_success.php' );
 		}
+		if ( isset( $order ) && function_exists( 'wp_easycart_google_ads_purchase' ) ) { /* 6.0.7: for a store's own copy of ec_cart_success.php ( once an order ) */
+			wp_easycart_google_ads_purchase( $order );
+		}
 		wp_easycart_order_currency::pop();
 
 		// Update Cart Success Print Variable
@@ -869,6 +887,9 @@ class ec_cartpage {
 				include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_success.php' );
 			else
 				include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart_success.php' );
+			if ( isset( $order ) && function_exists( 'wp_easycart_google_ads_purchase' ) ) { /* 6.0.7: for a store's own copy of ec_cart_success.php ( once an order ) */
+				wp_easycart_google_ads_purchase( $order );
+			}
 			wp_easycart_order_currency::pop();
 
 		} else if ( isset( $_GET['ec_page'] ) && $_GET['ec_page'] == "third_party" ) {
@@ -1241,7 +1262,7 @@ class ec_cartpage {
 
 				if ( get_option( 'ec_option_collect_shipping_for_subscriptions' ) && get_option( 'ec_option_use_shipping' ) && $product->is_shippable ) {
 					$ship_price_total = ( $product->price + $option_total ) * $subscription_quantity + $option_total_onetime;
-					$ship_weight_total = ( $product->weight + $option_weight ) * $subscription_quantity + $option_weight_onetime;
+					$ship_weight_total = ( ( ( (float) $product->weight <= 0 && class_exists( 'wp_easycart_packages' ) && method_exists( 'wp_easycart_packages', 'default_weight' ) ) ? wp_easycart_packages::default_weight() : $product->weight ) + $option_weight ) * $subscription_quantity + $option_weight_onetime; /* 6.0.7: the store's default weight for a product without one */
 					$ship_quantity = $subscription_quantity;
 				} else {
 					$ship_price_total = 0;
@@ -1761,12 +1782,66 @@ class ec_cartpage {
 		}
 	}
 
-	public function load_cart_total_lines( $is_page_1 = false ) {
+	/**
+	 * The totals lines ( ec_cart_totals.php, a store's copy first ).
+	 *
+	 * 6.0.7: while the store hides rates until an address is entered, the cart page's lines ( $is_page_1 ) and the classic details
+	 * step's ( $step checkout_info, ec_checkout_summary.php ) come from the totals without shipping ( wp_easycart_shipping_wait ), and
+	 * a marker after them keeps the cart's AJAX updates that way.
+	 *
+	 * @param bool   $is_page_1 The cart page.
+	 * @param string $step      The classic checkout step whose summary draws them ( checkout_info | checkout_shipping | checkout_payment ).
+	 */
+	public function load_cart_total_lines( $is_page_1 = false, $step = '' ) {
+		$wpec_wait_place  = ( $is_page_1 ) ? 'cart' : (string) $step;
+		$wpec_wait_totals = $this->shipping_wait_totals( $wpec_wait_place );
+		$wpec_wait_kept   = null;
+		if ( $wpec_wait_totals ) {
+			$wpec_wait_kept          = array( $this->order_totals, $this->tax );
+			$this->order_totals      = $wpec_wait_totals;
+			$this->tax               = $wpec_wait_totals->tax;
+			$this->shipping_wait_now = $wpec_wait_place;
+		}
 		if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_totals.php' ) ) {
 			include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_totals.php' );
 		} else {
 			include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart_totals.php' );
 		}
+		if ( null !== $wpec_wait_kept ) {
+			$this->order_totals      = $wpec_wait_kept[0];
+			$this->tax               = $wpec_wait_kept[1];
+			$this->shipping_wait_now = '';
+		}
+		if ( class_exists( 'wp_easycart_shipping_wait' ) ) {
+			echo wp_easycart_shipping_wait::marker( $wpec_wait_place ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in marker().
+		}
+	}
+
+	/**
+	 * 6.0.7: the totals a place shows without shipping, while it leaves shipping out ( wp_easycart_shipping_wait::waits() ), else null.
+	 *
+	 * @param string $place cart | checkout_info.
+	 * @return ec_order_totals|null
+	 */
+	public function shipping_wait_totals( $place ) {
+		if ( ! class_exists( 'wp_easycart_shipping_wait' ) || ! wp_easycart_shipping_wait::waits( $this, $place ) ) {
+			return null;
+		}
+		if ( false === $this->totals_before_shipping ) {
+			$this->totals_before_shipping = wp_easycart_shipping_wait::totals();
+		}
+		return $this->totals_before_shipping;
+	}
+
+	/**
+	 * 6.0.7: the order total a place shows ( without shipping while it leaves shipping out ): the summary bar and the phone bar.
+	 *
+	 * @param string $place cart | checkout_info | checkout_shipping | checkout_payment.
+	 * @return string
+	 */
+	public function get_grand_total_shown( $place ) {
+		$totals = $this->shipping_wait_totals( $place );
+		return ( $totals ) ? $GLOBALS['currency']->get_currency_display( $totals->get_converted_grand_total(), false ) : $this->get_grand_total();
 	}
 
 	public function display_cart( $empty_cart_string ) {
@@ -2456,6 +2531,9 @@ class ec_cartpage {
 	}
 
 	public function get_shipping_total() {
+		if ( '' !== $this->shipping_wait_now && class_exists( 'wp_easycart_shipping_wait' ) ) {
+			return wp_easycart_shipping_wait::text(); /* 6.0.7: totals drawn before a rate is chosen */
+		}
 		return $GLOBALS['currency']->get_currency_display( number_format( $this->order_totals->shipping_total, 3, '.', '' ) );
 	}
 
@@ -3067,6 +3145,9 @@ class ec_cartpage {
 				$close_last_state_group = false;
 
 				foreach ( $states as $state ) {
+					if ( ! isset( $state->iso2_cnt ) ) {
+						continue; /* 6.0.7: a region whose country was deleted has no country code; skip it so no stray options print. */
+					}
 					if ( $current_country != $state->iso2_cnt ) {
 						if ( $close_last_state ) {
 							echo '</select>';
@@ -7580,11 +7661,11 @@ class ec_cartpage {
 			if ( ! $this->order->verify_stock() ) {
 				$errors[] = 'stock_invalid';
 			}
-			if ( $this->cart->has_preorder_items() && ( ! isset( $cd->pickup_date ) || '' == $cd->pickup_date ) ) {
-				$errors[] = 'preorder_pickup';
-			}
-			if ( $this->cart->has_restaurant_items() && ! $this->cart->is_restaurant_open() ) {
-				$errors[] = 'restaurant_closed';
+			/* 6.0.7: a pickup day and hour the store still offers ( a day alone, or one whose window has closed, was taken ), and a
+			   restaurant that is open ( wp_easycart_pickup::error() ). */
+			$wpec_pickup_error = wp_easycart_pickup::error( $this->cart );
+			if ( '' !== $wpec_pickup_error ) {
+				$errors[] = $wpec_pickup_error;
 			}
 		}
 		/**
@@ -9724,6 +9805,17 @@ class ec_cartpage {
 				}
 			}
 			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( $wpec_error_page, $wpec_error_args ) ) );
+			die();
+		}
+
+		/* 6.0.7: the pickup day and hour the form shows ( the last save may not have finished ), then a pickup the store still offers.
+		   This Place order never asked: an order with no day was made, and kept December 31, 1969. */
+		if ( wp_easycart_pickup::take_posted() ) {
+			$GLOBALS['ec_cart_data']->save_session_to_db();
+		}
+		$wpec_pickup_error = wp_easycart_pickup::error( $this->cart );
+		if ( '' !== $wpec_pickup_error ) {
+			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => $wpec_pickup_error ) ) ) );
 			die();
 		}
 

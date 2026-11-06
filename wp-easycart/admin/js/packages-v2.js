@@ -1798,4 +1798,14 @@
 		} );
 		drawBoxes();
 	} );
+
+	/* 6.0.7: Shipping › Carriers & labels draws the box library inside a setup page that draws itself again after a save: the list is
+	   drawn again, and the copies of the dialogs the new page part brought are dropped ( the first ones live on body ). */
+	$( document ).on( 'ecsu:redrawn', function() {
+		$( '#ecsu .ecpk-modal, #ecsu .ecpk-modal-backdrop' ).each( function() {
+			var kept = this.id ? document.querySelectorAll( 'body > #' + this.id ) : [];
+			if ( kept.length ) { $( this ).remove(); } else { $( this ).appendTo( 'body' ).addClass( 'ecv2-layer' ); }
+		} );
+		drawBoxes();
+	} );
 }( jQuery ) );

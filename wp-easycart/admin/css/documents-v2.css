@@ -236,7 +236,10 @@ body.admin-bar .ecdoc-drawer { top:32px; }
 .ecdoc.is-locked .ecdoc-sw, .ecdoc.is-locked .ecdoc-pills label { cursor:not-allowed; }
 /* 6.0.2: a switch only WP EasyCart PRO records ( PO number, terms, gift message ), and the locked rules example. */
 .ecdoc-sw.is-locked { cursor:pointer; }
-.ecdoc-sw.is-locked .ecdoc-sw-text, .ecdoc-sw.is-locked .ecdoc-knob { opacity:.62; }
+/* 6.0.7: the words are greyed by colour, not opacity, so the plan chip in them keeps its 7.6:1 ( one plan look ). */
+.ecdoc-sw.is-locked .ecdoc-sw-text { color:var(--ecv2-g500, #6b7280); }
+.ecdoc-sw.is-locked .ecdoc-sw-text small { color:var(--ecv2-g400, #9ca3af); }
+.ecdoc-sw.is-locked .ecdoc-knob { opacity:.62; }
 .ecdoc-sw.is-locked input { pointer-events:none; }
 .ecdoc-sw.is-locked .ecst-pro-chip { font-size:9px; padding:1px 6px; vertical-align:1px; }
 .ecdoc-lock-click { cursor:pointer; border-radius:8px; }

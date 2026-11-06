@@ -87,23 +87,93 @@ if ( ! function_exists( 'wp_easycart_settings_email_marketing_render_more' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_easycart_settings_email_marketing_render_connection' ) ) {
+	/**
+	 * A service's connection row ( ecst_<service>_connection, under its keys and above its sync switch ): how it stands, in the words
+	 * of wp_easycart_admin_setup_newsletter::status_line() ( a refused key is never "Connected" ), and Check connection ( the section's
+	 * check_connection action, declared 'inline' so it is drawn here ). Nothing while the section is locked: its rows say so.
+	 *
+	 * @since 6.0.7
+	 * @param array $field Field ( key ecst_<section>_connection ).
+	 * @param array $page  Page declaration.
+	 */
+	function wp_easycart_settings_email_marketing_render_connection( $field, $page ) {
+		$key = isset( $field['key'] ) ? (string) $field['key'] : '';
+		if ( ! preg_match( '/^ecst_([a-z]+)_connection$/', $key, $m ) || ! isset( $page['sections'][ $m[1] ] ) || ! class_exists( 'wp_easycart_admin_settings_registry' ) ) {
+			return;
+		}
+		$id      = $m[1];
+		$section = $page['sections'][ $id ];
+		$action  = isset( $section['actions']['check_connection'] ) ? $section['actions']['check_connection'] : null;
+		if ( ! $action || wp_easycart_admin_settings_registry::is_locked( $page ) || wp_easycart_admin_settings_registry::is_locked( $section ) || wp_easycart_admin_settings_registry::is_locked( $action ) ) {
+			return;
+		}
+		$line   = class_exists( 'wp_easycart_admin_setup_newsletter' ) ? wp_easycart_admin_setup_newsletter::status_line( $id ) : array(
+			'tone'  => 'off',
+			'words' => '',
+			'text'  => '',
+		);
+		$state  = '' !== $line['words'] ? ' <span class="ecnl-conn-state">' . esc_html( $line['words'] ) . '</span>' : '';
+		$text   = '' !== $line['text'] ? '<span class="ecnl-conn-text">' . esc_html( $line['text'] ) . '</span>' : '';
+		$button = '' !== (string) $action['button'] ? (string) $action['button'] : __( 'Check connection', 'wp-easycart' );
+		echo '<div class="ecst-action ecnl-conn is-' . esc_attr( $line['tone'] ) . '" data-nl-conn="' . esc_attr( $id ) . '">';
+		echo '<div class="ecst-action-text"><b>' . esc_html__( 'Connection', 'wp-easycart' ) . $state . '</b>' . $text . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $state and $text are escaped where they are built.
+		echo '<button type="button" class="ecv2-btn' . ( isset( $line['state'] ) && 'unchecked' === $line['state'] ? ' ecv2-btn-primary' : '' ) . '" id="ecst_check_' . esc_attr( $id ) . '" data-action="check_connection" data-sec="' . esc_attr( $id ) . '">' . esc_html( $button ) . '</button>';
+		echo '</div>';
+	}
+}
+
 return array(
 	'slug'        => 'newsletter-services', /* 6.0.2: not email-marketing, the WP EasyCart Email Marketing extension's page */
 	'title'       => __( 'Email marketing', 'wp-easycart' ),
-	'description' => __( 'Keep MailerLite, Kit or ActiveCampaign in step with your newsletter list, customers, orders and abandoned carts.', 'wp-easycart' ),
+	'description' => __( 'Where sign-ups come from, your list, and MailerLite, Kit or ActiveCampaign kept in step with it, your customers, orders and abandoned carts.', 'wp-easycart' ),
 	'group'       => 'marketing',
 	'order'       => 20,
-	'plan'        => 'pro', /* 6.0.2: a Pro page ( lock in the sidebar ) */
+	'plan'        => '', /* 6.0.7: sign-ups and the list are Free ( the services stay Pro, row by row ) */
 	'icon'        => 'email-alt',
 	'docs'        => array( 'settings', 'third-party', 'email-marketing' ),
 	'legacy'      => array(),
 	'upsell'      => 'default',
 	'sections'    => array(
 
+		/* 6.0.7: the sign-up popup, moved here from Settings › Design ( its key and history unchanged ). The newsletter box at checkout
+		   stays declared on Settings › Accounts; the Email marketing page draws both. */
+		'signups'              => array(
+			'title'  => __( 'Sign-ups', 'wp-easycart' ),
+			'hint'   => __( 'The newsletter popup; the box at checkout is on Settings › Accounts', 'wp-easycart' ),
+			'fields' => array(
+				'ec_option_enable_newsletter_popup' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Show the newsletter sign-up popup', 'wp-easycart' ),
+					'desc'     => __( 'Opens a name and email form on every page until the visitor closes or submits it; it then stays hidden on that browser. Sign-ups appear under Users › Subscribers.', 'wp-easycart' ),
+					'default'  => 0,
+					'keywords' => array( 'newsletter', 'popup', 'subscribe', 'mailing list', 'sign up' ),
+					'legacy'   => array( 'page' => 'miscellaneous', 'section' => 'Additional Options', 'label' => 'Newsletter Popup' ),
+				),
+			),
+		),
+
+		// 6.0.7 ( Matt: the keys could only be entered once the service was switched on ): each service's section is in the order it
+		// is set up: its credentials ( no longer children of the switch ), the connection row with Check connection ( it works with the
+		// switch off ), then the sync switch and what it sends. Option names, section ids and row ids are unchanged.
 		'mailerlite'           => array(
 			'title'   => __( 'MailerLite', 'wp-easycart' ),
 			'hint'    => __( 'Newsletter subscribers, kept in step both ways', 'wp-easycart' ),
 			'fields'  => array(
+				'ec_option_mailerlite_api_key'           => array(
+					'type'     => 'password',
+					'label'    => __( 'API token', 'wp-easycart' ),
+					'desc'     => __( 'From MailerLite › Integrations › API. A key from MailerLite Classic still works for subscribers.', 'wp-easycart' ),
+					'default'  => '',
+					'pro'      => true,
+					'keywords' => array( 'api key', 'token', 'mailerlite' ),
+					'legacy'   => array( 'page' => 'third-party', 'section' => 'Mailer Lite Setup', 'label' => 'Mailer Lite API Token' ),
+				),
+				'ecst_mailerlite_connection'             => array(
+					'type'   => 'html',
+					'label'  => __( 'Connection', 'wp-easycart' ),
+					'render' => 'wp_easycart_settings_email_marketing_render_connection',
+				),
 				'ec_option_enable_mailerlite'            => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Sync subscribers with MailerLite', 'wp-easycart' ),
@@ -112,16 +182,6 @@ return array(
 					'pro'      => true,
 					'keywords' => array( 'newsletter', 'email marketing', 'subscribers' ),
 					'legacy'   => array( 'page' => 'third-party', 'section' => 'Mailer Lite Setup', 'label' => 'Enable Mailer Lite' ),
-				),
-				'ec_option_mailerlite_api_key'           => array(
-					'type'     => 'password',
-					'label'    => __( 'API token', 'wp-easycart' ),
-					'desc'     => __( 'From MailerLite › Integrations › API. A key from MailerLite Classic still works for subscribers.', 'wp-easycart' ),
-					'default'  => '',
-					'pro'      => true,
-					'parent'   => 'ec_option_enable_mailerlite',
-					'keywords' => array( 'api key', 'token', 'mailerlite' ),
-					'legacy'   => array( 'page' => 'third-party', 'section' => 'Mailer Lite Setup', 'label' => 'Mailer Lite API Token' ),
 				),
 				'ec_option_mailerlite_groups_newsletter' => array(
 					'type'            => 'multiselect',
@@ -154,6 +214,7 @@ return array(
 					'label'           => __( 'Check the connection', 'wp-easycart' ),
 					'desc'            => __( 'Tries the API token and sets up unsubscribes coming back from MailerLite.', 'wp-easycart' ),
 					'button'          => __( 'Check connection', 'wp-easycart' ),
+					'inline'          => true, /* 6.0.7: drawn in the connection row */
 					'pro'             => true,
 					'pro_min_version' => '6.0.2',
 				),
@@ -232,15 +293,6 @@ return array(
 			'title'   => __( 'Kit', 'wp-easycart' ),
 			'hint'    => __( 'Formerly ConvertKit. Newsletter subscribers added to a Kit form, kept in step both ways', 'wp-easycart' ),
 			'fields'  => array(
-				'ec_option_enable_convertkit'     => array(
-					'type'     => 'toggle',
-					'label'    => __( 'Sync subscribers with Kit', 'wp-easycart' ),
-					'desc'     => __( 'Everyone who joins your newsletter is subscribed to the form chosen below, and people who unsubscribe on either side leave both lists.', 'wp-easycart' ),
-					'default'  => 0,
-					'pro'      => true,
-					'keywords' => array( 'newsletter', 'email marketing', 'convertkit', 'kit' ),
-					'legacy'   => array( 'page' => 'third-party', 'section' => 'ConvertKit Setup', 'label' => 'Enable ConvertKit' ),
-				),
 				'ec_option_kit_api_key'           => array(
 					'type'            => 'password',
 					'label'           => __( 'API key', 'wp-easycart' ),
@@ -248,7 +300,6 @@ return array(
 					'default'         => '',
 					'pro'             => true,
 					'pro_min_version' => '6.0.2',
-					'parent'          => 'ec_option_enable_convertkit',
 					'keywords'        => array( 'api key', 'v4', 'convertkit', 'kit' ),
 					'legacy'          => array( 'page' => 'newsletter-services', 'section' => 'Kit', 'label' => 'New in 6.0.2' ),
 				),
@@ -258,7 +309,6 @@ return array(
 					'desc'     => __( 'Same Developer page, under V3. Records purchases: Kit’s newer API only lets approved apps do that.', 'wp-easycart' ),
 					'default'  => '',
 					'pro'      => true,
-					'parent'   => 'ec_option_enable_convertkit',
 					'keywords' => array( 'api secret', 'v3', 'purchases', 'convertkit', 'kit' ),
 					'legacy'   => array( 'page' => 'third-party', 'section' => 'ConvertKit Setup', 'label' => 'ConvertKit API Secret' ),
 				),
@@ -269,9 +319,22 @@ return array(
 					'default'  => '',
 					'advanced' => true,
 					'pro'      => true,
-					'parent'   => 'ec_option_enable_convertkit',
 					'keywords' => array( 'api key', 'v3', 'convertkit', 'kit' ),
 					'legacy'   => array( 'page' => 'third-party', 'section' => 'ConvertKit Setup', 'label' => 'ConvertKit API Key' ),
+				),
+				'ecst_kit_connection'             => array(
+					'type'   => 'html',
+					'label'  => __( 'Connection', 'wp-easycart' ),
+					'render' => 'wp_easycart_settings_email_marketing_render_connection',
+				),
+				'ec_option_enable_convertkit'     => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Sync subscribers with Kit', 'wp-easycart' ),
+					'desc'     => __( 'Everyone who joins your newsletter is subscribed to the form chosen below, and people who unsubscribe on either side leave both lists.', 'wp-easycart' ),
+					'default'  => 0,
+					'pro'      => true,
+					'keywords' => array( 'newsletter', 'email marketing', 'convertkit', 'kit' ),
+					'legacy'   => array( 'page' => 'third-party', 'section' => 'ConvertKit Setup', 'label' => 'Enable ConvertKit' ),
 				),
 				'ec_option_convertkit_form'       => array(
 					'type'        => 'select',
@@ -305,6 +368,7 @@ return array(
 					'label'           => __( 'Check the connection', 'wp-easycart' ),
 					'desc'            => __( 'Tries the keys and sets up unsubscribes coming back from Kit.', 'wp-easycart' ),
 					'button'          => __( 'Check connection', 'wp-easycart' ),
+					'inline'          => true, /* 6.0.7: drawn in the connection row */
 					'pro'             => true,
 					'pro_min_version' => '6.0.2',
 				),
@@ -384,15 +448,6 @@ return array(
 			'title'   => __( 'ActiveCampaign', 'wp-easycart' ),
 			'hint'    => __( 'Newsletter subscribers on an ActiveCampaign list, kept in step both ways', 'wp-easycart' ),
 			'fields'  => array(
-				'ec_option_enable_activecampaign'          => array(
-					'type'     => 'toggle',
-					'label'    => __( 'Sync subscribers with ActiveCampaign', 'wp-easycart' ),
-					'desc'     => __( 'Everyone who joins your newsletter is added to the list chosen below, and people who unsubscribe on either side leave both lists.', 'wp-easycart' ),
-					'default'  => 0,
-					'pro'      => true,
-					'keywords' => array( 'newsletter', 'email marketing', 'crm' ),
-					'legacy'   => array( 'page' => 'third-party', 'section' => 'Active Campaign Setup', 'label' => 'Enable Active Campaign' ),
-				),
 				'ec_option_activecampaign_api_url'         => array(
 					'type'        => 'url',
 					'label'       => __( 'API URL', 'wp-easycart' ),
@@ -401,7 +456,6 @@ return array(
 					'placeholder' => 'https://youraccount.api-us1.com',
 					'sanitize'    => 'wp_easycart_settings_email_marketing_sanitize_url',
 					'pro'         => true,
-					'parent'      => 'ec_option_enable_activecampaign',
 					'keywords'    => array( 'api url', 'activecampaign', 'endpoint' ),
 					'legacy'      => array( 'page' => 'third-party', 'section' => 'Active Campaign Setup', 'label' => 'Active Campaign API URL' ),
 				),
@@ -411,9 +465,22 @@ return array(
 					'desc'     => __( 'From the same Developer page. Only sent from your server.', 'wp-easycart' ),
 					'default'  => '',
 					'pro'      => true,
-					'parent'   => 'ec_option_enable_activecampaign',
 					'keywords' => array( 'api key', 'activecampaign', 'token' ),
 					'legacy'   => array( 'page' => 'third-party', 'section' => 'Active Campaign Setup', 'label' => 'Active Campaign API Key' ),
+				),
+				'ecst_activecampaign_connection'           => array(
+					'type'   => 'html',
+					'label'  => __( 'Connection', 'wp-easycart' ),
+					'render' => 'wp_easycart_settings_email_marketing_render_connection',
+				),
+				'ec_option_enable_activecampaign'          => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Sync subscribers with ActiveCampaign', 'wp-easycart' ),
+					'desc'     => __( 'Everyone who joins your newsletter is added to the list chosen below, and people who unsubscribe on either side leave both lists.', 'wp-easycart' ),
+					'default'  => 0,
+					'pro'      => true,
+					'keywords' => array( 'newsletter', 'email marketing', 'crm' ),
+					'legacy'   => array( 'page' => 'third-party', 'section' => 'Active Campaign Setup', 'label' => 'Enable Active Campaign' ),
 				),
 				'ec_option_activecampaign_list'            => array(
 					'type'        => 'select',
@@ -460,6 +527,7 @@ return array(
 					'label'           => __( 'Check the connection', 'wp-easycart' ),
 					'desc'            => __( 'Tries the API URL and key and sets up unsubscribes coming back from ActiveCampaign.', 'wp-easycart' ),
 					'button'          => __( 'Check connection', 'wp-easycart' ),
+					'inline'          => true, /* 6.0.7: drawn in the connection row */
 					'pro'             => true,
 					'pro_min_version' => '6.0.2',
 				),

@@ -130,7 +130,13 @@ class ec_shipping {
 				$zones[] = $zone->zone_id;
 			}
 
+			/* 6.0.7 ( D5 ): with the zone rule only, an address in a zone with rates of a table gets only that zone's rows of it. */
+			$zoned_kinds = class_exists( 'wp_easycart_shipping_test' ) ? wp_easycart_shipping_test::zoned_kinds( $shipping_rows, $zones ) : array();
+
 			foreach ( $shipping_rows as $shipping_row ) {
+				if ( $zoned_kinds && (int) $shipping_row->zone_id <= 0 && isset( $zoned_kinds[ wp_easycart_shipping_test::kind_of( $shipping_row ) ] ) ) {
+					continue;
+				}
 
 				if ( $shipping_row->is_price_based && $shipping_row->zone_id > 0 ) {
 					if ( in_array( $shipping_row->zone_id, $zones ) ) {

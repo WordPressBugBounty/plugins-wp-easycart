@@ -143,7 +143,7 @@ function ecodv2_email_dialog( opts ) {
 			( kinds[ i ].locked ? 'aria-disabled="true" data-locked="attachments"' : 'data-kind="' + ecodv2_esc( kinds[ i ].key ) + '"' ) + '>' +
 			'<span class="ecodv2-send-choice-icon dashicons ' + ecodv2_esc( kind_icon( kinds[ i ] ) ) + '" aria-hidden="true"></span>' +
 			'<span class="ecodv2-send-choice-text"><b>' + ecodv2_esc( kinds[ i ].label ) + '</b>' + ( kind_desc( kinds[ i ] ) ? '<small>' + ecodv2_esc( kind_desc( kinds[ i ] ) ) + '</small>' : '' ) + '</span>' +
-			( kinds[ i ].locked ? '<span class="ecodv2-send-pro">' + ecodv2_esc( text( 'pro_badge', 'Pro' ) ) + '</span>' : '<span class="ecodv2-send-choice-check dashicons dashicons-yes" aria-hidden="true"></span>' ) +
+			( kinds[ i ].locked ? '<span class="ecodv2-send-pro' + ( T.pro_update ? ' is-update' : '' ) + '">' + ecodv2_esc( text( 'pro_badge', 'Pro' ) ) + '</span>' : '<span class="ecodv2-send-choice-check dashicons dashicons-yes" aria-hidden="true"></span>' ) +
 		'</li>';
 	}
 	/* 6.0.2: the recipients read as "To  dana@example.com" and open for editing on a click; Cc and Bcc stay out of the way
@@ -158,7 +158,7 @@ function ecodv2_email_dialog( opts ) {
 	var has_cc = '' !== jQuery.trim( opts.cc || '' );
 	/* T.pro: the document sections are unlocked ( a PRO without a licence still registers its Message section ). */
 	var locked_strip = ( ! T.pro ) ?
-		'<button type="button" class="ecodv2-send-more is-locked" data-locked="send"><span class="ecodv2-send-more-icon dashicons dashicons-paperclip" aria-hidden="true"></span><span class="ecodv2-send-more-text"><b>' + ecodv2_esc( text( 'more_title', 'Attachments, content and items' ) ) + '</b><span>' + ecodv2_esc( text( 'more_desc', '' ) ) + '</span></span><span class="ecodv2-send-pro">' + ecodv2_esc( text( 'pro_badge', 'Pro' ) ) + '</span></button>' : '';
+		'<button type="button" class="ecodv2-send-more is-locked" data-locked="send"><span class="ecodv2-send-more-icon dashicons dashicons-paperclip" aria-hidden="true"></span><span class="ecodv2-send-more-text"><b>' + ecodv2_esc( text( 'more_title', 'Attachments, content and items' ) ) + '</b><span>' + ecodv2_esc( text( 'more_desc', '' ) ) + '</span></span><span class="ecodv2-send-pro' + ( T.pro_update ? ' is-update' : '' ) + '">' + ecodv2_esc( text( 'pro_badge', 'Pro' ) ) + '</span></button>' : '';
 	var $m = $(
 		'<div class="ecv2-modal-overlay ecodv2-send-overlay" id="ecodv2_email_dialog" role="dialog" aria-modal="true" aria-labelledby="ecodv2_send_title">' +
 			'<div class="ecv2-modal ecodv2-send-modal' + ( exts.length ? ' has-ext' : '' ) + '">' +
@@ -1807,7 +1807,260 @@ function ecodv2_set_status( value, item ) {
 		} );
 		return false;
 	}
+	/* 6.0.7: a status that counts as paid, on an order that still owes, asks what was received first. */
+	var $target = jQuery( '#ecodv2_status_menu .ecodv2-status-item[data-status-id="' + value + '"]' );
+	if ( $target.length && ! $target.hasClass( 'is-unapproved' ) && parseInt( ( ecodv2_screen().pay || {} ).asks, 10 ) ) {
+		ecodv2_paid_dialog( value, $target.find( '.ecodv2-status-item-label' ).text() );
+		return false;
+	}
 	ecodv2_status_apply( value );
+	return false;
+}
+
+/* ====================================================================
+   6.0.7 — what was received, and correcting a payment
+   ==================================================================== */
+
+/* One dialog for both ( #ecodv2_pay_dialog, wp_easycart_admin_order_screen::print_pay_dialog() ). o: title, body, amount,
+   amount_label, amount_editable, part_hint, note_label, receipt, status, alt, paint( values ) → { yes, says, status },
+   on_yes( values, ui ), on_alt( values, ui ). ui: busy( on ), fail( message ), close(). */
+function ecodv2_pay_dialog( o ) {
+	var $ = jQuery, box = document.getElementById( 'ecodv2_pay_dialog' ), back = document.getElementById( 'ecodv2_pay_backdrop' );
+	if ( ! box ) {
+		return false;
+	}
+	var opener = document.activeElement;
+	var $amount = $( '#ecodv2_pay_amount' ), $yes = $( '#ecodv2_pay_yes' ), $no = $( '#ecodv2_pay_no' ), $alt = $( '#ecodv2_pay_alt' ), $err = $( '#ecodv2_pay_error' );
+	$( '#ecodv2_pay_dialog_title' ).text( o.title || '' );
+	$( '#ecodv2_pay_dialog_body' ).text( o.body || '' );
+	$( '#ecodv2_pay_amount_label' ).text( o.amount_label || '' );
+	$( '#ecodv2_pay_amount_field' ).prop( 'hidden', ! o.amount_editable );
+	$amount.val( null == o.amount ? '' : o.amount );
+	$( '#ecodv2_pay_part' ).prop( 'hidden', ! o.part_hint );
+	$( '#ecodv2_pay_note_label' ).text( o.note_label || '' );
+	$( '#ecodv2_pay_note' ).val( '' );
+	$( '#ecodv2_pay_receipt_field' ).prop( 'hidden', ! o.receipt );
+	$( '#ecodv2_pay_receipt' ).prop( 'checked', false );
+	if ( o.status ) {
+		$( '#ecodv2_pay_status' ).val( String( o.status ) );
+	}
+	$alt.text( o.alt || '' ).prop( 'hidden', ! o.alt );
+	$err.prop( 'hidden', true ).text( '' );
+	var read = function() {
+		var n = parseFloat( String( $amount.val() || '' ).replace( ',', '.' ) );
+		return {
+			amount: isNaN( n ) ? NaN : Math.round( n * 100 ) / 100,
+			note: String( $( '#ecodv2_pay_note' ).val() || '' ),
+			receipt: $( '#ecodv2_pay_receipt' ).is( ':checked' ) ? 1 : 0,
+			status: String( $( '#ecodv2_pay_status' ).val() || '' )
+		};
+	};
+	var paint = function() {
+		var out = o.paint ? ( o.paint( read() ) || {} ) : {};
+		$yes.text( out.yes || '' ).prop( 'hidden', ! out.yes );
+		$( '#ecodv2_pay_says' ).text( out.says || '' );
+		$( '#ecodv2_pay_status_field' ).prop( 'hidden', ! out.status );
+	};
+	var close = function() {
+		box.hidden = true;
+		if ( back ) {
+			back.hidden = true;
+		}
+		$( document ).off( 'keydown.ecodv2pay' );
+		$yes.off( 'click.ecodv2pay' ).prop( 'disabled', false );
+		$alt.off( 'click.ecodv2pay' ).prop( 'disabled', false );
+		$no.off( 'click.ecodv2pay' );
+		$amount.off( 'input.ecodv2pay' );
+		$( back ).off( 'click.ecodv2pay' );
+		if ( opener && opener.focus && document.body.contains( opener ) ) {
+			opener.focus();
+		}
+	};
+	var ui = {
+		busy: function( on ) {
+			$yes.prop( 'disabled', on );
+			$alt.prop( 'disabled', on );
+		},
+		fail: function( message ) {
+			ui.busy( false );
+			$err.text( message || '' ).prop( 'hidden', ! message );
+		},
+		close: close
+	};
+	$amount.on( 'input.ecodv2pay', paint );
+	$yes.on( 'click.ecodv2pay', function() {
+		$err.prop( 'hidden', true );
+		if ( o.on_yes ) {
+			o.on_yes( read(), ui );
+		}
+	} );
+	$alt.on( 'click.ecodv2pay', function() {
+		$err.prop( 'hidden', true );
+		if ( o.on_alt ) {
+			o.on_alt( read(), ui );
+		}
+	} );
+	$no.on( 'click.ecodv2pay', close );
+	$( back ).on( 'click.ecodv2pay', close );
+	$( document ).on( 'keydown.ecodv2pay', function( e ) {
+		if ( 'Escape' === e.key ) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			close();
+		} else if ( 'Tab' === e.key ) {
+			ecodv2_trap_tab( box, e );
+		} else if ( 'Enter' === e.key && 'ecodv2_pay_amount' === ( document.activeElement || {} ).id && ! $yes.prop( 'hidden' ) ) {
+			e.preventDefault();
+			$yes.trigger( 'click' );
+		}
+	} );
+	paint();
+	box.hidden = false;
+	if ( back ) {
+		back.hidden = false;
+	}
+	setTimeout( function() {
+		( o.amount_editable ? $amount : ( $alt.prop( 'hidden' ) ? $yes : $no ) ).trigger( 'focus' );
+		if ( o.amount_editable ) {
+			$amount.trigger( 'select' );
+		}
+	}, 20 );
+	return false;
+}
+
+/* What the page's payment dialogs post ( the order screen's nonce ); reloads the page with the answer's message. */
+function ecodv2_pay_post( action, data, ui, failed ) {
+	var $ = jQuery;
+	ui.busy( true );
+	$.ajax( {
+		url: wpeasycart_admin_ajax_object.ajax_url,
+		type: 'post',
+		dataType: 'json',
+		data: $.extend( { action: action, order_id: $( '#order_id' ).val(), wp_easycart_nonce: $( '#wp_easycart_order_details_nonce' ).val() }, data )
+	} ).done( function( r ) {
+		if ( ! r || ! r.success ) {
+			ui.fail( ( r && r.data && r.data.message ) ? r.data.message : failed );
+			return;
+		}
+		ui.close();
+		ecodv2_save_toast( ( r.data && r.data.message ) ? r.data.message : ecodv2_t( 'saved', 'Saved' ) );
+		ecodv2_leaving = true;
+		setTimeout( function() { window.location.reload(); }, 700 );
+	} ).fail( function( xhr ) {
+		var r = ecodv2_json( xhr );
+		ui.fail( ( r && r.data && r.data.message ) ? r.data.message : failed );
+	} );
+}
+
+/* A status that counts as paid, chosen on an order that still owes ( ecv2_order_screen_mark_paid ): the amount due marks it
+   paid with that status; less is a deposit ( WP EasyCart PRO's Record payment ) and the order keeps its status. */
+function ecodv2_paid_dialog( value, label ) {
+	var pay = ecodv2_screen().pay || {}, due = parseFloat( pay.due ) || 0, part = !! parseInt( pay.part, 10 );
+	var deposit = ( parseFloat( pay.paid ) || 0 ) >= 0.005 && !! parseInt( pay.deposit, 10 );
+	var fmt = function( s, a, b ) {
+		return String( s ).replace( '%1$s', a ).replace( '%2$s', b ).replace( '%s', a );
+	};
+	ecodv2_pay_dialog( {
+		title: fmt( ecodv2_t( 'pay_title', 'Set the status to %s?' ), label ),
+		body: deposit ? fmt( ecodv2_t( 'pay_body_deposit', 'This order still owes %1$s; a %2$s deposit was received before. How much did the customer pay now?' ), ecodv2_money( due ), ecodv2_money( pay.paid ) ) : fmt( ecodv2_t( 'pay_body', 'This order still owes %s. How much did the customer pay?' ), ecodv2_money( due ) ),
+		amount: due.toFixed( 2 ),
+		amount_label: ecodv2_t( 'pay_amount', 'Amount received' ),
+		amount_editable: part,
+		part_hint: ! part,
+		note_label: ecodv2_t( 'pay_note', 'Note or reference (optional)' ),
+		receipt: true,
+		paint: function( v ) {
+			var amount = part ? v.amount : due;
+			if ( isNaN( amount ) || amount < 0.01 ) {
+				return { yes: fmt( ecodv2_t( 'pay_yes_full', 'Record %s and mark paid' ), ecodv2_money( 0 ) ), says: ecodv2_t( 'pay_need_amount', 'Enter the amount received.' ) };
+			}
+			if ( amount < due - 0.005 ) {
+				return { yes: fmt( ecodv2_t( 'pay_yes_deposit', 'Record a %s deposit' ), ecodv2_money( amount ) ), says: fmt( ecodv2_t( 'pay_says_deposit', 'A deposit: the order keeps its status and still owes %s.' ), ecodv2_money( due - amount ) ) };
+			}
+			var says = fmt( ecodv2_t( 'pay_says_full', 'The order is paid in full and becomes %s.' ), label );
+			if ( amount > due + 0.005 ) {
+				says += ' ' + fmt( ecodv2_t( 'pay_says_over', 'That’s %s more than the order owes, so it will show a refund due.' ), ecodv2_money( amount - due ) );
+			}
+			return { yes: fmt( ecodv2_t( 'pay_yes_full', 'Record %s and mark paid' ), ecodv2_money( amount ) ), says: says };
+		},
+		on_yes: function( v, ui ) {
+			var amount = part ? v.amount : due;
+			if ( isNaN( amount ) || amount < 0.01 ) {
+				ui.fail( ecodv2_t( 'pay_need_amount', 'Enter the amount received.' ) );
+				return;
+			}
+			ecodv2_pay_post( 'ecv2_order_screen_mark_paid', { status: value, amount: amount.toFixed( 2 ), note: v.note, receipt: v.receipt }, ui, ecodv2_t( 'pay_failed', 'The payment could not be recorded. Reload the page and try again.' ) );
+		}
+	} );
+	return false;
+}
+
+/* Correct on a payment recorded by mistake ( ecv2_order_screen_fix_payment ): another amount ( WP EasyCart PRO ), or remove
+   it. When the order would no longer be paid in full, it asks which status the order goes back to. */
+function ecodv2_fix_payment( btn ) {
+	var $ = jQuery, pay = ecodv2_screen().pay || {}, part = !! parseInt( pay.part, 10 );
+	var old = parseFloat( btn.getAttribute( 'data-amount' ) ) || 0, balance = parseFloat( pay.balance ) || 0;
+	var sel = document.getElementById( 'orderstatus_id' );
+	var opt = sel ? sel.options[ sel.selectedIndex ] : null;
+	var paid_status = !! opt && '1' === String( opt.getAttribute( 'isapproved' ) );
+	var fmt = function( s, a ) {
+		return String( s ).replace( '%s', a );
+	};
+	var after = function( amount ) {
+		var owes = Math.round( ( balance + old - amount ) * 100 ) / 100;
+		if ( owes >= 0.005 ) {
+			return { says: fmt( ecodv2_t( 'fix_says_owes', 'The order will owe %s.' ), ecodv2_money( owes ) ), status: paid_status };
+		}
+		if ( owes <= -0.005 ) {
+			return { says: fmt( ecodv2_t( 'fix_says_over', 'The order will show a refund due of %s.' ), ecodv2_money( -owes ) ), status: false };
+		}
+		return { says: ecodv2_t( 'fix_says_paid', 'The order stays paid in full.' ), status: false };
+	};
+	var send = function( v, ui, remove ) {
+		var data = { payment_id: btn.getAttribute( 'data-payment-id' ), note: v.note, status: '' };
+		var amount = remove ? 0 : v.amount;
+		if ( remove ) {
+			data.remove = 1;
+		} else if ( isNaN( amount ) || amount < 0 ) {
+			ui.fail( ecodv2_t( 'pay_need_amount', 'Enter the amount received.' ) );
+			return;
+		} else {
+			data.amount = amount.toFixed( 2 );
+		}
+		if ( after( amount ).status ) {
+			data.status = v.status;
+		}
+		ecodv2_pay_post( 'ecv2_order_screen_fix_payment', data, ui, ecodv2_t( 'fix_failed', 'The payment could not be corrected. Reload the page and try again.' ) );
+	};
+	ecodv2_pay_dialog( {
+		title: ecodv2_t( 'fix_title', 'Correct this payment' ) + ': ' + ( btn.getAttribute( 'data-name' ) || '' ) + ' · ' + ecodv2_money( old ),
+		body: part ? ecodv2_t( 'fix_body', 'For a payment recorded by mistake. Nothing is charged or sent back: to give the customer money back, use Refund.' ) : ecodv2_t( 'fix_body_free', 'For a payment recorded by mistake. Nothing is charged or sent back.' ),
+		amount: old.toFixed( 2 ),
+		amount_label: ecodv2_t( 'fix_amount', 'The payment should be' ),
+		amount_editable: part,
+		note_label: ecodv2_t( 'fix_note', 'Why (optional, shown in the activity)' ),
+		receipt: false,
+		status: btn.getAttribute( 'data-back' ) || '',
+		alt: fmt( ecodv2_t( 'fix_remove', 'Remove this %s payment' ), ecodv2_money( old ) ),
+		paint: function( v ) {
+			if ( ! part ) {
+				var out = after( 0 );
+				return { yes: '', says: ecodv2_t( 'fix_if_removed', 'If you remove it:' ) + ' ' + out.says, status: out.status };
+			}
+			var amount = isNaN( v.amount ) ? old : v.amount, res = after( amount ), gone = after( 0 );
+			if ( Math.abs( amount - old ) < 0.005 ) {
+				/* Nothing typed yet: say what Remove does. */
+				return { yes: '', says: ecodv2_t( 'fix_if_removed', 'If you remove it:' ) + ' ' + gone.says, status: gone.status };
+			}
+			return { yes: ecodv2_t( 'fix_yes', 'Save correction' ), says: res.says, status: res.status || gone.status };
+		},
+		on_yes: function( v, ui ) {
+			send( v, ui, false );
+		},
+		on_alt: function( v, ui ) {
+			send( v, ui, true );
+		}
+	} );
 	return false;
 }
 
@@ -4442,9 +4695,30 @@ jQuery( function( $ ) {
 			ecodv2_fulfill_tracking();
 		} else if ( 'refund' === m[1] && 'function' === typeof pro.open_refund && document.getElementById( 'ec_admin_refund_button' ) ) {
 			pro.open_refund();
+			/* 6.0.7: a refund an AI assistant prepared ( wp-easycart/prepare-refund ): &ecodv2_refund=<line>:<units>,…
+			   &ecodv2_refund_restock=0|1 &ecodv2_refund_shipping=1, filled in for the store owner to check ( WP EasyCart PRO 6.0.7+ ). */
+			var search = window.location.search.replace( /%3A/gi, ':' ).replace( /%2C/gi, ',' ); /* a link can arrive with : and , encoded */
+			var p = /[?&]ecodv2_refund=([0-9:,]+)/.exec( search );
+			if ( p && 'function' === typeof pro.prefill_refund ) {
+				var spec = { lines: {} };
+				p[1].split( ',' ).forEach( function( pair ) {
+					var bits = pair.split( ':' );
+					if ( 2 === bits.length ) {
+						spec.lines[ bits[0] ] = bits[1];
+					}
+				} );
+				var r = /[?&]ecodv2_refund_restock=([01])/.exec( search );
+				if ( r ) {
+					spec.restock = '1' === r[1];
+				}
+				spec.shipping = /[?&]ecodv2_refund_shipping=1/.test( search );
+				pro.prefill_refund( spec );
+			}
 		}
 		if ( window.history && window.history.replaceState ) {
-			window.history.replaceState( window.history.state, '', window.location.href.replace( /([?&])ecodv2_open=(tracking|refund)(&|$)/, '$1' ).replace( /[?&]$/, '' ) );
+			/* Every parameter of the hand-off goes ( a reload does not open or fill the window again ); a global regex that ate each
+			   match's & skipped the parameter after it. */
+			window.history.replaceState( window.history.state, '', window.location.href.replace( /([?&])ecodv2_(?:open|refund(?:_restock|_shipping)?)=[^&#]*/g, '$1' ).replace( /([?&])&+/g, '$1' ).replace( /[?&]+(#|$)/, '$1' ) );
 		}
 	}, 0 );
 } );

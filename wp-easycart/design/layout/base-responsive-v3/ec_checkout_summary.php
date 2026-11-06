@@ -49,7 +49,7 @@ $wpec_sum_row = function( $kind, $label, $open ) {
 	<button type="button" class="ec_checkout_summary_bar" aria-expanded="<?php echo $wpec_sum_open ? 'true' : 'false'; ?>" aria-controls="ec_checkout_summary_body">
 		<span class="ec_checkout_summary_bar_label"><?php echo esc_html( wp_strip_all_tags( $this->checkout_text( 'cart_onepage', 'order_summary', 'Order Summary' ) ) ); ?></span>
 		<span class="ec_checkout_summary_bar_count"><?php echo esc_html( $wpec_sum_count_text ); ?></span>
-		<span class="ec_checkout_summary_bar_total" id="ec_checkout_summary_total"><?php echo esc_html( wp_strip_all_tags( $this->get_grand_total() ) ); ?></span>
+		<span class="ec_checkout_summary_bar_total" id="ec_checkout_summary_total"><?php echo esc_html( wp_strip_all_tags( $this->get_grand_total_shown( $wpec_summary_step ) ) ); ?></span>
 	</button>
 	<?php } ?>
 
@@ -133,7 +133,7 @@ $wpec_sum_row = function( $kind, $label, $open ) {
 		<?php } ?>
 
 		<div class="ec_checkout_summary_totals">
-			<?php $this->load_cart_total_lines(); ?>
+			<?php $this->load_cart_total_lines( false, $wpec_summary_step ); /* 6.0.7: the details step leaves shipping out until a rate is chosen, while the store hides rates */ ?>
 		</div>
 
 		<?php if ( 'checkout_info' === $wpec_summary_step ) {

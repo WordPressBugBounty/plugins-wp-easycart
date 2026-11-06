@@ -26,6 +26,8 @@
 
 		<?php $this->display_account_forgot_password_form_end( ); ?>
 
+		<?php if ( method_exists( $this, 'display_account_forgot_password_register_link' ) ) { $this->display_account_forgot_password_register_link(); } /* 6.0.7: a way to create an account */ ?>
+
 	</div>
     
     <div class="ec_cart_right">

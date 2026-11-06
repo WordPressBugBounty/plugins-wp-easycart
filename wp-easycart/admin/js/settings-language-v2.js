@@ -288,5 +288,19 @@
 
 	/* initial state */
 	buildIndex();
+	/* 6.0.7: &find=<words> opens the editor searched for them ( Settings › Email marketing's "Change the words" ). */
+	var find = '';
+	try { find = String( new URLSearchParams( window.location.search ).get( 'find' ) || '' ); } catch ( e ) { find = ''; }
+	if ( find ) {
+		$( '#ecl_search' ).val( find );
+		q = find.trim().toLowerCase();
+	}
 	refresh();
+	if ( find ) {
+		/* Bring the phrases into view once the page has its height. */
+		$( window ).on( 'load', function() {
+			var box = document.getElementById( 'ecl_search' );
+			if ( box ) { box.scrollIntoView( { block: 'start' } ); window.scrollBy( 0, -120 ); }
+		} );
+	}
 } )( jQuery );

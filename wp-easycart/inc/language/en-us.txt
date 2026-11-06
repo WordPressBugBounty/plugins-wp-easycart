@@ -2091,6 +2091,10 @@
 					"title":"Cart, Cart Totals, Shipping",
 					"value":"Shipping"
 				},
+				"cart_totals_shipping_next_step":{
+					"title":"Cart, Cart Totals, Shipping Calculated at Next Step",
+					"value":"Calculated at next step"
+				},
 				"cart_totals_tax":{
 					"title":"Cart, Cart Totals, Tax",
 					"value":"Tax"
@@ -2215,6 +2219,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Continue"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"I agree that my plan renews automatically at [price] until I cancel. I can cancel any time in my account."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"I agree that my plan renews automatically at [price]. I can cancel any time in my account."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"Please agree to the renewal terms to continue."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2822,6 +2838,22 @@
 					"title":"Cart, Payment Information, Review Order Button",
 					"value":"REVIEW ORDER"
 				},
+				"checkout_policy_terms":{
+					"title":"Checkout, Policy Link: Terms",
+					"value":"Terms"
+				},
+				"checkout_policy_privacy":{
+					"title":"Checkout, Policy Link: Privacy",
+					"value":"Privacy"
+				},
+				"checkout_policy_returns":{
+					"title":"Checkout, Policy Link: Returns",
+					"value":"Returns"
+				},
+				"checkout_policy_label":{
+					"title":"Checkout, Policy Links ( Screen Readers )",
+					"value":"Store policies"
+				},
 				"cart_payment_information_submit_order_button":{
 					"title":"Cart, Payment Information, Submit Order Button",
 					"value":"PLACE ORDER AND PAY"
@@ -2926,6 +2958,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Select Pickup Time"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"No pickup dates are open for these items right now. Please contact us to arrange a pickup."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Pick Up Instructions"
@@ -2973,6 +3009,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"We can't take card payments right now. Please try again in a few minutes, or contact us if it keeps happening."
+				},
+				"restaurant_when_today":{
+					"title":"Restaurant, Opens Today ( [time] )",
+					"value":"today at [time]"
+				},
+				"restaurant_when_tomorrow":{
+					"title":"Restaurant, Opens Tomorrow ( [time] )",
+					"value":"tomorrow at [time]"
+				},
+				"restaurant_when_day":{
+					"title":"Restaurant, Opens On A Day ( [day], [time] )",
+					"value":"[day] at [time]"
+				},
+				"restaurant_opens":{
+					"title":"Restaurant Closed, When Ordering Opens ( product page )",
+					"value":"Ordering opens [when]"
+				},
+				"restaurant_closed_opens":{
+					"title":"Restaurant Closed, Store Page And Cart Notice",
+					"value":"We’re closed right now. Ordering opens [when]."
+				},
+				"restaurant_order_ahead":{
+					"title":"Restaurant Closed, Order Now For Later",
+					"value":"You can order now and pick it up when we open."
+				},
+				"restaurant_pickup_opening":{
+					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value":"As soon as we open ( [when] )"
 				}
 			}
 		},
@@ -6152,6 +6216,14 @@
 				"account_pay_balance":{
 					"title":"My Account Order Balance Due Notice ( the amount follows )",
 					"value":"This order changed after it was paid. Balance due:"
+				},
+				"pay_deposit_label":{
+					"title":"Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+					"value":"Deposit paid"
+				},
+				"account_pay_deposit":{
+					"title":"My Account Order Deposit Notice ( the balance due follows )",
+					"value":"We received your deposit. Balance due:"
 				}
 			}
 		},

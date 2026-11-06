@@ -43,6 +43,9 @@ $yoast_card = class_exists( 'wp_easycart_admin_catalog_yoast_v2' ) && wp_easycar
 			<a href="#catv2-details" class="ecdv2-rail-link is-active"><?php esc_html_e( 'Details', 'wp-easycart' ); ?></a>
 			<a href="#catv2-images" class="ecdv2-rail-link"><?php esc_html_e( 'Images', 'wp-easycart' ); ?></a>
 			<a href="#catv2-products" class="ecdv2-rail-link"><?php esc_html_e( 'Products', 'wp-easycart' ); ?> <span class="ecv2-chip ecv2-chip-gray" id="eccat_rail_count"><?php echo (int) $this->product_total; ?></span></a>
+			<?php if ( $this->smart_available ) { /* 6.0.7: the rules, while the category fills itself; else where to start one. */ ?>
+				<a href="#eccat_mode_row" class="ecdv2-rail-link ecdv2-rail-sub" id="eccat_rail_rules"><?php echo $this->smart_mode ? esc_html__( 'Smart rules', 'wp-easycart' ) : esc_html__( 'Fill it automatically', 'wp-easycart' ); ?></a>
+			<?php } ?>
 			<a href="#catv2-subs" class="ecdv2-rail-link"><?php esc_html_e( 'Subcategories', 'wp-easycart' ); ?> <span class="ecv2-chip ecv2-chip-gray" id="eccat_rail_subs"><?php echo count( $this->children ); ?></span></a>
 			<a href="#catv2-seo" class="ecdv2-rail-link"><?php esc_html_e( 'SEO & URL', 'wp-easycart' ); ?></a>
 			<?php if ( $yoast_card ) { ?><a href="#catv2-yoast" class="ecdv2-rail-link"><?php esc_html_e( 'Yoast SEO', 'wp-easycart' ); ?></a><?php } ?>
@@ -111,29 +114,26 @@ $yoast_card = class_exists( 'wp_easycart_admin_catalog_yoast_v2' ) && wp_easycar
 				<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Products', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint" id="eccat_products_hint"><?php echo esc_html( sprintf( _n( '%d in this category', '%d in this category', $this->product_total, 'wp-easycart' ), $this->product_total ) ); ?> · <?php esc_html_e( 'changes apply immediately', 'wp-easycart' ); ?></span><a href="#" class="ecdv2-help-link ecos-link-brand" onclick="ecv2_catalog.pick_products( <?php echo (int) $c->category_id; ?> ); return false;"><?php esc_html_e( 'Browse products…', 'wp-easycart' ); ?></a></div>
 				<div class="ecdv2-card-body">
 					<?php if ( $this->smart_available ) { $sm = $this->smart_mode; ?>
-					<div class="eccat-mode<?php echo $this->smart_pro ? '' : ' is-locked'; ?>" id="eccat_mode_row">
-						<div class="ecv2-seg" role="radiogroup" aria-label="<?php esc_attr_e( 'How products get into this category', 'wp-easycart' ); ?>">
-							<button type="button" class="ecv2-seg-btn<?php echo 0 === $sm ? ' is-on' : ''; ?>" data-mode="0" onclick="eccat.set_mode( 0 );"><?php esc_html_e( 'Hand-picked', 'wp-easycart' ); ?></button>
-							<button type="button" class="ecv2-seg-btn<?php echo 1 === $sm ? ' is-on' : ''; ?>" data-mode="1" onclick="eccat.set_mode( 1 );"><?php esc_html_e( 'Smart rules', 'wp-easycart' ); ?><?php if ( ! $this->smart_pro ) { ?> <span class="dashicons dashicons-lock"></span><?php } ?></button>
-							<button type="button" class="ecv2-seg-btn<?php echo 2 === $sm ? ' is-on' : ''; ?>" data-mode="2" onclick="eccat.set_mode( 2 );"><?php esc_html_e( 'Both', 'wp-easycart' ); ?><?php if ( ! $this->smart_pro ) { ?> <span class="dashicons dashicons-lock"></span><?php } ?></button>
-						</div>
-						<span class="ecos-hint" id="eccat_mode_hint"><?php
-							if ( ! $this->smart_pro ) { $g = $this->smart_gate; echo '<span class="ecv2-chip ecv2-chip-blue">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span> ' . esc_html( ! empty( $g['desc'] ) ? $g['desc'] : wp_easycart_admin_edition::included_text( 'pro' ) ) . ( ! empty( $g['url'] ) ? ' <a href="' . esc_url( $g['url'] ) . '"' . ( 'upsell' === $g['state'] ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( 'upsell' === $g['state'] ? sprintf( /* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */ __( 'See %s', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ) : __( 'Fix this', 'wp-easycart' ) ) . '</a>' : '' ); }
-							else { esc_html_e( 'Smart rules re-evaluate whenever a product is saved and once an hour.', 'wp-easycart' ); }
-						?></span>
+					<?php /* 6.0.7: how products get in, as two choices; "Both" is the switch under Fill it automatically. */ ?>
+					<div class="ecsm-paths eccat-paths<?php echo $this->smart_pro ? '' : ' is-locked'; ?>" id="eccat_mode_row" role="radiogroup" aria-label="<?php esc_attr_e( 'How products get into this category', 'wp-easycart' ); ?>">
+						<button type="button" class="ecsm-path<?php echo 0 === $sm ? ' is-on' : ''; ?>" role="radio" aria-checked="<?php echo 0 === $sm ? 'true' : 'false'; ?>" data-mode="0" onclick="eccat.set_mode( 0 );"><span class="ecsm-dot" aria-hidden="true"></span><span><b><?php esc_html_e( 'I pick them', 'wp-easycart' ); ?></b><small><?php esc_html_e( 'Add and remove products yourself.', 'wp-easycart' ); ?></small></span></button>
+						<button type="button" class="ecsm-path<?php echo 0 < $sm ? ' is-on' : ''; ?>" role="radio" aria-checked="<?php echo 0 < $sm ? 'true' : 'false'; ?>" data-mode="1" onclick="eccat.set_mode( jQuery( '#eccat_both' ).is( ':checked' ) ? 2 : 1 );"><span class="ecsm-dot" aria-hidden="true"></span><span><b><?php esc_html_e( 'Fill it automatically', 'wp-easycart' ); ?><?php if ( ! $this->smart_pro ) { ?> <span class="ecv2-chip ecv2-chip-plan"><?php echo esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span><?php } ?></b><small><?php esc_html_e( 'Products that match your rules join and leave on their own.', 'wp-easycart' ); ?></small></span></button>
 					</div>
+					<p class="ecos-hint eccat-mode-hint" id="eccat_mode_hint"><?php
+						if ( ! $this->smart_pro ) { $g = $this->smart_gate; echo esc_html( ! empty( $g['desc'] ) ? $g['desc'] : wp_easycart_admin_edition::included_text( 'pro' ) ); }
+						else { esc_html_e( 'Rules are checked again whenever a product is saved and once an hour.', 'wp-easycart' ); }
+					?></p>
 
 					<?php if ( ! $this->smart_pro ) { ?>
-					<div class="eccat-upsell">
-						<div class="eccat-upsell-title"><?php esc_html_e( 'What smart rules do', 'wp-easycart' ); ?></div>
-						<div class="eccat-upsell-ex"><span class="ecv2-chip">New arrivals</span><span>= <?php esc_html_e( 'date added · within the last · 30 days', 'wp-easycart' ); ?></span></div>
-						<div class="eccat-upsell-ex"><span class="ecv2-chip">Sale</span><span>= <?php esc_html_e( 'on sale · is · yes', 'wp-easycart' ); ?></span></div>
-						<div class="eccat-upsell-ex"><span class="ecv2-chip">Under $25</span><span>= <?php esc_html_e( 'price · less than · 25', 'wp-easycart' ); ?></span></div>
-						<div class="eccat-upsell-ex"><span class="ecv2-chip">Acme Outdoor</span><span>= <?php esc_html_e( 'manufacturer · is · Acme · and · in stock', 'wp-easycart' ); ?></span></div>
-						<p class="ecos-hint"><?php esc_html_e( 'Products join and leave automatically whenever they’re saved and once an hour. Your themes need no changes — memberships are real category rows.', 'wp-easycart' ); ?></p>
+					<?php /* 6.0.7: the store's own ideas ( category-smart-v2.js fills them ) and the upgrade, trial first. */ ?>
+					<div class="eccat-upsell" id="eccat_free_ideas">
+						<div class="eccat-upsell-title"><?php esc_html_e( 'Ideas for your store', 'wp-easycart' ); ?></div>
+						<div class="ecsm-ideas" id="eccat_free_ideas_list"></div>
+						<div id="eccat_free_lock"></div>
 					</div>
 					<?php } ?>
 					<div class="eccat-rules" id="eccat_rules" <?php if ( ! $sm || ! $this->smart_pro ) { echo 'style="display:none"'; } ?>>
+						<div class="ecsm-sentence" id="eccat_sentence" aria-live="polite"></div>
 						<div class="eccat-rules-match"><?php esc_html_e( 'Include products that match', 'wp-easycart' ); ?>
 							<select class="ecv2-select ecos-select" id="eccat_rules_mode"><option value="all"<?php selected( $this->smart_rules['mode'], 'all' ); ?>><?php esc_html_e( 'all', 'wp-easycart' ); ?></option><option value="any"<?php selected( $this->smart_rules['mode'], 'any' ); ?>><?php esc_html_e( 'any', 'wp-easycart' ); ?></option></select>
 							<?php esc_html_e( 'of these rules:', 'wp-easycart' ); ?>
@@ -141,8 +141,11 @@ $yoast_card = class_exists( 'wp_easycart_admin_catalog_yoast_v2' ) && wp_easycar
 						<div id="eccat_rules_list"></div>
 						<div class="eccat-rules-foot">
 							<button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost" onclick="eccat.add_rule();">+ <?php esc_html_e( 'Add rule', 'wp-easycart' ); ?></button>
+							<button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost" id="eccat_idea_toggle" aria-expanded="false" aria-controls="eccat_idea_list"><span class="dashicons dashicons-lightbulb" aria-hidden="true"></span> <?php esc_html_e( 'Start from an idea', 'wp-easycart' ); ?></button>
 							<span class="ecos-hint" id="eccat_exclude_hint"></span>
 						</div>
+						<div class="ecsm-ideas eccat-idea-list" id="eccat_idea_list" hidden></div>
+						<label class="ecos-toggle-row ecsm-both"><span class="ecv2-toggle"><input type="checkbox" id="eccat_both"<?php checked( 2 === $sm ); ?>><span class="ecv2-toggle-slider"></span></span><span><span class="ecos-toggle-t"><?php esc_html_e( 'Also keep products I add by hand', 'wp-easycart' ); ?></span><small><?php esc_html_e( 'Off: the rules decide everything, and products you added that don’t match leave when you save.', 'wp-easycart' ); ?></small></span></label>
 						<div class="eccat-preview" id="eccat_preview">
 							<div class="eccat-preview-num"><b id="eccat_preview_count">—</b><small><?php esc_html_e( 'products match right now', 'wp-easycart' ); ?></small></div>
 							<div class="eccat-preview-thumbs" id="eccat_preview_thumbs"></div>

@@ -158,7 +158,24 @@ class wpeasycart_cache_management{
 	}
 
 	public function clear_cache( ){
+		// 6.0.7: a REST request ( WP EasyCart API, the AI assistant tools ) can fire these hooks several times in one write ( a product,
+		// its option sets, its categories ), and an integration can send many writes: the whole cache is emptied once, as the request
+		// ends. The writers have already moved the product and category generations, so what the request reads meanwhile is fresh.
+		// wp-admin, AJAX and everything else empty it at once, as before.
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			if ( ! has_action( 'shutdown', array( $this, 'flush_at_end' ) ) ) {
+				add_action( 'shutdown', array( $this, 'flush_at_end' ), 1 );
+			}
+			return;
+		}
 		wp_cache_flush( );
+	}
+
+	/**
+	 * Action shutdown: the one full flush a REST request asked for ( 6.0.7 ).
+	 */
+	public function flush_at_end() {
+		wp_cache_flush();
 	}
 }
 

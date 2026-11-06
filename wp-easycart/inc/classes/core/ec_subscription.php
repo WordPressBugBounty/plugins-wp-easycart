@@ -125,15 +125,7 @@ class ec_subscription{
 	}
 
 	public function display_order_customer_email_notes( $order_id ){
-		global $wpdb;
-		$order_notes = $wpdb->get_results( $wpdb->prepare( "SELECT ec_product.order_completed_email_note FROM ec_order, ec_orderdetail, ec_product WHERE ec_order.order_id = %d AND ec_orderdetail.order_id = ec_order.order_id AND ec_product.product_id = ec_orderdetail.product_id GROUP BY ec_orderdetail.product_id", $order_id ) );
-		foreach( $order_notes as $order_note ){
-			if( $order_note->order_completed_email_note != '' ){
-				$content = do_shortcode( stripslashes( $order_note->order_completed_email_note ) );
-				$content = str_replace( ']]>', ']]&gt;', $content );
-				echo wp_easycart_escape_html( $content ); //XSS OK.
-			}
-		}
+		wp_easycart_buyer_notes::print_order( $order_id, 'email' ); // 6.0.7: see ec_orderdisplay::display_order_customer_notes().
 	}
 
 	/////////////////////////////////////////////////////////

@@ -69,7 +69,7 @@ $wpec_cart_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exist
 	<?php if ( $cartpage->cart->has_restaurant_items() && ! $cartpage->cart->is_restaurant_open() ) { ?>
 	<div class="ec_cart_error">
 		<div>
-			<?php echo wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_closed' ); ?>
+			<?php echo class_exists( 'wp_easycart_pickup' ) && method_exists( 'wp_easycart_pickup', 'closed_text' ) ? wp_kses_post( wp_easycart_pickup::closed_text() ) : wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_closed' ); /* 6.0.7: when it opens ( case study L37 ) */ ?>
 		</div>
 	</div>
 	<?php } ?>
@@ -469,7 +469,7 @@ $wpec_cart_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exist
 			   it ( a long cart ). ec-store.js wpeasycart_cart_bar() shows it, fills the total from #ec_cart_total and presses the summary's
 			   button; never in the Elementor Cart widget. Out of the flow: no item of this row. */ ?>
 			<div class="ec_cart_modern_bar" id="ec_cart_modern_bar" hidden>
-				<div class="ec_cart_modern_bar_total"><span class="ec_cart_modern_bar_label"><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_totals', 'cart_totals_grand_total' ) ); ?></span><span class="ec_cart_modern_bar_amount"><?php echo esc_html( $cartpage->get_grand_total() ); ?></span></div>
+				<div class="ec_cart_modern_bar_total"><span class="ec_cart_modern_bar_label"><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart_totals', 'cart_totals_grand_total' ) ); ?></span><span class="ec_cart_modern_bar_amount"><?php echo esc_html( $cartpage->get_grand_total_shown( 'cart' ) ); ?></span></div>
 				<a class="ec_cart_modern_bar_button" href="<?php echo esc_attr( wpeasycart_links()->get_cart_page( 'checkout_info' ) ); ?>"><?php echo wp_kses_post( wp_easycart_language()->get_text( 'cart', 'cart_checkout' ) ); ?></a>
 			</div>
 			<script>if ( window.wpeasycart_cart_bar ) { window.wpeasycart_cart_bar(); }</script>

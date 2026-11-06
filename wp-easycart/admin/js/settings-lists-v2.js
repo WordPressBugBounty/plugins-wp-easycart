@@ -22,6 +22,7 @@ jQuery( function( $ ) {
 	var $pp = $( '#ecpp' );
 	if ( $pp.length ) {
 		var D = JSON.parse( $( '#ecpp_data' ).text() ), rows = D.rows, analysis = D.analysis, nonce = $pp.data( 'nonce' ), dirty = false, t = null, drag = null;
+		var kept = JSON.stringify( { rows: rows, analysis: analysis } ); /* 6.0.7: what reset() puts back ( the dialog on Settings › Products ) */
 		var TYPES = { under: T( 'Under' ), between: T( 'Between' ), over: T( 'Over' ) };
 		function render() {
 			var $r = $( '#ecpp_rows' ).empty();
@@ -75,8 +76,11 @@ jQuery( function( $ ) {
 			save: function() {
 				for ( var i = 0; i < rows.length; i++ ) { if ( rows[ i ].type === 'between' && rows[ i ].high < rows[ i ].low ) { ecv2_toast( T( 'Bucket %d has its high amount below its low amount.', i + 1 ), 'error' ); return; } }
 				$( '#ecpp_save' ).prop( 'disabled', true );
-				post( 'ecv2_pricepoint_save', nonce, { rows: JSON.stringify( rows ) }, function( d ) { rows = d.rows; analysis = d.analysis; dirty = false; $( '#ecpp_save' ).prop( 'disabled', false ); render(); ecv2_toast( d.message, 'success' ); }, function( m ) { $( '#ecpp_save' ).prop( 'disabled', false ); ecv2_toast( m, 'error' ); } );
-			}
+				post( 'ecv2_pricepoint_save', nonce, { rows: JSON.stringify( rows ) }, function( d ) { rows = d.rows; analysis = d.analysis; dirty = false; kept = JSON.stringify( { rows: rows, analysis: analysis } ); $( '#ecpp_save' ).prop( 'disabled', false ); render(); ecv2_toast( d.message, 'success' ); $pp.trigger( 'ecpp:saved' ); }, function( m ) { $( '#ecpp_save' ).prop( 'disabled', false ); ecv2_toast( m, 'error' ); } );
+			},
+			/* 6.0.7: whether anything is not saved, and back to what was saved ( Close without saving ). */
+			dirty: function() { return dirty; },
+			reset: function() { var k = JSON.parse( kept ); rows = k.rows; analysis = k.analysis; dirty = false; render(); }
 		};
 		render();
 	}
@@ -91,6 +95,7 @@ jQuery( function( $ ) {
 			var $c = $( '#ecperpage_chips' ), $add = $c.find( '.ecperpage-add' ).detach(); $c.empty();
 			$.each( values, function( i, v ) { $c.append( '<span class="ecperpage-chip' + ( v.is_default ? ' is-default' : '' ) + '" data-id="' + v.id + '" data-value="' + v.value + '"><button type="button" class="ecperpage-star" title="' + ea( T( 'Make this the default' ) ) + '" aria-pressed="' + ( v.is_default ? 'true' : 'false' ) + '" onclick="ecperpage.set_default( ' + v.value + ', this );">&#9733;</button><b>' + v.value + '</b>' + ( v.is_default ? '<span class="ecv2-chip ecv2-chip-green">' + esc( T( 'default' ) ) + '</span>' : '' ) + '<button type="button" class="ecperpage-x" title="' + ea( T( 'Remove' ) ) + '" onclick="ecperpage.remove( ' + v.id + ', this );">&times;</button></span>' ); } );
 			$c.append( $add ); $( '#ecperpage_count' ).text( TN( '%d value', '%d values', values.length ) );
+			$perp.trigger( 'ecperpage:changed' ); /* 6.0.7: Settings › Products' line follows the list */
 		}
 		window.ecperpage = {
 			set_default: function( value, btn ) { if ( $( btn ).closest( '.ecperpage-chip' ).hasClass( 'is-default' ) ) { return; } post( 'ecv2_perpage_default', pnonce, { value: value }, function( d ) { render_chips( d.values ); ecv2_toast( d.message, 'success' ); } ); },

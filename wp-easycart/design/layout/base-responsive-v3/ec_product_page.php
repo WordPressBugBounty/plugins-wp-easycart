@@ -784,6 +784,8 @@ function ec_admin_reorder_products( ids ){
 
 	<?php if( $this->has_products( ) ){ ?>
 
+	<?php if ( class_exists( 'wp_easycart_pickup' ) && method_exists( 'wp_easycart_pickup', 'print_store_notice' ) ) { wp_easycart_pickup::print_store_notice(); /* 6.0.7: a closed restaurant says when it opens ( case study L37 ) */ } ?>
+
 	<div class="ec_product_page_sort">
 
 		<?php if( isset( $sidebar ) && $sidebar && isset( $sidebar_position ) && in_array( $sidebar_position, array( 'slide-left', 'slide-right' ) ) ){ ?>

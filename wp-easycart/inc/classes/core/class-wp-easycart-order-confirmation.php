@@ -115,13 +115,14 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 					continue;
 				}
 				$lines[] = array(
-					'id'       => isset( $detail->orderdetail_id ) ? (int) $detail->orderdetail_id : 0,
-					'title'    => self::shown( $detail, 'display_title' ),
-					'sku'      => isset( $detail->model_number ) ? trim( wp_strip_all_tags( stripslashes( (string) $detail->model_number ) ) ) : '',
-					'options'  => self::line_options( $detail ),
-					'quantity' => isset( $detail->quantity ) ? (int) $detail->quantity : 1,
-					'total'    => method_exists( $detail, 'display_item_total' ) ? self::shown( $detail, 'display_item_total' ) : self::money( isset( $detail->total_price ) ? $detail->total_price : 0 ),
-					'image'    => self::line_image( $detail ),
+					'id'        => isset( $detail->orderdetail_id ) ? (int) $detail->orderdetail_id : 0,
+					'title'     => self::shown( $detail, 'display_title' ),
+					'sku'       => isset( $detail->model_number ) ? trim( wp_strip_all_tags( stripslashes( (string) $detail->model_number ) ) ) : '',
+					'options'   => self::line_options( $detail ),
+					'quantity'  => isset( $detail->quantity ) ? (int) $detail->quantity : 1,
+					'total'     => method_exists( $detail, 'display_item_total' ) ? self::shown( $detail, 'display_item_total' ) : self::money( isset( $detail->total_price ) ? $detail->total_price : 0 ),
+					'image'     => self::line_image( $detail ),
+					'downloads' => self::line_downloads( $order, $detail ), /* 6.0.7 */
 				);
 			}
 			/**
@@ -132,6 +133,61 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 			 * @param object  $order ec_orderdisplay.
 			 */
 			return (array) apply_filters( 'wp_easycart_success_page_lines', $lines, $order );
+		}
+
+		/**
+		 * A line's downloads: its file and the files its options add, each a link to the download through the order's page in My Account
+		 * ( as that page's Download buttons ), once the order is paid and none of the line's options switches the download off
+		 * ( wp_easycart_storefront_access::download_allowed() ). None while the store turns the buttons off ( Settings › Documents ›
+		 * Customer downloads › Download buttons on the order confirmation page, ec_option_success_download_links, on ). An order with a
+		 * download always has an account ( checkout asks for one ), so the link opens the file for the customer who just bought it.
+		 *
+		 * @since 6.0.7
+		 * @param object $order  ec_orderdisplay.
+		 * @param object $detail ec_orderdetail.
+		 * @return array[] Each: url, label.
+		 */
+		public static function line_downloads( $order, $detail ) {
+			global $wpdb;
+			if ( empty( $detail->is_download ) || empty( $order->is_approved ) || empty( $detail->orderdetail_id ) || ! get_option( 'ec_option_success_download_links', 1 ) || ! function_exists( 'wpeasycart_links' ) ) {
+				return array();
+			}
+			$row = (object) array(
+				'order_id'       => isset( $order->order_id ) ? (int) $order->order_id : 0,
+				'orderdetail_id' => (int) $detail->orderdetail_id,
+			);
+			if ( class_exists( 'wp_easycart_storefront_access' ) && method_exists( 'wp_easycart_storefront_access', 'download_allowed' ) && ! wp_easycart_storefront_access::download_allowed( $row ) ) {
+				return array();
+			}
+			$files = array( isset( $detail->download_id ) ? (string) $detail->download_id : '' );
+			$more  = $wpdb->get_col( $wpdb->prepare( "SELECT download_addition_file FROM ec_order_option WHERE orderdetail_id = %d AND download_addition_file <> '' ORDER BY order_option_id", (int) $detail->orderdetail_id ) );
+			foreach ( (array) $more as $file ) {
+				$files[] = (string) $file;
+			}
+			$word = self::text( 'account_order_details', 'account_orders_details_download', 'Download' );
+			$out  = array();
+			foreach ( $files as $i => $file ) {
+				$out[] = array(
+					'url'   => wpeasycart_links()->get_account_page(
+						'order_details',
+						array(
+							'order_id'       => $row->order_id,
+							'orderdetail_id' => $row->orderdetail_id,
+							'download_id'    => $file,
+						)
+					),
+					'label' => ( count( $files ) > 1 ) ? $word . ' ' . ( $i + 1 ) : $word,
+				);
+			}
+			/**
+			 * The order confirmation page's download links for a line.
+			 *
+			 * @since 6.0.7
+			 * @param array[] $out    Each: url, label.
+			 * @param object  $detail ec_orderdetail.
+			 * @param object  $order  ec_orderdisplay.
+			 */
+			return (array) apply_filters( 'wp_easycart_success_page_line_downloads', $out, $detail, $order );
 		}
 
 		/**
@@ -509,6 +565,13 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 					}
 					foreach ( (array) $line['options'] as $option ) {
 						echo '<span class="ec_order_success_item_option">' . esc_html( (string) $option ) . '</span>';
+					}
+					if ( ! empty( $line['downloads'] ) ) {
+						echo '<span class="ec_order_success_item_downloads">';
+						foreach ( (array) $line['downloads'] as $download ) {
+							echo '<a class="ec_order_success_item_download" href="' . esc_url( (string) $download['url'] ) . '">' . esc_html( (string) $download['label'] ) . '</a>';
+						}
+						echo '</span>';
 					}
 					echo '<span class="ec_order_success_item_count">&times; ' . esc_html( (string) (int) $line['quantity'] ) . '</span></span>';
 					echo '<span class="ec_order_success_item_total">' . esc_html( (string) $line['total'] ) . '</span></li>';

@@ -29,24 +29,33 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 
 		private $health_data = array();
 
+		/** 6.0.7: whether sets can belong to a product ( owner_product_id ). */
+		private $owned_ready = false;
+
 		/** Type metadata: label, family ( variation|modifier ), takes a list of choices, dashicon. */
 		public static function types() {
-			return array(
-				'basic-combo'  => array( 'label' => __( 'Dropdown', 'wp-easycart' ), 'family' => 'variation', 'list' => true, 'icon' => 'arrow-down-alt2' ),
-				'basic-swatch' => array( 'label' => __( 'Swatch', 'wp-easycart' ), 'family' => 'variation', 'list' => true, 'icon' => 'art' ),
-				'combo'        => array( 'label' => __( 'Dropdown (advanced)', 'wp-easycart' ), 'family' => 'modifier', 'list' => true, 'icon' => 'arrow-down-alt2' ),
-				'swatch'       => array( 'label' => __( 'Swatch (advanced)', 'wp-easycart' ), 'family' => 'modifier', 'list' => true, 'icon' => 'art' ),
-				'radio'        => array( 'label' => __( 'Radio group', 'wp-easycart' ), 'family' => 'modifier', 'list' => true, 'icon' => 'marker' ),
-				'checkbox'     => array( 'label' => __( 'Checkbox group', 'wp-easycart' ), 'family' => 'modifier', 'list' => true, 'icon' => 'yes' ),
-				'grid'         => array( 'label' => __( 'Quantity grid', 'wp-easycart' ), 'family' => 'modifier', 'list' => true, 'icon' => 'grid-view' ),
-				'text'         => array( 'label' => __( 'Text input', 'wp-easycart' ), 'family' => 'modifier', 'list' => false, 'icon' => 'editor-textcolor' ),
-				'textarea'     => array( 'label' => __( 'Text area', 'wp-easycart' ), 'family' => 'modifier', 'list' => false, 'icon' => 'editor-paragraph' ),
-				'number'       => array( 'label' => __( 'Number', 'wp-easycart' ), 'family' => 'modifier', 'list' => false, 'icon' => 'editor-ol' ),
-				'date'         => array( 'label' => __( 'Date', 'wp-easycart' ), 'family' => 'modifier', 'list' => false, 'icon' => 'calendar-alt' ),
-				'file'         => array( 'label' => __( 'File upload', 'wp-easycart' ), 'family' => 'modifier', 'list' => false, 'icon' => 'upload' ),
-				'dimensions1'  => array( 'label' => __( 'Dimensions (whole inch)', 'wp-easycart' ), 'family' => 'modifier', 'list' => false, 'icon' => 'editor-expand' ),
-				'dimensions2'  => array( 'label' => __( 'Dimensions (sub-inch)', 'wp-easycart' ), 'family' => 'modifier', 'list' => false, 'icon' => 'editor-expand' ),
+			/* 6.0.7: the types are the core writer's ( wp_easycart_option_set_writer::types() ), with the icon the admin draws for each. */
+			$icons = array(
+				'basic-combo'  => 'arrow-down-alt2',
+				'basic-swatch' => 'art',
+				'combo'        => 'arrow-down-alt2',
+				'swatch'       => 'art',
+				'radio'        => 'marker',
+				'checkbox'     => 'yes',
+				'grid'         => 'grid-view',
+				'text'         => 'editor-textcolor',
+				'textarea'     => 'editor-paragraph',
+				'number'       => 'editor-ol',
+				'date'         => 'calendar-alt',
+				'file'         => 'upload',
+				'dimensions1'  => 'editor-expand',
+				'dimensions2'  => 'editor-expand',
 			);
+			$types = wp_easycart_option_set_writer::types();
+			foreach ( $types as $key => $type ) {
+				$types[ $key ]['icon'] = isset( $icons[ $key ] ) ? $icons[ $key ] : 'admin-generic';
+			}
+			return $types;
 		}
 
 		public static function type_meta( $type ) {
@@ -83,17 +92,16 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 
 		public function setup() {
 			$this->set_table( 'ec_option', 'option_id' );
-			/* 6.0.2: sets that belong to one product ( a fulfillment partner's sizes and colours ) are edited with it, not here. */
-			if ( class_exists( 'wp_easycart_product_writer' ) ) {
-				$this->set_custom_where( wp_easycart_product_writer::shared_sets_sql() );
-			}
+			/* 6.0.7: every set is listed, a product's own too ( "Only <product>", the option builder plan's D6 ); 6.0.2 left those out. */
+			$this->owned_ready = class_exists( 'wp_easycart_product_writer' ) && wp_easycart_product_writer::ready();
 			$this->set_table_id( 'ec_admin_option_list_v2' );
 			$this->set_default_sort( 'option_name', 'ASC' );
 			$this->set_header( __( 'Option Sets', 'wp-easycart' ) );
 			$this->set_docs_link( 'products', 'option-sets' );
 			$this->set_add_new( true, 'add-new-option', __( 'Add option set', 'wp-easycart' ) );
 			/* Existing V2 create slideout ( option-set-slideout-v2.js ) */
-			$this->set_add_new_js( 'if ( window.ecosv2_open ) { ecosv2_open( { origin: \'standalone\', type: \'basic-combo\' } ); return false; }' );
+			/* 6.0.7: the option builder window, with "Add it to products now" ( D9 ). */
+			$this->set_add_new_js( 'if ( window.ecosv2_open ) { ecosv2_open( { origin: \'standalone\', type: \'basic-combo\', products: true } ); return false; }' );
 			$this->set_add_new_css( 'ecv2-btn ecv2-btn-primary' );
 			$this->set_label( __( 'Option set', 'wp-easycart' ), __( 'Option sets', 'wp-easycart' ) );
 			$this->set_view_modes( array( 'table', 'card', 'spreadsheet' ) );
@@ -102,13 +110,16 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 			$products_sub = '( ( SELECT COUNT(*) FROM ec_product p WHERE p.option_id_1 = ec_option.option_id OR p.option_id_2 = ec_option.option_id OR p.option_id_3 = ec_option.option_id OR p.option_id_4 = ec_option.option_id OR p.option_id_5 = ec_option.option_id ) + ( SELECT COUNT(*) FROM ec_option_to_product otp WHERE otp.option_id = ec_option.option_id ) )';
 			$this->set_list_columns( array(
 				array( 'name' => 'option_name', 'label' => __( 'Option set', 'wp-easycart' ), 'format' => 'os_name', 'linked' => true ),
-				array( 'name' => 'option_type', 'label' => __( 'Type', 'wp-easycart' ), 'format' => 'os_type' ),
+				array( 'name' => 'option_type', 'label' => __( 'Kind', 'wp-easycart' ), 'format' => 'os_type' ),
 				array( 'select' => '( SELECT GROUP_CONCAT( CONCAT( oi.optionitem_name, "' . chr( 31 ) . '", COALESCE( oi.optionitem_icon, "" ), "' . chr( 31 ) . '", oi.optionitem_price ) ORDER BY oi.optionitem_order SEPARATOR "' . chr( 30 ) . '" ) FROM ec_optionitem oi WHERE oi.option_id = ec_option.option_id ) AS choices_blob', 'name' => 'choices_blob', 'label' => __( 'Choices', 'wp-easycart' ), 'format' => 'os_choices', 'tablet_hide' => true ),
 				array( 'select' => $products_sub . ' AS product_count', 'name' => 'product_count', 'label' => __( 'Used by', 'wp-easycart' ), 'format' => 'os_usage' ),
 				array( 'name' => 'option_required', 'label' => __( 'Required', 'wp-easycart' ), 'format' => 'os_required' ),
 				array( 'name' => 'option_id', 'label' => __( 'ID', 'wp-easycart' ), 'format' => 'int', 'is_id' => true, 'laptop_hide' => true ),
 				array( 'name' => 'option_label', 'format' => 'hidden', 'label' => '' ),
 				array( 'name' => 'square_id', 'format' => 'hidden', 'label' => '' ),
+				/* 6.0.7: the product a set belongs to ( Used by: Only <product> ). */
+				array( 'select' => ( $this->owned_ready ? 'ec_option.owner_product_id' : '0' ) . ' AS owner_id', 'name' => 'owner_id', 'format' => 'hidden', 'label' => '' ),
+				array( 'select' => ( $this->owned_ready ? '( SELECT po.title FROM ec_product po WHERE po.product_id = ec_option.owner_product_id )' : "''" ) . ' AS owner_title', 'name' => 'owner_title', 'format' => 'hidden', 'label' => '' ),
 				array( 'select' => '( SELECT COUNT(*) FROM ec_optionitem oi2 WHERE oi2.option_id = ec_option.option_id ) AS choice_count', 'name' => 'choice_count', 'format' => 'hidden', 'label' => '' ),
 				array( 'select' => '( SELECT COUNT(*) FROM ec_optionitem oi3 WHERE oi3.option_id = ec_option.option_id AND ( oi3.optionitem_icon IS NULL OR oi3.optionitem_icon = "" ) ) AS missing_swatch_count', 'name' => 'missing_swatch_count', 'format' => 'hidden', 'label' => '' ),
 			) );
@@ -124,7 +135,10 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 			$this->set_row_menu_actions( array(
 				array( 'label' => __( 'Edit option set', 'wp-easycart' ), 'name' => 'edit', 'icon' => 'edit', 'href' => self::editor_url( '{id}' ) ),
 				array( 'label' => __( 'View products', 'wp-easycart' ), 'name' => 'products', 'icon' => 'products', 'href' => admin_url( 'admin.php?page=wp-easycart-products&subpage=products&option_set={id}' ) ),
-				array( 'label' => __( 'Assign to products…', 'wp-easycart' ), 'name' => 'assign', 'icon' => 'plus-alt2', 'href' => '#', 'onclick' => 'ecv2_catalog.assign_option( {id} ); return false;' ),
+				array( 'label' => __( 'Add to products…', 'wp-easycart' ), 'name' => 'assign', 'icon' => 'plus-alt2', 'href' => '#', 'onclick' => 'ecv2_catalog.assign_option( {id} ); return false;' ),
+				/* 6.0.7: shown by print_row_menu_item() only where they apply ( a product's own set; a modifier with copies ). */
+				array( 'label' => __( 'Let other products use it', 'wp-easycart' ), 'name' => 'share', 'icon' => 'cloud-saved', 'href' => '#', 'onclick' => 'ecv2_catalog.share_option( {id} ); return false;' ),
+				array( 'label' => __( 'Merge copies…', 'wp-easycart' ), 'name' => 'merge', 'icon' => 'randomize', 'href' => '#', 'onclick' => 'ecv2_catalog.merge_option( {id} ); return false;' ),
 				array( 'label' => __( 'Duplicate', 'wp-easycart' ), 'name' => 'duplicate', 'icon' => 'admin-page', 'action' => 'duplicate-option' ),
 				array( 'label' => __( 'Delete', 'wp-easycart' ), 'name' => 'delete', 'icon' => 'trash', 'href' => '#', 'onclick' => 'ecv2_catalog.safe_delete( \'option\', {id} ); return false;', 'danger' => true ),
 			) );
@@ -146,7 +160,7 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 			$this->set_filters( apply_filters( 'wp_easycart_admin_option_list_filters', array(
 				array(
 					'data'  => array(
-						(object) array( 'value' => 'variation', 'label' => __( 'Variations (stock-tracked)', 'wp-easycart' ), 'icon' => 'screenoptions' ),
+						(object) array( 'value' => 'variation', 'label' => __( 'Variation sets', 'wp-easycart' ), 'icon' => 'screenoptions' ),
 						(object) array( 'value' => 'modifier', 'label' => __( 'Modifiers', 'wp-easycart' ), 'icon' => 'admin-customizer' ),
 					),
 					'label' => __( 'Family', 'wp-easycart' ),
@@ -176,12 +190,14 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 
 			$this->compute_health_data();
 			$h = $this->health_data;
+			/* 6.0.7: the option builder plan's tiles: kinds, sets one product owns, sets nothing uses, sets with same-named copies. */
 			$stats = array(
 				array( 'label' => __( 'All', 'wp-easycart' ), 'value' => $h['total'], 'filter_value' => '', 'color' => 'default', 'group' => 'catalog' ),
-				array( 'label' => __( 'Variations', 'wp-easycart' ), 'value' => $h['variation'], 'filter_value' => 'variation', 'color' => 'green', 'group' => 'catalog' ),
+				array( 'label' => __( 'Variation sets', 'wp-easycart' ), 'value' => $h['variation'], 'filter_value' => 'variation', 'color' => 'green', 'group' => 'catalog' ),
 				array( 'label' => __( 'Modifiers', 'wp-easycart' ), 'value' => $h['modifier'], 'filter_value' => 'modifier', 'color' => 'blue', 'group' => 'catalog' ),
-				array( 'label' => __( 'In use', 'wp-easycart' ), 'value' => $h['used'], 'filter_value' => 'used', 'color' => 'green', 'group' => 'catalog' ),
-				array( 'label' => __( 'Unused', 'wp-easycart' ), 'value' => $h['unused'], 'filter_value' => 'unused', 'color' => 'gray', 'group' => 'attention' ),
+				array( 'label' => __( 'On one product', 'wp-easycart' ), 'value' => $h['owned'], 'filter_value' => 'owned', 'color' => 'gray', 'group' => 'catalog' ),
+				array( 'label' => __( 'Not used', 'wp-easycart' ), 'value' => $h['unused'], 'filter_value' => 'unused', 'color' => 'gray', 'group' => 'attention' ),
+				array( 'label' => __( 'With copies', 'wp-easycart' ), 'value' => $h['copies'], 'filter_value' => 'copies', 'color' => 'amber', 'group' => 'attention' ),
 				array( 'label' => __( 'No choices', 'wp-easycart' ), 'value' => $h['empty'], 'filter_value' => 'empty', 'color' => 'amber', 'group' => 'attention' ),
 				array( 'label' => __( 'Missing swatches', 'wp-easycart' ), 'value' => $h['missing_swatch'], 'filter_value' => 'missing_swatch', 'color' => 'amber', 'group' => 'attention' ),
 			);
@@ -204,6 +220,19 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 			return 'ec_option.option_type IN ( ' . implode( ',', $in ) . ' )';
 		}
 
+		/** 6.0.7: a set with a same-named copy of its type, one of the two a product's own ( wp_easycart_admin_option_builder::copy_groups() ). */
+		private function copies_sql() {
+			if ( ! $this->owned_ready ) {
+				return '1=0';
+			}
+			return 'EXISTS ( SELECT 1 FROM ec_option o2 WHERE o2.option_id <> ec_option.option_id AND o2.option_type = ec_option.option_type AND LOWER( TRIM( o2.option_name ) ) = LOWER( TRIM( ec_option.option_name ) ) AND ( o2.owner_product_id > 0 OR ec_option.owner_product_id > 0 ) )';
+		}
+
+		/** 6.0.7: a set one product owns. */
+		private function owned_sql() {
+			return $this->owned_ready ? 'ec_option.owner_product_id > 0' : '1=0';
+		}
+
 		private function list_types_sql() {
 			$in = array();
 			foreach ( self::types() as $k => $t ) {
@@ -215,7 +244,7 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 		private function compute_health_data() {
 			global $wpdb;
 			$used = $this->used_sql();
-			$own  = class_exists( 'wp_easycart_product_writer' ) ? wp_easycart_product_writer::shared_sets_sql() : ''; /* 6.0.2: shared sets only */
+			$own  = ''; /* 6.0.7: every set ( 6.0.2 counted the shared ones ) */
 			// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- family_sql() / list_types_sql() build IN-lists only from the fixed keys of self::types(); used_sql() is a static fragment; $own is a literal condition.
 			$this->health_data = array(
 				'total'          => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_option WHERE 1=1' . $own ),
@@ -225,6 +254,8 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 				'unused'         => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_option WHERE NOT ( ' . $used . ' )' . $own ),
 				'empty'          => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_option WHERE ' . $this->list_types_sql() . ' AND NOT EXISTS ( SELECT 1 FROM ec_optionitem oi WHERE oi.option_id = ec_option.option_id )' . $own ),
 				'missing_swatch' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_option WHERE option_type IN ('basic-swatch','swatch') AND EXISTS ( SELECT 1 FROM ec_optionitem oi WHERE oi.option_id = ec_option.option_id AND ( oi.optionitem_icon IS NULL OR oi.optionitem_icon = '' ) )" . $own ),
+				'owned'          => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_option WHERE ' . $this->owned_sql() ),
+				'copies'         => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_option WHERE ' . $this->copies_sql() ),
 			);
 			// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared
 		}
@@ -235,6 +266,8 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 				case 'modifier': return $this->family_sql( 'modifier' );
 				case 'used': return '( ' . $this->used_sql() . ' )';
 				case 'unused': return 'NOT ( ' . $this->used_sql() . ' )';
+				case 'owned': return $this->owned_sql();
+				case 'copies': return $this->copies_sql();
 				case 'empty': return $this->list_types_sql() . ' AND NOT EXISTS ( SELECT 1 FROM ec_optionitem oi WHERE oi.option_id = ec_option.option_id )';
 				case 'missing_swatch': return "ec_option.option_type IN ('basic-swatch','swatch') AND EXISTS ( SELECT 1 FROM ec_optionitem oi WHERE oi.option_id = ec_option.option_id AND ( oi.optionitem_icon IS NULL OR oi.optionitem_icon = '' ) )";
 			}
@@ -299,9 +332,10 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 
 				case 'os_type':
 					$m = self::type_meta( $result->option_type );
-					echo '<span class="ecv2-type-chip"><span class="dashicons dashicons-' . esc_attr( $m['icon'] ) . '"></span>' . esc_html( $m['label'] ) . '</span>';
-					if ( 'modifier' === $m['family'] ) {
-						echo ' <span class="ecv2-chip ecv2-chip-blue" title="' . esc_attr__( 'Modifier type — does not create stock-tracked variants', 'wp-easycart' ) . '">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
+					/* 6.0.7: the kind in the option builder's words ( Variation set · Dropdown, Modifier · Radio group ); the plan chip only where it is locked. */
+					echo '<span class="ecv2-type-chip ecv2-os-kind is-' . esc_attr( $m['family'] ) . '"><span class="dashicons dashicons-' . esc_attr( $m['icon'] ) . '"></span>' . esc_html( self::kind_text( $result->option_type ) ) . '</span>';
+					if ( 'modifier' === $m['family'] && self::modifier_locked( $result->option_type ) ) {
+						echo ' <span class="ecv2-chip ecv2-chip-plan" title="' . esc_attr__( 'Modifier: it makes no variations', 'wp-easycart' ) . '">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
 					}
 					if ( in_array( $result->option_type, array( 'basic-swatch', 'swatch' ), true ) && ! empty( $result->missing_swatch_count ) ) {
 						echo ' <span class="ecv2-chip ecv2-chip-amber">' . esc_html( sprintf( _n( '%d missing image', '%d missing images', $result->missing_swatch_count, 'wp-easycart' ), $result->missing_swatch_count ) ) . '</span>';
@@ -344,6 +378,10 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 
 				case 'os_usage':
 					$n = (int) $result->product_count;
+					$this->print_owner( $result );
+					if ( ! empty( $result->owner_id ) ) {
+						break;
+					}
 					if ( $n ) {
 						echo '<a class="ecv2-usage" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=products&option_set=' . (int) $result->option_id ) ) . '"><span class="dashicons dashicons-products"></span>' . esc_html( sprintf( _n( '%d product', '%d products', $n, 'wp-easycart' ), $n ) ) . '</a>';
 					} else {
@@ -378,13 +416,102 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 
 		/** Modifier sets without PRO: "Assign" and "Duplicate" open the upsell instead ( the server refuses them too ). */
 		protected function print_row_menu_item( $result, $action ) {
+			/* 6.0.7: Let other products use it only for a product's own set; Merge copies only for a modifier with copies. */
+			if ( isset( $action['name'] ) && 'share' === $action['name'] && empty( $result->owner_id ) ) {
+				return;
+			}
+			if ( isset( $action['name'] ) && 'merge' === $action['name'] && ( 'modifier' !== self::type_meta( $result->option_type )['family'] || ! self::copies_of( $result ) ) ) {
+				return;
+			}
+			if ( isset( $action['name'] ) && 'merge' === $action['name'] && self::modifier_locked( $result->option_type ) ) {
+				$action['name'] = 'duplicate'; /* the upsell below */
+			}
 			if ( isset( $action['name'] ) && in_array( $action['name'], array( 'assign', 'duplicate' ), true ) && self::modifier_locked( $result->option_type ) ) {
 				echo '<a href="#" class="ecv2-row-menu-item" title="' . esc_attr( wp_easycart_admin_option_editor_v2::lock_message() ) . '" onclick="' . esc_attr( 'ecdv2_upsell( { context: \'products\', feature: \'modifiers\' } ); return false;' ) . '">';
-				echo '<span class="dashicons dashicons-lock"></span> ' . esc_html( $action['label'] ) . ' <span class="ecv2-chip ecv2-chip-blue">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
+				echo '<span class="dashicons dashicons-lock"></span> ' . esc_html( $action['label'] ) . ' <span class="ecv2-chip ecv2-chip-plan">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
 				echo '</a>';
 				return;
 			}
 			parent::print_row_menu_item( $result, $action );
+		}
+
+		/**
+		 * 6.0.7: an option set's kind in the option builder's words.
+		 *
+		 * @param string $type Option type.
+		 * @return string
+		 */
+		public static function kind_text( $type ) {
+			$m   = self::type_meta( $type );
+			$how = class_exists( 'wp_easycart_admin_option_builder' ) ? wp_easycart_admin_option_builder::type_label( $type ) : $m['label'];
+			if ( 'variation' === $m['family'] ) {
+				/* translators: %s: how shoppers choose, such as Dropdown. */
+				return sprintf( __( 'Variation set · %s', 'wp-easycart' ), $how );
+			}
+			/* translators: %s: how shoppers choose, such as Radio group. */
+			return sprintf( __( 'Modifier · %s', 'wp-easycart' ), $how );
+		}
+
+		/**
+		 * 6.0.7: how many same-named copies a set has ( 0: none ).
+		 *
+		 * @param object $result List row.
+		 * @return int
+		 */
+		private static function copies_of( $result ) {
+			$group = class_exists( 'wp_easycart_admin_option_builder' ) ? wp_easycart_admin_option_builder::group_of( (int) $result->option_id ) : null;
+			return $group ? (int) $group['count'] - 1 : 0;
+		}
+
+		/**
+		 * 6.0.7: Used by for a product's own set ( Only <product> ), and the copies chip.
+		 *
+		 * @param object $result List row.
+		 */
+		private function print_owner( $result ) {
+			$copies = self::copies_of( $result );
+			if ( ! empty( $result->owner_id ) ) {
+				$title = '' !== (string) $result->owner_title ? wp_unslash( (string) $result->owner_title ) : __( 'a deleted product', 'wp-easycart' );
+				/* translators: %s: a product. */
+				$only = sprintf( __( 'Only %s', 'wp-easycart' ), $title );
+				echo '<a class="ecv2-usage ecv2-os-owner" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=products&product_id=' . (int) $result->owner_id . '&ec_admin_form_action=edit#options' ) ) . '" title="' . esc_attr__( 'Made for this product only: other products can’t pick it. Its menu’s Let other products use it puts it in your option sets.', 'wp-easycart' ) . '">' . esc_html( $only ) . '</a>';
+			}
+			if ( $copies ) {
+				/* translators: %d: copies. */
+				$text = sprintf( _n( '%d copy', '%d copies', $copies, 'wp-easycart' ), $copies );
+				echo ' <a class="ecv2-chip ecv2-chip-amber ecv2-os-copies" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=option&health_filter=copies&s=' . rawurlencode( wp_unslash( (string) $result->option_name ) ) ) ) . '">' . esc_html( $text ) . '</a>';
+			}
+		}
+
+		/**
+		 * 6.0.7: the tiles, then a line about same-named copies with Review copies ( and the nonce the row menu's Save to my option
+		 * sets and Merge copies send ).
+		 */
+		protected function print_health_dashboard() {
+			parent::print_health_dashboard();
+			if ( ! class_exists( 'wp_easycart_admin_option_builder' ) ) {
+				return;
+			}
+			echo '<input type="hidden" id="ecv2_option_builder_nonce" value="' . esc_attr( wp_create_nonce( wp_easycart_admin_option_builder::NONCE ) ) . '" />';
+			$groups = wp_easycart_admin_option_builder::copy_groups();
+			if ( ! $groups || ( isset( $_GET['health_filter'] ) && 'copies' === $_GET['health_filter'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the list's own view filter.
+				return;
+			}
+			$names = array();
+			foreach ( array_slice( $groups, 0, 3 ) as $group ) {
+				/* translators: 1: an option set, 2: its copies. */
+				$names[] = sprintf( _n( '%1$s ( %2$d copy )', '%1$s ( %2$d copies )', $group['count'] - 1, 'wp-easycart' ), $group['name'], $group['count'] - 1 );
+			}
+			$more = count( $groups ) - count( $names );
+			if ( $more > 0 ) {
+				/* translators: %d: more option sets. */
+				$names[] = sprintf( __( 'and %d more', 'wp-easycart' ), $more );
+			}
+			echo '<div class="ecv2-os-copies-note" id="ecv2_os_copies" role="note"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span><p>';
+			/* translators: 1: how many option sets, 2: their names with their copies. */
+			echo esc_html( sprintf( _n( '%1$d option set has copies: %2$s.', '%1$d option sets have copies: %2$s.', count( $groups ), 'wp-easycart' ), count( $groups ), implode( ', ', $names ) ) );
+			echo ' ' . esc_html__( 'Merge a modifier’s copies into one saved set, so a change reaches every product. Orders keep what was bought.', 'wp-easycart' ) . '</p>';
+			echo '<a class="ecv2-btn ecv2-btn-sm" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=option&health_filter=copies' ) ) . '">' . esc_html__( 'Review copies', 'wp-easycart' ) . '</a></div>';
 		}
 
 		protected function print_spreadsheet_cell( $result, $col ) {
@@ -413,7 +540,7 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 			$is_swatch = in_array( $result->option_type, array( 'basic-swatch', 'swatch' ), true );
 			echo '<div class="ecv2-card ecv2-os-card' . ( 0 == $result->product_count ? ' ecv2-card-inactive' : '' ) . '" data-id="' . esc_attr( $result->option_id ) . '">';
 			echo '<div class="ecv2-card-body">';
-			echo '<div class="ecv2-os-card-head"><h3 class="ecv2-card-title"><a href="' . esc_url( self::editor_url( $result->option_id ) ) . '">' . esc_html( wp_unslash( $result->option_name ) ) . '</a></h3><span class="ecv2-type-chip"><span class="dashicons dashicons-' . esc_attr( $m['icon'] ) . '"></span>' . esc_html( $m['label'] ) . '</span></div>';
+			echo '<div class="ecv2-os-card-head"><h3 class="ecv2-card-title"><a href="' . esc_url( self::editor_url( $result->option_id ) ) . '">' . esc_html( wp_unslash( $result->option_name ) ) . '</a></h3><span class="ecv2-type-chip ecv2-os-kind is-' . esc_attr( $m['family'] ) . '"><span class="dashicons dashicons-' . esc_attr( $m['icon'] ) . '"></span>' . esc_html( self::kind_text( $result->option_type ) ) . '</span></div>';
 			echo '<span class="ecv2-sub">' . esc_html( $result->option_required ? __( 'Required', 'wp-easycart' ) : __( 'Optional', 'wp-easycart' ) ) . ' · ' . esc_html( sprintf( _n( '%d choice', '%d choices', (int) $result->choice_count, 'wp-easycart' ), (int) $result->choice_count ) ) . '</span>';
 			echo '<div class="ecv2-choices ecv2-choices-card">';
 			foreach ( array_slice( $choices, 0, 8 ) as $c ) {
@@ -425,7 +552,11 @@ if ( ! class_exists( 'wp_easycart_admin_option_table' ) ) :
 			}
 			if ( count( $choices ) > 8 ) { echo '<span class="ecv2-choice ecv2-choice-more">+' . esc_html( count( $choices ) - 8 ) . '</span>'; }
 			echo '</div></div>';
-			echo '<div class="ecv2-card-footer"><input type="checkbox" name="bulk[]" value="' . esc_attr( $result->option_id ) . '" class="ecv2-row-check" /> <span class="ecv2-sub">' . esc_html( $result->product_count ? sprintf( _n( '%d product', '%d products', (int) $result->product_count, 'wp-easycart' ), (int) $result->product_count ) : __( 'Not used', 'wp-easycart' ) ) . '</span>';
+			echo '<div class="ecv2-card-footer"><input type="checkbox" name="bulk[]" value="' . esc_attr( $result->option_id ) . '" class="ecv2-row-check" /> ';
+			$this->print_owner( $result );
+			if ( empty( $result->owner_id ) ) {
+				echo ' <span class="ecv2-sub">' . esc_html( $result->product_count ? sprintf( _n( '%d product', '%d products', (int) $result->product_count, 'wp-easycart' ), (int) $result->product_count ) : __( 'Not used', 'wp-easycart' ) ) . '</span>';
+			}
 			$this->print_row_actions( $result );
 			echo '</div></div>';
 		}

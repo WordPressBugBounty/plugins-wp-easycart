@@ -69,13 +69,18 @@ $ec_account_nav    = $ec_account_modern && $this->account_signed_in();
 	<?php } ?>
 
 	<div class="ec_account_order_details_main_holder">
+		<?php $ec_order_deposit = ( ! $this->order->is_approved && class_exists( 'wp_easycart_order_payments' ) && class_exists( 'wp_easycart_order_pay' ) ) ? wp_easycart_order_payments::summary( (int) $this->order->order_id ) : null; /* 6.0.7: a deposit on an order not paid yet */ ?>
 		<?php if ( ! $this->order->is_approved && ( 7 == $this->order->orderstatus_id || 9 == $this->order->orderstatus_id || 19 == $this->order->orderstatus_id ) ) { ?>
 		<div class="ec_cart_error_row2" style="margin-bottom:20px;">
 			<?php echo wp_easycart_language( )->get_text( 'ec_errors', 'delayed_payment_failed' )?> 
 		</div>
 		<?php } else if ( ! $this->order->is_approved && 16 == $this->order->orderstatus_id ) { ?>
 		<div class="ec_cart_error_row2" style="margin-bottom:20px;">
-			<?php echo wp_easycart_language( )->get_text( 'ec_errors', 'order_refunded' )?> 
+			<?php echo wp_easycart_language( )->get_text( 'ec_errors', 'order_refunded' )?>
+		</div>
+		<?php } else if ( $ec_order_deposit && ! empty( $ec_order_deposit['deposit'] ) ) { /* 6.0.7: the deposit is in; Pay now above ( when the store uses pay links ) takes the rest */ ?>
+		<div class="ec_cart_notice_row" style="margin-bottom:20px;">
+			<?php echo wp_easycart_order_pay::text( 'account_pay_deposit', __( 'We received your deposit. Balance due:', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text() escapes. ?> <strong><?php echo esc_html( $GLOBALS['currency']->get_currency_display( $ec_order_deposit['due'] ) ); ?></strong>
 		</div>
 		<?php } else if ( ! $this->order->is_approved && $ec_order_can_pay ) { /* 6.0.2: nothing is processing: the order waits for the customer to pay it */ ?>
 		<div class="ec_cart_notice_row" style="margin-bottom:20px;">
@@ -94,10 +99,11 @@ $ec_account_nav    = $ec_account_modern && $this->account_signed_in();
 		<?php } ?>
 		<?php }?>
 		<?php if ( $this->order->includes_preorder_items ) { ?>
+			<?php if ( '' !== wp_easycart_pickup::text( $this->order->pickup_date, 'Y' ) ) { /* 6.0.7: an order with no pickup day ( 1969 before ) says nothing; the location still shows */ ?>
 			<div class="ec_cart_notice_row" style="margin-bottom:20px;">
 				<?php
-				$ec_pickup_open  = date( apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ), strtotime( $this->order->pickup_date ) );
-				$ec_pickup_close = date( apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), strtotime( $this->order->pickup_date . ' +1 hour' ) );
+				$ec_pickup_open  = wp_easycart_pickup::text( $this->order->pickup_date, apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ) );
+				$ec_pickup_close = wp_easycart_pickup::text( $this->order->pickup_date, apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), ' +1 hour' );
 				echo esc_html(
 					str_replace(
 						'[pickup_date]',
@@ -107,6 +113,7 @@ $ec_account_nav    = $ec_account_modern && $this->account_signed_in();
 				);
 				?>
 			</div>
+			<?php } ?>
 			<?php if ( $this->order->location_id ) { ?>
 				<?php $location = $this->order->get_location(); ?>
 				<?php if ( is_object( $location ) ) { ?>
@@ -168,10 +175,10 @@ $ec_account_nav    = $ec_account_modern && $this->account_signed_in();
 				<?php }?>
 			<?php }?>
 		<?php }?>
-		<?php if ( $this->order->includes_restaurant_type ) { ?>
+		<?php if ( $this->order->includes_restaurant_type && '' !== wp_easycart_pickup::text( $this->order->pickup_time, 'Y' ) ) { /* 6.0.7 */ ?>
 		<div class="ec_cart_notice_row" style="margin-bottom:20px;">
 			<?php
-			$ec_pickup_time = date( apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ), strtotime( $this->order->pickup_time ) );
+			$ec_pickup_time = wp_easycart_pickup::text( $this->order->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
 			echo esc_html(
 				str_replace(
 					'[pickup_time]',
@@ -330,6 +337,7 @@ $ec_account_nav    = $ec_account_modern && $this->account_signed_in();
 		<div class="ec_account_order_details_right">
 			<?php do_action( 'wpeasycart_account_order_details_right_top', $this->order->order_id, $this->order ); ?>
 			<div class="ec_cart_header ec_top ec_account_order_details_heading"><?php echo wp_easycart_language( )->get_text( 'account_order_details', 'account_orders_details_your_order_title' )?></div>
+			<?php if ( class_exists( 'wp_easycart_store_notes' ) ) { wp_easycart_store_notes::print_account( $this->order ); /* 6.0.7: Settings › Documents › Notes for buyers */ } ?>
 			<?php $this->order->display_order_customer_details_notes( ); ?>
 			<table class="ec_account_order_details_table">
 				<thead>

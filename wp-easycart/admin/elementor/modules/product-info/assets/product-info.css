@@ -313,3 +313,18 @@ a.wpec-pi-rating__inner:hover .wpec-pi-rating__text, a.wpec-pi-rating__inner:foc
 	.wpec-pi-share--hover-grow .wpec-pi-share__btn:hover, .wpec-pi-share--hover-grow .wpec-pi-share__btn:focus-visible { transform: scale( 1.1 ); }
 	.wpec-pi-share--hover-lift .wpec-pi-share__btn:hover, .wpec-pi-share--hover-lift .wpec-pi-share__btn:focus-visible { transform: translateY( -3px ); }
 }
+
+/* 6.0.7: Product Tracking ( code only ). Shoppers never see the widget ( its scripts still run ); the editor draws a card. */
+body:not( .elementor-editor-active ) .elementor-widget-wp_easycart_product_tracking { display: none !important; }
+.wpec-pi-tracking { box-sizing: border-box; width: 100%; padding: 14px 16px; border: 1px dashed rgba( 127, 127, 127, .55 ); border-radius: 6px; background: rgba( 127, 127, 127, .06 ); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; line-height: 1.45; color: inherit; }
+.wpec-pi-tracking__head { display: flex; gap: 10px; align-items: flex-start; }
+.wpec-pi-tracking__head strong { display: block; font-weight: 600; }
+.wpec-pi-tracking__head span { opacity: .8; }
+.wpec-pi-tracking__icon { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 6px; background: rgba( 127, 127, 127, .15 ) center / 16px no-repeat url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 18 6-6-6-6M8 6l-6 6 6 6'/%3E%3C/svg%3E" ); }
+.wpec-pi-tracking__list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.wpec-pi-tracking__list li { display: flex; gap: 8px; align-items: baseline; margin: 0; padding: 0; }
+.wpec-pi-tracking__state { flex: 0 0 auto; min-width: 46px; padding: 1px 6px; border-radius: 9px; font-size: 11px; font-weight: 600; text-align: center; background: rgba( 127, 127, 127, .18 ); }
+.wpec-pi-tracking__list .is-ready .wpec-pi-tracking__state { background: #e3f4e8; color: #1b5e20; }
+.wpec-pi-tracking__list .is-setup .wpec-pi-tracking__state { background: #fdf0d8; color: #8a4b00; }
+.wpec-pi-tracking__list .is-off { opacity: .6; }
+.wpec-pi-tracking__label small { display: block; opacity: .8; font-size: 12px; }

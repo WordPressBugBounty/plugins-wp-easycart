@@ -247,5 +247,6 @@ if ( ! isset( $cartpage ) ) {
    stood here pushed it down with padding on every scroll, without limit, so the page could be scrolled far past the checkout. */ ?>
 
 <div style="clear:both;"></div>
+<?php if ( function_exists( 'wp_easycart_checkout_policy_links' ) ) { wp_easycart_checkout_policy_links(); } /* 6.0.7: the store's policy pages ( D22 ) */ ?>
 <div id="ec_current_media_size"></div>
 <?php }?>

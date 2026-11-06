@@ -4,7 +4,7 @@
  * Plugin URI: http://www.wpeasycart.com
  * Description: The WordPress Shopping Cart by WP EasyCart is a simple eCommerce solution that installs into new or existing WordPress blogs. Customers purchase directly from your store! Get a full ecommerce platform in WordPress! Sell products, downloadable goods, gift cards, clothing and more! Now with WordPress, the powerful features are still very easy to administrate! If you have any questions, please view our website at <a href="http://www.wpeasycart.com" target="_blank">WP EasyCart</a>.
 
- * Version: 6.0.6
+ * Version: 6.0.7
  * Requires at least: 6.5
  * Requires PHP: 7.3
  * Author: WP EasyCart
@@ -19,7 +19,7 @@
  * This program is free to download and install and sell with PayPal. Although we offer a ton of FREE features, some of the more advanced features and payment options requires the purchase of our professional shopping cart admin plugin. Professional features include alternate third party gateways, live payment gateways, coupons, promotions, advanced product features, and much more!
  *
  * @package wpeasycart
- * @version 6.0.6
+ * @version 6.0.7
  * @author WP EasyCart <sales@wpeasycart.com>
  * @copyright Copyright (c) 2012, WP EasyCart
  * @link http://www.wpeasycart.com
@@ -28,9 +28,9 @@
 define( 'EC_PUGIN_NAME', 'WP EasyCart' );
 define( 'EC_PLUGIN_DIRECTORY', __DIR__ );
 define( 'EC_PLUGIN_DATA_DIRECTORY', __DIR__ . '-data' );
-define( 'EC_CURRENT_VERSION', '6_0_6' );
+define( 'EC_CURRENT_VERSION', '6_0_7' );
 define( 'EC_CURRENT_DB', '1_30' );/* Backwards Compatibility */
-define( 'EC_UPGRADE_DB', '135' );
+define( 'EC_UPGRADE_DB', '139' );
 
 /*
  * Gateway notifications ( webhooks ): Square ( 6.0.1 ), PayPal ( 6.0.2 ).
@@ -1410,7 +1410,7 @@ function wpeasycart_update_check() {
 		$wpoptions->add_options();
 		wp_easycart_language()->update_language_data();
 		update_option( 'ec_option_wpoptions_version', EC_CURRENT_VERSION );
-		update_option( 'ec_option_language_sections_rev', '6.0.6-payment-methods' );
+		update_option( 'ec_option_language_sections_rev', '6.0.7-cafe-hours' );
 		/* 6.0.2: a store that chose to share usage data before sending came back queues its setup once ( catch_up() ). 6.0.3: an
 		   update event with a fresh check-in ( not on a first install, which has no version before ). */
 		add_option( 'wp_easycart_installed_at', 0, '', false ); /* 0: installed before 6.0.3 recorded it */
@@ -1420,7 +1420,7 @@ function wpeasycart_update_check() {
 				wp_easycart_admin_tracking::instance()->updated( $ec_tracking_from, EC_CURRENT_VERSION );
 			}
 		}
-	} else if ( '6.0.6-payment-methods' != get_option( 'ec_option_language_sections_rev' ) ) {
+	} else if ( '6.0.7-cafe-hours' != get_option( 'ec_option_language_sections_rev' ) ) {
 		/* 6.0.2: new phrases reach stores that already merged a 6.0.2 build: the one-page checkout's ( cart_onepage ), then
 		   the order payments ones ( documents: pay_paid_label, pay_balance_label, account_pay_balance ), then the Elementor
 		   upgrade's: the sections elementor_templates, elementor_product, elementor_product_info, elementor_shop,
@@ -1489,11 +1489,14 @@ function wpeasycart_update_check() {
 		   account_paging_*; account_dashboard: account_dashboard_downloads_paging_label, 6.0.6 ), then My Account's Downloads page and
 		   the subscriptions' page links ( account_navigation: account_navigation_downloads; account_dashboard: account_downloads_*;
 		   account_subscriptions: account_subscriptions_paging_label, 6.0.6 ), then My Account's Payment methods page ( account_navigation:
-		   account_navigation_payment_methods_page; account_subscriptions: payment_methods_*, 6.0.6 ).
+		   account_navigation_payment_methods_page; account_subscriptions: payment_methods_*, 6.0.6 ), then the Shipping line of the details step before a rate
+		   is chosen ( cart_totals: cart_totals_shipping_next_step, 6.0.7 ), then the preorder note when no pickup day is open
+		   ( cart_payment_information: preorder_no_dates, 6.0.7 ), then deposits ( documents:
+		   pay_deposit_label, account_pay_deposit, 6.0.7 ).
 		   Missing sections and keys are added; an existing phrase changes only while it still reads as the English copy ( or a
 		   translation that lost a [token] ), so a store's own wording stays. */
 		wp_easycart_language()->update_language_data();
-		update_option( 'ec_option_language_sections_rev', '6.0.6-payment-methods' );
+		update_option( 'ec_option_language_sections_rev', '6.0.7-cafe-hours' );
 	}
 
 	/* 6.0.4: under WP-CLI too, so the first wp command after wp plugin update brings the tables up to date, as opening wp-admin does. */
@@ -6845,6 +6848,7 @@ function wp_easycart_subscription_output_ajax_totals( $coupon_notice = null ) {
 		'grand_total'		=> $GLOBALS['currency']->get_currency_display( $grand_total ),
 		'renewal_note'		=> $renewal_note, /* 6.0.3, plain text */
 		'trial_text'		=> $trial_text, /* 6.0.3, plain text ( '' without a free trial ) */
+		'renewal_consent'	=> ( class_exists( 'wp_easycart_renewal_consent' ) && wp_easycart_renewal_consent::applies( $product ) ) ? wp_easycart_renewal_consent::text( $product, $wpec_sub_plan ) : '', /* 6.0.7, plain text */
 		'coupon_message'	=> $coupon_message,
 		'coupon_status'		=> $coupon_status,
 		'has_discount'		=> ( $discount_amount == 0 ) ? 0 : 1,
@@ -7805,6 +7809,17 @@ function ec_ajax_get_stripe_shipping_dynamic() {
 			die();
 		}
 	}
+	/* 6.0.7: a pickup day and hour the store offers, and an open restaurant ( the wallet skips the page's checks ), before the payment. */
+	$wpec_pickup_error = wp_easycart_pickup::session_error();
+	if ( '' !== $wpec_pickup_error ) {
+		echo wp_json_encode(
+			array(
+				'is_valid' => false,
+				'redirect' => wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => $wpec_pickup_error ) ),
+			)
+		);
+		die();
+	}
 
 	if ( isset( $_POST['shippingAddress'] ) && is_array( $_POST['shippingAddress'] ) ) {
 		// Update Shipping
@@ -8136,6 +8151,19 @@ function ec_ajax_square_complete_payment() {
 			);
 			die();
 		}
+	}
+	/* 6.0.7: a pickup day and hour the store offers, and an open restaurant ( Square's wallets skip the page's checks ), before Square charges. */
+	$wpec_pickup_error = wp_easycart_pickup::session_error();
+	if ( '' !== $wpec_pickup_error ) {
+		wp_easycart_payment_key_unlock( 'square', $wpec_square_key );
+		$wpec_notes = ( new ec_cartpage() )->cart_error_notes();
+		echo wp_json_encode(
+			array(
+				'error' => wp_strip_all_tags( isset( $wpec_notes[ $wpec_pickup_error ] ) ? (string) $wpec_notes[ $wpec_pickup_error ] : '' ),
+				'code'  => $wpec_pickup_error,
+			)
+		);
+		die();
 	}
 	if ( isset( $_POST['wallet'] ) && '1' === sanitize_key( wp_unslash( $_POST['wallet'] ) ) ) {
 		wp_easycart_wallet_pays_by_card( true ); /* 6.0.2: Apple Pay / Google Pay pay as a card: Square charges, and the order keeps, the Card flex fees */
@@ -11013,50 +11041,32 @@ function ec_ajax_save_pickup_info() {
 	wpeasycart_session()->handle_session();
 	$wpec_pickup_nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 	/* 6.0.2: the one-page checkout's single page sends its details form nonce ( checkout-info ). */
-	if ( ! wp_verify_nonce( $wpec_pickup_nonce, 'wp-easycart-cart-submit-order-' . $GLOBALS['ec_cart_data']->ec_cart_id ) && ! wp_verify_nonce( $wpec_pickup_nonce, 'wp-easycart-cart-checkout-info-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ) {
+	/* 6.0.7: the pickup's own nonce ( wp_easycart_pickup::print_nonce() ): the one-page checkout can print a sign-in form's first. */
+	if ( ! wp_verify_nonce( $wpec_pickup_nonce, wp_easycart_pickup::nonce_action() ) && ! wp_verify_nonce( $wpec_pickup_nonce, 'wp-easycart-cart-submit-order-' . $GLOBALS['ec_cart_data']->ec_cart_id ) && ! wp_verify_nonce( $wpec_pickup_nonce, 'wp-easycart-cart-checkout-info-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ) {
 		die();
 	}
-	if ( ! isset( $_POST['pickup_date'] ) ) {
+	if ( ! isset( $_POST['pickup_date'], $_POST['pickup_date_time'], $_POST['pickup_asap'], $_POST['pickup_time'] ) ) {
 		die();
 	}
-	if ( ! isset( $_POST['pickup_date_time'] ) ) {
-		die();
-	}
-	if ( ! isset( $_POST['pickup_asap'] ) ) {
-		die();
-	}
-	if ( ! isset( $_POST['pickup_time'] ) ) {
-		die();
-	}
-	$pickup_date = sanitize_text_field( $_POST['pickup_date'] );
-	$pickup_date_time = sanitize_text_field( $_POST['pickup_date_time'] );
-	$pickup_date_split = ( is_string( $pickup_date ) ) ? explode( ' 00:00:00 GMT', $pickup_date ) : array( $pickup_date, '' );
-	$pickup_date_only = ( is_array( $pickup_date_split ) && count( $pickup_date_split ) > 0 ) ? $pickup_date_split[0] : $pickup_date;
-	$wp_timezone_string = get_option( 'timezone_string' );
-	$wp_gmt_offset = get_option( 'gmt_offset' );
-	if ( $wp_timezone_string ) {
-		date_default_timezone_set( $wp_timezone_string );
-	} else {
-		if ( $wp_gmt_offset !== false ) {
-			$wp_timezone_offset = $wp_gmt_offset * 3600;
-			@date_default_timezone_set( 'Etc/GMT' . ( $wp_gmt_offset < 0 ? '+' : '-' ) . abs( $wp_gmt_offset ) );
-		}
-	}
-	$timestamp = strtotime( $pickup_date_only . ' ' . $pickup_date_time );
-	if ( isset( $wp_timezone_offset ) && strpos( $pickup_date, 'GMT' ) !== false ) {
-		preg_match( '/GMT([+-]\d{4})/', $pickup_date, $matches );
-		$jquery_timezone_offset = $matches[1][0] === '+' ? 1 : -1;
-		$jquery_timezone_offset *= ( (int) substr( $matches[1], 1, 2 ) * 3600 ) + ( (int) substr( $matches[1], 3, 2 ) * 60 );
-		$timestamp += ( $wp_timezone_offset - $jquery_timezone_offset );
-	}
-	$formatted_pickup_date = date( 'Y-m-d H:i', $timestamp );
-	$pickup_asap = ( isset( $_POST['pickup_asap'] ) && '1' == $_POST['pickup_asap'] ) ? 1 : 0;
-	$pickup_time = ( ! $pickup_asap && $_POST['pickup_time'] ) ? date( 'H:i', strtotime( sanitize_text_field( $_POST['pickup_time'] ) ) ) : '';
-	$GLOBALS['ec_cart_data']->cart_data->pickup_date = $formatted_pickup_date;
-	$GLOBALS['ec_cart_data']->cart_data->pickup_asap = $pickup_asap;
-	$GLOBALS['ec_cart_data']->cart_data->pickup_time = $pickup_time;
+	/* 6.0.7: the day the shopper picked, as a day ( "2026-11-05"; pages before 6.0.7 send a JavaScript Date as text ), and the hour.
+	   Nothing turns into a date it is not: before, a day that could not be read became Unix time 0, December 31, 1969 in a US store,
+	   and the order kept it. The day is the store's calendar day, as the shopper saw it: no time zone is added or taken away. */
+	wp_easycart_pickup::remember(
+		sanitize_text_field( wp_unslash( $_POST['pickup_date'] ) ),
+		sanitize_text_field( wp_unslash( $_POST['pickup_date_time'] ) ),
+		'1' === sanitize_text_field( wp_unslash( $_POST['pickup_asap'] ) ),
+		sanitize_text_field( wp_unslash( $_POST['pickup_time'] ) )
+	);
 	$GLOBALS['ec_cart_data']->save_session_to_db();
-	die();
+	$wpec_pickup = wp_easycart_pickup::choice();
+	wp_send_json(
+		array(
+			'day'     => $wpec_pickup ? $wpec_pickup['day'] : '',
+			'time'    => $wpec_pickup ? $wpec_pickup['time'] : '',
+			'offered' => $wpec_pickup ? wp_easycart_pickup::offered( $wpec_pickup['day'], $wpec_pickup['time'] ) : false,
+			'asap'    => (int) $GLOBALS['ec_cart_data']->cart_data->pickup_asap,
+		)
+	);
 }
 
 /**
@@ -11071,7 +11081,10 @@ function ec_ajax_save_pickup_info() {
  * @param ec_cart|false $cart The cart ( default the session's ). Its lines get their coupon and Offers savings, as on the cart page.
  * @return ec_order_totals
  */
-function ec_get_order_totals( $cart = false ) {
+function ec_get_order_totals( $cart = false, $args = array() ) {
+	/* 6.0.7: without_shipping = the totals shown before a rate is chosen ( wp_easycart_shipping_wait::totals() ): no shipping, no rates
+	   asked for, so no shipping tax, VAT or fees on it. Never charged. */
+	$without_shipping = ( is_array( $args ) && ! empty( $args['without_shipping'] ) );
 	if ( ! $cart ) {
 		$cart = new ec_cart( $GLOBALS['ec_cart_data']->ec_cart_id );
 	}
@@ -11126,7 +11139,11 @@ function ec_get_order_totals( $cart = false ) {
 		$sales_tax_discount->add_discount( $wpeasycart_offer_result_local->discount_total );
 	}
 	$GLOBALS['wpeasycart_current_coupon_discount'] = $sales_tax_discount->coupon_discount;
-	$shipping = new ec_shipping( $cart->shipping_subtotal, $cart->weight, $cart->store_shippable_items /* 6.0.2: the units the store ships */, 'RADIO', $GLOBALS['ec_user']->freeshipping, $cart->length, $cart->width, $cart->height, $cart->cart );
+	if ( $without_shipping && class_exists( 'wp_easycart_shipping_left_out' ) ) {
+		$shipping = new wp_easycart_shipping_left_out();
+	} else {
+		$shipping = new ec_shipping( $cart->shipping_subtotal, $cart->weight, $cart->store_shippable_items /* 6.0.2: the units the store ships */, 'RADIO', $GLOBALS['ec_user']->freeshipping, $cart->length, $cart->width, $cart->height, $cart->cart );
+	}
 	$shipping_price = $shipping->get_shipping_price( $cart->get_handling_total() );
 	// Tax (no VAT here)
 	$sales_tax_discount = new ec_discount( $cart, $cart->discountable_subtotal, $shipping_price, $coupon_code, "", 0 );
@@ -11601,6 +11618,14 @@ function ec_get_cart_data( $args = array() ) {
 		"grand_total_amt" => round( $order_totals->get_converted_grand_total(), 2 ),
 		'fees' => array(),
 	);
+	/* 6.0.7: the totals the cart page and the details step show without shipping ( "Hide rates until an address is entered" ); the page
+	   uses them where it drew its totals that way. Never what is charged. */
+	if ( class_exists( 'wp_easycart_shipping_wait' ) ) {
+		$shipping_wait = wp_easycart_shipping_wait::answer( $cartpage );
+		if ( null !== $shipping_wait ) {
+			$order_totals_array['shipping_wait'] = $shipping_wait;
+		}
+	}
 	/* 6.0.4: the one-page checkout's cart screen totals ( ec_cartpage::cart_screen_totals() ), kept in step after a change. */
 	if ( method_exists( $cartpage, 'cart_screen_totals' ) ) {
 		$cart_screen_totals = $cartpage->cart_screen_totals();
@@ -13457,6 +13482,23 @@ function ec_get_the_slug( $id = null ) {
 	}
 	$path = trim( $path, '/' );
 	return $path;
+}
+
+if ( ! function_exists( 'wp_easycart_settings_history_load' ) ) {
+	/**
+	 * Recent changes ( wp_easycart_settings_history, admin/inc ) for code outside wp-admin that changes the store through a writer that
+	 * notes its changes there ( wp_easycart_shipping_rates ): load it, then commit() the noted changes under a source of its own
+	 * ( the WP EasyCart API commits as api ), so the store owner sees them and can undo them.
+	 *
+	 * @since 6.0.7
+	 * @return bool Recent changes is there and its table is ready.
+	 */
+	function wp_easycart_settings_history_load() {
+		if ( ! class_exists( 'wp_easycart_settings_history' ) && defined( 'EC_PLUGIN_DIRECTORY' ) && is_file( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_settings_history.php' ) ) {
+			include_once EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_settings_history.php';
+		}
+		return class_exists( 'wp_easycart_settings_history' ) && wp_easycart_settings_history::ready();
+	}
 }
 
 if ( ! function_exists( 'wp_easycart_store_post_link' ) ) {

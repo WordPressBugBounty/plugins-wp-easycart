@@ -185,7 +185,7 @@ class WP_EasyCart_Elementor {
 	 * release that changes a control's selector or what widgets list in get_script_depends() /
 	 * get_style_depends(): Elementor keeps those per page ( _elementor_page_assets ) and the next admin visit clears its cache.
 	 */
-	const ASSETS_VERSION = '6.0.6-payment-methods';
+	const ASSETS_VERSION = '6.0.7-hover-sizes';
 
 	/**
 	 * Elementor keeps each page's widget scripts and styles in post meta ( _elementor_page_assets ) and its CSS files; the

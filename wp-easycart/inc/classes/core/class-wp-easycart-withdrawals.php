@@ -1013,7 +1013,18 @@ if ( ! class_exists( 'wp_easycart_withdrawals' ) ) :
 		 */
 		public static function dismiss( $withdrawal_id ) {
 			global $wpdb;
-			return (bool) $wpdb->query( $wpdb->prepare( "UPDATE ec_order_withdrawal SET withdrawal_status = 'dismissed', handled_at = %s, handled_by = %d WHERE withdrawal_id = %d AND order_id = 0 AND withdrawal_status = 'received'", gmdate( 'Y-m-d H:i:s' ), (int) get_current_user_id(), (int) $withdrawal_id ) );
+			$done = (bool) $wpdb->query( $wpdb->prepare( "UPDATE ec_order_withdrawal SET withdrawal_status = 'dismissed', handled_at = %s, handled_by = %d WHERE withdrawal_id = %d AND order_id = 0 AND withdrawal_status = 'received'", gmdate( 'Y-m-d H:i:s' ), (int) get_current_user_id(), (int) $withdrawal_id ) );
+			if ( $done ) {
+				/**
+				 * The store dismissed a statement that matched no order.
+				 *
+				 * @since 6.0.7
+				 * @param int   $withdrawal_id Statement.
+				 * @param array $request       describe().
+				 */
+				do_action( 'wp_easycart_withdrawal_dismissed', (int) $withdrawal_id, self::describe( self::get( $withdrawal_id ) ) );
+			}
+			return $done;
 		}
 
 		/**
@@ -1045,7 +1056,8 @@ if ( ! class_exists( 'wp_easycart_withdrawals' ) ) :
 				$open_line = $open_line || 0 === $line['deadline'] || $submitted <= $line['deadline'];
 				$deadline  = max( $deadline, $line['deadline'] );
 			}
-			$wpdb->update(
+			/* 6.0.7: only while it is still on no order and not dismissed ( two requests at once put it on one order ). */
+			$moved = $wpdb->update(
 				self::TABLE,
 				array(
 					'order_id'    => (int) $order->order_id,
@@ -1053,11 +1065,28 @@ if ( ! class_exists( 'wp_easycart_withdrawals' ) ) :
 					'in_time'     => $open_line ? 1 : 0,
 					'deadline_at' => $deadline > 0 ? gmdate( 'Y-m-d H:i:s', $deadline ) : null,
 				),
-				array( 'withdrawal_id' => (int) $record->withdrawal_id )
+				array(
+					'withdrawal_id'     => (int) $record->withdrawal_id,
+					'order_id'          => 0,
+					'withdrawal_status' => 'received',
+				)
 			);
+			if ( ! $moved ) {
+				return new WP_Error( 'record', __( 'This statement is already on an order or was dismissed.', 'wp-easycart' ) );
+			}
 			$record = self::get( $withdrawal_id );
 			unset( self::$windows[ (int) $order->order_id ] );
 			self::log( (int) $order->order_id, self::LOG_REQUESTED, $record );
+			/**
+			 * The store put a statement that matched no order on an order ( before wp_easycart_order_withdrawal_requested, which
+			 * fires for it again ).
+			 *
+			 * @since 6.0.7
+			 * @param int   $withdrawal_id Statement.
+			 * @param int   $order_id      Order.
+			 * @param array $request       describe().
+			 */
+			do_action( 'wp_easycart_withdrawal_attached', (int) $record->withdrawal_id, (int) $order->order_id, self::describe( $record ) );
 			/** This action is documented in submit(). */
 			do_action( 'wp_easycart_order_withdrawal_requested', (int) $order->order_id, self::describe( $record ) );
 			return $record;

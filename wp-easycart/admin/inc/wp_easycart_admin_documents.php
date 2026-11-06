@@ -585,13 +585,13 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 					</div>
 					<?php foreach ( $profiles as $id => $profile ) : ?>
 						<?php if ( $profile['locked'] ) : ?>
-							<button type="button" class="ecdoc-tab is-locked" onclick="<?php echo esc_attr( $upsell ); ?>" title="<?php echo esc_attr( $profile['desc'] ); ?>"><?php echo esc_html( $profile['name'] ); ?> <span class="ecst-pro-chip"><?php echo esc_html( self::lock_badge( $lock_feature ) ); ?></span></button>
+							<button type="button" class="ecdoc-tab is-locked" onclick="<?php echo esc_attr( $upsell ); ?>" title="<?php echo esc_attr( $profile['desc'] ); ?>"><?php echo esc_html( $profile['name'] ); ?> <?php self::print_lock_chip( $lock_feature ); ?></button>
 						<?php endif; ?>
 					<?php endforeach; ?>
 					<?php if ( $pro ) : ?>
 						<button type="button" class="ecdoc-tab ecdoc-add" data-add="1">+ <?php esc_html_e( 'New profile', 'wp-easycart' ); ?></button>
 					<?php else : ?>
-						<button type="button" class="ecdoc-tab ecdoc-add is-locked" onclick="<?php echo esc_attr( $upsell ); ?>">+ <?php esc_html_e( 'New profile', 'wp-easycart' ); ?> <span class="ecst-pro-chip"><?php echo esc_html( self::lock_badge( $lock_feature ) ); ?></span></button>
+						<button type="button" class="ecdoc-tab ecdoc-add is-locked" onclick="<?php echo esc_attr( $upsell ); ?>">+ <?php esc_html_e( 'New profile', 'wp-easycart' ); ?> <?php self::print_lock_chip( $lock_feature ); ?></button>
 					<?php endif; ?>
 				</div>
 				<?php
@@ -681,7 +681,7 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 									$sw_up   = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::onclick( 'documents', $sw_feat ) : 'return false;';
 									?>
 									<label class="ecdoc-sw<?php echo ! empty( $def['master'] ) ? ' is-master' : ''; ?><?php echo ! empty( $def['parent'] ) ? ' is-child' : ''; ?><?php echo $sw_lock ? ' is-locked' : ''; ?>" for="<?php echo esc_attr( $input_id ); ?>"<?php if ( ! empty( $def['parent'] ) ) : ?> data-parent="<?php echo esc_attr( $def['parent'] ); ?>"<?php endif; ?><?php if ( $sw_lock ) : ?> onclick="<?php echo esc_attr( $sw_up ); ?>" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}"<?php endif; ?>>
-										<span class="ecdoc-sw-text"><b><?php echo esc_html( $def['label'] ); ?><?php if ( $sw_lock ) : ?> <span class="ecst-pro-chip"><?php echo esc_html( self::lock_badge( $sw_feat ) ); ?></span><?php endif; ?></b><?php if ( ! empty( $def['desc'] ) ) : ?><small><?php echo esc_html( $def['desc'] ); ?><?php self::print_edit_link( $def ); ?></small><?php endif; ?></span>
+										<span class="ecdoc-sw-text"><b><?php echo esc_html( $def['label'] ); ?><?php if ( $sw_lock ) : ?> <?php self::print_lock_chip( $sw_feat ); ?><?php endif; ?></b><?php if ( ! empty( $def['desc'] ) ) : ?><small><?php echo esc_html( $def['desc'] ); ?><?php self::print_edit_link( $def ); ?></small><?php endif; ?></span>
 										<input type="checkbox" id="<?php echo esc_attr( $input_id ); ?>" data-key="<?php echo esc_attr( $key ); ?>"<?php disabled( $doc_lock || $sw_lock ); ?>>
 										<span class="ecdoc-knob" aria-hidden="true"></span>
 									</label>
@@ -765,6 +765,18 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 				return wp_easycart_admin_upsell::badge_for( 'documents', 'pro', $feature );
 			}
 			return class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : 'Pro';
+		}
+
+		/**
+		 * The locked chip itself: the plan in the one plan chip look, or Update in its own ( is-update ).
+		 *
+		 * @since 6.0.7
+		 * @param string $feature Optional feature of the upsell catalog's documents entry.
+		 */
+		private static function print_lock_chip( $feature = '' ) {
+			$text  = self::lock_badge( $feature );
+			$state = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::chip_state( $text ) : '';
+			echo '<span class="ecst-pro-chip' . ( '' !== $state ? ' ' . esc_attr( $state ) : '' ) . '">' . esc_html( $text ) . '</span>';
 		}
 
 		/**

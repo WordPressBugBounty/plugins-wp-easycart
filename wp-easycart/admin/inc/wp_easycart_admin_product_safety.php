@@ -128,34 +128,16 @@ if ( ! class_exists( 'wp_easycart_admin_product_safety' ) ) :
 		 * @param array $data The editor's fields.
 		 */
 		public static function save_manufacturer( $id, $data ) {
-			if ( ! wp_easycart_product_safety::ready() || ! is_array( $data ) ) {
+			if ( ! is_array( $data ) ) {
 				return;
 			}
-			$columns = wp_easycart_product_safety::MAKER_COLUMNS;
-			$update  = array();
+			$fields = array();
 			foreach ( self::MAKER_FIELDS as $posted => $field ) {
-				if ( ! array_key_exists( $posted, $data ) ) {
-					continue;
+				if ( array_key_exists( $posted, $data ) ) {
+					$fields[ $field ] = $data[ $posted ];
 				}
-				$value = (string) $data[ $posted ];
-				if ( in_array( $field, array( 'address', 'rep_address' ), true ) ) {
-					$value = sanitize_textarea_field( $value );
-				} elseif ( in_array( $field, array( 'email', 'rep_email' ), true ) ) {
-					$value = sanitize_email( $value );
-				} elseif ( 'website' === $field ) {
-					$value = '' === trim( $value ) ? '' : esc_url_raw( preg_match( '#^https?://#i', trim( $value ) ) ? trim( $value ) : 'https://' . trim( $value ) );
-				} elseif ( 'country' === $field ) {
-					$value = strtoupper( substr( preg_replace( '/[^A-Za-z]/', '', $value ), 0, 2 ) );
-				} else {
-					$value = sanitize_text_field( $value );
-				}
-				$update[ $columns[ $field ] ] = $value;
 			}
-			if ( $update ) {
-				global $wpdb;
-				$wpdb->update( 'ec_manufacturer', $update, array( 'manufacturer_id' => (int) $id ) );
-				wp_easycart_product_safety::forget();
-			}
+			wp_easycart_product_safety::save_maker( $id, $fields ); /* 6.0.7: the cleaning lives in core ( wp_easycart_catalog_writer uses it too ) */
 		}
 
 		/**

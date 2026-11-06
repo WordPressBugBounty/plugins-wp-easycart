@@ -136,7 +136,7 @@ $ecuo_demo_orders = array(
 			<!-- Overlay -->
 			<div class="ecuo-lock-overlay">
 				<span class="dashicons <?php echo $pro_outdated ? 'dashicons-update' : 'dashicons-lock'; ?> ecuo-lock-icon"></span>
-				<span class="ecuo-lock-title"><?php esc_html_e( 'Customer Snapshot', 'wp-easycart' ); ?> <span class="ecuo-lock-badge"><?php echo $pro_outdated ? esc_html__( 'UPDATE', 'wp-easycart' ) : esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span></span>
+				<span class="ecuo-lock-title"><?php esc_html_e( 'Customer Snapshot', 'wp-easycart' ); ?> <span class="ecuo-lock-badge<?php echo $pro_outdated ? ' is-update' : ''; ?>"><?php echo $pro_outdated ? esc_html__( 'UPDATE', 'wp-easycart' ) : esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span></span>
 				<span class="ecuo-lock-text"><?php echo esc_html( $gate_message ); ?></span>
 				<?php if ( ! $pro_outdated ) { ?>
 					<span class="ecuo-lock-text"><?php esc_html_e( 'See lifetime value, full order history, subscriptions, downloads, abandoned carts and a customer notes feed — all in one place.', 'wp-easycart' ); ?></span>

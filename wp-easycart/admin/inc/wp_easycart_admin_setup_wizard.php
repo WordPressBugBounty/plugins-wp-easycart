@@ -171,8 +171,14 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			return admin_url( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=' . (int) $step );
 		}
 
-		public function skip_url() {
-			return admin_url( 'admin.php?page=wp-easycart-settings&ec_admin_form_action=skip-wizard&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-skip-wizard' ) );
+		/**
+		 * Skip setup's address. $back 'home' ( 6.0.7: the Settings home's setup card ) comes back to Settings, not the Done step.
+		 *
+		 * @param string $back '' or 'home'.
+		 * @return string
+		 */
+		public function skip_url( $back = '' ) {
+			return admin_url( 'admin.php?page=wp-easycart-settings&ec_admin_form_action=skip-wizard' . ( 'home' === $back ? '&ec_back=home' : '' ) . '&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-skip-wizard' ) );
 		}
 
 		/** Where "Save & exit" goes: the Settings landing page once done, else stay resumable. */
@@ -611,6 +617,11 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			foreach ( $items as $k => $item ) {
 				$items[ $k ]['key']       = $k;
 				$items[ $k ]['dismissed'] = ! empty( $state[ 'dismissed_' . $k ] );
+				/* 6.0.7: an item the merchant marked as done counts as done ( the check can't see a menu built another way ). */
+				$items[ $k ]['marked'] = empty( $item['done'] ) && ! empty( $state[ 'marked_' . $k ] );
+				if ( $items[ $k ]['marked'] ) {
+					$items[ $k ]['done'] = true;
+				}
 			}
 			return apply_filters( 'wp_easycart_setup_checklist', $items );
 		}
@@ -1551,6 +1562,10 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 					}
 					$this->remember_step( self::STEP_DONE ); /* 6.0.6: skipping ends on the Done step, recorded before the store counts as finished */
 					update_option( 'ec_option_setup_wizard_done', 1 );
+					if ( isset( $_GET['ec_back'] ) && 'home' === $_GET['ec_back'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verify_access() checked the nonce above.
+						wp_safe_redirect( admin_url( 'admin.php?page=wp-easycart-settings&subpage=home&ec_setup_dismissed=1' ) );
+						exit;
+					}
 					wp_redirect( $this->step_url( self::STEP_DONE ) );
 					exit;
 				}
@@ -1558,6 +1573,96 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- each step handler below reads $_POST only after wp_easycart_admin_verification()->verify_access() checked its nonce, a method the sniff cannot see.
+		/**
+		 * The options a location sets: the store country, the currency and how money is written there ( facts() ), the units.
+		 *
+		 * @since 6.0.7
+		 * @param string $country  ISO 3166 code ( checked: the wizard's countries, else US ).
+		 * @param string $currency ISO 4217 code ( checked: the wizard's currencies, else the country's ).
+		 * @return array option => value
+		 */
+		public static function location_values( $country, $currency ) {
+			$countries = self::data( 'countries' );
+			$symbols   = self::data( 'currency_symbols' );
+			$country   = isset( $countries[ $country ] ) ? $country : 'US';
+			$currency  = isset( $symbols[ $currency ] ) ? $currency : self::currency_for( $country );
+			/* 6.0.5: every country's format and units ( facts() ). Before, only the 36 countries in the wizard's own table got them:
+			   a New Zealand store kept US dollars, pounds and inches, and Norway's table entry ( "Kr" ) saved US dollars. The
+			   format is the country's ( ec_currency::country_format(), admin review M9 ), the decimals the currency's. */
+			$facts  = self::facts( $country, $currency );
+			$values = array(
+				'ec_option_store_locale'                 => $country,
+				'ec_option_store_country'                => $country, /* 6.0.5: Settings › Store details › Store country */
+				'ec_option_base_currency'                => $currency,
+				/* 6.0.5 ( FREE #333 ): saved as characters, not the map's HTML entity ( Reports printed &pound;125.55 ). */
+				'ec_option_currency'                     => html_entity_decode( $symbols[ $currency ], ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+				'ec_option_paypal_currency_code'         => $currency,
+				'ec_option_currency_symbol_location'     => $facts['before'] ? 1 : 0,
+				'ec_option_currency_symbol_space'        => $facts['space'] ? 1 : 0,
+				'ec_option_currency_decimal_symbol'      => $facts['dec'],
+				'ec_option_currency_thousands_seperator' => $facts['thou'],
+				'ec_option_currency_decimal_places'      => $facts['decimals'],
+			);
+			$paypal_locales = array( 'US', 'AU', 'AT', 'BE', 'BR', 'CA', 'CH', 'CN', 'DE', 'ES', 'GB', 'FR', 'IT', 'NL', 'PL', 'PT', 'RU' );
+			if ( in_array( $country, $paypal_locales, true ) ) {
+				$values['ec_option_paypal_lc'] = $country;
+			}
+			/* A store weighing in ounces or grams keeps its unit while the country weighs the same way ( lbs: oz, kgs: g ). */
+			$weight_now = (string) get_option( 'ec_option_paypal_weight_unit' );
+			$same_kind  = ( 'lbs' === $facts['weight'] && in_array( $weight_now, array( 'lbs', 'oz' ), true ) ) || ( 'kgs' === $facts['weight'] && in_array( $weight_now, array( 'kgs', 'g' ), true ) );
+			if ( ! $same_kind ) {
+				$values['ec_option_paypal_weight_unit'] = $facts['weight'];
+			}
+			/* 6.0.5: sizes follow the country too ( a metric store kept inches until someone found the shipping setting ). */
+			$values['ec_option_enable_metric_unit_display'] = $facts['metric'] ? 1 : 0;
+			return $values;
+		}
+
+		/**
+		 * Save the store's location: location_values(), its country first in country lists, checkout starting on it, and the
+		 * shipping zones and countries shipped to that the wizard set up following a changed country. The location step and AI
+		 * assistants ( wp_easycart_abilities_setup ) both save through here; tax is applied apart.
+		 *
+		 * @since 6.0.7
+		 * @param string $country  ISO 3166 code.
+		 * @param string $currency ISO 4217 code.
+		 * @return string The country saved before ( '' on a first run ).
+		 */
+		public function apply_location( $country, $currency ) {
+			$values           = self::location_values( $country, $currency );
+			$country          = $values['ec_option_store_country'];
+			$previous_country = strtoupper( (string) get_option( 'ec_option_store_country', '' ) );
+			foreach ( $values as $key => $value ) {
+				update_option( $key, $value );
+			}
+			$this->pin_store_country( $country ); /* 6.0.5 ( admin review M10 ): its country first in country lists */
+			$this->preselect_country( $country ); /* 6.0.6: checkout's address forms start on the store's country */
+			/* 6.0.5: another country on the way back: the shipping zones and the countries shipped to that the wizard set up follow
+			   it now, also when the shipping step is not visited again ( Save & exit ). A list changed since is left alone. */
+			if ( '' !== $previous_country && $previous_country !== $country ) {
+				$answers = $this->answers();
+				if ( ! empty( $answers['zones_added'] ) || ! empty( $answers['us_zones'] ) ) {
+					$this->seed_zones( $country );
+				}
+				if ( isset( $answers['ship_to'], $answers['ship_to_list'] ) && (array) $answers['ship_to_list'] === $this->ship_to_active() ) {
+					$this->apply_ship_to( $answers['ship_to'] );
+				}
+			}
+			/* 6.0.5: a Canadian store's Bill later reads Interac e-Transfer while it has the default wording ( admin review M2 ). */
+			if ( 'CA' === $country && function_exists( 'wp_easycart_language' ) ) {
+				$wpec_lang_file = '' !== (string) get_option( 'ec_option_language' ) ? (string) get_option( 'ec_option_language' ) : 'en-us';
+				$wpec_interac   = array(
+					'en-us' => array( array( 'Pay by bank transfer', 'Pay by Direct Deposit' ), 'Pay by Interac e-Transfer' ),
+					'fr-fr' => array( array( 'Payer par virement bancaire', 'Paiement par depot direct' ), 'Payer par virement Interac' ),
+				);
+				$wpec_manual    = trim( html_entity_decode( (string) wp_easycart_language()->get_text( 'cart_payment_information', 'cart_payment_information_manual_payment' ), ENT_QUOTES, 'UTF-8' ) );
+				if ( isset( $wpec_interac[ $wpec_lang_file ] ) && in_array( $wpec_manual, $wpec_interac[ $wpec_lang_file ][0], true ) ) {
+					wp_easycart_language()->update_language_item( $wpec_lang_file, 'cart_payment_information', 'cart_payment_information_manual_payment', $wpec_interac[ $wpec_lang_file ][1] );
+				}
+			}
+			return $previous_country;
+		}
+
 		public function process_location_submit() {
 			if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_settings' ) ) {
 				return false;
@@ -1575,63 +1680,18 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 					$selected_state_locale = ( count( $exploded ) > 1 ) ? preg_replace( '/[^A-Z0-9]/', '', strtoupper( $exploded[1] ) ) : '';
 					$posted_currency   = isset( $_POST['currency'] ) ? strtoupper( sanitize_key( wp_unslash( $_POST['currency'] ) ) ) : '';
 					$selected_currency = isset( $currency_symbols[ $posted_currency ] ) ? $posted_currency : self::currency_for( $selected_locale );
-					$previous_country  = strtoupper( (string) get_option( 'ec_option_store_country', '' ) );
-					update_option( 'ec_option_store_locale', $selected_locale );
-					update_option( 'ec_option_store_country', $selected_locale ); /* 6.0.5: Settings › Store details › Store country */
-					$this->pin_store_country( $selected_locale ); /* 6.0.5 ( admin review M10 ): its country first in country lists */
-					$this->preselect_country( $selected_locale ); /* 6.0.6: checkout's address forms start on the store's country */
-					/* 6.0.5: another country on the way back: the shipping zones and the countries shipped to that the wizard set up follow
-					   it now, also when the shipping step is not visited again ( Save & exit ). A list changed since is left alone. */
-					if ( '' !== $previous_country && $previous_country !== $selected_locale ) {
-						$answers = $this->answers();
-						if ( ! empty( $answers['zones_added'] ) || ! empty( $answers['us_zones'] ) ) {
-							$this->seed_zones( $selected_locale );
-						}
-						if ( isset( $answers['ship_to'], $answers['ship_to_list'] ) && (array) $answers['ship_to_list'] === $this->ship_to_active() ) {
-							$this->apply_ship_to( $answers['ship_to'] );
-						}
-					}
-					/* 6.0.5: the store's language ( the shoppers' words ); a language shipped with WP EasyCart is installed first. */
+					/* 6.0.5: the store's language ( the shoppers' words ); a language shipped with WP EasyCart is installed first. Saved before
+					   the location, whose Canadian wording below reads the language. */
 					if ( isset( $_POST['store_language'] ) ) {
 						$this->save_store_language( sanitize_key( wp_unslash( $_POST['store_language'] ) ) );
 					}
-					/* 6.0.5: a Canadian store's Bill later reads Interac e-Transfer while it has the default wording ( admin review M2 ). */
-					if ( 'CA' === $selected_locale && function_exists( 'wp_easycart_language' ) ) {
-						$wpec_lang_file = '' !== (string) get_option( 'ec_option_language' ) ? (string) get_option( 'ec_option_language' ) : 'en-us';
-						$wpec_interac   = array(
-							'en-us' => array( array( 'Pay by bank transfer', 'Pay by Direct Deposit' ), 'Pay by Interac e-Transfer' ),
-							'fr-fr' => array( array( 'Payer par virement bancaire', 'Paiement par depot direct' ), 'Payer par virement Interac' ),
-						);
-						$wpec_manual    = trim( html_entity_decode( (string) wp_easycart_language()->get_text( 'cart_payment_information', 'cart_payment_information_manual_payment' ), ENT_QUOTES, 'UTF-8' ) );
-						if ( isset( $wpec_interac[ $wpec_lang_file ] ) && in_array( $wpec_manual, $wpec_interac[ $wpec_lang_file ][0], true ) ) {
-							wp_easycart_language()->update_language_item( $wpec_lang_file, 'cart_payment_information', 'cart_payment_information_manual_payment', $wpec_interac[ $wpec_lang_file ][1] );
-						}
-					}
-					update_option( 'ec_option_base_currency', $selected_currency );
-					/* 6.0.5 ( FREE #333 ): saved as characters, not the map's HTML entity ( Reports printed &pound;125.55 ). */
-					update_option( 'ec_option_currency', html_entity_decode( $currency_symbols[ $selected_currency ], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
-					update_option( 'ec_option_paypal_currency_code', $selected_currency );
-					/* 6.0.5: every country's format and units ( facts() ). Before, only the 36 countries in the wizard's own table got them:
-					   a New Zealand store kept US dollars, pounds and inches, and Norway's table entry ( "Kr" ) saved US dollars. The
-					   format is the country's ( ec_currency::country_format(), admin review M9 ), the decimals the currency's. */
-					$facts = self::facts( $selected_locale, $selected_currency );
-					update_option( 'ec_option_currency_symbol_location', $facts['before'] ? 1 : 0 );
-					update_option( 'ec_option_currency_symbol_space', $facts['space'] ? 1 : 0 );
-					update_option( 'ec_option_currency_decimal_symbol', $facts['dec'] );
-					update_option( 'ec_option_currency_thousands_seperator', $facts['thou'] );
-					update_option( 'ec_option_currency_decimal_places', $facts['decimals'] );
-					$paypal_locales = array( 'US', 'AU', 'AT', 'BE', 'BR', 'CA', 'CH', 'CN', 'DE', 'ES', 'GB', 'FR', 'IT', 'NL', 'PL', 'PT', 'RU' );
-					if ( in_array( $selected_locale, $paypal_locales, true ) ) {
-						update_option( 'ec_option_paypal_lc', $selected_locale );
-					}
-					/* A store weighing in ounces or grams keeps its unit while the country weighs the same way ( lbs: oz, kgs: g ). */
-					$weight_now = (string) get_option( 'ec_option_paypal_weight_unit' );
-					$same_kind  = ( 'lbs' === $facts['weight'] && in_array( $weight_now, array( 'lbs', 'oz' ), true ) ) || ( 'kgs' === $facts['weight'] && in_array( $weight_now, array( 'kgs', 'g' ), true ) );
-					if ( ! $same_kind ) {
-						update_option( 'ec_option_paypal_weight_unit', $facts['weight'] );
-					}
-					/* 6.0.5: sizes follow the country too ( a metric store kept inches until someone found the shipping setting ). */
-					update_option( 'ec_option_enable_metric_unit_display', $facts['metric'] ? 1 : 0 );
+					/* 6.0.7: the location's options and what follows them are one method, which AI assistants use too. */
+					$previous_country = $this->apply_location( $selected_locale, $selected_currency );
+				/* 6.0.7 ( case study L13 ): a site still on WordPress's UTC ( or a fixed offset ) takes the time zone of the country and state
+				   chosen here, so store hours and pickup times are the store's own; a zone the owner chose is kept. Store details shows it. */
+				if ( class_exists( 'wp_easycart_store_clock' ) && '' !== wp_easycart_store_clock::follow_place( $selected_locale, $selected_state_locale ) && class_exists( 'wp_easycart_settings_history' ) ) {
+					wp_easycart_settings_history::commit( 'wizard' );
+				}
 					/* 6.0.5: tax from the recommended settings for the country ( wp_easycart_tax_setup: rates checked by WP EasyCart, VAT on
 					   shipping, businesses abroad, the Canadian grid for every role, the US state saved with its country ), as the summary
 					   showed. Re-running the wizard updates tax when the box is ticked; before 6.0.5 it was disabled once any rate existed. */
@@ -1656,6 +1716,10 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 						/* A US store's state tax and a Canadian store's GST / HST and PST need the state or province ( the page asks for it first ). */
 						$state_missing = in_array( $selected_locale, array( 'US', 'CA' ), true ) && '' === $selected_state_locale;
 						if ( isset( $_POST['sales_tax'] ) && ! $state_missing ) {
+							/* 6.0.7: Recent changes on Store setup names the wizard as where it was applied. */
+							if ( class_exists( 'wp_easycart_admin_setup' ) ) {
+								wp_easycart_admin_setup::$tax_setup_source = 'wizard';
+							}
 							wp_easycart_tax_setup::apply( $selected_locale, $tax_choices );
 						}
 					}
@@ -1740,6 +1804,17 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 					 * It only records the answer, which settles the Shipping row on the Store readiness card
 					 * instead of leaving a warning a downloads-only store can never clear.
 					 */
+					/* 6.0.7 ( D14 ): the answer is written as Shipping setup writes it, one change list with Undo. */
+					$shared = class_exists( 'wp_easycart_admin_setup_shipping' ) && method_exists( 'wp_easycart_admin_setup_shipping', 'apply_way' ) && class_exists( 'wp_easycart_settings_history' );
+					if ( 'none' === $method && $shared ) {
+						wp_easycart_admin_setup_shipping::apply_way( 'none' );
+						wp_easycart_settings_history::commit( 'wizard' );
+						if ( class_exists( 'wp_easycart_admin_store_status' ) ) {
+							wp_easycart_admin_store_status::set_acknowledged( 'shipping', true );
+						}
+						$this->mark_completed( self::STEP_SHIPPING );
+						$this->go_next( self::STEP_FINISH );
+					}
 					if ( 'none' === $method ) {
 						/*
 						 * Switch shipping off for real. Recording the answer alone left any rates the merchant had
@@ -1756,7 +1831,8 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 						$this->go_next( self::STEP_FINISH );
 					}
 
-					if ( ! isset( $presets[ $method ] ) ) {
+					$live = $shared && in_array( $method, array( 'carriers', 'royalmail', 'fraktjakt' ), true );
+					if ( ! $live && ! isset( $presets[ $method ] ) ) {
 						$method = 'static';
 					}
 					/* 6.0.5 ( admin review M10 ): where the store ships, and a zone for its own country. */
@@ -1772,16 +1848,37 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 					}
 
 					/* Rates are being set up after all, so shipping goes back on and the answer above no longer applies. */
-					update_option( 'ec_option_use_shipping', 1 );
 					if ( class_exists( 'wp_easycart_admin_store_status' ) ) {
 						wp_easycart_admin_store_status::set_acknowledged( 'shipping', false );
 					}
+					if ( $live ) {
+						/* 6.0.7: live rates from the store's carriers, Royal Mail's prices or Fraktjakt; their accounts are set up on Shipping setup. */
+						$done = wp_easycart_admin_setup_shipping::apply_way( $method );
+						if ( ! is_wp_error( $done ) ) {
+							wp_easycart_settings_history::commit( 'wizard' );
+							$this->mark_completed( self::STEP_SHIPPING );
+							$this->go_next( self::STEP_FINISH );
+						}
+						$method = 'static';
+					}
+					$db_method = array( 'static' => 'method', 'price' => 'price', 'weight' => 'weight' );
+					if ( $shared ) {
+						$counts = $this->get_shipping_rate_counts();
+						wp_easycart_admin_setup_shipping::apply_mode( $db_method[ $method ] );
+						if ( 0 === $counts[ $method ] ) {
+							wp_easycart_admin_setup_shipping::add_starter();
+						}
+						wp_easycart_settings_history::commit( 'wizard' );
+						wp_cache_delete( 'wpeasycart-settings', 'wpeasycart-settings' );
+						$this->mark_completed( self::STEP_SHIPPING );
+						$this->go_next( self::STEP_FINISH );
+					}
+					update_option( 'ec_option_use_shipping', 1 );
 
 					/* Install presets for the chosen type only when that type has no rates yet.
 					   Rates of other types are left alone; re-submitting never duplicates rows. */
 					$counts  = $this->get_shipping_rate_counts();
 					$install = ( 0 === $counts[ $method ] );
-					$db_method = array( 'static' => 'method', 'price' => 'price', 'weight' => 'weight' );
 
 					$wpdb->query( $wpdb->prepare( 'UPDATE ec_setting SET shipping_method = %s', $db_method[ $method ] ) );
 
@@ -1988,14 +2085,22 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 
 		/**
 		 * Create the draft terms or privacy page with a starting outline. Used by the wizard and, since 6.0.1, by the
-		 * Checkout settings page.
+		 * Checkout settings page. 6.0.7 ( D22 ): drafted from the store's own answers ( wp_easycart_admin_policy_drafts ), and a
+		 * returns page too; never published.
 		 *
 		 * @since 6.0.1
-		 * @param string $type terms | privacy.
+		 * @param string $type terms | privacy | returns.
 		 * @return array|WP_Error id, title, url, edit.
 		 */
 		public static function create_policy_page( $type ) {
 			$type = sanitize_key( $type );
+			if ( class_exists( 'wp_easycart_admin_policy_drafts' ) ) {
+				$made = wp_easycart_admin_policy_drafts::create( $type );
+				if ( ! is_wp_error( $made ) && 'privacy' === $type && ! get_option( 'wp_page_for_privacy_policy' ) ) {
+					update_option( 'wp_page_for_privacy_policy', $made['id'] );
+				}
+				return $made;
+			}
 			$name = get_bloginfo( 'name' );
 
 			if ( 'terms' == $type ) {
@@ -2081,7 +2186,10 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			) );
 		}
 
-		/** Dismiss / restore an optional checklist item. */
+		/**
+		 * Dismiss / restore an optional checklist item, or mark any item as done / undo that ( 6.0.7: do = mark | unmark,
+		 * answered with the row drawn again ).
+		 */
 		public function ajax_checklist() {
 			$this->ajax_guard();
 			$key    = isset( $_POST['item'] ) ? sanitize_key( $_POST['item'] ) : '';
@@ -2089,6 +2197,24 @@ if ( ! class_exists( 'wp_easycart_admin_setup_wizard' ) ) :
 			$items  = $this->get_checklist();
 			if ( ! isset( $items[ $key ] ) ) {
 				wp_send_json_error( array( 'message' => __( 'Unknown item.', 'wp-easycart' ) ) );
+			}
+			if ( 'mark' === $action || 'unmark' === $action ) {
+				$this->set_checklist_state( 'marked_' . $key, ( 'mark' === $action ) ? time() : 0 );
+				$items = $this->get_checklist();
+				$it    = $items[ $key ];
+				ob_start();
+				include EC_PLUGIN_DIRECTORY . '/admin/template/settings/wizard/checklist-row.php';
+				$row       = ob_get_clean();
+				$remaining = $this->count_checklist_remaining();
+				wp_send_json_success(
+					array(
+						'remaining' => $remaining,
+						/* translators: %d: launch checklist items not done yet. */
+						'left'      => sprintf( _n( '%d item left', '%d items left', $remaining, 'wp-easycart' ), $remaining ),
+						'done'      => ! empty( $it['done'] ),
+						'row'       => $row,
+					)
+				);
 			}
 			$this->set_checklist_state( 'dismissed_' . $key, ( 'dismiss' == $action ) ? time() : 0 );
 			wp_send_json_success( array( 'remaining' => $this->count_checklist_remaining() ) );

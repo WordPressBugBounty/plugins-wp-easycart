@@ -1098,6 +1098,9 @@ if ( ! class_exists( 'wp_easycart_subscription_changes' ) ) :
 		/**
 		 * The subscription ended ( Stripe's customer.subscription.deleted ): its open change will not happen.
 		 *
+		 * 6.0.7: each change it closes fires wp_easycart_subscription_change_cancelled ( reason ended ), as a cancel does ( it
+		 * closed them with no hook, so the WP EasyCart API never heard of it ).
+		 *
 		 * @param int $subscription_id Subscription.
 		 */
 		public static function closed( $subscription_id ) {
@@ -1105,7 +1108,14 @@ if ( ! class_exists( 'wp_easycart_subscription_changes' ) ) :
 			if ( ! self::ready() ) {
 				return;
 			}
-			$wpdb->query( $wpdb->prepare( "UPDATE ec_subscription_change SET change_status = 'cancelled', updated_at = %s WHERE subscription_id = %d AND change_status IN ( 'scheduled', 'pending_payment' )", current_time( 'mysql', true ), (int) $subscription_id ) );
+			$open = $wpdb->get_col( $wpdb->prepare( "SELECT change_id FROM ec_subscription_change WHERE subscription_id = %d AND change_status IN ( 'scheduled', 'pending_payment' )", (int) $subscription_id ) );
+			foreach ( (array) $open as $change_id ) {
+				$closed = $wpdb->query( $wpdb->prepare( "UPDATE ec_subscription_change SET change_status = 'cancelled', updated_at = %s WHERE change_id = %d AND change_status IN ( 'scheduled', 'pending_payment' )", current_time( 'mysql', true ), (int) $change_id ) );
+				if ( $closed ) {
+					/** This action is documented in self::cancel(). */
+					do_action( 'wp_easycart_subscription_change_cancelled', (int) $subscription_id, (int) $change_id, 'ended' );
+				}
+			}
 		}
 
 		/**

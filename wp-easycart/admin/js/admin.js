@@ -1206,7 +1206,7 @@ window.wpec_gate = window.wpec_gate || {
 			license:  i18n.title_license  || ( 'Activate your ' + plan + ' license' )
 		};
 		var bodies = {
-			upsell:   i18n.body_upsell   || ( lapsed ? ( ed.included_pro || ( 'Part of your ' + plan + ' license. Renew to turn it back on.' ) ) : ( ( ed.included_pro || 'Included with Pro and Premium licenses.' ) + ' Upgrade to unlock advanced pricing, variant tracking and more.' ) ),
+			upsell:   i18n.body_upsell   || ( lapsed ? ( ed.included_pro || ( 'Part of your ' + plan + ' license. Renew to turn it back on.' ) ) : ( ( ed.included_pro || 'Included with Pro and Premium licenses.' ) + ' Upgrade to unlock advanced pricing, stock per variation and more.' ) ),
 			inactive: i18n.body_inactive || 'WP EasyCart PRO is installed but not activated. Activate it to use this feature.',
 			update:   i18n.body_update   || 'Your installed version of WP EasyCart PRO does not include this feature yet. Update to the latest version to unlock it.',
 			license:  i18n.body_license  || ( 'This feature requires an active ' + plan + ' license. You can review your license under Store Status.' )

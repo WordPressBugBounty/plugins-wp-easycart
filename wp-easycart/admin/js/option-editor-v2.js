@@ -155,7 +155,7 @@ jQuery( function( $ ) {
 		var next = this.value;
 		var was_basic = !! BASIC[ D.type ];
 		if ( was_basic && ! BASIC[ next ] && D.usage > 0 ) {
-			ecv2_show_confirm( T( 'Change type?' ), L.type_warn ? L.type_warn.replace( '%d', D.usage ) : TN( 'Switching to a modifier type removes variant stock tracking on %d product.', 'Switching to a modifier type removes variant stock tracking on %d products.', D.usage ) ).then( function( ok ) {
+			ecv2_show_confirm( T( 'Change type?' ), L.type_warn ? L.type_warn.replace( '%d', D.usage ) : TN( 'Switching to a modifier removes the variations, and their stock, on %d product.', 'Switching to a modifier removes the variations, and their stock, on %d products.', D.usage ) ).then( function( ok ) {
 				if ( ! ok ) { $( '#ecos_type' ).val( type ); return; }
 				apply_type( next );
 			} );
@@ -167,11 +167,11 @@ jQuery( function( $ ) {
 	function apply_type( next ) {
 		type = next;
 		var listed = is_listed();
-		$( '#ecos_h_type' ).text( ( D.types[ type ] || {} ).label || type );
+		$( '#ecos_h_type' ).text( ( D.kinds && D.kinds[ type ] ) || ( D.types[ type ] || {} ).label || type ).attr( 'class', 'ecos-kind is-' + ( ( D.types[ type ] || {} ).family || 'modifier' ) ); /* 6.0.7 */
 		/* Required: basic types are locked on */
 		var $req = $( '#ecos_required' );
-		if ( is_basic() ) { $req.prop( 'checked', true ).prop( 'disabled', true ).closest( '.ecv2-toggle' ).addClass( 'ecv2-toggle-locked' ); $( '#ecos_required_hint' ).text( 'Variation sets are always required.' ); }
-		else { $req.prop( 'disabled', false ).closest( '.ecv2-toggle' ).removeClass( 'ecv2-toggle-locked' ); $( '#ecos_required_hint' ).text( 'Turn off for optional add-ons.' ); }
+		if ( is_basic() ) { $req.prop( 'checked', true ).prop( 'disabled', true ).closest( '.ecv2-toggle' ).addClass( 'ecv2-toggle-locked' ); $( '#ecos_required_hint' ).text( T( 'Variation sets are always required.' ) ); }
+		else { $req.prop( 'disabled', false ).closest( '.ecv2-toggle' ).removeClass( 'ecv2-toggle-locked' ); $( '#ecos_required_hint' ).text( T( 'Turn off to let shoppers skip it.' ) ); }
 		$req.trigger( 'change' );
 		/* Description */
 		var $d = $( '#ecos_type_desc' );
@@ -280,10 +280,10 @@ jQuery( function( $ ) {
 	function drawer_html( i ) {
 		var c = choices[ i ], pro = D.is_pro;
 		var html = '<tr class="ecos-drawer"><td colspan="9"><div class="ecdv2-grid">'; /* 6.0.5: a typed input's default value is in its row */
-		html += '<div class="ecdv2-field"><label class="ecdv2-label">' + esc( T( 'Custom price label' ) ) + ' <span class="ecdv2-label-hint">' + esc( T( 'replaces %s', '+' + fmt( 1 ).replace( /1([.,]?)0*/, 'X$1XX' ) ) ) + '</span>' + ( pro ? '' : ' <span class="ecv2-chip ecv2-chip-blue">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span>' ) + '</label><div class="ecos-inline"><label class="ecv2-toggle ecv2-toggle-sm"><input type="checkbox" class="ecos-ci" data-i="' + i + '" data-k="custom_label_on"' + ( c.custom_label_on ? ' checked' : '' ) + ( pro ? '' : ' disabled' ) + '><span class="ecv2-toggle-slider"></span></label><input type="text" class="ecv2-input ecos-ci" data-i="' + i + '" data-k="custom_label" value="' + esc( c.custom_label ) + '" placeholder="' + esc( T( 'e.g. Free' ) ) + '"' + ( pro ? '' : ' disabled' ) + '></div></div>';
+		html += '<div class="ecdv2-field"><label class="ecdv2-label">' + esc( T( 'Custom price label' ) ) + ' <span class="ecdv2-label-hint">' + esc( T( 'replaces %s', '+' + fmt( 1 ).replace( /1([.,]?)0*/, 'X$1XX' ) ) ) + '</span>' + ( pro ? '' : ' <span class="ecv2-chip ecv2-chip-plan">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span>' ) + '</label><div class="ecos-inline"><label class="ecv2-toggle ecv2-toggle-sm"><input type="checkbox" class="ecos-ci" data-i="' + i + '" data-k="custom_label_on"' + ( c.custom_label_on ? ' checked' : '' ) + ( pro ? '' : ' disabled' ) + '><span class="ecv2-toggle-slider"></span></label><input type="text" class="ecv2-input ecos-ci" data-i="' + i + '" data-k="custom_label" value="' + esc( c.custom_label ) + '" placeholder="' + esc( T( 'e.g. Free' ) ) + '"' + ( pro ? '' : ' disabled' ) + '></div></div>';
 		html += '<div class="ecdv2-field"><label class="ecdv2-label">' + esc( T( 'Behavior when chosen' ) ) + '</label><label class="ecos-toggle-row"><span class="ecv2-toggle ecv2-toggle-sm"><input type="checkbox" class="ecos-ci" data-i="' + i + '" data-k="allow_download"' + ( c.allow_download ? ' checked' : '' ) + '><span class="ecv2-toggle-slider"></span></span><span class="ecos-toggle-t">' + esc( T( 'Allow downloads' ) ) + '</span></label><label class="ecos-toggle-row"><span class="ecv2-toggle ecv2-toggle-sm"><input type="checkbox" class="ecos-ci" data-i="' + i + '" data-k="disallow_shipping"' + ( c.disallow_shipping ? ' checked' : '' ) + '><span class="ecv2-toggle-slider"></span></span><span class="ecos-toggle-t">' + esc( T( 'Disallow shipping' ) ) + '</span></label></div>';
-		html += '<div class="ecdv2-field"><label class="ecdv2-label">' + esc( T( 'Download override' ) ) + '' + ( pro ? '' : ' <span class="ecv2-chip ecv2-chip-blue">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span>' ) + '</label><input type="text" class="ecv2-input ecos-ci" data-i="' + i + '" data-k="download_override" value="' + esc( c.download_override ) + '" placeholder="' + esc( T( 'File name in products/downloads, or s3:key for Amazon S3' ) ) + '"' + ( pro ? '' : ' disabled' ) + '></div>';
-		html += '<div class="ecdv2-field"><label class="ecdv2-label">' + esc( T( 'Additional download' ) ) + '' + ( pro ? '' : ' <span class="ecv2-chip ecv2-chip-blue">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span>' ) + '</label><input type="text" class="ecv2-input ecos-ci" data-i="' + i + '" data-k="download_addition" value="' + esc( c.download_addition ) + '" placeholder="' + esc( T( 'Extra file delivered with this choice (file name or s3:key)' ) ) + '"' + ( pro ? '' : ' disabled' ) + '></div>';
+		html += '<div class="ecdv2-field"><label class="ecdv2-label">' + esc( T( 'Download override' ) ) + '' + ( pro ? '' : ' <span class="ecv2-chip ecv2-chip-plan">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span>' ) + '</label><input type="text" class="ecv2-input ecos-ci" data-i="' + i + '" data-k="download_override" value="' + esc( c.download_override ) + '" placeholder="' + esc( T( 'File name in products/downloads, or s3:key for Amazon S3' ) ) + '"' + ( pro ? '' : ' disabled' ) + '></div>';
+		html += '<div class="ecdv2-field"><label class="ecdv2-label">' + esc( T( 'Additional download' ) ) + '' + ( pro ? '' : ' <span class="ecv2-chip ecv2-chip-plan">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span>' ) + '</label><input type="text" class="ecv2-input ecos-ci" data-i="' + i + '" data-k="download_addition" value="' + esc( c.download_addition ) + '" placeholder="' + esc( T( 'Extra file delivered with this choice (file name or s3:key)' ) ) + '"' + ( pro ? '' : ' disabled' ) + '></div>';
 		html += '</div><div class="ecos-drawer-foot"><button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost ecos-act" data-act="advanced" data-i="' + i + '">' + esc( T( 'Close' ) ) + '</button></div></td></tr>';
 		return html;
 	}
@@ -357,7 +357,7 @@ jQuery( function( $ ) {
 				'<div class="ecos-swpop-presets"></div>' +
 			'</div>' +
 			'<div class="ecos-swpop-body" data-tab="image" style="display:none">' +
-				( D.is_pro ? '<p class="ecos-hint">' + esc( T( 'Use a photo or pattern instead of a flat color.' ) ) + '</p><button type="button" class="ecv2-btn ecv2-btn-sm ecos-swpop-pick">' + esc( T( 'Choose image…' ) ) + '</button>' : '<p class="ecos-hint"><span class="ecv2-chip ecv2-chip-blue">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span> ' + esc( L.pro_swatch || 'Image swatches are included with Pro and Premium licenses.' ) + ' ' + esc( T( 'Color swatches are included with every store.' ) ) + '</p>' ) +
+				( D.is_pro ? '<p class="ecos-hint">' + esc( T( 'Use a photo or pattern instead of a flat color.' ) ) + '</p><button type="button" class="ecv2-btn ecv2-btn-sm ecos-swpop-pick">' + esc( T( 'Choose image…' ) ) + '</button>' : '<p class="ecos-hint"><span class="ecv2-chip ecv2-chip-plan">' + esc( ( window.wp_easycart_edition && window.wp_easycart_edition.badge_pro ) || 'Pro/Premium' ) + '</span> ' + esc( L.pro_swatch || 'Image swatches are included with Pro and Premium licenses.' ) + ' ' + esc( T( 'Color swatches are included with every store.' ) ) + '</p>' ) +
 			'</div>' +
 			'<div class="ecos-swpop-foot"><span class="ecos-swpop-prev"></span><span class="ecos-grow"></span><button type="button" class="ecv2-btn ecv2-btn-sm ecos-swpop-cancel">Cancel</button><button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-primary ecos-swpop-ok">Apply</button></div>' +
 		'</div>' );
@@ -604,9 +604,9 @@ jQuery( function( $ ) {
 				open_drawer = null; render();
 				render_health( r.data.health );
 				mark_saved();
-				ecv2_toast( ( L.saved || 'Saved' ) + ( r.data.stock_deleted ? ' · ' + TN( '%d variant stock row removed', '%d variant stock rows removed', r.data.stock_deleted ) : '' ), 'success' );
+				ecv2_toast( ( L.saved || 'Saved' ) + ( r.data.stock_deleted ? ' · ' + TN( '%d variation removed', '%d variations removed', r.data.stock_deleted ) : '' ), 'success' );
 				if ( r.data.rebuild_left ) {
-					ecv2_toast( ( L.rebuild_left || '%d more products get their new variants when each is next opened or saved.' ).replace( '%d', parseInt( r.data.rebuild_left, 10 ) ), 'info' );
+					ecv2_toast( ( L.rebuild_left || '%d more products get their new variations when each is next opened or saved.' ).replace( '%d', parseInt( r.data.rebuild_left, 10 ) ), 'info' );
 				}
 			} )
 			.fail( function() { ecv2_toast( L.error || 'Something went wrong.', 'error' ); } )
@@ -624,9 +624,9 @@ jQuery( function( $ ) {
 		$.post( AJAX_URL, { action: 'ecv2_option_usage', nonce: D.nonce, option_id: D.option_id, offset: offset }, function( r ) {
 			if ( ! r || ! r.success ) { return; }
 			$.each( r.data.items, function( i, u ) {
-				var bits = [ u.advanced ? T( 'Advanced option' ) : T( 'Slot %d', u.slot ) ];
+				var bits = [ u.advanced ? T( 'Modifier' ) : T( 'Slot %d', u.slot ) ];
 				if ( u.other_sets.length ) { bits.push( T( 'also uses %s', u.other_sets.join( ', ' ) ) ); }
-				if ( u.variant_rows ) { bits.push( u.variant_rows + ' variants' + ( u.variant_oos ? ', ' + u.variant_oos + ' out of stock' : '' ) ); }
+				if ( u.variant_rows ) { bits.push( u.variant_rows + ' variations' + ( u.variant_oos ? ', ' + u.variant_oos + ' out of stock' : '' ) ); }
 				$list.append( '<div class="ecos-u">' + ( u.image ? '<span class="ecv2-thumb"><img src="' + esc( u.image ) + '" alt=""></span>' : '<span class="ecv2-thumb"><span class="dashicons dashicons-format-image"></span></span>' ) + '<div class="ecos-u-main"><a class="ecv2-link-primary" href="' + esc( u.edit_url ) + '">' + esc( u.title ) + '</a><span class="ecv2-sub">' + esc( bits.join( ' · ' ) ) + '</span></div><span class="ecv2-chip ' + ( u.active ? 'ecv2-chip-green' : 'ecv2-chip-gray' ) + '">' + esc( u.active ? T( 'Active' ) : T( 'Inactive' ) ) + '</span><a class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost" href="' + esc( u.edit_url ) + '">Open</a></div>' );
 			} );
 			var shown = $list.children().length;

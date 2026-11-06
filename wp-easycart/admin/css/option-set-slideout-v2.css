@@ -66,8 +66,8 @@ body.ecosv2-open { overflow:hidden; }
 .ecosv2-prefix .ecv2-input { padding-left:30px; }
 .ecosv2-link { background:none; border:0; padding:0; color:var(--ecv2-primary-hover); font-weight:600; font-size:12px; cursor:pointer; }
 .ecosv2-link:hover { text-decoration:underline; }
-.ecosv2-pill { display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px; background:var(--ecv2-amber); color:#fff; font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; }
-.ecosv2-pill-active { background:var(--ecv2-primary); }
+.ecosv2-pill { display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; }
+.ecosv2-pill-active { background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); } /* 6.0.7: the plan a store has reads the same as the plan it could get: one plan look */
 
 /* switches */
 .ecosv2-sw { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ecv2-g700); cursor:pointer; user-select:none; }
@@ -94,7 +94,8 @@ body.ecosv2-open { overflow:hidden; }
 .ecosv2-tile.is-locked:hover { border-color:#fcd34d; background:#fffbeb; }
 .ecosv2-tile.is-locked svg { color:var(--ecv2-g400); }
 .ecosv2-tile.is-locked strong { color:var(--ecv2-g600); }
-.ecosv2-tile .ecosv2-pill { position:absolute; top:6px; right:6px; }
+/* 6.0.7: .ecosv2-tile span ( 0,1,1 ) gave the pill grey 10.5px words; the pill keeps its own. */
+.ecosv2-tile .ecosv2-pill { position:absolute; top:6px; right:6px; color:var(--ecv2-plan-fg, #5b21b6); font-size:9.5px; line-height:1.5; }
 
 /* 6.0.5: what each Dropdown / Swatches choice does ( a variation or an add-on ) */
 .ecosv2-kind { margin:12px 0 0; padding:0; border:0; min-width:0; }
@@ -222,6 +223,130 @@ body.ecosv2-open { overflow:hidden; }
 	/* Section heads with a right-hand hint stack rather than squeeze. */
 	.ecosv2-head-split { flex-wrap:wrap; gap:2px 10px; }
 }
+/* ==========================================================================
+   6.0.7: the option builder window ( plan and D1–D9: https://claude.ai/artifact/PKnM67TKbwkAus7YGRfqcQ ). A centred wide window in the
+   New category window's look ( D1 ): the form, and beside it the product page preview and what the change does. Full screen on a phone.
+   ========================================================================== */
+#ecosv2_box.ecosv2-overlay { justify-content:center; align-items:flex-start; padding:32px 24px; box-sizing:border-box; overflow-y:auto; background:rgba(17,24,39,.5); }
+#ecosv2_box .ecosv2 { width:100%; max-width:1120px; height:auto; max-height:calc(100dvh - 64px); border-radius:12px; box-shadow:0 24px 60px rgba(0,0,0,.3); animation:ecosv2-pop .16s ease-out; overflow:hidden; }
+@keyframes ecosv2-pop { from { transform:translateY(8px); opacity:.6; } to { transform:none; opacity:1; } }
+#ecosv2_box .ecosv2-title { max-width:none; white-space:normal; font-size:19px; }
+.ecosv2-title-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.ecosv2-tags { display:inline-flex; flex-wrap:wrap; gap:6px; }
+.ecosv2-tags:empty { display:none; }
+.ecosv2-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; line-height:1.5; white-space:nowrap; background:var(--ecv2-g100); color:var(--ecv2-g700); }
+.ecosv2-tag.is-var { background:#e0f2fe; color:#075985; }
+.ecosv2-tag.is-mod { background:#f3e8ff; color:#6b21a8; }
+.ecosv2-tag.is-shared { background:#ecfdf3; color:#166534; }
+.ecosv2-tag.is-own { background:#fff7ed; color:#9a3412; }
+.ecosv2-tag.is-on { background:var(--ecv2-g100); color:var(--ecv2-g600); }
+#ecosv2_box .ecosv2-sub { font-size:12.5px; color:var(--ecv2-g600); }
+#ecosv2_box .ecosv2-body { display:flex; flex-wrap:wrap; align-items:flex-start; gap:0 24px; padding:0 22px 8px; }
+.ecosv2-main { flex:999 1 520px; min-width:0; }
+.ecosv2-side { flex:1 1 300px; max-width:380px; min-width:0; position:sticky; top:0; padding:16px 0; display:flex; flex-direction:column; gap:12px; }
+.ecosv2-side .ecosv2-preview { margin-top:0; background:#fff; }
+#ecosv2_box .ecosv2-hint { color:var(--ecv2-g600); }
+#ecosv2_box .ecosv2-section-head { color:var(--ecv2-g600); }
+.ecosv2-note { margin:6px 0 10px; font-size:12.5px; line-height:1.5; color:var(--ecv2-g600); }
+#ecosv2_box[data-mode="pick"] #ecosv2_build,
+#ecosv2_box:not([data-mode="pick"]) #ecosv2_pick,
+#ecosv2_box[data-mode="edit"] #ecosv2_type_sec,
+#ecosv2_box:not([data-mode="new"]) [data-mode-only="new"] { display:none !important; }
+
+/* choice cards ( how to add it, who uses it, who a change is for ): the New category window's .ecsm-path */
+.ecosv2-paths { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:16px 0 4px; }
+.ecosv2-section .ecosv2-paths { padding:0; }
+.ecosv2-paths[hidden] { display:none; }
+.ecosv2-path { display:flex; align-items:flex-start; gap:10px; text-align:left; padding:12px 14px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); background:#fff; cursor:pointer; font:inherit; color:var(--ecv2-g700); transition:border-color .15s, box-shadow .15s, background .15s; }
+.ecosv2-path:hover { border-color:var(--ecv2-g400); }
+.ecosv2-path:focus-visible { outline:2px solid var(--ec-brand, var(--ecv2-primary)); outline-offset:2px; }
+.ecosv2-path b { display:block; font-size:13.5px; color:var(--ecv2-g900); font-weight:600; }
+.ecosv2-path small { display:block; margin-top:3px; font-size:12.5px; line-height:1.45; color:var(--ecv2-g600); }
+.ecosv2-path[aria-checked="true"] { border-color:var(--ec-brand, var(--ecv2-primary)); box-shadow:inset 0 0 0 1px var(--ec-brand, var(--ecv2-primary)); background:var(--ec-brand-softer, var(--ecv2-primary-light)); }
+.ecosv2-dot { flex:0 0 auto; width:18px; height:18px; margin-top:1px; border-radius:50%; border:2px solid var(--ecv2-g300); background:#fff; box-sizing:border-box; }
+.ecosv2-path[aria-checked="true"] .ecosv2-dot { border-color:var(--ec-brand, var(--ecv2-primary)); box-shadow:inset 0 0 0 3px #fff; background:var(--ec-brand, var(--ecv2-primary)); }
+
+/* use one you already have */
+.ecosv2-pick-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.ecosv2-pick-bar .ecv2-input { flex:1 1 260px; min-height:38px; }
+.ecosv2-pills { display:flex; flex-wrap:wrap; gap:6px; }
+.ecosv2-pills button { min-height:32px; padding:0 12px; border:1px solid var(--ecv2-g300); border-radius:999px; background:#fff; font:inherit; font-size:12.5px; color:var(--ecv2-g700); cursor:pointer; }
+.ecosv2-pills button span { color:var(--ecv2-g600); }
+.ecosv2-pills button[aria-pressed="true"] { border-color:var(--ec-brand, var(--ecv2-primary)); background:var(--ec-brand-softer, var(--ecv2-primary-light)); color:var(--ecv2-g900); box-shadow:inset 0 0 0 1px var(--ec-brand, var(--ecv2-primary)); }
+.ecosv2-pills button:focus-visible { outline:2px solid var(--ec-brand, var(--ecv2-primary)); outline-offset:2px; }
+.ecosv2-pick-list { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+.ecosv2-set { display:flex; flex-direction:column; gap:7px; width:100%; text-align:left; padding:11px 14px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); background:#fff; font:inherit; color:var(--ecv2-g700); cursor:pointer; box-sizing:border-box; }
+.ecosv2-set:hover { border-color:var(--ecv2-g400); }
+.ecosv2-set:focus-visible { outline:2px solid var(--ec-brand, var(--ecv2-primary)); outline-offset:2px; }
+.ecosv2-set[aria-pressed="true"] { border-color:var(--ec-brand, var(--ecv2-primary)); box-shadow:inset 0 0 0 1px var(--ec-brand, var(--ecv2-primary)); background:var(--ec-brand-softer, var(--ecv2-primary-light)); }
+.ecosv2-set:disabled { cursor:default; background:var(--ecv2-g50); color:var(--ecv2-g600); }
+.ecosv2-set-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.ecosv2-set-top b { font-size:14px; color:var(--ecv2-g900); font-weight:600; }
+.ecosv2-chips { display:flex; flex-wrap:wrap; gap:5px; }
+.ecosv2-chip { display:inline-flex; align-items:center; gap:5px; min-height:24px; padding:0 8px; border:1px solid var(--ecv2-g200); border-radius:6px; background:var(--ecv2-g50); font-size:12px; color:var(--ecv2-g700); white-space:nowrap; }
+.ecosv2-chip em { font-style:normal; color:#166534; font-weight:600; }
+.ecosv2-chip i { display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid rgba(0,0,0,.18); }
+.ecosv2-empty { padding:18px; text-align:center; font-size:13px; color:var(--ecv2-g600); border:1px dashed var(--ecv2-g300); border-radius:var(--ecv2-r); }
+
+/* name check */
+.ecosv2-match { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:12px; padding:10px 12px; border:1px solid #bfdbfe; border-radius:var(--ecv2-r); background:#eff6ff; font-size:12.5px; line-height:1.5; color:#1e3a8a; }
+.ecosv2-match[hidden] { display:none; }
+.ecosv2-match > span { flex:1 1 320px; }
+
+/* edit: removed and new choices */
+.ecosv2-irow.is-removed { background:#fef2f2; }
+.ecosv2-irow.is-removed .ecv2-input { text-decoration:line-through; color:var(--ecv2-g500); background:#fef2f2; }
+.ecosv2-irow.is-new { background:#eff6ff; }
+.ecosv2-undo { border:0; background:none; padding:0 4px; color:var(--ecv2-primary-hover); font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; text-decoration:underline; }
+.ecosv2-irow .ecv2-input:disabled { background:var(--ecv2-g50); color:var(--ecv2-g600); }
+
+/* who a change is for: the products using it */
+.ecosv2-products { margin-top:10px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); padding:9px 12px; font-size:12.5px; color:var(--ecv2-g700); }
+.ecosv2-products summary { cursor:pointer; font-weight:600; color:var(--ecv2-g900); }
+.ecosv2-products-names { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+
+/* what the change does */
+.ecosv2-impact { padding:12px 14px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); background:#fff; }
+.ecosv2-impact[hidden] { display:none; }
+.ecosv2-impact-list { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px; font-size:12.5px; line-height:1.5; color:var(--ecv2-g700); }
+.ecosv2-impact-list li.is-warn { color:#7f1d1d; }
+.ecosv2-impact-list b { color:var(--ecv2-g900); }
+.ecosv2-share { margin:10px 0 0; padding:9px 11px; border-radius:8px; background:var(--ecv2-g50); border:1px solid var(--ecv2-g200); font-size:12px; line-height:1.5; color:var(--ecv2-g700); }
+.ecosv2-share[hidden] { display:none; }
+.ecosv2-preview-input { max-width:260px; padding:8px 12px; border:1px solid var(--ecv2-g300); border-radius:6px; background:#fff; color:var(--ecv2-g600); font-size:13px; }
+.ecosv2-preview-input.is-area { min-height:52px; }
+.ecosv2-preview-check { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--ecv2-g800); }
+.ecosv2-preview-check span::before { content:""; display:inline-block; width:14px; height:14px; margin:0 8px -2px 0; border:2px solid var(--ecv2-g500); border-radius:3px; box-sizing:border-box; }
+.ecosv2-preview-check.is-radio span::before { border-radius:50%; }
+
+/* Add it to products now ( from the Option sets list ) */
+.ecosv2-addto { display:flex; flex-direction:column; gap:8px; padding:12px 14px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); background:#fff; }
+.ecosv2-addto .ecosv2-preview-head small { margin-left:6px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--ecv2-g600); }
+.ecosv2-addto-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.ecosv2-addto-chips:empty { display:none; }
+.ecosv2-addto-x { margin-left:4px; padding:0 2px; border:0; background:none; color:var(--ecv2-g600); font-size:15px; line-height:1; cursor:pointer; }
+.ecosv2-addto-x:hover, .ecosv2-addto-x:focus-visible { color:#b91c1c; }
+.ecosv2-addto-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; max-height:220px; overflow:auto; border:1px solid var(--ecv2-g100); border-radius:6px; }
+.ecosv2-addto-list:empty { display:none; }
+.ecosv2-addto-list li + li { border-top:1px solid var(--ecv2-g100); }
+.ecosv2-addto-row { display:grid; grid-template-columns:minmax( 0, 1fr ) auto; grid-template-areas:"name add" "sub add"; gap:0 10px; align-items:center; width:100%; padding:8px 10px; border:0; background:#fff; text-align:left; font:inherit; cursor:pointer; }
+.ecosv2-addto-row:hover, .ecosv2-addto-row:focus-visible { background:var(--ecv2-g50); }
+.ecosv2-addto-row[disabled] { cursor:not-allowed; opacity:.65; }
+.ecosv2-addto-name { grid-area:name; font-size:13px; font-weight:600; color:var(--ecv2-g900); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ecosv2-addto-row small { grid-area:sub; font-size:12px; color:var(--ecv2-g600); }
+.ecosv2-addto-add { grid-area:add; font-size:12.5px; font-weight:600; color:var(--ecv2-primary-dark, #0f5c6b); }
+.ecosv2-addto-row[disabled] .ecosv2-addto-add { visibility:hidden; }
+.ecosv2-addto .ecosv2-note { margin:0; }
+
+@media screen and (max-width:782px) {
+	#ecosv2_box.ecosv2-overlay { padding:0; }
+	#ecosv2_box .ecosv2 { max-width:100vw; max-height:100dvh; height:100dvh; border-radius:0; }
+	.ecosv2-paths { grid-template-columns:1fr; }
+	.ecosv2-side { position:static; max-width:none; padding-top:4px; }
+	.ecosv2-grid3.ecosv2-names { grid-template-columns:1fr; }
+}
+/* a button or block hidden by the window ( .ecv2-btn and the cards set their own display ) */
+#ecosv2_box [hidden] { display:none !important; }
 @media (prefers-reduced-motion: reduce) {
 	.ecosv2, #ecpsv2_box.is-receded .ecpsv2, .ecosv2-knob, .ecosv2-knob::after { animation:none; transition:none; }
 }

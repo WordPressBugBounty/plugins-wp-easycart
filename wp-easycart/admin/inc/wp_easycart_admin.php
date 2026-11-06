@@ -39,6 +39,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		const PRO_NONCE       = 'wp-easycart-pro-install';
 		const TRIAL_SIGNUP_URL       = 'https://connect.wpeasycart.com/trial_signup/';
 		const TRIAL_SIGNUP_NONCE     = 'wp-easycart-trial-signup';
+		const UPSELL_BANNER_HIDE_DAYS = 30; // 6.0.7: the Free edition strip's ×.
 
 		/** @since 6.0.2 The install step being run ( trial|install|trial-key ): its URL is where the credentials form posts. */
 		private $pro_install_step = 'trial';
@@ -179,6 +180,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			add_action( 'wp_easycart_admin_messages', array( $this, 'load_upsell_image' ) );
 			add_action( 'wp_easycart_admin_messages', array( $this, 'load_renewal_notice' ) );
 			add_action( 'wp_ajax_ec_admin_ajax_ecv2_dismiss_renewal', array( $this, 'ajax_dismiss_renewal_notice' ) );
+			add_action( 'wp_ajax_ec_admin_ajax_ecv2_hide_upsell_banner', array( $this, 'ajax_hide_upsell_banner' ) );
 			add_action( 'wp_easycart_admin_upsell_popup', array( $this, 'load_upsell_popup' ) );
 			add_action( 'wp_easycart_admin_mobile_navigation', array( $this, 'load_mobile_navigation' ), 1, 0 );
 			add_action( 'wp_easycart_admin_left_navigation', array( $this, 'load_left_navigation' ), 1, 0 );
@@ -945,6 +947,11 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 
 		private function get_month_sales_total( ){
 			return $this->get_month_total( (int) gmdate( 'Y', $this->now_local_ts ), (int) gmdate( 'n', $this->now_local_ts ) );
+		}
+
+		/** This month's sales as the menu's goal meter counts them ( 6.0.7: Store details' goal card ). */
+		public function month_sales() {
+			return $this->get_month_sales_total();
 		}
 
 		private function get_month_percentage_change( ){
@@ -2026,21 +2033,23 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				if ( class_exists( 'wp_easycart_order_discounts' ) ) {
 					$keys = array_merge( $keys, wp_easycart_order_discounts::export_keys() ); /* 6.0.4 */
 				}
+				/* 6.0.7: order_date and order_status print on every line of an order ( they read "0.00" after its first line ). */
 				$single = apply_filters(
 					'wp_easycart_order_export_single_keys',
 					array(
 						'sub_total', 'tip_total', 'tax_total', 'tax_total', 'shipping_total', 'discount_total', 'vat_total', 'refund_total',
 						'vat_rate', 'hst_total', 'hst_rate', 'pst_total', 'pst_rate', 'gst_total', 'gst_rate', 'grand_total',
-						'order_date', 'order_status', 'payment_method', 'shipping_method', 'tracking_number', 'promo_code_used', 'promotions_used',
+						'payment_method', 'shipping_method', 'tracking_number', 'promo_code_used', 'promotions_used',
 						'order_customer_notes', 'agreed_to_terms', 'order_ip_address', 'order_weight',
 						'order_gateway', 'card_holder_name', 'creditcard_digits', 'cc_exp_month', 'cc_exp_year', 'stripe_charge_id', 'order_notes',
 						'gateway_response',
 					)
 				);
 			} else {
-				$keys   = array_keys( self::tax_report_columns() );
+				$keys = array_keys( self::tax_report_columns() );
+				/* 6.0.7: order_date, order_status and order_id print on every line of an order. */
 				$single = array(
-					'order_date', 'order_status', 'order_id', 'grand_total', 'shipping_total', 'refund_total', 'tax_total', 'vat_total',
+					'grand_total', 'shipping_total', 'refund_total', 'tax_total', 'vat_total',
 					'vat_rate', 'vat_registration_number', 'duty_total', 'gst_total', 'gst_rate',
 					'pst_total', 'pst_rate', 'hst_total', 'hst_rate',
 				);
@@ -3278,8 +3287,10 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 
 			$this->init_shipping_data( );
 			global $wpdb;
-			if( !get_option( 'ec_option_setup_wizard_done' ) && $result = $wpdb->get_row( "SELECT product_id FROM ec_product LIMIT 1" ) ){
-			   update_option( 'ec_option_setup_wizard_done', 1 );
+			// 6.0.7 ( Matt ): a store that is already selling counts as set up; one that only has products keeps the setup card on the
+			// Settings home until it finishes or dismisses the wizard ( it used to be marked done by its first product ).
+			if ( ! get_option( 'ec_option_setup_wizard_done' ) && $wpdb->get_var( 'SELECT order_id FROM ec_order LIMIT 1' ) ) {
+				update_option( 'ec_option_setup_wizard_done', 1 );
 			}
 
 			// Display Page Setup
@@ -3293,6 +3304,9 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			   ( wp_easycart_admin_search ) finds every setting. */
 			if ( 'home' === $ecst_subpage && class_exists( 'wp_easycart_admin_settings_home' ) ) {
 				wp_easycart_admin_settings_home::render();
+			} else if ( '' !== $ecst_subpage && class_exists( 'wp_easycart_admin_setup' ) && '' !== wp_easycart_admin_setup::current_area() ) {
+				// 6.0.7: a Store setup page ( setup-<area> ).
+				wp_easycart_admin_setup::render( wp_easycart_admin_setup::current_area() );
 			} else if ( '' !== $ecst_subpage && class_exists( 'wp_easycart_admin_settings_registry' ) && wp_easycart_admin_settings_registry::has( $ecst_subpage ) ) {
 				// Page converted to the V2 settings layout ( admin/template/settings/<slug>.php ).
 				wp_easycart_admin_settings_page_v2::render( $ecst_subpage );
@@ -3875,6 +3889,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 						/* Free Options tab. */
 						'loading'             => __( 'Loading…', 'wp-easycart' ),
 						'opt_no_sets'         => __( 'No option sets — this product sells as a single item.', 'wp-easycart' ),
+						'opt_slots_full'      => __( 'Both option set slots are in use. Remove one first.', 'wp-easycart' ), /* 6.0.7: the option builder window, from the Free card */
 						/* translators: %1 = set name, %2 = count. */
 						'opt_one_set'         => __( '%1 · %2 variations', 'wp-easycart' ),
 						/* translators: %1 = set name, %2 = set name, %3 = count. */
@@ -4036,15 +4051,15 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				'subscription-note-1'       => esc_html__( 'Subscription with yearly interval has a max 1 year billing interval.', 'wp-easycart' ),
 				'subscription-note-2'       => esc_html__( 'Subscription with monthly interval has a max 12 month billing interval.', 'wp-easycart' ),
 				'catalog-note'              => esc_html__( 'Are you sure you want to enable catalog mode? Your customers will no longer be able to add products to the cart!', 'wp-easycart' ),
-				'advanced-option-note1'     => esc_html__( 'You are currently using option item images AND option item quantity tracking. By switching to advanced options you will lose both of these features. Please confirm you wish to continue.', 'wp-easycart' ),
-				'advanced-option-note2'     => esc_html__( 'You are currently using option item images. By switching to advanced options you will lose this feature. Please confirm you wish to continue.', 'wp-easycart' ),
-				'advanced-option-note3'     => esc_html__( 'You are currently using option item quantity tracking. By switching to advanced options you will lose this feature. Please confirm you wish to continue.', 'wp-easycart' ),
-				'advaced-options-note4'     => esc_html__( 'You cannot use option item images with advanced option sets. Please change to basic option sets to use this feature.', 'wp-easycart' ),
+				'advanced-option-note1'     => esc_html__( 'You are currently using images for each choice AND stock per variation. By switching to modifiers you will lose both of these features. Please confirm you wish to continue.', 'wp-easycart' ),
+				'advanced-option-note2'     => esc_html__( 'You are currently using images for each choice. By switching to modifiers you will lose this feature. Please confirm you wish to continue.', 'wp-easycart' ),
+				'advanced-option-note3'     => esc_html__( 'You are currently using stock per variation. By switching to modifiers you will lose this feature. Please confirm you wish to continue.', 'wp-easycart' ),
+				'advaced-options-note4'     => esc_html__( 'You cannot use images for each choice with modifiers. Please change to variation sets to use this feature.', 'wp-easycart' ),
 				'none-selected'             => esc_html__( 'None Selected', 'wp-easycart' ),
 				'product-not-category'      => esc_html__( 'Product is Not in a Category', 'wp-easycart' ),
-				'advanced-option-note5'     => esc_html__( 'You cannot use option item quantity tracking with advanced option sets. Please change to basic option sets to use this feature.', 'wp-easycart' ),
-				'no-option-item-quantities' => esc_html__( 'No Option Item Quantities Setup', 'wp-easycart' ),
-				'optionitem-tracking-note'  => esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::requires_text( __( 'Option item quantity tracking', 'wp-easycart' ) ) : __( 'Option item quantity tracking is included with Pro and Premium licenses.', 'wp-easycart' ) ),
+				'advanced-option-note5'     => esc_html__( 'You cannot use stock per variation with modifiers. Please change to variation sets to use this feature.', 'wp-easycart' ),
+				'no-option-item-quantities' => esc_html__( 'No Variations Set Up', 'wp-easycart' ),
+				'optionitem-tracking-note'  => esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::requires_text( __( 'Stock per variation', 'wp-easycart' ) ) : __( 'Stock per variation is included with Pro and Premium licenses.', 'wp-easycart' ) ),
 				'no-volume-pricing'         => esc_html__( 'No Volume Pricing Setup', 'wp-easycart' ),
 				'no-b2b-pricing'            => esc_html__( 'No B2B Pricing Setup', 'wp-easycart' ),
 				'total-views'               => esc_html__( 'Total Views', 'wp-easycart' ),
@@ -4105,10 +4120,10 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				'stock_saved'        => esc_html__( 'Stock quantity updated.', 'wp-easycart' ),
 				'tracking_changed'   => esc_html__( 'Tracking type changed.', 'wp-easycart' ),
 				'confirm_tracking_title' => esc_html__( 'Change Tracking Type', 'wp-easycart' ),
-				'confirm_unlimited'  => esc_html__( 'Switch to Unlimited? Stock will no longer be tracked for this product.', 'wp-easycart' ),
-				'confirm_basic'      => esc_html__( 'Switch to Basic Tracking? Stock will be tracked as a single quantity value.', 'wp-easycart' ),
-				'confirm_option'     => esc_html__( 'Switch to Option/Variant Tracking? Stock will be tracked per product variation. Ensure option sets are configured.', 'wp-easycart' ),
-				'manage_variants'    => esc_html__( 'Manage Variants', 'wp-easycart' ),
+				'confirm_unlimited'  => esc_html__( 'Stop tracking stock? This product will no longer count its stock.', 'wp-easycart' ),
+				'confirm_basic'      => esc_html__( 'Track one total? Stock is counted as one quantity for the whole product.', 'wp-easycart' ),
+				'confirm_option'     => esc_html__( 'Track stock per variation? Each variation gets its own count. Add the product’s variation sets first.', 'wp-easycart' ),
+				'manage_variants'    => esc_html__( 'Manage Variations', 'wp-easycart' ),
 				'price_saved'        => esc_html__( 'Price saved.', 'wp-easycart' ),
 				'list_price_not_higher' => esc_html__( 'List price should be higher than price for a sale display.', 'wp-easycart' ),
 				'save_label'         => esc_html__( 'Save', 'wp-easycart' ),
@@ -4173,10 +4188,10 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				'img_save_images'    => esc_html__( 'Save Images', 'wp-easycart' ),
 				'img_saved'          => esc_html__( 'Images saved successfully.', 'wp-easycart' ),
 				'img_type_basic_desc'     => esc_html__( 'Use a single set of images for this product.', 'wp-easycart' ),
-				'img_type_variant_desc'   => esc_html__( 'Use different images for each product option (basic option set).', 'wp-easycart' ),
-				'img_type_modifier_desc'  => esc_html__( 'Use different images for each modifier (advanced option).', 'wp-easycart' ),
-				'img_no_basic_options'    => esc_html__( 'This product has no basic options. Add a product option first.', 'wp-easycart' ),
-				'img_no_advanced_options' => esc_html__( 'This product has no modifiers (advanced options). Add a modifier first.', 'wp-easycart' ),
+				'img_type_variant_desc'   => esc_html__( 'Use different images for each choice of a variation set.', 'wp-easycart' ),
+				'img_type_modifier_desc'  => esc_html__( 'Use different images for each modifier choice.', 'wp-easycart' ),
+				'img_no_basic_options'    => esc_html__( 'This product has no variation sets. Add one first.', 'wp-easycart' ),
+				'img_no_advanced_options' => esc_html__( 'This product has no modifiers. Add a modifier first.', 'wp-easycart' ),
 				'tier_singular'      => esc_html__( 'tier', 'wp-easycart' ),
 				'tier_plural'        => esc_html__( 'tiers', 'wp-easycart' ),
 				'b2b_singular'       => esc_html__( 'B2B role', 'wp-easycart' ),
@@ -4195,7 +4210,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				'variant_tracking_enabled' => ( 'enabled' === $ecv2_variant_gate['state'] ) ? 1 : 0,
 				'variant_gate'             => $ecv2_variant_gate,
 				'pro_gate'                 => $ecv2_pro_gate,
-				'pro_required_variants'    => esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::requires_text( __( 'Variant tracking', 'wp-easycart' ) ) : __( 'Variant tracking is included with Pro and Premium licenses.', 'wp-easycart' ) ),
+				'pro_required_variants'    => esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::requires_text( __( 'Stock per variation', 'wp-easycart' ) ) : __( 'Stock per variation is included with Pro and Premium licenses.', 'wp-easycart' ) ),
 				'bulk_square_all'       => esc_html__( 'All selected products are synced with Square. Price and stock changes are managed by Square and cannot be edited here.', 'wp-easycart' ),
 				'bulk_square_some'      => esc_html__( '%d of %s selected products are synced with Square. Price and stock changes will be skipped for those products.', 'wp-easycart' ),
 				'square_managed'        => esc_html__( 'Managed by Square', 'wp-easycart' ),
@@ -4719,7 +4734,26 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			die();
 		}
 
+		/**
+		 * AJAX ec_admin_ajax_ecv2_hide_upsell_banner: the Free edition strip's × ( 6.0.7 ). Hidden for this person for
+		 * UPSELL_BANNER_HIDE_DAYS ( user meta wpec_upsell_banner_hidden = until when ), then it shows again.
+		 *
+		 * @since 6.0.7
+		 */
+		public function ajax_hide_upsell_banner() {
+			check_ajax_referer( 'wpec-upsell-banner-hide', 'nonce' );
+			if ( ! is_user_logged_in() ) {
+				wp_send_json_error( null, 403 );
+			}
+			update_user_meta( get_current_user_id(), 'wpec_upsell_banner_hidden', time() + self::UPSELL_BANNER_HIDE_DAYS * DAY_IN_SECONDS );
+			wp_send_json_success();
+		}
+
 		public function load_upsell_image( ){
+			$hidden = (int) get_user_meta( get_current_user_id(), 'wpec_upsell_banner_hidden', true );
+			if ( $hidden > time() ) {
+				return; // 6.0.7: this person closed the Free edition strip.
+			}
 			if ( isset( $_GET['page'] ) && $_GET['page'] == 'wp-easycart-settings' && !isset( $_GET['subpage'] ) ) {
 				return;
 			}
@@ -4759,7 +4793,11 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				/* 6.0.6: a site that had a key, or a person who cannot install plugins, cannot start the trial: the plans. */
 				echo '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="' . esc_url( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::plan_url( 'pro', 'default' ) : 'https://www.wpeasycart.com/wordpress-shopping-cart-pricing/' ) . '" target="_blank" rel="noopener">' . esc_html__( 'See plans', 'wp-easycart' ) . '</a>';
 			}
+			/* translators: %d: number of days the strip stays hidden. */
+			$hide = sprintf( _n( 'Hide for %d day', 'Hide for %d days', self::UPSELL_BANNER_HIDE_DAYS, 'wp-easycart' ), self::UPSELL_BANNER_HIDE_DAYS );
+			echo '<button type="button" class="ecv2-upsell-banner-close" data-nonce="' . esc_attr( wp_create_nonce( 'wpec-upsell-banner-hide' ) ) . '" title="' . esc_attr( $hide ) . '" aria-label="' . esc_attr( $hide ) . '"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>';
 			echo '</div>';
+			echo '<script>( function () { var b = document.currentScript && document.currentScript.previousElementSibling; var x = b ? b.querySelector( ".ecv2-upsell-banner-close" ) : null; if ( ! x ) { return; } x.addEventListener( "click", function () { b.parentNode.removeChild( b ); if ( window.jQuery && window.ajaxurl ) { jQuery.post( window.ajaxurl, { action: "ec_admin_ajax_ecv2_hide_upsell_banner", nonce: x.getAttribute( "data-nonce" ) } ); } } ); } )();</script>';
 		}
 
 		public function load_upsell_popup( ){
@@ -4867,7 +4905,168 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 					'created'         => __( '“%s” created.', 'wp-easycart' ),
 					'error'           => __( 'An error occurred. Please try again.', 'wp-easycart' ),
 					'network'         => __( 'Network error. Please check your connection and try again.', 'wp-easycart' ),
+					/* 6.0.7: the option builder window ( pick, edit, who uses it, what a change does ). */
+					'price_elsewhere' => __( 'Priced another way on the option set page.', 'wp-easycart' ),
+					'pv_text' => __( 'Type here…', 'wp-easycart' ),
+					'pv_date' => __( 'Pick a date', 'wp-easycart' ),
+					'pv_textarea' => __( 'Write a note…', 'wp-easycart' ),
+					'pv_file' => __( 'Choose a file', 'wp-easycart' ),
+					'pv_size' => __( 'Width × Height', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'used_by_n' => __( 'Used by %d products', 'wp-easycart' ),
+					'used_by_one' => __( 'Used by 1 product', 'wp-easycart' ),
+					'not_used' => __( 'Not used yet', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'kind_variation' => __( 'Variation set · %s', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'kind_modifier' => __( 'Modifier · %s', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'only_named' => __( 'Only %s', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'title_edit' => __( 'Edit %s', 'wp-easycart' ),
+					'only_this' => __( 'Only this product', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'shared_n' => __( 'Shared · %d products', 'wp-easycart' ),
+					'title_add' => __( 'Add an option', 'wp-easycart' ),
+					'sub_pick' => __( 'Pick one of your option sets or modifiers; it is added as it is.', 'wp-easycart' ),
+					'sub_new' => __( 'Make an option for this product.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'add_named' => __( 'Add %s', 'wp-easycart' ),
+					'add_pick' => __( 'Pick one to add', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'save_all' => __( 'Save for all %d products', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'save_one' => __( 'Save for %s only', 'wp-easycart' ),
+					'save' => __( 'Save changes', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'add_to' => __( 'Add to %s', 'wp-easycart' ),
+					'create_add' => __( 'Create & add to product', 'wp-easycart' ),
+					'create' => __( 'Create option set', 'wp-easycart' ),
+					'imp_title_save' => __( 'What happens when you save', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_title' => __( 'What this does to %s', 'wp-easycart' ),
+					'this_option' => __( 'this option', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_full' => __( '%1$s already has %2$d variation sets, the most it can have. Add a modifier instead.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_var_count' => __( '%1$s become %2$s ( %3$s ).', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_variations' => __( 'Variations: %d', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_var_first' => __( '%1$s, one for each %2$s.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_n_variations' => __( '%d variations', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_var_new_stock' => __( 'The %d new variations start on, with no stock: set their SKUs, prices and stock in Variations.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_var_new' => __( 'The %d new variations start on, at the product’s price: set their SKUs and prices in Variations.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_var_price' => __( '%1$s adds %2$s, so a variation with it sells for %3$s.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_var_limit' => __( '%1$s will have %2$d of %3$d variation sets.', 'wp-easycart' ),
+					'imp_var_none' => __( 'Add its choices to see how many variations the product will have.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_mod_stay' => __( '%s. A modifier never changes stock.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_mod_stay_n' => __( 'Variations stay %d', 'wp-easycart' ),
+					'imp_mod_none' => __( 'A modifier never changes stock or variations.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_mod_price' => __( '%1$s adds %2$s to the price.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_mod_input' => __( 'It adds %s to the price when answered.', 'wp-easycart' ),
+					'imp_mod_rules' => __( 'Rules can show it only for some choices, such as when Size is Large.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'share_pick_own' => __( 'It belongs to %s only.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'share_pick' => __( 'Shared with %1$d products. Changing it later asks whether the change is for all of them or only %2$s.', 'wp-easycart' ),
+					'share_pick_none' => __( 'One of your option sets, not on any product yet.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'share_own' => __( '%s alone uses it. You can let other products use it later.', 'wp-easycart' ),
+					'share_shared' => __( 'Saved to your option sets as well, ready for other products. Once more than one uses it, a change asks whether it is for all of them or only one.', 'wp-easycart' ),
+					'locked' => __( 'Changing modifiers needs Pro.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_copy' => __( '%1$s gets its own copy of %2$s with these changes. The other %3$d products keep it as it is.', 'wp-easycart' ),
+					/* translators: 1: a product, 2: an option set. */
+					'imp_edit_copy_one' => __( '%1$s gets its own copy of %2$s with these changes. The other product keeps it as it is.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_add_one' => __( '%1$s: new variations are added to %2$s. They start on, with no stock.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_add_all' => __( '%1$s is added on %2$d products: each gets new variations. They start on, with no stock.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_add_mod' => __( '%s becomes a new choice.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_rm_one' => __( '%1$s is removed from %2$s: its %3$d variations go, with their SKUs and stock.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_rm_all' => __( '%1$s is removed from %2$d products: %3$d variations go, with their SKUs and stock. Past orders keep the name.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_rm_mod' => __( '%s is removed as a choice. Past orders keep the name.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'imp_edit_everywhere' => __( 'Names, prices and the label change on all %d products.', 'wp-easycart' ),
+					'on_product' => __( 'On this product', 'wp-easycart' ),
+					'needs_pro' => __( 'Needs Pro', 'wp-easycart' ),
+					'sets_full' => __( 'Variation sets full', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'pick_hint' => __( 'Used most first. %1$s has %2$d of %3$d variation sets and %4$d variations.', 'wp-easycart' ),
+					'pick_none_q' => __( 'Nothing matches. ', 'wp-easycart' ),
+					'pick_none' => __( 'No option sets yet. ', 'wp-easycart' ),
+					'make_new' => __( 'Make a new one', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'n_more' => __( '+%d more', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'added' => __( '%s added.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'match' => __( 'You already have %1$s ( %2$s, %3$s ). Use it, so a change to it reaches every product.', 'wp-easycart' ),
+					'match_on' => __( 'It’s on this product', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'match_use' => __( 'Use %s', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'match_open' => __( 'Open %s', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'for_all' => __( 'All %d products', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'for_one_d' => __( '%1$s gets its own copy with these changes. The other %2$d keep it as it is.', 'wp-easycart' ),
+					/* translators: %s: a product. */
+					'for_one_d_one' => __( '%s gets its own copy with these changes. The other product keeps it as it is.', 'wp-easycart' ),
+					/* 6.0.7: Add it to products now ( from the Option sets list ). */
+					'this_product' => __( 'this product', 'wp-easycart' ),
+					'create_add_one' => __( 'Create and add to 1 product', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'create_add_n' => __( 'Create and add to %d products', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'addto_done' => __( 'Added to %d products.', 'wp-easycart' ),
+					'addto_failed' => __( 'It was made, but could not be added to the products. Use Add to products in its menu.', 'wp-easycart' ),
+					'addto_locked' => __( 'A service manages its options', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'addto_vars' => __( '%d variations', 'wp-easycart' ),
+					'addto_none' => __( 'No options yet', 'wp-easycart' ),
+					'addto_add' => __( 'Add', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'addto_remove' => __( 'Remove %s', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'addto_imp_mod' => __( '%s gets the modifier; its variations stay as they are.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'addto_imp_full' => __( '%s has no room for another variation set, so it is left as it is.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'addto_imp_more' => __( '%1$s: %2$d variations become %3$d.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'addto_imp_first' => __( '%1$s: no options yet, so it gets %2$d variations.', 'wp-easycart' ),
+					'addto_imp_note' => __( 'The new variations start on, with no stock. Each product’s other options stay as they are.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'for_list' => __( 'The %d products using it', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'and_more' => __( 'and %d more', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'saved_one' => __( '%1$s has its own %2$s now.', 'wp-easycart' ),
+					'saved' => __( 'Saved.', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'rebuild_left' => __( '%d more products get their new variations when each is next opened or saved.', 'wp-easycart' ),
+					'eyebrow_new' => __( 'New option set', 'wp-easycart' ),
+					'undo' => __( 'Undo', 'wp-easycart' ),
+					/* translators: the placeholders stand for what the English names, in its order. */
+					'undo_named' => __( 'Keep %s', 'wp-easycart' ),
 				),
+				/* 6.0.7: the option builder window's requests ( wp_easycart_admin_option_builder ). */
+				'builder'             => class_exists( 'wp_easycart_admin_option_builder' ) ? wp_easycart_admin_option_builder::script_data() : array(),
 			) );
 		}
 
@@ -5342,6 +5541,28 @@ body { background:#f0f0f1; margin:0; padding:40px 16px; }
 		}
 
 		/**
+		 * The name the trial page fills in: the profile's first and last name, else a display name the person chose. A display
+		 * name that is still the login ( WordPress's default ), the nicename or an email address is not a name, so the page leaves
+		 * the box empty ( it is optional; the license then gets the name finish_pro_trial() works out, as before 6.0.6 ).
+		 *
+		 * @since 6.0.7
+		 * @param WP_User $user The person starting the trial.
+		 * @return string
+		 */
+		private function trial_signup_name( $user ) {
+			$name = trim( $user->user_firstname . ' ' . $user->user_lastname );
+			if ( '' !== $name ) {
+				return $name;
+			}
+			$display = trim( (string) $user->display_name );
+			$login   = strtolower( (string) $user->user_login );
+			if ( '' === $display || is_email( $display ) || strtolower( $display ) === $login || strtolower( $display ) === strtolower( (string) $user->user_nicename ) ) {
+				return '';
+			}
+			return $display;
+		}
+
+		/**
 		 * Ask Connect for a signup page. The verifier stays here; Connect only gets its challenge, so only this site can
 		 * collect the answer ( the square-v3 / stripe-v2 claim pattern ).
 		 *
@@ -5360,11 +5581,7 @@ body { background:#f0f0f1; margin:0; padding:40px 16px; }
 			if ( $popup ) {
 				$return = add_query_arg( 'ec_trial_popup', '1', $return );
 			}
-			$user = wp_get_current_user();
-			$name = trim( $user->user_firstname . ' ' . $user->user_lastname );
-			if ( '' === $name ) {
-				$name = $user->display_name;
-			}
+			$user     = wp_get_current_user();
 			$response = wp_remote_post(
 				$endpoint . 'api.php?action=begin',
 				array(
@@ -5372,7 +5589,8 @@ body { background:#f0f0f1; margin:0; padding:40px 16px; }
 					'body'    => array(
 						'site'      => str_replace( array( 'http://', 'https://', 'www.' ), '', site_url() ), // as create_trial_license() sends it
 						'email'     => $user->user_email,
-						'name'      => $name,
+						'name'      => $this->trial_signup_name( $user ), // 6.0.7: only a name the person gave, never the login.
+						'name_from' => 'profile',
 						'return'    => $return,
 						'state'     => wp_create_nonce( self::TRIAL_SIGNUP_NONCE ),
 						'challenge' => $challenge,

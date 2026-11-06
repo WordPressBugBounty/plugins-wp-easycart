@@ -660,8 +660,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 		 * @return array
 		 */
 		public static function link_parts() {
-			/* 6.0.6: + the dashboard's "Pages you can open" ( WP EasyCart Limit Access ), which took the theme's link colour. */
-			return array( '.ec_cart_input_row > a', '.ec_cart_button_row a.ec_account_login_link', '.ec_account_dashboard_order_info_link', '.wpec-acc-link', '.ec_account_subscription_v2_back a', '.ec_account_order_details_item_display_title > a', '.ec_account_order_header_column_left > div > a', '.ec_account_download_line_title > a', '.ec_account_order_details_info a', '.ec_order_lookup_link > a', '.ec_account_dashboard_pages_list a' );
+			/* 6.0.6: + the dashboard's "Pages you can open" ( WP EasyCart Limit Access ), which took the theme's link colour. 6.0.7: + Create Account under the forgot password form. */
+			return array( '.ec_cart_input_row > a', '.ec_cart_button_row a.ec_account_login_link', '.ec_account_dashboard_order_info_link', '.wpec-acc-link', '.ec_account_subscription_v2_back a', '.ec_account_order_details_item_display_title > a', '.ec_account_order_header_column_left > div > a', '.ec_account_download_line_title > a', '.ec_account_order_details_info a', '.ec_order_lookup_link > a', '.ec_account_dashboard_pages_list a', '.ec_account_forgot_password_register > a' );
 		}
 
 		/**
@@ -1230,7 +1230,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Account_Widget' ) && class_exists( '
 					'tab'   => $tab,
 				)
 			);
-			/* 6.0.6: the size also sets --wpec-acc-button-size, which keeps Cancel and Create account at it when hovered ( account.css ). */
+			/* 6.0.6: the size also sets --wpec-acc-button-size ( 6.0.7: account.css no longer reads it; a hovered button keeps its own size ). */
 			$this->ec_typography( 'button_typography', esc_html__( 'Typography', 'wp-easycart' ), self::button_parts(), '--wpec-acc-button-font', '', '--wpec-acc-button-size' );
 			$this->start_controls_tabs( 'tabs_button_style' );
 			$this->start_controls_tab(

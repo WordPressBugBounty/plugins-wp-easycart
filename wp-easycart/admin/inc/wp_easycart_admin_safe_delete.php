@@ -114,7 +114,7 @@ if ( ! class_exists( 'wp_easycart_admin_safe_delete' ) ) :
 			$impacts[] = array( 'key' => 'choices', 'label' => __( 'Choices', 'wp-easycart' ), 'count' => count( $item_ids ), 'severity' => 'info', 'detail' => __( 'Deleted with the set.', 'wp-easycart' ), 'sample' => array() );
 			$impacts[] = array( 'key' => 'products', 'label' => __( 'Products using this set', 'wp-easycart' ), 'count' => $total_products, 'severity' => $total_products ? 'warn' : 'info', 'detail' => $total_products ? __( 'The selector disappears from these product pages.', 'wp-easycart' ) : __( 'No products use this set.', 'wp-easycart' ), 'sample' => $sample, 'link' => admin_url( 'admin.php?page=wp-easycart-products&subpage=products&option_set=' . $option_id ) );
 			if ( $stock_rows ) {
-				$impacts[] = array( 'key' => 'stock', 'label' => __( 'Variant stock rows', 'wp-easycart' ), 'count' => $stock_rows, 'severity' => 'warn', 'detail' => __( 'Per-variant quantities are deleted. Choose “Replace” to keep matching ones.', 'wp-easycart' ), 'sample' => array() );
+				$impacts[] = array( 'key' => 'stock', 'label' => __( 'Variations', 'wp-easycart' ), 'count' => $stock_rows, 'severity' => 'warn', 'detail' => __( 'Per-variation quantities are deleted. Choose “Replace” to keep matching ones.', 'wp-easycart' ), 'sample' => array() );
 			}
 			if ( $image_rows ) {
 				$impacts[] = array( 'key' => 'images', 'label' => __( 'Per-choice product images', 'wp-easycart' ), 'count' => $image_rows, 'severity' => 'info', 'detail' => __( 'Image assignments are deleted; the image files stay in your media.', 'wp-easycart' ), 'sample' => array() );
@@ -141,7 +141,7 @@ if ( ! class_exists( 'wp_easycart_admin_safe_delete' ) ) :
 				$strategies[] = array(
 					'key'             => 'replace',
 					'label'           => __( 'Replace with another set on those products', 'wp-easycart' ),
-					'description'     => __( 'Keeps a selector on every product. Variant stock rows whose choice names match the new set are preserved; the rest are deleted.', 'wp-easycart' ),
+					'description'     => __( 'Keeps a selector on every product. Variations whose choice names match the new set are kept; the rest are deleted.', 'wp-easycart' ),
 					'recommended'     => ! empty( $targets ),
 					'requires_target' => true,
 					'targets'         => $targets,
@@ -151,7 +151,7 @@ if ( ! class_exists( 'wp_easycart_admin_safe_delete' ) ) :
 			$strategies[] = array(
 				'key'         => 'remove',
 				'label'       => $total_products ? __( 'Remove from products and delete stock rows', 'wp-easycart' ) : __( 'Delete the set', 'wp-easycart' ),
-				'description' => $total_products ? __( 'Products stay active without this option. All variant stock rows for it are deleted.', 'wp-easycart' ) : __( 'Nothing else references it.', 'wp-easycart' ),
+				'description' => $total_products ? __( 'Products stay active without this option set. Every variation it made is deleted.', 'wp-easycart' ) : __( 'Nothing else references it.', 'wp-easycart' ),
 				'recommended' => ! $total_products,
 			);
 
@@ -445,7 +445,7 @@ if ( ! class_exists( 'wp_easycart_admin_safe_delete' ) ) :
 
 			$msg = 'replace' === $strategy
 				/* translators: 1: set name, 2: product count, 3: kept stock rows */
-				? sprintf( __( 'Deleted “%1$s” and replaced it on %2$d products. %3$d variant stock rows kept.', 'wp-easycart' ), $report['name'], $n_products, $kept_stock )
+				? sprintf( __( 'Deleted “%1$s” and replaced it on %2$d products. %3$d variations kept.', 'wp-easycart' ), $report['name'], $n_products, $kept_stock )
 				/* translators: 1: set name, 2: product count */
 				: sprintf( __( 'Deleted “%1$s” and removed it from %2$d products.', 'wp-easycart' ), $report['name'], $n_products );
 			return array( 'trash_id' => $trash_id, 'message' => $msg );

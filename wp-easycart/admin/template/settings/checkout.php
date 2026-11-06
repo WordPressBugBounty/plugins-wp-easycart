@@ -533,6 +533,20 @@ return array(
 					'show_when' => '1',
 					'render'    => 'wp_easycart_settings_render_subscription_short_status',
 				),
+				/* 6.0.7 ( D23 ): never saved = off; a new store starts at 'auto' ( wp_easycart_renewal_consent ). */
+				'ec_option_subscription_renewal_consent' => array(
+					'type'     => 'pills',
+					'label'    => __( 'A separate yes to subscription renewals', 'wp-easycart' ),
+					'desc'     => __( 'A box under the terms box on the subscription page: “I agree that my plan renews automatically at $29.00/mo until I cancel.” Sign Up waits for it, and the first order keeps the words the customer agreed to. California’s auto-renewal law asks for it.', 'wp-easycart' ),
+					'default'  => '0',
+					'options'  => array(
+						'0'    => __( 'Off', 'wp-easycart' ),
+						'auto' => __( 'For a US store', 'wp-easycart' ),
+						'1'    => __( 'On', 'wp-easycart' ),
+					),
+					'keywords' => array( 'auto-renewal', 'automatic renewal', 'california', 'subscription consent', 'renewal terms' ),
+					'legacy'   => array( 'page' => 'checkout', 'section' => 'Checkout Form', 'label' => '( new in 6.0.7 )' ),
+				),
 				'ec_option_enable_extra_email' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Secondary email address', 'wp-easycart' ),
@@ -639,6 +653,15 @@ return array(
 					'validate_callback' => 'ecv2_checkout_lookup_link_targets',
 					'keywords'          => array( 'privacy url', 'gdpr', 'legal page' ),
 					'legacy'            => array( 'page' => 'checkout', 'section' => 'Checkout Form', 'label' => 'Privacy Policy URL' ),
+				),
+				/* 6.0.7 ( D22 ): never saved = off; new stores start with it on ( wp_easycart_checkout_policies ). */
+				'ec_option_checkout_policy_links' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Link your terms, privacy and returns pages at the foot of checkout', 'wp-easycart' ),
+					'desc'     => __( 'Shows the published ones. The returns page is the one under Search & AI › Returns.', 'wp-easycart' ),
+					'default'  => 0,
+					'keywords' => array( 'policy links', 'footer', 'refund policy', 'returns page', 'legal pages' ),
+					'legacy'   => array( 'page' => 'checkout', 'section' => 'Checkout Form', 'label' => '( new in 6.0.7 )' ),
 				),
 			),
 		),
@@ -1019,7 +1042,7 @@ return array(
 				'ec_option_low_stock_trigger_total' => array(
 					'type'     => 'number',
 					'label'    => __( 'Low stock threshold', 'wp-easycart' ),
-					'desc'     => __( 'One number for the whole store: it marks items Low on the Inventory and Products screens and triggers the low stock email below. A product or variant with its own reorder point uses that instead.', 'wp-easycart' ),
+					'desc'     => __( 'One number for the whole store: it marks items Low on the Inventory and Products screens and triggers the low stock email below. A product or variation with its own reorder point uses that instead.', 'wp-easycart' ),
 					'default'  => '10',
 					'min'      => 0,
 					'step'     => 1,
@@ -1076,6 +1099,14 @@ return array(
 					'default'  => 0,
 					'keywords' => array( 'restaurant', 'schedule', 'pickup time', 'food' ),
 					'legacy'   => array( 'page' => 'checkout', 'section' => 'Checkout Schedule Settings', 'label' => 'Restaurants: Allow Scheduling' ),
+				),
+				/* 6.0.7 ( the AI store makeover's Batch 3, case study L37 ): a closed restaurant takes orders for pickup when it next opens. */
+				'ec_option_restaurant_order_ahead' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Take restaurant orders while you’re closed', 'wp-easycart' ),
+					'desc'     => __( 'Shoppers order now for pickup when you next open ( as soon as you open, or a time that day when orders can be scheduled ). Off, checkout waits until you open. Either way the store, product and cart pages say when you open.', 'wp-easycart' ),
+					'default'  => 0,
+					'keywords' => array( 'restaurant', 'closed', 'order ahead', 'preorder', 'opening hours', 'pickup', 'cafe' ),
 				),
 				'ec_option_restaurant_schedule_range' => array(
 					'type'     => 'select',

@@ -194,6 +194,7 @@ $keys = array(
 	'gateway_response',
 );
 
+/* 6.0.7: order_date and order_status print on every line of an order ( they read "0.00" after its first line ). */
 $single_use_key_names = apply_filters(
 	'wp_easycart_order_export_single_keys',
 	array(
@@ -213,8 +214,6 @@ $single_use_key_names = apply_filters(
 		'gst_total',
 		'gst_rate',
 		'grand_total',
-		'order_date',
-		'order_status',
 		'payment_method',
 		'shipping_method',
 		'tracking_number',

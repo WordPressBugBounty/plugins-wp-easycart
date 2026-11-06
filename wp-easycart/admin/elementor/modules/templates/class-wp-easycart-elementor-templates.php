@@ -358,6 +358,27 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Templates' ) ) :
 		}
 
 		/**
+		 * The template that will draw this product page, or 0 ( 6.0.7: also asked before the page's view events go out, so a
+		 * Product Tracking widget in the template can decide them ).
+		 *
+		 * @param ec_product  $product The product.
+		 * @param array|false $atts    The [ec_store] arguments.
+		 * @return int
+		 */
+		public static function product_template( $product, $atts ) {
+			if ( ! is_object( $product ) || empty( $product->product_id ) || ! self::can_hand_off( $atts ) ) {
+				return 0;
+			}
+			// Only on the product's own page ( its store item, or the store page showing it ): a product a merchant placed on
+			// another page with [ec_store modelnumber=…] keeps the standard layout.
+			$page = self::page();
+			if ( 'product' !== $page['type'] || (int) $page['product_id'] !== (int) $product->product_id ) {
+				return 0;
+			}
+			return (int) self::template_for( 'product', (int) $product->product_id );
+		}
+
+		/**
 		 * Draw a product page with its template. Called by ec_storepage after the 404, restricted-store and analytics steps.
 		 *
 		 * @param ec_product  $product The product.
@@ -365,16 +386,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Templates' ) ) :
 		 * @return bool True when the template drew the page ( the standard layout is skipped ).
 		 */
 		public static function render_product( $product, $atts ) {
-			if ( ! is_object( $product ) || empty( $product->product_id ) || ! self::can_hand_off( $atts ) ) {
-				return false;
-			}
-			// Only on the product's own page ( its store item, or the store page showing it ): a product a merchant placed on
-			// another page with [ec_store modelnumber=…] keeps the standard layout.
-			$page = self::page();
-			if ( 'product' !== $page['type'] || (int) $page['product_id'] !== (int) $product->product_id ) {
-				return false;
-			}
-			$template_id = self::template_for( 'product', (int) $product->product_id );
+			$template_id = self::product_template( $product, $atts );
 			if ( ! $template_id ) {
 				return false;
 			}
@@ -393,13 +405,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Templates' ) ) :
 			if ( function_exists( 'wp_easycart_product_details_no_cache' ) ) {
 				wp_easycart_product_details_no_cache();
 			}
-			/* The same hooks and data as the standard layout ( ec_product_details_page.php ). */
-			do_action( 'wp_easycart_product_details_before', $product );
-			if ( function_exists( 'wp_easycart_meta_view_content' ) && ! ( function_exists( 'wp_easycart_elementor_is_editor' ) && wp_easycart_elementor_is_editor() ) ) {
-				wp_easycart_meta_view_content( $product );
-			}
-			if ( class_exists( 'wp_easycart_product_schema' ) ) {
-				wp_easycart_product_schema::print_for( $product );
+			/* The same hooks and data as the standard layout ( ec_product_details_page.php ). 6.0.7: through wp_easycart_product_views,
+			 * which sends nothing when a Product Tracking widget in the template decides for the product. */
+			if ( class_exists( 'wp_easycart_product_views' ) ) {
+				wp_easycart_product_views::send( $product, array( 'hook', 'meta', 'reports', 'schema' ) );
 			}
 			echo '<div class="wpec-el-template wpec-el-template-product" data-wpec-template="' . esc_attr( (string) $template_id ) . '" data-wpec-product="' . esc_attr( (string) (int) $product->product_id ) . '">';
 			echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Elementor's rendered template.

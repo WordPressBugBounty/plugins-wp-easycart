@@ -147,18 +147,26 @@ if ( ! class_exists( 'wp_easycart_admin_pricepoint_v2' ) ) :
 			return $keep;
 		}
 
-		public function output() {
+		/**
+		 * The list. 6.0.7: $embed draws it in the Price ranges dialog of Settings › Products ( no page header; Save at its foot,
+		 * with what to do about changes not saved when the dialog is closed ).
+		 *
+		 * @param bool $embed Drawn inside a dialog.
+		 */
+		public function output( $embed = false ) {
 			$rows = self::rows();
 			$a = self::analyze( $rows );
 			$highlight = isset( $_GET['pricepoint_id'] ) ? (int) $_GET['pricepoint_id'] : 0;
 			$docs = wp_easycart_admin()->helpsystem->print_docs_url( 'settings', 'price-points', 'price-points' );
 			?>
-			<div class="ecv2-wrap ecsl-wrap" id="ecpp" data-nonce="<?php echo esc_attr( wp_create_nonce( self::NONCE ) ); ?>" data-highlight="<?php echo (int) $highlight; ?>">
+			<div class="ecv2-wrap ecsl-wrap<?php echo $embed ? ' is-embedded' : ''; ?>" id="ecpp" data-nonce="<?php echo esc_attr( wp_create_nonce( self::NONCE ) ); ?>" data-highlight="<?php echo (int) $highlight; ?>">
 				<script type="application/json" id="ecpp_data"><?php echo wp_json_encode( array( 'rows' => $rows, 'analysis' => $a, 'currency' => array( 'symbol' => self::money( 0 ) ) ) ); ?></script>
+				<?php if ( ! $embed ) : ?>
 				<div class="ecv2-page-header">
 					<div class="ecv2-page-header-left"><h1 class="ecv2-page-title"><?php esc_html_e( 'Price Points', 'wp-easycart' ); ?></h1><span class="ecv2-record-count" id="ecpp_count"><?php echo esc_html( sprintf( _n( '%d bucket', '%d buckets', count( $rows ), 'wp-easycart' ), count( $rows ) ) ); ?></span></div>
 					<div class="ecv2-page-header-right"><a href="<?php echo esc_url( $docs ); ?>" target="_blank" class="ecv2-help-link"><span class="dashicons dashicons-editor-help"></span> <?php esc_html_e( 'Help', 'wp-easycart' ); ?></a><button type="button" class="ecv2-btn ecv2-btn-primary" id="ecpp_save" onclick="ecpp.save();"><?php esc_html_e( 'Save', 'wp-easycart' ); ?></button></div>
 				</div>
+				<?php endif; ?>
 				<div class="ecv2-stat-cards ecsl-cards" id="ecpp_cards"></div>
 				<div class="ecsl-panel">
 					<div class="ecsl-panel-h"><h3><?php esc_html_e( 'Buckets', 'wp-easycart' ); ?></h3><span class="ecos-hint"><?php esc_html_e( 'Shoppers filter by these ranges in the price widget. Drag to set the order they appear in; amounts save when you click Save.', 'wp-easycart' ); ?></span></div>
@@ -167,7 +175,14 @@ if ( ! class_exists( 'wp_easycart_admin_pricepoint_v2' ) ) :
 					<div class="ecpp-foot"><button type="button" class="ecv2-btn ecv2-btn-sm" onclick="ecpp.add();">+ <?php esc_html_e( 'Add bucket', 'wp-easycart' ); ?></button><button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost" onclick="ecpp.suggest();"><?php esc_html_e( 'Suggest buckets from my prices', 'wp-easycart' ); ?></button><span class="ecos-hint" id="ecpp_notes"></span></div>
 				</div>
 				<div class="ecos-note ecos-note-info"><span class="dashicons dashicons-info-outline"></span><div><?php esc_html_e( 'Use one “Under” bucket, one “Over” bucket and “Between” buckets that meet edge to edge — the storefront filter expects the ranges to cover every price exactly once.', 'wp-easycart' ); ?></div></div>
+				<?php if ( $embed ) : ?>
+				<div class="ecsu-dialog-foot ecpp-embed-foot">
+					<span class="ecpp-unsaved" id="ecpp_unsaved" role="status" hidden><?php esc_html_e( 'Your changes aren’t saved yet.', 'wp-easycart' ); ?> <button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost" data-ecpp-discard><?php esc_html_e( 'Close without saving', 'wp-easycart' ); ?></button></span>
+					<button type="button" class="ecv2-btn ecv2-btn-primary" id="ecpp_save" onclick="ecpp.save();"><?php esc_html_e( 'Save', 'wp-easycart' ); ?></button>
+				</div>
+				<?php else : ?>
 				<div id="ecv2-toast-container"></div>
+				<?php endif; ?>
 			</div>
 			<?php
 		}

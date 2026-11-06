@@ -368,6 +368,35 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	}
 
 	/**
+	 * 6.0.7: under a note for buyers, the shortcodes it holds that do not run there ( wp_easycart_buyer_notes::found() ), so the
+	 * store sees why [ec_account] shows customers a link and not the account page. Hidden while there are none; products-details-v2.js
+	 * ( paint_note_shortcodes() ) follows the editor as it changes.
+	 *
+	 * @since 6.0.7
+	 * @param string $field   The note's field ( an ec_product column ).
+	 * @param string $context confirmation | email | account.
+	 * @param string $note    The note as saved.
+	 */
+	public function print_note_shortcodes( $field, $context, $note ) {
+		if ( ! class_exists( 'wp_easycart_buyer_notes' ) ) {
+			return;
+		}
+		$found   = wp_easycart_buyer_notes::found( stripslashes( (string) $note ), $context );
+		$tags    = wp_easycart_buyer_notes::blocked( $context );
+		/* translators: %s: shortcodes, e.g. [ec_account], [ec_cart]. */
+		$heading = __( 'Not run in this note: %s.', 'wp-easycart' );
+		$list    = empty( $found ) ? '' : '[' . implode( '], [', $found ) . ']';
+		echo '<div class="ecdv2-media-notice ecdv2-note-shortcodes" id="' . esc_attr( 'ecdv2_note_shortcodes_' . $field ) . '" data-ecdv2-note-shortcodes="' . esc_attr( $field ) . '" data-tags="' . esc_attr( implode( ' ', $tags ) ) . '" data-heading="' . esc_attr( $heading ) . '"' . ( empty( $found ) ? ' hidden' : '' ) . '>';
+		echo '<span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>';
+		echo '<strong class="ecdv2-note-shortcodes-heading">' . esc_html( sprintf( $heading, $list ) ) . '</strong> ';
+		echo esc_html__( 'A note can\'t hold a whole store page. Customers see a link to My Account in place of [ec_account] and its sign-in forms, and the store, cart and other page shortcodes are left out.', 'wp-easycart' );
+		if ( 'email' === $context ) {
+			echo ' ' . esc_html__( 'An email also leaves out the shortcodes that show products, the cart or a search box: they need the store\'s scripts.', 'wp-easycart' );
+		}
+		echo '</span></div>';
+	}
+
+	/**
 	 * @since 6.0.4
 	 */
 	public function tabset_close() {
@@ -498,13 +527,16 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			}
 			echo '</div>';
 			echo '</div>';
+			/* translators: %d: the slot. */
+			echo '<button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost ecdv2-opt-slot-edit" data-ecdv2-opt-edit="1" aria-label="' . esc_attr( sprintf( __( 'Edit option set %d', 'wp-easycart' ), $i ) ) . '">' . esc_html__( 'Edit', 'wp-easycart' ) . '</button>'; /* 6.0.7: the option builder window */
 			echo '<button type="button" class="ecdv2-opt-slot-rm" onclick="ecdv2_opt_clear( \'' . esc_attr( $name ) . '\' ); return false;" aria-label="' . esc_attr__( 'Remove from this product', 'wp-easycart' ) . '"' . ( $cur ? '' : ' hidden' ) . '>×</button>';
 			echo '</div>';
 		}
 		echo '</div>';
 
 		echo '<div class="ecdv2-opt-foot">';
-		echo '<button type="button" class="ecv2-btn ecv2-btn-sm" onclick="if ( typeof ecosv2_open === \'function\' ) { ecosv2_open( { origin: \'standalone\' } ); } return false;">+ ' . esc_html__( 'Create a new option set', 'wp-easycart' ) . '</button>';
+		/* 6.0.7: the option builder window on Use one you already have ( Make a new one beside it ); this card hosts it ( products-details-v2.js ). */
+		echo '<button type="button" class="ecv2-btn ecv2-btn-sm" id="ecdv2_opt_add">+ ' . esc_html__( 'Add an option set', 'wp-easycart' ) . '</button>';
 		echo '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost" href="' . esc_url( self_admin_url( 'admin.php?page=wp-easycart-products&subpage=option' ) ) . '" target="_blank">' . esc_html__( 'Manage all option sets', 'wp-easycart' ) . '</a>';
 		echo '<span class="ecdv2-opt-variations" id="ecdv2_opt_variations"></span>';
 		echo '</div>';
@@ -524,7 +556,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		echo '<div class="ecdv2-media-upsell" data-upsell-context="products">';
 		echo '<div class="ecdv2-media-upsell-head">';
 		echo '<span class="ecdv2-media-pill">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
-		echo '<div class="ecdv2-media-upsell-copy"><strong>' . esc_html__( 'Variant manager, per-variation stock and modifiers', 'wp-easycart' ) . '</strong>';
+		echo '<div class="ecdv2-media-upsell-copy"><strong>' . esc_html__( 'Variation table, stock per variation and modifiers', 'wp-easycart' ) . '</strong>';
 		echo '<span>' . esc_html( sprintf( /* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */ __( 'What this tab looks like with %s, using your own option sets. Click anything to see how it works.', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ) ) . '</span></div>';
 		if ( $pro_inactive ) {
 			echo '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="' . esc_url( wp_easycart_admin()->get_pro_activation_link() ) . '">' . esc_html( sprintf( /* translators: %s: plugin name, WP EasyCart PRO. */ __( 'Activate %s', 'wp-easycart' ), wp_easycart_admin_edition::PLUGIN_NAME ) ) . '</a>';
@@ -557,14 +589,14 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		echo '<span class="ecdv2-media-mock-chip">' . esc_html__( 'Pickup date', 'wp-easycart' ) . '</span>';
 		echo '<span class="ecdv2-media-mock-drag">' . esc_html__( 'Show “Upload artwork” only when Gift wrap is checked', 'wp-easycart' ) . '</span>';
 		echo '</div>';
-		echo '<div class="ecdv2-media-mock-veil"><span class="ecv2-btn ecv2-btn-primary"><span class="dashicons dashicons-lock"></span> ' . esc_html__( 'Unlock variants & modifiers', 'wp-easycart' ) . '</span></div>';
+		echo '<div class="ecdv2-media-mock-veil"><span class="ecv2-btn ecv2-btn-primary"><span class="dashicons dashicons-lock"></span> ' . esc_html__( 'Unlock variations & modifiers', 'wp-easycart' ) . '</span></div>';
 		echo '</div>';
 
 		echo '<ul class="ecdv2-media-upsell-list">';
 		$bullets = array(
-			array( 'dashicons-editor-table', __( 'Variant manager', 'wp-easycart' ), __( 'Every combination in one table with its own SKU, price, stock, weight and cost. Tick rows to set many at once.', 'wp-easycart' ) ),
+			array( 'dashicons-editor-table', __( 'Variation table', 'wp-easycart' ), __( 'Every combination in one table with its own SKU, price, stock, weight and cost. Tick rows to set many at once.', 'wp-easycart' ) ),
 			array( 'dashicons-archive', __( 'Stock per variation', 'wp-easycart' ), __( 'Sell out of Red / Small without hiding Red / Large. Low-stock and out-of-stock per combination.', 'wp-easycart' ) ),
-			array( 'dashicons-edit', __( 'Modifiers', 'wp-easycart' ), __( 'Text, numbers, dates, file uploads, checkbox and radio add-ons — each with its own price.', 'wp-easycart' ) ),
+			array( 'dashicons-edit', __( 'Modifiers', 'wp-easycart' ), __( 'Text, numbers, dates, file uploads, checkboxes and radios — each with its own price.', 'wp-easycart' ) ),
 			array( 'dashicons-randomize', __( 'Conditional logic', 'wp-easycart' ), __( 'Show or hide a modifier based on what the shopper picked before it.', 'wp-easycart' ) ),
 			array( 'dashicons-plus-alt', __( 'Up to 5 option sets', 'wp-easycart' ), __( 'Size × color × material × finish × length, if you need it.', 'wp-easycart' ) ),
 			array( 'dashicons-upload', __( 'Import & export variations', 'wp-easycart' ), __( 'Bulk-edit SKUs, prices and stock in a spreadsheet and import them back.', 'wp-easycart' ) ),
@@ -1074,8 +1106,8 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				$variant_priced = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_optionitemquantity WHERE product_id = %d AND price != -1', $this->id ) );
 				$chips[] = array(
 					'label' => $variant_priced > 0
-						? sprintf( __( 'Variant pricing (%1$d of %2$d priced)', 'wp-easycart' ), $variant_priced, $variant_total )
-						: sprintf( __( 'Variant pricing & stock (%d variants)', 'wp-easycart' ), $variant_total ),
+						? sprintf( __( 'Variation pricing (%1$d of %2$d priced)', 'wp-easycart' ), $variant_priced, $variant_total )
+						: sprintf( __( 'Variation pricing & stock (%d variations)', 'wp-easycart' ), $variant_total ),
 					'tab'   => 'options',
 				);
 			}
@@ -1341,6 +1373,11 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				echo '<span class="ecdv2-menu-location-badge">' . esc_html( $loc ) . '</span>';
 				/* translators: %d: 1, 2 or 3. */
 				echo '<span class="ecdv2-menu-location-title">' . esc_html( sprintf( __( 'Menu location %d', 'wp-easycart' ), $loc ) ) . '</span>';
+				/* 6.0.7: locations after the first can be taken away again ( their levels go back to None Selected; Save takes the product out of that menu ). */
+				if ( $loc > 1 ) {
+					/* translators: %d: 2 or 3. */
+					echo '<button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-ghost ecdv2-menu-location-remove" onclick="ecdv2.menu_location_remove( this );" aria-label="' . esc_attr( sprintf( __( 'Remove menu location %d', 'wp-easycart' ), $loc ) ) . '"><span class="dashicons dashicons-trash" aria-hidden="true"></span>' . esc_html__( 'Remove', 'wp-easycart' ) . '</button>';
+				}
 				echo '</div>';
 				echo '<div class="ecdv2-menu-location-body">';
 				$open = true;
@@ -1357,9 +1394,8 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		if ( $open ) {
 			echo '</div></div>';
 		}
-		if ( $waiting ) {
-			echo '<button type="button" class="ecv2-btn ecv2-btn-sm ecdv2-menu-location-add" onclick="ecdv2.menu_location_add( this );"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span>' . esc_html__( 'Add another menu location', 'wp-easycart' ) . '</button>';
-		}
+		/* 6.0.7: always printed ( hidden while every location shows ), so Remove can bring it back. */
+		echo '<button type="button" class="ecv2-btn ecv2-btn-sm ecdv2-menu-location-add" onclick="ecdv2.menu_location_add( this );"' . ( $waiting ? '' : ' hidden' ) . '><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span>' . esc_html__( 'Add another menu location', 'wp-easycart' ) . '</button>';
 		echo '</div>';
 	}
 
@@ -1870,6 +1906,20 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	 */
 
 	/**
+	 * A field's label with Write with AI beside it, while the site's AI can write ( wp_easycart_admin_ai ); the label alone otherwise.
+	 *
+	 * @since 6.0.7
+	 * @param string $field The field's element id ( a wp_easycart_admin_ai::FIELDS key ).
+	 * @param string $label The label.
+	 * @return string HTML.
+	 */
+	public function ai_label( $field, $label ) {
+		$html   = '<label class="ecdv2-label" for="' . esc_attr( $field ) . '">' . esc_html( $label ) . '</label>';
+		$button = class_exists( 'wp_easycart_admin_ai' ) ? wp_easycart_admin_ai::button( $field, $this->product ) : '';
+		return '' !== $button ? '<div class="ecdv2-field-head">' . $html . $button . '</div>' : $html;
+	}
+
+	/**
 	 * Yoast SEO card on the SEO tab. Only prints while Yoast SEO is loaded. Values are
 	 * the product post's Yoast post meta; the card is a normal save section ( 'yoast_seo' )
 	 * saved by ec_admin_ajax_save_product_details_yoast_seo.
@@ -1930,14 +1980,14 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		echo '</div>';
 
 		echo '<div class="ecdv2-field ecdv2-field-full">';
-		echo '<label class="ecdv2-label" for="ecdv2_yoast_title">' . esc_html__( 'SEO title', 'wp-easycart' ) . '</label>';
+		echo $this->ai_label( 'ecdv2_yoast_title', __( 'SEO title', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in ai_label().
 		echo '<input type="text" id="ecdv2_yoast_title" name="ecdv2_yoast_title" value="' . esc_attr( $title ) . '" placeholder="' . esc_attr( $default_title ) . '"' . $sec . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec is a static attribute literal.
 		echo '<span class="ecdv2-char-count" data-ecdv2-count-for="ecdv2_yoast_title" data-ecdv2-count-max="60"></span>';
 		echo '<span class="ecdv2-field-desc">' . esc_html__( 'The headline shown in search results. Leave it empty to use your Yoast title template. Yoast variables such as %%title%% and %%sitename%% work here.', 'wp-easycart' ) . '</span>';
 		echo '</div>';
 
 		echo '<div class="ecdv2-field ecdv2-field-full">';
-		echo '<label class="ecdv2-label" for="ecdv2_yoast_metadesc">' . esc_html__( 'Meta description', 'wp-easycart' ) . '</label>';
+		echo $this->ai_label( 'ecdv2_yoast_metadesc', __( 'Meta description', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in ai_label().
 		echo '<textarea id="ecdv2_yoast_metadesc" name="ecdv2_yoast_metadesc" rows="3" placeholder="' . esc_attr( $default_desc ) . '"' . $sec . '>' . esc_textarea( $metadesc ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec is a static attribute literal.
 		echo '<span class="ecdv2-char-count" data-ecdv2-count-for="ecdv2_yoast_metadesc" data-ecdv2-count-max="156"></span>';
 		echo '<span class="ecdv2-field-desc">' . esc_html__( 'The summary under the headline in search results. Around 120 to 156 characters reads best.', 'wp-easycart' ) . '</span>';
@@ -1996,7 +2046,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			)
 		);
 		echo '<div class="ecdv2-grid"><div class="ecdv2-field ecdv2-field-full">';
-		echo '<label class="ecdv2-label" for="seo_description">' . esc_html__( 'Meta description saved in WP EasyCart', 'wp-easycart' ) . '</label>';
+		echo $this->ai_label( 'seo_description', __( 'Meta description saved in WP EasyCart', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in ai_label().
 		echo '<textarea name="seo_description" id="seo_description" rows="3" data-ecdv2-sec="seo">' . esc_textarea( $text ) . '</textarea>';
 		echo '<span class="ecdv2-char-count" data-ecdv2-count-for="seo_description" data-ecdv2-count-max="160"></span>';
 		echo '<span class="ecdv2-field-desc">' . esc_html__( 'Saved before Yoast SEO took over this listing. Search engines get it when the Yoast meta description above is empty, and product exports list it as seo_description. Clear it if you no longer need it.', 'wp-easycart' ) . '</span>';
@@ -2184,7 +2234,11 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 
 			case 'textarea':
 				echo '<div class="ecdv2-field ecdv2-field-full"' . $deps . ( $hidden_dep ? ' style="display:none;"' : '' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $deps is built from esc_attr() in dep_attrs().
+				/* 6.0.7: Write with AI beside the label, while the site's AI can write ( wp_easycart_admin_ai ). */
+				$ai_button = class_exists( 'wp_easycart_admin_ai' ) ? wp_easycart_admin_ai::button( $name, $this->product ) : '';
+				echo '' !== $ai_button ? '<div class="ecdv2-field-head">' : '';
 				echo '<label class="ecdv2-label" for="' . esc_attr( $name ) . '">' . esc_html( $label ) . $required . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $required is a static markup literal.
+				echo '' !== $ai_button ? $ai_button . '</div>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_easycart_admin_ai::button() escapes its parts.
 				echo '<textarea name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '"' . $sec . $placeholder . $validation . '>' . esc_textarea( $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec, $placeholder and $validation are built from esc_attr() above.
 				if ( 'seo_description' === $name ) {
 					echo '<span class="ecdv2-char-count" data-ecdv2-count-for="seo_description" data-ecdv2-count-max="160"></span>';
@@ -2197,7 +2251,18 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				if ( '' !== $label ) {
 					echo '<label class="ecdv2-label">' . esc_html( $label ) . '</label>';
 				}
+				/* 6.0.7: Write with AI beside Add media ( WordPress's media_buttons action, for this editor only ). */
+				$ai_media = function ( $editor_id ) use ( $name ) {
+					if ( $editor_id === $name && class_exists( 'wp_easycart_admin_ai' ) ) {
+						echo wp_easycart_admin_ai::button( $name, $this->product, 'button' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_easycart_admin_ai::button() escapes its parts.
+					}
+				};
+				add_action( 'media_buttons', $ai_media, 20 );
 				wp_editor( $value, $name, array( 'textarea_rows' => 8, 'media_buttons' => true ) );
+				remove_action( 'media_buttons', $ai_media, 20 );
+				if ( 'description' === $name && class_exists( 'wp_easycart_admin_ai' ) ) {
+					echo wp_easycart_admin_ai::setup_hint(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in setup_hint().
+				}
 				echo '</div>';
 				break;
 
@@ -2873,6 +2938,12 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		echo '</select>';
 		$help = 'custom' === $current ? __( 'This product mixes types, so every type switch shows in Type settings.', 'wp-easycart' ) : ( isset( $types[ $current ]['help'] ) ? $types[ $current ]['help'] : '' );
 		echo '<p class="ecdv2-side-note" id="ecdv2_type_help">' . esc_html( $help ) . '</p>';
+		/* 6.0.7: what the seller called it in the product builder ( D19 ); the type above still decides how it behaves. */
+		$kind = class_exists( 'wp_easycart_admin_product_builder' ) && isset( $this->product->product_kind ) ? wp_easycart_admin_product_builder::kind_label( $this->product ) : '';
+		if ( '' !== $kind ) {
+			/* translators: %s: the kind of product, such as eBook. */
+			echo '<p class="ecdv2-side-note ecdv2-side-kind">' . esc_html( sprintf( __( 'Made as: %s', 'wp-easycart' ), $kind ) ) . '</p>';
+		}
 		if ( ! $is_pro && class_exists( 'wp_easycart_admin_edition' ) ) {
 			/* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */
 			echo '<p class="ecdv2-side-note ecdv2-side-upsell"><button type="button" class="ecdv2-side-link" onclick="ecdv2_upsell( { context: \'products\' } ); return false;">' . esc_html( sprintf( __( 'Downloads, subscriptions, gift cards and more are %s types.', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ) ) . '</button></p>';
@@ -3811,7 +3882,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				'not_tracked'     => __( 'Stock not tracked', 'wp-easycart' ),
 				/* translators: %d: units in stock. */
 				'in_stock'        => __( '%d in stock', 'wp-easycart' ),
-				'per_variant'     => __( 'Stock per variant', 'wp-easycart' ),
+				'per_variant'     => __( 'Stock per variation', 'wp-easycart' ),
 				/* translators: %s: a weight with its unit. */
 				'weight'          => __( 'weight %s', 'wp-easycart' ),
 				'no_weight'       => __( 'no weight yet', 'wp-easycart' ),

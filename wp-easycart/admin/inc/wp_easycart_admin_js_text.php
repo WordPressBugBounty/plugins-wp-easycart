@@ -392,7 +392,9 @@ if ( ! class_exists( 'wp_easycart_admin_js_text' ) ) :
 						'Add choices to see the preview.' => __( 'Add choices to see the preview.', 'wp-easycart' ),
 						/* translators: the placeholders are filled in by the admin script. */
 						'Selected: %s' => __( 'Selected: %s', 'wp-easycart' ),
-						'Advanced option' => __( 'Advanced option', 'wp-easycart' ),
+						'Modifier' => __( 'Modifier', 'wp-easycart' ),
+						'Variation sets are always required.' => __( 'Variation sets are always required.', 'wp-easycart' ),
+						'Turn off to let shoppers skip it.' => __( 'Turn off to let shoppers skip it.', 'wp-easycart' ),
 						/* translators: the placeholders are filled in by the admin script. */
 						'Slot %d' => __( 'Slot %d', 'wp-easycart' ),
 						/* translators: the placeholders are filled in by the admin script. */
@@ -422,6 +424,9 @@ if ( ! class_exists( 'wp_easycart_admin_js_text' ) ) :
 						'redirect added from the old URL' => __( 'redirect added from the old URL', 'wp-easycart' ),
 						'No rules yet — add one to start matching products.' => __( 'No rules yet — add one to start matching products.', 'wp-easycart' ),
 						'likely truncated' => __( 'likely truncated', 'wp-easycart' ),
+						/* translators: the placeholders are filled in by the admin script. */
+						'Rules set from “%s”. Save to apply them.' => __( 'Rules set from “%s”. Save to apply them.', 'wp-easycart' ),
+						'Start from an idea' => __( 'Start from an idea', 'wp-easycart' ),
 					);
 				case 'products':
 					return array(
@@ -434,7 +439,7 @@ if ( ! class_exists( 'wp_easycart_admin_js_text' ) ) :
 						'Do not track stock' => __( 'Do not track stock', 'wp-easycart' ),
 						'Total' => __( 'Total', 'wp-easycart' ),
 						'Track overall quantity' => __( 'Track overall quantity', 'wp-easycart' ),
-						'Per variant' => __( 'Per variant', 'wp-easycart' ),
+						'Per variation' => __( 'Per variation', 'wp-easycart' ),
 						'Track per variation' => __( 'Track per variation', 'wp-easycart' ),
 						'Video' => __( 'Video', 'wp-easycart' ),
 					);
@@ -499,11 +504,11 @@ if ( ! class_exists( 'wp_easycart_admin_js_text' ) ) :
 				case 'option_editor':
 					return array(
 						/* translators: %d: how many; the other placeholders are filled in by the admin script. */
-						_n_noop( 'Switching to a modifier type removes variant stock tracking on %d product.', 'Switching to a modifier type removes variant stock tracking on %d products.', 'wp-easycart' ),
+						_n_noop( 'Switching to a modifier removes the variations, and their stock, on %d product.', 'Switching to a modifier removes the variations, and their stock, on %d products.', 'wp-easycart' ),
 						/* translators: %d: how many; the other placeholders are filled in by the admin script. */
 						_n_noop( '%d choice added — save to apply.', '%d choices added — save to apply.', 'wp-easycart' ),
 						/* translators: %d: how many; the other placeholders are filled in by the admin script. */
-						_n_noop( '%d variant stock row removed', '%d variant stock rows removed', 'wp-easycart' ),
+						_n_noop( '%d variation removed', '%d variations removed', 'wp-easycart' ),
 					);
 				case 'category_editor':
 					return array(

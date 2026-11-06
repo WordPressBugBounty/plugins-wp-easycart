@@ -6,7 +6,7 @@
 
 .ecv2-order-source-chip { --ecos-c:#a0a8b6; display:inline-flex; align-items:center; gap:6px; max-width:100%; font-size:12px; line-height:1.3; padding:3px 9px 3px 8px; border-radius:999px; background:var(--ecv2-g100, #f3f4f6); color:var(--ecv2-g800, #1f2937); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
 .ecv2-order-source-chip i { flex:none; width:8px; height:8px; border-radius:2px; background:var(--ecos-c); }
-.ecv2-order-source-chip.is-none { color:var(--ecv2-g400, #9ca3af); background:transparent; padding-left:0; }
+.ecv2-order-source-chip.is-none { color:var(--ecv2-g500, #6b7280); background:transparent; padding-left:0; }
 .ecv2-order-source-chip.is-ai, .ecrp-sources .is-ai { --ecos-c:#7447d1; }
 .ecv2-order-source-chip.is-search, .ecrp-sources .is-search { --ecos-c:#2b74cf; }
 .ecv2-order-source-chip.is-paid, .ecrp-sources .is-paid { --ecos-c:#b8770e; }
@@ -17,6 +17,7 @@
 .ecv2-order-source-chip.is-direct, .ecrp-sources .is-direct { --ecos-c:#a0a8b6; }
 .ecv2-order-source-chip.is-staff, .ecrp-sources .is-staff { --ecos-c:#8a6645; }
 .ecv2-order-source-chip.is-renewal, .ecrp-sources .is-renewal { --ecos-c:#4f6d8f; }
+.ecv2-order-source-chip.is-api, .ecrp-sources .is-api { --ecos-c:#3d6b5c; }
 .ecv2-order-source-chip.is-ai { background:#f1ecfb; color:#4b2a94; }
 
 /* Order screen: the Source card without WP EasyCart PRO. */

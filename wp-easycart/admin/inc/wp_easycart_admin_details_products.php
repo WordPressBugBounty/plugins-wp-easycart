@@ -641,7 +641,7 @@ class wp_easycart_admin_details_products extends wp_easycart_admin_details {
 					),
 					(object) array(
 						"id"		=> 2,
-						"value"		=> __( "Per variant", 'wp-easycart' )
+						"value"		=> __( "Per variation", 'wp-easycart' )
 					)
 				),
 				"data_label"		=> __( "Not tracked", 'wp-easycart' ),

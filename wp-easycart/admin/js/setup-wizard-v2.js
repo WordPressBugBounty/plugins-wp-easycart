@@ -111,6 +111,35 @@
 			return false;
 		},
 
+		/**
+		 * 6.0.7: mark a checklist item as done by hand, or undo that. The server answers the row drawn again and the count left.
+		 */
+		markItem: function( btn, key, action ) {
+			var row = btn.closest( '.ecwz-ci' );
+			busy( btn, true, t( 'working', 'Working…' ) );
+			post( 'ec_admin_ajax_wizard_checklist', { item: key, do: action } ).done( function( r ) {
+				if ( ! r || ! r.success || ! r.data ) {
+					busy( btn, false );
+					W.flash( btn, r && r.data && r.data.message ? r.data.message : t( 'error', 'Error' ) );
+					return;
+				}
+				if ( row && r.data.row ) {
+					var wrap = document.createElement( 'div' );
+					wrap.innerHTML = r.data.row;
+					var fresh = wrap.querySelector( '.ecwz-ci' );
+					if ( fresh ) {
+						row.parentNode.replaceChild( fresh, row );
+						var focus = fresh.querySelector( 'button, a' );
+						if ( focus ) { focus.focus(); }
+					}
+				}
+				W.recount();
+				W.updateSidebarBadge( r.data.remaining );
+				$( '[data-ecwz-left]' ).text( r.data.left || '' );
+			} ).fail( function() { busy( btn, false ); W.flash( btn, t( 'error', 'Error' ) ); } );
+			return false;
+		},
+
 		/** Flip a checklist row to done ( client side ). */
 		markItemDone: function( key ) {
 			var row = document.querySelector( '.ecwz-ci[data-ci="' + key + '"]' );
@@ -126,7 +155,11 @@
 			if ( ! list ) { return; }
 			var rows = list.querySelectorAll( '.ecwz-ci' ), done = list.querySelectorAll( '.ecwz-ci.is-done' );
 			var small = list.querySelector( '.ecwz-chk-head small' ), bar = list.querySelector( '.ecwz-chk-head .ecwz-progress i' );
-			if ( small ) { small.textContent = done.length + ' / ' + rows.length; }
+			if ( small ) {
+				/* 6.0.7: the same words the page drew ( "6 of 7" ), never "6 / 7". */
+				var of = small.getAttribute( 'data-of' ) || '%1$d of %2$d';
+				small.textContent = of.replace( '%1$d', done.length ).replace( '%2$d', rows.length );
+			}
 			if ( bar ) { bar.style.width = ( rows.length ? Math.round( done.length / rows.length * 100 ) : 100 ) + '%'; }
 		},
 

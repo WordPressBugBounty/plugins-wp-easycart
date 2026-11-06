@@ -2095,6 +2095,10 @@
 					"title":"Cart, Cart Totals, Shipping",
 					"value":"\u0391\u03c0\u03bf\u03c3\u03c4\u03bf\u03bb\u03ae"
 				},
+				"cart_totals_shipping_next_step":{
+					"title":"Cart, Cart Totals, Shipping Calculated at Next Step",
+					"value":"\u03a5\u03c0\u03bf\u03bb\u03bf\u03b3\u03af\u03b6\u03b5\u03c4\u03b1\u03b9 \u03c3\u03c4\u03bf \u03b5\u03c0\u03cc\u03bc\u03b5\u03bd\u03bf \u03b2\u03ae\u03bc\u03b1"
+				},
 				"cart_totals_tax":{
 					"title":"Cart, Cart Totals, Tax",
 					"value":"\u03a6\u03cc\u03c1\u03bf\u03c2"
@@ -2219,6 +2223,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Συνέχεια"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"\u03a3\u03c5\u03bc\u03c6\u03c9\u03bd\u03ce \u03cc\u03c4\u03b9 \u03c4\u03bf \u03c0\u03c1\u03cc\u03b3\u03c1\u03b1\u03bc\u03bc\u03ac \u03bc\u03bf\u03c5 \u03b1\u03bd\u03b1\u03bd\u03b5\u03ce\u03bd\u03b5\u03c4\u03b1\u03b9 \u03b1\u03c5\u03c4\u03cc\u03bc\u03b1\u03c4\u03b1 \u03c3\u03c4\u03b7\u03bd \u03c4\u03b9\u03bc\u03ae [price] \u03bc\u03ad\u03c7\u03c1\u03b9 \u03bd\u03b1 \u03c4\u03bf \u03b1\u03ba\u03c5\u03c1\u03ce\u03c3\u03c9. \u039c\u03c0\u03bf\u03c1\u03ce \u03bd\u03b1 \u03c4\u03bf \u03b1\u03ba\u03c5\u03c1\u03ce\u03c3\u03c9 \u03bf\u03c0\u03bf\u03b9\u03b1\u03b4\u03ae\u03c0\u03bf\u03c4\u03b5 \u03c3\u03c4\u03b9\u03b3\u03bc\u03ae \u03b1\u03c0\u03cc \u03c4\u03bf\u03bd \u03bb\u03bf\u03b3\u03b1\u03c1\u03b9\u03b1\u03c3\u03bc\u03cc \u03bc\u03bf\u03c5."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"\u03a3\u03c5\u03bc\u03c6\u03c9\u03bd\u03ce \u03cc\u03c4\u03b9 \u03c4\u03bf \u03c0\u03c1\u03cc\u03b3\u03c1\u03b1\u03bc\u03bc\u03ac \u03bc\u03bf\u03c5 \u03b1\u03bd\u03b1\u03bd\u03b5\u03ce\u03bd\u03b5\u03c4\u03b1\u03b9 \u03b1\u03c5\u03c4\u03cc\u03bc\u03b1\u03c4\u03b1 \u03c3\u03c4\u03b7\u03bd \u03c4\u03b9\u03bc\u03ae [price]. \u039c\u03c0\u03bf\u03c1\u03ce \u03bd\u03b1 \u03c4\u03bf \u03b1\u03ba\u03c5\u03c1\u03ce\u03c3\u03c9 \u03bf\u03c0\u03bf\u03b9\u03b1\u03b4\u03ae\u03c0\u03bf\u03c4\u03b5 \u03c3\u03c4\u03b9\u03b3\u03bc\u03ae \u03b1\u03c0\u03cc \u03c4\u03bf\u03bd \u03bb\u03bf\u03b3\u03b1\u03c1\u03b9\u03b1\u03c3\u03bc\u03cc \u03bc\u03bf\u03c5."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"\u0391\u03c0\u03bf\u03b4\u03b5\u03c7\u03c4\u03b5\u03af\u03c4\u03b5 \u03c4\u03bf\u03c5\u03c2 \u03cc\u03c1\u03bf\u03c5\u03c2 \u03b1\u03bd\u03b1\u03bd\u03ad\u03c9\u03c3\u03b7\u03c2 \u03b3\u03b9\u03b1 \u03bd\u03b1 \u03c3\u03c5\u03bd\u03b5\u03c7\u03af\u03c3\u03b5\u03c4\u03b5."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2793,6 +2809,22 @@
 					"title":"Cart, Payment Information, Review Order Button",
 					"value":"ΑΝΑΣΚΟΠΗΣΗ ΠΑΡΑΓΓΕΛΙΑ"
 				},
+				"checkout_policy_terms":{
+					"title":"Checkout, Policy Link: Terms",
+					"value":"\u038c\u03c1\u03bf\u03b9"
+				},
+				"checkout_policy_privacy":{
+					"title":"Checkout, Policy Link: Privacy",
+					"value":"\u0391\u03c0\u03cc\u03c1\u03c1\u03b7\u03c4\u03bf"
+				},
+				"checkout_policy_returns":{
+					"title":"Checkout, Policy Link: Returns",
+					"value":"\u0395\u03c0\u03b9\u03c3\u03c4\u03c1\u03bf\u03c6\u03ad\u03c2"
+				},
+				"checkout_policy_label":{
+					"title":"Checkout, Policy Links ( Screen Readers )",
+					"value":"\u03a0\u03bf\u03bb\u03b9\u03c4\u03b9\u03ba\u03ad\u03c2 \u03ba\u03b1\u03c4\u03b1\u03c3\u03c4\u03ae\u03bc\u03b1\u03c4\u03bf\u03c2"
+				},
 				"cart_payment_information_submit_order_button":{
 					"title":"Cart, Payment Information, Submit Order Button",
 					"value":"\u03a0\u03b1\u03c1\u03b1\u03b3\u03b3\u03b5\u03bb\u03af\u03b1 \u03bc\u03b5 \u03c5\u03c0\u03bf\u03c7\u03c1\u03ad\u03c9\u03c3\u03b7 \u03c0\u03bb\u03b7\u03c1\u03c9\u03bc\u03ae\u03c2"
@@ -2897,6 +2929,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Επιλέξτε Ώρα παραλαβής"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Δεν υπάρχουν διαθέσιμες ημερομηνίες παραλαβής για αυτά τα προϊόντα αυτή τη στιγμή. Επικοινωνήστε μαζί μας για να κανονίσουμε την παραλαβή."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Οδηγίες παραλαβής"
@@ -2944,6 +2980,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"Δεν μπορούμε να δεχτούμε πληρωμές με κάρτα αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγα λεπτά ή επικοινωνήστε μαζί μας αν το πρόβλημα συνεχιστεί."
+				},
+				"restaurant_when_today":{
+					"title":"Restaurant, Opens Today ( [time] )",
+					"value":"σήμερα στις [time]"
+				},
+				"restaurant_when_tomorrow":{
+					"title":"Restaurant, Opens Tomorrow ( [time] )",
+					"value":"αύριο στις [time]"
+				},
+				"restaurant_when_day":{
+					"title":"Restaurant, Opens On A Day ( [day], [time] )",
+					"value":"[day] στις [time]"
+				},
+				"restaurant_opens":{
+					"title":"Restaurant Closed, When Ordering Opens ( product page )",
+					"value":"Οι παραγγελίες ανοίγουν [when]"
+				},
+				"restaurant_closed_opens":{
+					"title":"Restaurant Closed, Store Page And Cart Notice",
+					"value":"Είμαστε κλειστά αυτή τη στιγμή. Οι παραγγελίες ανοίγουν [when]."
+				},
+				"restaurant_order_ahead":{
+					"title":"Restaurant Closed, Order Now For Later",
+					"value":"Μπορείτε να παραγγείλετε τώρα και να την παραλάβετε όταν ανοίξουμε."
+				},
+				"restaurant_pickup_opening":{
+					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value":"Μόλις ανοίξουμε ( [when] )"
 				}
 			}
 		},
@@ -6123,6 +6187,14 @@
 				"account_pay_balance":{
 					"title":"My Account Order Balance Due Notice ( the amount follows )",
 					"value":"Η παραγγελία άλλαξε μετά την πληρωμή. Υπόλοιπο προς πληρωμή:"
+				},
+				"pay_deposit_label":{
+					"title":"Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+					"value":"Η προκαταβολή πληρώθηκε"
+				},
+				"account_pay_deposit":{
+					"title":"My Account Order Deposit Notice ( the balance due follows )",
+					"value":"Λάβαμε την προκαταβολή σας. Υπόλοιπο προς πληρωμή:"
 				}
 			}
 		},

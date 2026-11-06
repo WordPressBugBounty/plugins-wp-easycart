@@ -220,6 +220,23 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 				$messages[] = __( 'The rest of the database update has been applied. The change that could not be made is still outstanding and is listed below; run it by hand, or contact WP EasyCart support.', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && $_GET['success'] == 'database-steps-retried' ) {
 				$messages[] = __( 'The skipped database changes have been put back in the queue and tried again.', 'wp-easycart' );
+			} else if ( isset( $_GET['success'] ) && in_array( $_GET['success'], array( 'database-collation-matched', 'database-collation-partial' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- display-only flag after a nonce-checked action, compared with fixed values.
+				$matched = isset( $_GET['matched'] ) ? absint( $_GET['matched'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only count.
+				$failed  = isset( $_GET['failed'] ) ? absint( $_GET['failed'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only count.
+				if ( 'database-collation-matched' === $_GET['success'] && 0 === $matched ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- compared with a fixed value.
+					$messages[] = __( 'Every WP EasyCart table already uses the same collation as the rest of your store.', 'wp-easycart' );
+				} elseif ( 'database-collation-matched' === $_GET['success'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- compared with a fixed value.
+					/* translators: %d: number of database tables changed. */
+					$messages[] = sprintf( _n( '%d table now uses the same collation as the rest of your store.', '%d tables now use the same collation as the rest of your store.', max( 1, $matched ), 'wp-easycart' ), $matched );
+				} else {
+					/* translators: %d: number of database tables that could not be changed. */
+					$left = sprintf( _n( '%d table could not be changed yet. The reason MySQL gave is listed under Database Status.', '%d tables could not be changed yet. The reason MySQL gave is listed under Database Status.', max( 1, $failed ), 'wp-easycart' ), $failed );
+					if ( $matched > 0 ) {
+						/* translators: %d: number of database tables changed. */
+						$left = sprintf( _n( '%d table now uses the same collation as the rest of your store.', '%d tables now use the same collation as the rest of your store.', $matched, 'wp-easycart' ), $matched ) . ' ' . $left;
+					}
+					$messages[] = $left;
+				}
 			} else if ( isset( $_GET['success'] ) && $_GET['success'] == 'download-recovery-dismissed' ) {
 				$messages[] = __( 'The downloadable products notice has been dismissed.', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && $_GET['success'] == 'database-repair-dismissed' ) {
@@ -358,6 +375,25 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 					$db_manager = new ec_db_manager();
 					$db_manager->try_db_update();
 					wp_redirect( 'admin.php?page=wp-easycart-status&subpage=store-status&success=database-steps-retried' );
+					die();
+				}
+
+			} else if ( isset( $_GET['ec_admin_form_action'] ) && 'match-database-collation' === $_GET['ec_admin_form_action'] ) {
+				/* 6.0.7 ( FREE #697 ): every WP EasyCart table in the store's own collation, large ones too ( the update matches
+				   only small tables by itself ). Asked for here, so the merchant picks the time. */
+				if ( wp_easycart_admin_verification()->verify_access( 'wp-easycart-action-match-database-collation' ) && class_exists( 'wp_easycart_collation' ) ) {
+					if ( function_exists( 'set_time_limit' ) ) {
+						set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- copying a large table can take minutes.
+					}
+					$result = wp_easycart_collation::run(
+						array(
+							'auto'     => false,
+							'deadline' => microtime( true ) + 60,
+						)
+					);
+					$left   = count( array_filter( wp_easycart_collation::pending( true ), array( $this, 'collation_converts' ) ) );
+					$flag   = ( 0 === $left ) ? 'database-collation-matched' : 'database-collation-partial';
+					wp_redirect( 'admin.php?page=wp-easycart-status&subpage=store-status&success=' . $flag . '&matched=' . count( $result['matched'] ) . '&failed=' . $left );
 					die();
 				}
 
@@ -647,6 +683,44 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 				return $errors;
 			}
 			return false;
+		}
+
+		/**
+		 * WP EasyCart tables whose text columns use another collation than the store's own tables ( 6.0.7, FREE #697 ). Only
+		 * those MySQL could refuse to compare: a table that differs only in its default collation is matched by the update.
+		 *
+		 * @since 6.0.7
+		 * @return array Empty when every table matches, else { tables ( table => wp_easycart_collation::tables() row ), anchor,
+		 *               failed ( table => { error, at } ), url ( Match them now ) }.
+		 */
+		public function collation_check() {
+			if ( ! class_exists( 'wp_easycart_collation' ) ) {
+				return array();
+			}
+			/* Look again and keep it: a table changed outside WP EasyCart ( a host's tools ) after the last check shows here, and
+			   the queries that join new tables to old ones stop trusting the old answer. */
+			wp_easycart_collation::refresh();
+			$tables = array_filter( wp_easycart_collation::pending(), array( $this, 'collation_converts' ) );
+			if ( empty( $tables ) ) {
+				return array();
+			}
+			$state = wp_easycart_collation::state();
+			return array(
+				'tables' => $tables,
+				'anchor' => wp_easycart_collation::anchor(),
+				'failed' => array_intersect_key( $state['failed'], $tables ),
+				'url'    => wp_nonce_url( admin_url( 'admin.php?page=wp-easycart-status&subpage=store-status&ec_admin_form_action=match-database-collation' ), 'wp-easycart-action-match-database-collation', 'wp_easycart_nonce' ),
+			);
+		}
+
+		/**
+		 * Whether a wp_easycart_collation::tables() row changes its columns ( not only its default ).
+		 *
+		 * @param array $one Row.
+		 * @return bool
+		 */
+		public function collation_converts( $one ) {
+			return isset( $one['action'] ) && 'convert' === $one['action'];
 		}
 
 		/**

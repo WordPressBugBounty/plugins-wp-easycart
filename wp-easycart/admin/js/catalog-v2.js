@@ -1136,6 +1136,154 @@ jQuery( function( $ ) {
 	function close_modal() { $( document ).off( 'keydown.ecv2modal' ); $( window ).off( 'resize.ecv2modal scroll.ecv2modal' ); $( '.ecv2-catalog-modal' ).remove(); }
 	$( document ).on( 'keydown', function( e ) { if ( e.key === 'Escape' ) { close_modal(); } } );
 
+	/**
+	 * 6.0.7: the New category window. Name, parent and visibility as before, then how products get in ( I'll pick them /
+	 * Fill it automatically ), the store's ideas ( ecv2_smart.ideas() ) and, for a category that fills itself, its rules as a
+	 * sentence with what they match now. Creating posts smart_mode ( 1 rules, 2 rules + hand-picked ) and smart_rules while
+	 * WP EasyCart PRO's engine is on; otherwise the category is made hand-picked ( Create and pick products ).
+	 */
+	/* 6.0.7: categories that fill themselves need WP EasyCart PRO's engine: on Free ( or a lapsed license ) they are the upgrade
+	 * prompt, never a choice. An older PRO is not gated here: it shows its Update note. */
+	function smart_gated() {
+		var S = window.ecv2_smart;
+		return !! S && ! S.enabled() && 'update' !== ( S.data && S.data.state );
+	}
+
+	function new_smart_category( parent_id, parent_label, opts ) {
+		var S = window.ecv2_smart, SL = S.data.i18n || {}, esc = S.esc;
+		/* Free, or a lapsed license ( never an older PRO, which says Update ): Fill it automatically and the ideas open the upgrade
+		   prompt ( trial first ) and I'll pick them stays chosen. */
+		var gated = smart_gated();
+		var state = { path: ( ( opts.idea || opts.smart ) && ! gated ) ? 'smart' : 'pick', idea: gated ? '' : ( opts.idea || '' ), auto_name: '' };
+		var chip = S.enabled() ? '' : ' <span class="ecv2-chip ecv2-chip-plan">' + esc( S.data.plan || 'Pro' ) + '</span>';
+		var body =
+			'<div class="ecsm-new">' +
+				'<div class="ecdv2-grid"><div class="ecdv2-field ecdv2-field-full"><label class="ecdv2-label" for="ecv2_nc_name">' + _t( 'name', 'Name' ) + '</label><input type="text" class="ecv2-input" id="ecv2_nc_name" placeholder="' + _t( 'name_ph', 'e.g. Accessories' ) + '"></div><div class="ecdv2-field"><label class="ecdv2-label">' + _t( 'parent', 'Parent' ) + '</label><div id="ecv2_nc_parent_mount"></div></div><div class="ecdv2-field"><label class="ecdv2-label">' + _t( 'visibility', 'Visibility' ) + '</label><label class="ecos-toggle-row"><span class="ecv2-toggle"><input type="checkbox" id="ecv2_nc_active" checked><span class="ecv2-toggle-slider"></span></span><span class="ecos-toggle-t">' + _t( 'active', 'Active' ) + '</span></label></div></div>' +
+				'<div class="ecsm-sec"><b id="ecv2_nc_how">' + esc( SL.how ) + '</b></div>' +
+				'<div class="ecsm-paths" role="radiogroup" aria-labelledby="ecv2_nc_how">' +
+					'<button type="button" class="ecsm-path" role="radio" data-path="pick"><span class="ecsm-dot" aria-hidden="true"></span><span><b>' + esc( SL.pick_title ) + '</b><small>' + esc( SL.pick_desc ) + '</small></span></button>' +
+					'<button type="button" class="ecsm-path' + ( gated ? ' is-locked" aria-haspopup="dialog' : '' ) + '" role="radio" data-path="smart"><span class="ecsm-dot" aria-hidden="true"></span><span><b>' + esc( SL.smart_title ) + chip + '</b><small>' + esc( SL.smart_desc ) + '</small></span></button>' +
+				'</div>' +
+				'<div class="ecsm-sec"><b>' + esc( SL.ideas ) + '</b><span class="ecos-hint">' + esc( SL.ideas_hint ) + '</span></div>' +
+				'<div class="ecsm-ideas" id="ecv2_nc_ideas"><div class="ecos-hint">' + esc( SL.loading ) + '</div></div>' +
+				'<div class="ecsm-build" id="ecv2_nc_build">' +
+					'<div class="ecsm-sentence" id="ecv2_nc_sentence" aria-live="polite"></div>' +
+					'<div id="ecv2_nc_rules"></div>' +
+					'<div class="eccat-preview" id="ecv2_nc_preview"><div class="eccat-preview-num"><b id="ecv2_nc_count">—</b><small>' + esc( SL.match_now ) + '</small></div><div class="eccat-preview-thumbs" id="ecv2_nc_thumbs"></div><span class="ecos-hint eccat-preview-note" id="ecv2_nc_note">' + esc( S.enabled() ? SL.match_note : SL.match_free ) + '</span></div>' +
+					'<div id="ecv2_nc_lock"></div>' +
+					'<label class="ecos-toggle-row ecsm-both"><span class="ecv2-toggle"><input type="checkbox" id="ecv2_nc_both"' + ( S.enabled() ? '' : ' disabled' ) + '><span class="ecv2-toggle-slider"></span></span><span class="ecos-toggle-t">' + esc( SL.both ) + '</span></label>' +
+				'</div>' +
+			'</div>';
+		var $m = modal( 'ecv2-newcat', _t( 'new_category', 'New category' ), body,
+			'<button type="button" class="ecv2-btn" data-close>' + _t( 'cancel', 'Cancel' ) + '</button><button type="button" class="ecv2-btn" id="ecv2_nc_create">' + _t( 'create', 'Create' ) + '</button><button type="button" class="ecv2-btn ecv2-btn-primary" id="ecv2_nc_edit">' + _t( 'create_edit', 'Create & edit' ) + '</button>', { size: 'xl', extra_class: 'ecsm-modal' } );
+		var parent_pick = cat_picker( $( '#ecv2_nc_parent_mount' ), { id: 'ecv2_nc_parent', value: n( parent_id ), label: parent_label || ( n( parent_id ) ? '#' + n( parent_id ) : '' ) } );
+		var pv_timer = null;
+		var rules = S.builder( $( '#ecv2_nc_rules' ), { mode: 'all', rules: [] }, { readonly: ! S.enabled(), onchange: function() { paint_rules(); } } );
+
+		function idea() { return state.idea ? S.find_idea( state.idea ) : null; }
+		function same_rules( a, b ) { return JSON.stringify( ( a && a.rules ) || [] ) === JSON.stringify( ( b && b.rules ) || [] ) && ( a && a.mode ) === ( b && b.mode ); }
+		function paint_rules() {
+			var obj = rules.get(), it = idea();
+			$( '#ecv2_nc_sentence' ).html( S.sentence( obj ) );
+			if ( it && ! same_rules( obj, it.rules ) ) { state.idea = ''; $m.find( '.ecsm-idea' ).removeClass( 'is-on' ).attr( 'aria-pressed', 'false' ); it = null; }
+			var update = it && S.needs_update( it );
+			$( '#ecv2_nc_lock' ).html( ( ! S.enabled() || update ) ? S.locked_html() : '' );
+			if ( update ) { $( '#ecv2_nc_lock .ecsm-lock b' ).text( SL.update ); $( '#ecv2_nc_lock .ecsm-upsell' ).text( SL.update_btn ).removeClass( 'ecv2-btn-primary' ); }
+			if ( ! S.enabled() || update ) {
+				/* Today's numbers come with the idea; a rule changed by hand has none to show. */
+				$( '#ecv2_nc_count' ).text( it ? it.count : '—' );
+				$( '#ecv2_nc_thumbs' ).html( it ? S.thumbs_html( it.sample, it.count ) : '' );
+				return;
+			}
+			clearTimeout( pv_timer );
+			pv_timer = setTimeout( function() {
+				$( '#ecv2_nc_preview' ).addClass( 'is-loading' );
+				S.preview( obj, 0, function( d ) {
+					$( '#ecv2_nc_preview' ).removeClass( 'is-loading' );
+					$( '#ecv2_nc_count' ).text( d && ! d.empty_rules ? d.count : '—' );
+					$( '#ecv2_nc_thumbs' ).html( d ? S.thumbs_html( d.sample, d.count ) : '' );
+				} );
+			}, 300 );
+		}
+		function paint_path() {
+			$m.find( '.ecsm-path' ).each( function() {
+				var on = $( this ).attr( 'data-path' ) === state.path;
+				$( this ).toggleClass( 'is-on', on ).attr( 'aria-checked', on ? 'true' : 'false' ).attr( 'tabindex', on ? '0' : '-1' );
+			} );
+			$( '#ecv2_nc_build' ).prop( 'hidden', 'smart' !== state.path );
+			var locked = 'smart' === state.path && ( ! S.enabled() || ( idea() && S.needs_update( idea() ) ) );
+			$( '#ecv2_nc_create' ).prop( 'disabled', locked );
+			$( '#ecv2_nc_edit' ).text( locked ? SL.pick_products : _t( 'create_edit', 'Create & edit' ) );
+			if ( 'smart' === state.path ) { paint_rules(); }
+		}
+		function pick_idea( id ) {
+			var it = S.find_idea( id );
+			if ( ! it ) { return; }
+			state.idea = id;
+			state.path = 'smart';
+			var $name = $( '#ecv2_nc_name' ), typed = $.trim( $name.val() );
+			if ( '' === typed || typed === state.auto_name ) { $name.val( it.name ).removeClass( 'is-invalid' ); state.auto_name = it.name; }
+			$m.find( '.ecsm-idea' ).each( function() { var on = $( this ).attr( 'data-idea' ) === id; $( this ).toggleClass( 'is-on', on ).attr( 'aria-pressed', on ? 'true' : 'false' ); } );
+			rules.set( it.rules );
+			paint_path();
+		}
+
+		$m.on( 'click', '.ecsm-path', function() {
+			if ( gated && 'smart' === $( this ).attr( 'data-path' ) ) { S.upsell(); return; }
+			state.path = $( this ).attr( 'data-path' );
+			if ( 'smart' === state.path && ! rules.get().rules.length ) {
+				var first = $m.find( '.ecsm-idea' ).first().attr( 'data-idea' );
+				if ( first ) { pick_idea( first ); return; }
+			}
+			paint_path();
+		} );
+		$m.on( 'keydown', '.ecsm-path', function( e ) {
+			if ( gated || ( 'ArrowRight' !== e.key && 'ArrowLeft' !== e.key && 'ArrowDown' !== e.key && 'ArrowUp' !== e.key ) ) { return; }
+			e.preventDefault();
+			var next = 'pick' === $( this ).attr( 'data-path' ) ? 'smart' : 'pick';
+			$m.find( '.ecsm-path[data-path="' + next + '"]' ).trigger( 'click' ).trigger( 'focus' );
+		} );
+		$m.on( 'click', '.ecsm-idea', function() { if ( gated ) { S.upsell(); return; } pick_idea( $( this ).attr( 'data-idea' ) ); } );
+
+		S.ideas( function( list ) {
+			$( '#ecv2_nc_ideas' ).html( S.ideas_html( list, state.idea ) );
+			if ( gated ) {
+				return;
+			} else if ( state.idea ) {
+				pick_idea( state.idea );
+			} else if ( 'smart' === state.path && list.length ) {
+				pick_idea( list[ 0 ].id );
+			}
+		} );
+		paint_path();
+		setTimeout( function() { $( '#ecv2_nc_name' ).trigger( 'focus' ); }, 100 );
+
+		function go( then_edit ) {
+			var name = $.trim( $( '#ecv2_nc_name' ).val() );
+			if ( ! name ) { $( '#ecv2_nc_name' ).addClass( 'is-invalid' ).trigger( 'focus' ); return; }
+			var data = { action: 'ecv2_category_create', wp_easycart_nonce: NONCES.inline_update, name: name, parent_id: parent_pick.val(), is_active: $( '#ecv2_nc_active' ).is( ':checked' ) ? 1 : 0 };
+			var smart = 'smart' === state.path && S.enabled() && ! ( idea() && S.needs_update( idea() ) );
+			if ( smart ) {
+				var obj = rules.get();
+				if ( ! obj.rules.length ) { ecv2_toast( SL.need_rule, 'error' ); return; }
+				data.smart_mode = $( '#ecv2_nc_both' ).is( ':checked' ) ? 2 : 1;
+				data.smart_rules = JSON.stringify( obj );
+			}
+			$( '#ecv2_nc_create, #ecv2_nc_edit' ).prop( 'disabled', true );
+			catalog_ajax( data, function( d ) {
+				close_modal();
+				if ( then_edit ) { window.location.href = d.edit_url; return; }
+				ecv2_toast( d.message || _t( 'created', 'Created “%s”' ).replace( '%s', name ), 'success' );
+				setTimeout( function() { window.location.reload(); }, 600 );
+			}, function( msg ) { $( '#ecv2_nc_create, #ecv2_nc_edit' ).prop( 'disabled', false ); paint_path(); ecv2_toast( msg, 'error' ); } );
+		}
+		$( '#ecv2_nc_create' ).on( 'click', function() { go( false ); } );
+		$( '#ecv2_nc_edit' ).on( 'click', function() { go( true ); } );
+		$( '#ecv2_nc_name' ).on( 'keydown', function( e ) { if ( e.key === 'Enter' ) { go( true ); } } );
+		$( '#ecv2_nc_name' ).on( 'input', function() { $( this ).removeClass( 'is-invalid' ); } );
+		return $m;
+	}
+
 	function esc_attr( s ) { return ecv2_esc_html( s ); }
 	function thumb_html( url ) { return url ? '<span class="ecv2-thumb"><img src="' + ecv2_esc_html( url ) + '" alt=""></span>' : '<span class="ecv2-thumb"><span class="dashicons dashicons-format-image"></span></span>'; }
 	function n( v ) { return parseInt( v, 10 ) || 0; }
@@ -1328,7 +1476,7 @@ jQuery( function( $ ) {
 		bulk_delete: function( type, ids ) {
 			var labels = { option: _t( 'bulk_delete_options', 'Delete %d option sets?' ), category: _t( 'bulk_delete_categories', 'Delete %d categories?' ), menu: _t( 'bulk_delete_menus', 'Delete %d menus?' ), manufacturer: _t( 'bulk_delete_manufacturers', 'Delete %d manufacturers?' ), review: _t( 'bulk_delete_reviews', 'Delete %d reviews?' ) };
 			var msgs = {
-				option: _t( 'bulk_delete_options_msg', 'Each set is removed from its products and their variant stock rows for it are deleted. Each deletion can be undone for 30 days.' ),
+				option: _t( 'bulk_delete_options_msg', 'Each set is removed from its products, and the variations it made are deleted. Each deletion can be undone for 30 days.' ),
 				category: _t( 'bulk_delete_categories_msg', 'Products are never deleted. Subcategories move up a level and old URLs redirect to the store page. Each deletion can be undone for 30 days.' ),
 				menu: _t( 'bulk_delete_menus_msg', 'Products are never deleted; their menu paths are trimmed. Sub-menus of a deleted menu are deleted too. Old URLs redirect to the store page. Undo for 30 days.' ),
 				manufacturer: _t( 'bulk_delete_manufacturers_msg', 'Products keep everything except their manufacturer. Old URLs redirect to the store page. Undo for 30 days.' ),
@@ -1377,11 +1525,51 @@ jQuery( function( $ ) {
 				catalog_ajax( { action: 'ecv2_option_assign', nonce: NONCES.osv2, option_id: option_id, product_ids: Object.keys( selected ) }, function( d ) {
 					close_modal();
 					/* 6.0.2: d.message says why products were skipped ( managed by a fulfillment partner, too many variations ). */
-					ecv2_toast( _t( 'assigned', 'Assigned to %d products.' ).replace( '%d', d.assigned ) + ( d.stock_created ? ' ' + _t( 'stock_created', '%d variant stock rows created.' ).replace( '%d', d.stock_created ) : '' ) + ( d.message ? ' ' + d.message : '' ), d.message ? 'info' : 'success' );
+					ecv2_toast( _t( 'assigned', 'Assigned to %d products.' ).replace( '%d', d.assigned ) + ( d.stock_created ? ' ' + _t( 'stock_created', '%d variations created.' ).replace( '%d', d.stock_created ) : '' ) + ( d.message ? ' ' + d.message : '' ), d.message ? 'info' : 'success' );
 					setTimeout( function() { window.location.reload(); }, d.message ? 2400 : 900 );
 				}, function( msg ) { $( '#ecv2_as_go' ).prop( 'disabled', false ); ecv2_toast( msg, 'error' ); } );
 			} );
 			load();
+		},
+
+		/* ---------------- 6.0.7: an option set's copies ( the Option sets list, D6 ) ---------------- */
+		/* Let other products use it: a product's own set becomes the store's ( wp_easycart_admin_option_builder ). */
+		share_option: function( option_id ) {
+			catalog_ajax( { action: 'ecv2_option_builder_share', nonce: $( '#ecv2_option_builder_nonce' ).val(), option_id: option_id }, function( d ) {
+				ecv2_toast( d.message, 'success' );
+				setTimeout( function() { window.location.reload(); }, 900 );
+			} );
+		},
+		/* Merge copies: what it would do ( the copies on their products that match, those left and why ), then the merge. */
+		merge_option: function( option_id ) {
+			var nonce = $( '#ecv2_option_builder_nonce' ).val();
+			catalog_ajax( { action: 'ecv2_option_builder_merge', nonce: nonce, option_id: option_id, do: 'preview' }, function( p ) {
+				var n = ( p.merge || [] ).length, body = '';
+				body += '<p class="ecv2-merge-lead">' + ecv2_esc_html( n ? _t( 'merge_lead', 'These products each have their own copy of %s. Merged, they all use the one saved set: a change to it reaches every one of them.' ).replace( '%s', p.name ) : _t( 'merge_none', 'No copy can be merged into it yet:' ) ) + '</p>';
+				if ( n ) {
+					body += '<ul class="ecv2-merge-list">';
+					$.each( p.merge, function( i, c ) { body += '<li><span class="dashicons dashicons-yes" aria-hidden="true"></span>' + ecv2_esc_html( c.title ) + '</li>'; } );
+					body += '</ul>';
+					if ( p.share ) { body += '<p class="ecv2-merge-note">' + ecv2_esc_html( _t( 'merge_share', 'It is %s’s own set now, so it is saved to your option sets first.' ).replace( '%s', p.owner ) ) + '</p>'; }
+					body += '<p class="ecv2-merge-note">' + ecv2_esc_html( _t( 'merge_kept', 'Each product keeps where the modifier shows, who sees it and its rules. Carts and past orders keep what was chosen. Recent changes lists each product with Undo.' ) ) + '</p>';
+				}
+				if ( ( p.left || [] ).length ) {
+					if ( n ) { body += '<h3 class="ecv2-merge-h">' + ecv2_esc_html( _t( 'merge_left', 'Left as they are' ) ) + '</h3>'; }
+					body += '<ul class="ecv2-merge-list is-left">';
+					$.each( p.left, function( i, c ) { body += '<li><b>' + ecv2_esc_html( c.title ) + '</b> ' + ecv2_esc_html( c.why ) + '</li>'; } );
+					body += '</ul>';
+				}
+				var go = n ? '<button type="button" class="ecv2-btn ecv2-btn-primary" id="ecv2_merge_go">' + ecv2_esc_html( 1 === n ? _t( 'merge_go_one', 'Merge 1 copy' ) : _t( 'merge_go', 'Merge %d copies' ).replace( '%d', n ) ) + '</button>' : '';
+				modal( 'ecv2-merge', _t( 'merge_title', 'Merge copies' ) + ': ' + p.name, '<div class="ecv2-merge">' + body + '</div>', '<button type="button" class="ecv2-btn" data-close>' + _t( 'cancel', 'Cancel' ) + '</button>' + go );
+				$( '#ecv2_merge_go' ).on( 'click', function() {
+					var $b = $( this ).prop( 'disabled', true );
+					catalog_ajax( { action: 'ecv2_option_builder_merge', nonce: nonce, option_id: option_id, do: 'merge' }, function( d ) {
+						close_modal();
+						ecv2_toast( _t( 'merged', 'Merged: %d products use the saved set now.' ).replace( '%d', d.merged ) + ( d.problems && d.problems.length ? ' ' + d.problems.join( ' ' ) : '' ), d.problems && d.problems.length ? 'info' : 'success' );
+						setTimeout( function() { window.location.reload(); }, 1200 );
+					}, function( msg ) { $b.prop( 'disabled', false ); ecv2_toast( msg, 'error' ); } );
+				} );
+			} );
 		},
 
 		/* ---------------- Category → products ---------------- */
@@ -1419,9 +1607,19 @@ jQuery( function( $ ) {
 		},
 
 		/* ---------------- New category ---------------- */
-		new_category: function( parent_id, anchor ) {
+		/* 6.0.7: opts { idea: an idea's id, smart: open on Fill it automatically }. With the smart categories script
+		 * ( category-smart-v2.js ) the window asks how products get in and offers the store's ideas; without it the box below. */
+		new_category: function( parent_id, anchor, opts ) {
 			/* parent: the row's name when opened from "Add subcategory", otherwise a typeahead ( no whole-table list ) */
 			var parent_label = n( parent_id ) ? $.trim( $( 'tr.ecv2-cat-row[data-id="' + n( parent_id ) + '"], .ecv2-card[data-id="' + n( parent_id ) + '"]' ).first().find( '.ecv2-title-link, .ecv2-card-title a' ).first().text() ) : '';
+			if ( window.ecv2_smart ) {
+				/* An idea or More ideas ( the strip above the list ) on Free: the upgrade prompt, not a window that can't make it. */
+				if ( opts && ( opts.idea || opts.smart ) && smart_gated() ) {
+					window.ecv2_smart.upsell();
+					return null;
+				}
+				return new_smart_category( parent_id, parent_label, opts || {} );
+			}
 			var $m = modal( 'ecv2-newcat', _t( 'new_category', 'New category' ),
 				'<div class="ecdv2-grid"><div class="ecdv2-field ecdv2-field-full"><label class="ecdv2-label">' + _t( 'name', 'Name' ) + '</label><input type="text" class="ecv2-input" id="ecv2_nc_name" placeholder="' + _t( 'name_ph', 'e.g. Accessories' ) + '"></div><div class="ecdv2-field"><label class="ecdv2-label">' + _t( 'parent', 'Parent' ) + '</label><div id="ecv2_nc_parent_mount"></div></div><div class="ecdv2-field"><label class="ecdv2-label">' + _t( 'visibility', 'Visibility' ) + '</label><label class="ecos-toggle-row"><span class="ecv2-toggle"><input type="checkbox" id="ecv2_nc_active" checked><span class="ecv2-toggle-slider"></span></span><span class="ecos-toggle-t">' + _t( 'active', 'Active' ) + '</span></label></div></div><p class="ecos-hint" style="margin:12px 0 0">' + _t( 'nc_hint', 'You can add products, images and a description after creating.' ) + '</p>',
 				'<button type="button" class="ecv2-btn" data-close>' + _t( 'cancel', 'Cancel' ) + '</button><button type="button" class="ecv2-btn" id="ecv2_nc_create">' + _t( 'create', 'Create' ) + '</button><button type="button" class="ecv2-btn ecv2-btn-primary" id="ecv2_nc_edit">' + _t( 'create_edit', 'Create & edit' ) + '</button>', { size: 'sm', anchor: anchor || null });

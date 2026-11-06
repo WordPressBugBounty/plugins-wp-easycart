@@ -122,7 +122,7 @@
 
 	<?php
 	/* 6.0.2: preorder and restaurant pickup ( date, time, store location ), as the classic payment step. */
-	$wpec_pickup_closed = $cartpage->cart->has_restaurant_items() && ! $cartpage->cart->is_restaurant_open();
+	$wpec_pickup_closed = $cartpage->cart->has_restaurant_items() && ! wp_easycart_pickup::takes_restaurant_orders( $cartpage->cart ); /* 6.0.7: ordering ahead takes the order while closed */
 	if ( $cartpage->cart->has_preorder_items() || $cartpage->cart->has_restaurant_items() ) {
 		if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_pickup_v2.php' ) ) {
 			include EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_pickup_v2.php';

@@ -833,7 +833,7 @@ return array(
 				'ec_option_sidebar_include_option_filters' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Option filters', 'wp-easycart' ),
-					'desc'     => __( 'Filter by option values such as size or color, using the option sets you choose below.', 'wp-easycart' ),
+					'desc'     => __( 'Filter by choices such as size or color, using the option sets you choose below.', 'wp-easycart' ),
 					'default'  => 1,
 					'parent'   => 'ec_option_show_store_sidebar',
 					'keywords' => array( 'options', 'size', 'color', 'filters' ),
@@ -930,7 +930,7 @@ return array(
 				'ec_option_tiered_price_by_option' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Count each option combination separately for volume pricing', 'wp-easycart' ),
-					'desc'     => __( 'Small shirts and large shirts reach a price tier on their own. Off adds every variant of the product together.', 'wp-easycart' ),
+					'desc'     => __( 'Small shirts and large shirts reach a price tier on their own. Off adds every variation of the product together.', 'wp-easycart' ),
 					'default'  => 0,
 					'advanced' => true,
 					'keywords' => array( 'volume', 'tiers', 'options', 'variants' ),

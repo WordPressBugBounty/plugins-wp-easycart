@@ -262,7 +262,7 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 				'printify' => array(
 					'name'     => 'Printify',
 					'category' => 'fulfillment',
-					'summary'  => __( 'Sells Printify\'s print-on-demand products in your store: publish or import them with their variants and mockups, show Printify shipping at checkout, send paid orders to Printify and bring tracking back.', 'wp-easycart' ),
+					'summary'  => __( 'Sells Printify\'s print-on-demand products in your store: publish or import them with their variations and mockups, show Printify shipping at checkout, send paid orders to Printify and bring tracking back.', 'wp-easycart' ),
 					'headline' => __( 'Sell print-on-demand products made by Printify\'s print providers', 'wp-easycart' ),
 					'logo'     => 'Py',
 					'color'    => '#1f9d55',
@@ -272,7 +272,7 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 					'requires' => array( 'pro' => true ),
 					'status'   => 'coming',
 					'features' => array(
-						'products' => array( __( 'Publish from Printify', 'wp-easycart' ), __( 'Products you publish in Printify arrive in your store with their variants, mockups and prices.', 'wp-easycart' ) ),
+						'products' => array( __( 'Publish from Printify', 'wp-easycart' ), __( 'Products you publish in Printify arrive in your store with their variations, mockups and prices.', 'wp-easycart' ) ),
 						'orders'   => array( __( 'Orders go to Printify', 'wp-easycart' ), __( 'Paid orders reach Printify on their own, after a hold you choose.', 'wp-easycart' ) ),
 						'shipping' => array( __( 'Printify shipping at checkout', 'wp-easycart' ), __( 'Printify\'s shipping for its items, even when the cart also holds products you ship yourself.', 'wp-easycart' ) ),
 						'tracking' => array( __( 'Tracking comes back', 'wp-easycart' ), __( 'Each package lands on the order with its tracking, and the customer gets the shipped email.', 'wp-easycart' ) ),
@@ -491,6 +491,25 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 						'rules'   => array( __( 'Your rules', 'wp-easycart' ), __( 'Only the categories and products you choose, at 18, 19 or 21, with states you cannot ship to.', 'wp-easycart' ) ),
 						'records' => array( __( 'A record of every check', 'wp-easycart' ), __( 'The result, method and BlueCheck reference on the order, kept for four years.', 'wp-easycart' ) ),
 						'once'    => array( __( 'Verify once', 'wp-easycart' ), __( 'Customers who passed are not asked again for a year.', 'wp-easycart' ) ),
+					),
+				),
+				/* 6.0.7: WP EasyCart API 1.0 ( needs WP EasyCart and WP EasyCart PRO 6.0.7 ); Premium's manifest says whether it can be installed yet. */
+				'api' => array(
+					'name'     => __( 'API', 'wp-easycart' ),
+					'category' => 'tools',
+					'summary'  => __( 'A REST API and signed webhooks for developers: other systems read and update your orders, products, customers and more, make orders, change stock in bulk and hear about changes as they happen.', 'wp-easycart' ),
+					'headline' => __( 'Connect your store to any system', 'wp-easycart' ),
+					'logo'     => 'Ap',
+					'color'    => '#334155',
+					'folders'  => array( 'wp-easycart-api' ),
+					'file'     => 'wpeasycart-api.php',
+					'docs'     => 'https://wpeasycart.redoc.ly/',
+					'requires' => array( 'pro' => true ),
+					'features' => array(
+						'rest'     => array( __( 'A REST API for the whole store', 'wp-easycart' ), __( 'Orders, products, stock, customers, subscriptions, offers, shipping, tax and reports, read and updated by your other systems.', 'wp-easycart' ) ),
+						'orders'   => array( __( 'Orders from anywhere', 'wp-easycart' ), __( 'Phone, marketplace and wholesale orders made in your store with their payment recorded and your own emails.', 'wp-easycart' ) ),
+						'webhooks' => array( __( 'Signed webhooks', 'wp-easycart' ), __( 'Your systems hear about new orders, payments, shipments and other changes as they happen, signed so they know it was your store.', 'wp-easycart' ) ),
+						'keys'     => array( __( 'Keys you control', 'wp-easycart' ), __( 'Read-only or read-and-write keys, a log of every request and a rate limit for each key. Revoke one and it stops at once.', 'wp-easycart' ) ),
 					),
 				),
 				'apps' => array(

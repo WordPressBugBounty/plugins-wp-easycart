@@ -162,6 +162,88 @@ final class ec_taxcloud{
 	}
 
 	/**
+	 * TaxCloud's tax for a request that is not the cart ( Settings › Taxes' test addresses, wp_easycart_tax_test::ask() ): one Lookup,
+	 * nothing saved to the session. A destination outside the US is not sent.
+	 *
+	 * @since 6.0.7
+	 * @param wp_easycart_tax_request $request Lines, shipping and the address.
+	 * @return wp_easycart_tax_quote|WP_Error
+	 */
+	public function quote_for( $request ) {
+		if ( ! $this->is_enabled() ) {
+			return new WP_Error( 'taxcloud', __( 'TaxCloud isn’t set up: add your API ID and key.', 'wp-easycart' ) );
+		}
+		$address = $request->address;
+		if ( 'US' !== strtoupper( (string) $address['country'] ) ) {
+			return wp_easycart_tax_quote::make( 0.0, 0.0, 'none' );
+		}
+		if ( '' === trim( (string) $address['zip'] ) ) {
+			return new WP_Error( 'taxcloud', __( 'Add a ZIP code to the address: TaxCloud looks tax up by ZIP.', 'wp-easycart' ) );
+		}
+		$items = array();
+		foreach ( $request->lines as $line ) {
+			$quantity = max( 1, (float) $line['quantity'] );
+			$items[]  = array(
+				'Index'  => count( $items ),
+				'TIC'    => ( $line['taxable'] ) ? ( '' !== $line['tax_code'] ? $line['tax_code'] : '00000' ) : self::NONTAXABLE_TIC,
+				'ItemID' => '' !== $line['sku'] ? $line['sku'] : 'test-' . $line['id'],
+				'Price'  => (float) $line['amount'] / $quantity,
+				'Qty'    => $quantity,
+			);
+		}
+		$shipping_index = null;
+		if ( $request->shipping > 0 ) {
+			$shipping_index = count( $items );
+			$items[]        = array(
+				'Index'  => $shipping_index,
+				'TIC'    => '11010',
+				'ItemID' => 'Shipping',
+				'Price'  => (float) $request->shipping,
+				'Qty'    => 1,
+			);
+		}
+		$zip      = explode( '-', (string) $address['zip'] );
+		$response = $this->request(
+			'Lookup',
+			array(
+				'customerID'        => 'wpec-test',
+				'cartID'            => 'wpec-test-' . substr( md5( $request->key() ), 0, 12 ),
+				'cartItems'         => $items,
+				'origin'            => $this->get_tax_cloud_origin(),
+				'destination'       => array(
+					'Address1' => (string) $address['line1'],
+					'Address2' => (string) $address['line2'],
+					'City'     => (string) $address['city'],
+					'State'    => (string) $address['state'],
+					'Zip5'     => $zip[0],
+					'Zip4'     => isset( $zip[1] ) ? $zip[1] : '',
+				),
+				'deliveredBySeller' => false,
+				'exemptCert'        => null,
+			),
+			'Lookup ( test address )'
+		);
+		if ( false === $response || ! isset( $response->ResponseType ) || 0 === (int) $response->ResponseType ) {
+			return new WP_Error( 'taxcloud', __( 'TaxCloud didn’t answer. Check its connection and try again.', 'wp-easycart' ) );
+		}
+		$tax      = 0.0;
+		$shipping = 0.0;
+		foreach ( ( isset( $response->CartItemsResponse ) && is_array( $response->CartItemsResponse ) ) ? $response->CartItemsResponse : array() as $item ) {
+			$tax += (float) $item->TaxAmount;
+			if ( null !== $shipping_index && isset( $item->CartItemIndex ) && (int) $item->CartItemIndex === $shipping_index ) {
+				$shipping += (float) $item->TaxAmount;
+			}
+		}
+		$quote = wp_easycart_tax_quote::make( $tax, $shipping, 'provider' );
+		$base  = (float) $request->shipping;
+		foreach ( $request->lines as $line ) {
+			$base += $line['taxable'] ? (float) $line['amount'] : 0.0;
+		}
+		$quote->rate = $base > 0 ? round( $tax / $base * 100, 3 ) : 0.0;
+		return $quote;
+	}
+
+	/**
 	 * The discount that lowers what is taxed: coupons, offers and cart promotions. A gift card pays for the order, so it
 	 * does not lower the tax.
 	 *

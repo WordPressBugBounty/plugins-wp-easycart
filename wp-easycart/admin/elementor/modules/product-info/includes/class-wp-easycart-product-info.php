@@ -1313,9 +1313,13 @@ if ( ! class_exists( 'WP_EasyCart_Product_Info' ) ) :
 		 * wp_easycart_product_details_before, Meta ViewContent and GA4 view_item ( what the older Product Meta widget sent ).
 		 * Not for the cards of a Loop Grid ( the post drawn is not the page's ): a 24-card loop is not 24 product views.
 		 *
+		 * 6.0.7: sent through wp_easycart_product_views ( once per part and product, whoever asks first ); nothing when a Product
+		 * Tracking widget on the page decides for this product ( it sends what its switches leave on ).
+		 *
 		 * @param ec_product $product Product.
+		 * @param string     $scope   page ( the widget shows the page's product ) | pick ( a product picked in the widget ).
 		 */
-		public static function view_events( $product ) {
+		public static function view_events( $product, $scope = 'page' ) {
 			if ( ! is_object( $product ) || empty( $product->product_id ) || self::is_editor() ) {
 				return;
 			}
@@ -1332,39 +1336,20 @@ if ( ! class_exists( 'WP_EasyCart_Product_Info' ) ) :
 				return;
 			}
 			self::$viewed[ $id ] = true;
-			do_action( 'wp_easycart_product_details_before', $product );
-			if ( function_exists( 'wp_easycart_meta_view_content' ) ) {
-				wp_easycart_meta_view_content( $product );
+			if ( class_exists( 'wp_easycart_product_views' ) ) {
+				wp_easycart_product_views::send( $product, array( 'hook', 'meta', 'reports', 'ga4' ), array( 'scope' => ( 'pick' === $scope ) ? 'pick' : 'page' ) );
 			}
-			if ( ! isset( $GLOBALS['wpeasycart_ga4_view_item_printed'] ) || ! is_array( $GLOBALS['wpeasycart_ga4_view_item_printed'] ) ) {
-				$GLOBALS['wpeasycart_ga4_view_item_printed'] = array();
-			}
-			if ( isset( $GLOBALS['wpeasycart_ga4_view_item_printed'][ $id ] ) || '' === (string) get_option( 'ec_option_google_ga4_property_id' ) || ! isset( $GLOBALS['currency'] ) ) {
-				return;
-			}
-			$GLOBALS['wpeasycart_ga4_view_item_printed'][ $id ] = true;
-			$price = (float) number_format( (float) $product->price, 2, '.', '' );
-			$event = array(
-				'currency' => wp_easycart_base_currency_code(),
-				'value'    => $price,
-				'items'    => array(
-					array(
-						'item_id'    => (string) $product->model_number,
-						'item_name'  => self::title( $product ),
-						'index'      => 0,
-						'price'      => $price,
-						'item_brand' => trim( html_entity_decode( wp_strip_all_tags( (string) $product->manufacturer_name ), ENT_QUOTES, 'UTF-8' ) ),
-						'quantity'   => 1,
-					),
-				),
-			);
-			$json  = wp_json_encode( $event, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG );
-			if ( get_option( 'ec_option_google_ga4_tag_manager' ) ) {
-				$js = 'window.dataLayer = window.dataLayer || []; dataLayer.push( { ecommerce: null } ); dataLayer.push( { event: "view_item", ecommerce: ' . $json . ' } );';
-			} else {
-				$js = 'if ( "function" === typeof gtag ) { gtag( "event", "view_item", ' . $json . ' ); }';
-			}
-			echo '<script>document.addEventListener( "DOMContentLoaded", function() { ' . $js . ' } );</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed script around JSON encoded with JSON_HEX_TAG.
+		}
+
+		/**
+		 * Does a Product Tracking widget decide this product's view events and structured data ( 6.0.7 )?
+		 *
+		 * @param ec_product $product Product.
+		 * @param string     $scope   page | pick.
+		 * @return bool
+		 */
+		public static function tracking_claimed( $product, $scope = 'page' ) {
+			return class_exists( 'wp_easycart_product_views' ) && wp_easycart_product_views::claimed( $product, $scope );
 		}
 	}
 

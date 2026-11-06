@@ -2079,6 +2079,10 @@
                     "title": "Winkelmand, Winkelmandtotalen, Verzendkosten",
                     "value": "Verzendkosten"
                 },
+                "cart_totals_shipping_next_step": {
+                    "title": "Cart, Cart Totals, Shipping Calculated at Next Step",
+                    "value": "Berekend in de volgende stap"
+                },
                 "cart_totals_tax": {
                     "title": "Winkelmand, Winkelmandtotalen, Btw",
                     "value": "Btw"
@@ -2203,6 +2207,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Doorgaan"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"Ik ga ermee akkoord dat mijn abonnement automatisch wordt verlengd voor [price] totdat ik opzeg. Ik kan altijd opzeggen in mijn account."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"Ik ga ermee akkoord dat mijn abonnement automatisch wordt verlengd voor [price]. Ik kan altijd opzeggen in mijn account."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"Ga akkoord met de verlengingsvoorwaarden om verder te gaan."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2777,6 +2793,22 @@
                     "title": "Cart, Payment Information, Review Order Button",
                     "value": "CONTROLEER ORDER"
                 },
+                "checkout_policy_terms": {
+                    "title": "Checkout, Policy Link: Terms",
+                    "value": "Voorwaarden"
+                },
+                "checkout_policy_privacy": {
+                    "title": "Checkout, Policy Link: Privacy",
+                    "value": "Privacy"
+                },
+                "checkout_policy_returns": {
+                    "title": "Checkout, Policy Link: Returns",
+                    "value": "Retourneren"
+                },
+                "checkout_policy_label": {
+                    "title": "Checkout, Policy Links ( Screen Readers )",
+                    "value": "Winkelbeleid"
+                },
                 "cart_payment_information_submit_order_button": {
                     "title": "Winkelmand, Betaalinformatie, Verzend Order Button",
                     "value": "BESTELLEN EN BETALEN"
@@ -2881,6 +2913,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Selecteer ophaaltijd"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Er zijn op dit moment geen ophaaldatums beschikbaar voor deze artikelen. Neem contact met ons op om het ophalen af te spreken."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Ophaalinstructies"
@@ -2928,6 +2964,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"We kunnen op dit moment geen kaartbetalingen verwerken. Probeer het over een paar minuten opnieuw, of neem contact met ons op als het probleem zich blijft voordoen."
+				},
+				"restaurant_when_today": {
+					"title": "Restaurant, Opens Today ( [time] )",
+					"value": "vandaag om [time]"
+				},
+				"restaurant_when_tomorrow": {
+					"title": "Restaurant, Opens Tomorrow ( [time] )",
+					"value": "morgen om [time]"
+				},
+				"restaurant_when_day": {
+					"title": "Restaurant, Opens On A Day ( [day], [time] )",
+					"value": "[day] om [time]"
+				},
+				"restaurant_opens": {
+					"title": "Restaurant Closed, When Ordering Opens ( product page )",
+					"value": "Bestellen kan vanaf [when]"
+				},
+				"restaurant_closed_opens": {
+					"title": "Restaurant Closed, Store Page And Cart Notice",
+					"value": "We zijn nu gesloten. Bestellen kan vanaf [when]."
+				},
+				"restaurant_order_ahead": {
+					"title": "Restaurant Closed, Order Now For Later",
+					"value": "Je kunt nu al bestellen en ophalen zodra we open zijn."
+				},
+				"restaurant_pickup_opening": {
+					"title": "Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value": "Zodra we opengaan ( [when] )"
 				}
             }
         },
@@ -6103,6 +6167,14 @@
                 "account_pay_balance": {
                     "title": "My Account Order Balance Due Notice ( the amount follows )",
                     "value": "Deze bestelling is gewijzigd nadat deze was betaald. Openstaand saldo:"
+                },
+                "pay_deposit_label": {
+                    "title": "Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+                    "value": "Aanbetaling betaald"
+                },
+                "account_pay_deposit": {
+                    "title": "My Account Order Deposit Notice ( the balance due follows )",
+                    "value": "We hebben uw aanbetaling ontvangen. Openstaand saldo:"
                 }
             }
         },

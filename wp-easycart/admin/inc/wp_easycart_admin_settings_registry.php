@@ -77,6 +77,8 @@
  *                                                // opens it with a button carrying data-ecst-drawer-open="<drawer id>"
  *                                                // 6.0.2: an html row's button with data-ecst-set="<select or pills key>"
  *                                                // data-ecst-value="<value>" picks that choice and saves it ( Cookie consent )
+ *             'cluster'   => '',                 // 6.0.7: rows in a row of their own, one cell each ( the section's 'clusters' name
+ *             'cell'      => '',                 // it ); 'cell' is the row's short label there ( Design: columns by screen size )
  *             'keywords'  => array(),            // extra search terms
  *             'legacy'    => array( 'page' => 'account', 'section' => 'Account Options', 'label' => 'Require Terms' ),
  *           ),
@@ -91,6 +93,7 @@
  *         ),
  *         'render' => null,                      // callable printing custom HTML inside the card ( legacy embeds )
  *         'drawers' => array( 'taxjar' => array( 'title' => 'TaxJar', 'hint' => '' ) ), // 6.0.2: titles of the section's drawers
+ *         'clusters' => array( 'columns' => array( 'title' => 'Products per row', 'hint' => '' ) ), // 6.0.7: rows drawn as one row
  *       ),
  *     ),
  *   );
@@ -281,6 +284,21 @@ class wp_easycart_admin_settings_registry {
 	}
 
 	/**
+	 * The page that declares a setting ( 6.0.7: a setting that moved to another page is found there ), or ''.
+	 *
+	 * @param string $key Field key.
+	 * @return string
+	 */
+	public static function page_of( $key ) {
+		foreach ( array_keys( self::pages() ) as $slug ) {
+			if ( self::field( $slug, $key ) ) {
+				return (string) $slug;
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * A declared page's URL ( optionally deep-linked to a field ).
 	 *
 	 * @param string $slug      Page slug.
@@ -291,6 +309,10 @@ class wp_easycart_admin_settings_registry {
 	public static function page_url( $slug, $field_key = '', $host = '' ) {
 		if ( '' === $host ) {
 			$host = ( null !== self::$pages && isset( self::$pages[ $slug ]['host'] ) ) ? self::$pages[ $slug ]['host'] : 'settings';
+		}
+		if ( '' !== $field_key && 'extensions' !== $host && class_exists( 'wp_easycart_admin_setup' ) && method_exists( 'wp_easycart_admin_setup', 'drawn_on' ) ) {
+			$drawn = wp_easycart_admin_setup::drawn_on( $field_key ); /* 6.0.7: a setting another setup page draws opens there */
+			$slug  = '' !== $drawn ? $drawn : $slug;
 		}
 		$url = admin_url( 'admin.php?page=' . ( 'extensions' === $host ? 'wp-easycart-extensions' : 'wp-easycart-settings' ) . '&subpage=' . rawurlencode( $slug ) );
 		if ( '' !== $field_key ) {
@@ -818,6 +840,7 @@ class wp_easycart_admin_settings_registry {
 				'actions' => array(),
 				'render'  => null,
 				'drawers' => array(),              // 6.0.2: drawer id => array( 'title', 'hint' ) for rows declared with 'drawer'
+				'clusters' => array(),             // 6.0.7: cluster id => array( 'title', 'hint' ) for rows declared with 'cluster'
 			) );
 			$section['slug'] = $section_slug;
 			$fields = array();
@@ -888,6 +911,8 @@ class wp_easycart_admin_settings_registry {
 			'help'        => '',
 			'render'      => null,
 			'drawer'      => '',               // 6.0.2: id of the section drawer this row opens in ( see the section's 'drawers' )
+			'cluster'     => '',               // 6.0.7: id of the section cluster this row is a cell of ( see the section's 'clusters' )
+			'cell'        => '',               // 6.0.7: the row's label as a cell of its cluster ( the label stays for search and history )
 		) );
 		$field['key']  = $key;
 		$field['type'] = sanitize_key( $field['type'] );

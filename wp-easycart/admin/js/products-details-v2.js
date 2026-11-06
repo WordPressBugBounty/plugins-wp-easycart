@@ -315,6 +315,48 @@ window.ecdv2_cart_links = ( function( $ ) {
 	} );
 	$( ecdv2_opt_render );
 
+	/* 6.0.7: the slots host the option builder window ( window.ecosv2_host, option-set-slideout-v2.js ): "Use one you already have"
+	   lists the store's variation sets with what each does to this product's variations, and what is picked or made goes in the
+	   first empty slot, saved with the section ( attach_now false: a set made here, or a change to one, is for every product ).
+	   WP EasyCart PRO's options panel sets its own host; this card is only drawn without it. */
+	$( function() {
+		var $wrap = $( '#ecdv2_opt_slots' );
+		if ( ! $wrap.length || window.ecosv2_host ) { return; }
+		window.ecosv2_host = {
+			attach_now: false,
+			product_id: function() { return parseInt( $( '#product_id' ).val(), 10 ) || 0; },
+			attach: function( r, cb ) {
+				cb = cb || {};
+				var id = parseInt( r.option_id, 10 ), on = $wrap.find( 'select' ).filter( function() { return parseInt( this.value, 10 ) === id; } ).length;
+				if ( ! on ) {
+					var free = $wrap.find( '.ecdv2-opt-slot:not(.is-locked) select' ).filter( function() { return ! parseInt( this.value, 10 ); } ).length;
+					if ( ! free ) {
+						if ( typeof cb.fail === 'function' ) { cb.fail( I18N( 'opt_slots_full', 'Both option set slots are in use. Remove one first.' ) ); }
+						return;
+					}
+					$( document ).trigger( 'ecosv2:created', [ r ] );
+				}
+				if ( typeof cb.done === 'function' ) { cb.done(); }
+				if ( cb.message && typeof window.ecv2_toast === 'function' ) { window.ecv2_toast( cb.message, 'success' ); }
+			},
+			refresh: function() {
+				$wrap.find( '.ecdv2-opt-slot:not(.is-locked) select' ).each( function() { if ( parseInt( this.value, 10 ) ) { $( this ).trigger( 'change' ); } } );
+			}
+		};
+		/* The card's Add opens "Use one you already have" ( a WP EasyCart without it makes a new set, as before ). */
+		$( document ).on( 'click', '#ecdv2_opt_add', function( e ) {
+			e.preventDefault();
+			if ( typeof window.ecosv2_open !== 'function' ) { return; }
+			window.ecosv2_open( { origin: 'product', mode: 'function' === typeof window.ecosv2_set_mode ? 'pick' : 'new', kind: 'variation', after: 'close' } );
+		} );
+		$( document ).on( 'click', '#ecdv2_opt_slots [data-ecdv2-opt-edit]', function( e ) {
+			var id = parseInt( $( this ).closest( '.ecdv2-opt-slot' ).find( 'select' ).val(), 10 ) || 0;
+			if ( ! id || typeof window.ecosv2_set_mode !== 'function' ) { return; }
+			e.preventDefault();
+			window.ecosv2_open( { origin: 'product', mode: 'edit', option_id: id, after: 'close' } );
+		} );
+	} );
+
 	/* A free install saving a product that still carries PRO media or PRO options loses that data.
 	 * Ask once per area, in plain terms, before the save runs. */
 	$( function() {
@@ -1584,7 +1626,7 @@ window.ecdv2 = ( function( $ ) {
 		var qty = parseInt( v( 'stock_quantity' ), 10 ) || 0;
 		var text;
 		if ( '2' === type ) {
-			text = $chip.attr( 'data-text-variant' ) || 'Variant stock';
+			text = $chip.attr( 'data-text-variant' ) || 'Variation stock';
 		} else if ( qty > 0 ) {
 			text = String( $chip.attr( 'data-text-in' ) || '%d in stock' ).replace( '%d', qty );
 		} else {
@@ -1916,6 +1958,34 @@ window.ecdv2 = ( function( $ ) {
 			}
 			$tab.toggleClass( 'has-dirty', changed && !! $pane.attr( 'data-ecdv2-touched' ) );
 		} );
+		paint_note_shortcodes();
+	}
+
+	/* 6.0.7: under each note for buyers, the shortcodes it holds that don't run there ( the list wp_easycart_buyer_notes::blocked()
+	   printed in data-tags ). An escaped one, [[ec_account]], prints as text and is not named. */
+	function paint_note_shortcodes() {
+		$( '[data-ecdv2-note-shortcodes]' ).each( function() {
+			var $box = $( this );
+			var tags = $.grep( String( $box.attr( 'data-tags' ) || '' ).split( ' ' ), function( tag ) {
+				return '' !== tag;
+			} );
+			if ( ! tags.length || ! el( $box.attr( 'data-ecdv2-note-shortcodes' ) ) ) {
+				return;
+			}
+			var html = String( ed( $box.attr( 'data-ecdv2-note-shortcodes' ) ) || '' );
+			var re = new RegExp( '(\\[?)\\[(' + $.map( tags, function( tag ) {
+				return tag.replace( /[^\w-]/g, '' );
+			} ).join( '|' ) + ')(?![\\w-])[^\\]]*\\](\\]?)', 'g' );
+			var found = [];
+			var m;
+			while ( null !== ( m = re.exec( html ) ) ) {
+				if ( ( '[' !== m[1] || ']' !== m[3] ) && -1 === $.inArray( m[2], found ) ) {
+					found.push( m[2] );
+				}
+			}
+			$box.find( '.ecdv2-note-shortcodes-heading' ).text( String( $box.attr( 'data-heading' ) || '%s' ).replace( '%s', found.length ? '[' + found.join( '], [' ) + ']' : '' ) );
+			$box.prop( 'hidden', ! found.length );
+		} );
 	}
 
 	function bind_tabsets() {
@@ -2016,9 +2086,26 @@ window.ecdv2 = ( function( $ ) {
 		$next.prop( 'hidden', false );
 		flash( $next );
 		$next.find( 'select' ).first().trigger( 'focus' );
+		/* 6.0.7: hidden, not removed, so a location's Remove can bring it back. */
 		if ( ! $wrap.children( '.ecdv2-menu-location[hidden]' ).length ) {
-			$( btn ).remove();
+			$( btn ).prop( 'hidden', true );
 		}
+	}
+
+	/* 6.0.7: a menu location's Remove: its levels go back to None Selected ( the section shows unsaved; Save takes the product
+	 * out of that menu ), it hides again behind Add another menu location. */
+	function menu_location_remove( btn ) {
+		var $loc = $( btn ).closest( '.ecdv2-menu-location' );
+		var $wrap = $loc.closest( '.ecdv2-menu-locations' );
+		$loc.find( 'select' ).each( function() {
+			var $sel = $( this ), none = String( $sel.find( 'option' ).first().val() || '0' );
+			if ( none !== String( $sel.val() ) ) {
+				$sel.val( none ).trigger( 'change' );
+			}
+		} );
+		$loc.prop( 'hidden', true );
+		var $add = $wrap.children( '.ecdv2-menu-location-add' );
+		$add.prop( 'hidden', false ).trigger( 'focus' );
 	}
 
 	/* 6.0.4: one card of a section ( the price context chips ): its section opens, then the card scrolls into view. */
@@ -2556,7 +2643,7 @@ window.ecdv2 = ( function( $ ) {
 		},
 		inventory: function() {
 			var type = String( v( 'stock_quantity_type' ) );
-			return '0' === type ? vt( 'not_tracked', 'Stock not tracked' ) : ( '2' === type ? vt( 'per_variant', 'Stock per variant' ) : vt( 'in_stock', '%d in stock' ).replace( '%d', parseInt( v( 'stock_quantity' ), 10 ) || 0 ) );
+			return '0' === type ? vt( 'not_tracked', 'Stock not tracked' ) : ( '2' === type ? vt( 'per_variant', 'Stock per variation' ) : vt( 'in_stock', '%d in stock' ).replace( '%d', parseInt( v( 'stock_quantity' ), 10 ) || 0 ) );
 		},
 		shipping: function() {
 			if ( ! ships() ) {
@@ -2574,8 +2661,9 @@ window.ecdv2 = ( function( $ ) {
 		organize: function() {
 			var menus = 0;
 			var related = 0;
+			/* 6.0.7: menulevel{location}_id_1 is each location's first level ( menulevel1_id_2 / _3 are location 1's lower levels ). */
 			$.each( [ 1, 2, 3 ], function( i, n ) {
-				if ( parseInt( v( 'menulevel1_id_' + n ), 10 ) > 0 ) {
+				if ( parseInt( v( 'menulevel' + n + '_id_1' ), 10 ) > 0 ) {
 					menus++;
 				}
 			} );
@@ -5697,8 +5785,8 @@ window.ecdv2 = ( function( $ ) {
 			if ( vs.total > 0 ) {
 				chips.push( chip(
 					vs.priced > 0
-						? _t( 'ctx_variant_priced', 'Variant pricing ({1} of {2} priced)' ).replace( '{1}', vs.priced ).replace( '{2}', vs.total )
-						: _t( 'ctx_variants', 'Variant pricing & stock ({1} variants)' ).replace( '{1}', vs.total ),
+						? _t( 'ctx_variant_priced', 'Variation pricing ({1} of {2} priced)' ).replace( '{1}', vs.priced ).replace( '{2}', vs.total )
+						: _t( 'ctx_variants', 'Variation pricing & stock ({1} variations)' ).replace( '{1}', vs.total ),
 					'options'
 				) );
 			}
@@ -6082,6 +6170,7 @@ window.ecdv2 = ( function( $ ) {
 		save_next        : save_next,
 		manufacturer_new : manufacturer_new,
 		menu_location_add: menu_location_add,
+		menu_location_remove: menu_location_remove,
 		show_pane_of     : show_pane_of,
 		side_drawer      : side_drawer
 	};

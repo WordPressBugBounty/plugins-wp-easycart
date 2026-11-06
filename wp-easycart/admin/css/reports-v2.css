@@ -26,8 +26,8 @@
 .ecrp3-tab[aria-selected="true"] { color: var(--ecv2-g900, #111827); border-bottom-color: var(--ecrp-accent); }
 .ecrp3-tab:focus-visible { outline: 2px solid var(--ecrp-accent); outline-offset: -2px; border-radius: 6px 6px 0 0; }
 .ecrp3-tab.is-locked { color: var(--ecv2-g500, #6b7280); }
-.ecrp3-chip { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--ecv2-amber, #d97706); color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: .4px; line-height: 1.5; text-transform: uppercase; }
-.ecrp3-chip.is-update { background: var(--ecv2-blue, #2563eb); }
+.ecrp3-chip { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--ecv2-plan-bg, #ede9fe); color: var(--ecv2-plan-fg, #5b21b6); font-size: 9.5px; font-weight: 800; letter-spacing: .4px; line-height: 1.5; text-transform: uppercase; }
+.ecrp3-chip.is-update { background: var(--ecv2-blue, #2563eb); color: #fff; }
 /* 6.0.5 ( admin review L8 ): a locked tab shows a lock ( one plan chip per tab pushed the last tabs off the edge ); one line under the tabs says why. */
 .ecrp3-tab-lock { font-size: 14px; width: 14px; height: 14px; color: var(--ecv2-g500, #6b7280); }
 .ecrp3-lockline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -6px 0 14px; font-size: 12.5px; color: var(--ecv2-g600, #4b5563); }
@@ -130,6 +130,8 @@
 .ecrp3-menu-list.is-right { left: auto; right: 0; }
 .ecrp3-menu-list > button, .ecrp3-view-row > button:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; text-align: left; cursor: pointer; font-size: 13px; color: var(--ecv2-g800, #1f2937); }
 .ecrp3-menu-list > button span { font-size: 12px; color: var(--ecv2-g500, #6b7280); font-weight: 400; }
+.ecrp3-menu-list > button span.ecrp3-chip { color: var(--ecv2-plan-fg, #5b21b6); font-size: 9.5px; font-weight: 800; } /* 6.0.7: the menu's span rule gave the plan chip grey 12px words */
+.ecrp3-menu-list > button span.ecrp3-chip.is-update { color: #fff; }
 .ecrp3-menu-list > button strong { display: inline-flex; align-items: center; gap: 6px; }
 .ecrp3-menu-list > button:hover, .ecrp3-menu-list > button:focus-visible, .ecrp3-view-row > button:first-child:hover { background: var(--ecv2-g50, #f9fafb); outline: none; }
 .ecrp3-menu-list > button.is-add { flex-direction: row; align-items: center; color: var(--ecrp-accent); font-weight: 600; }

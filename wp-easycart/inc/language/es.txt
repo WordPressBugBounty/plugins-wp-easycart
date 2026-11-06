@@ -2091,6 +2091,10 @@
 					"title":"Cart, Cart Totals, Shipping",
 					"value":"Envío"
 				},
+				"cart_totals_shipping_next_step":{
+					"title":"Cart, Cart Totals, Shipping Calculated at Next Step",
+					"value":"Se calcula en el siguiente paso"
+				},
 				"cart_totals_tax":{
 					"title":"Cart, Cart Totals, Tax",
 					"value":"Impuesto"
@@ -2215,6 +2219,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Continuar"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"Acepto que mi plan se renueve automáticamente por [price] hasta que lo cancele. Puedo cancelarlo en cualquier momento desde mi cuenta."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"Acepto que mi plan se renueve automáticamente por [price]. Puedo cancelarlo en cualquier momento desde mi cuenta."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"Acepta las condiciones de renovación para continuar."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2789,6 +2805,22 @@
 					"title":"Cart, Payment Information, Review Order Button",
 					"value":"ORDEN DE EXAMEN"
 				},
+				"checkout_policy_terms":{
+					"title":"Checkout, Policy Link: Terms",
+					"value":"Términos"
+				},
+				"checkout_policy_privacy":{
+					"title":"Checkout, Policy Link: Privacy",
+					"value":"Privacidad"
+				},
+				"checkout_policy_returns":{
+					"title":"Checkout, Policy Link: Returns",
+					"value":"Devoluciones"
+				},
+				"checkout_policy_label":{
+					"title":"Checkout, Policy Links ( Screen Readers )",
+					"value":"Políticas de la tienda"
+				},
 				"cart_payment_information_submit_order_button":{
 					"title":"Cart, Payment Information, Submit Order Button",
 					"value":"CONFIRMAR Y PAGAR"
@@ -2893,6 +2925,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Seleccione la hora de recogida"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Ahora mismo no hay fechas de recogida disponibles para estos artículos. Contáctanos para acordar la recogida."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Instrucciones de recogida"
@@ -2940,6 +2976,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"En este momento no podemos aceptar pagos con tarjeta. Inténtelo de nuevo en unos minutos o contáctenos si el problema continúa."
+				},
+				"restaurant_when_today":{
+					"title":"Restaurant, Opens Today ( [time] )",
+					"value":"hoy a las [time]"
+				},
+				"restaurant_when_tomorrow":{
+					"title":"Restaurant, Opens Tomorrow ( [time] )",
+					"value":"mañana a las [time]"
+				},
+				"restaurant_when_day":{
+					"title":"Restaurant, Opens On A Day ( [day], [time] )",
+					"value":"el [day] a las [time]"
+				},
+				"restaurant_opens":{
+					"title":"Restaurant Closed, When Ordering Opens ( product page )",
+					"value":"Los pedidos se abren [when]"
+				},
+				"restaurant_closed_opens":{
+					"title":"Restaurant Closed, Store Page And Cart Notice",
+					"value":"Ahora mismo estamos cerrados. Los pedidos se abren [when]."
+				},
+				"restaurant_order_ahead":{
+					"title":"Restaurant Closed, Order Now For Later",
+					"value":"Puedes pedir ahora y recogerlo cuando abramos."
+				},
+				"restaurant_pickup_opening":{
+					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value":"En cuanto abramos ( [when] )"
 				}
 			}
 		},
@@ -6119,6 +6183,14 @@
 				"account_pay_balance":{
 					"title":"My Account Order Balance Due Notice ( the amount follows )",
 					"value":"Este pedido cambió después de pagarse. Saldo pendiente:"
+				},
+				"pay_deposit_label":{
+					"title":"Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+					"value":"Depósito pagado"
+				},
+				"account_pay_deposit":{
+					"title":"My Account Order Deposit Notice ( the balance due follows )",
+					"value":"Hemos recibido tu depósito. Saldo pendiente:"
 				}
 			}
 		},

@@ -371,7 +371,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Templates_Settings' ) ) :
 					<button type="button" class="ecv2-btn ecv2-btn-sm" onclick="<?php echo esc_attr( $onclick ); ?>">
 						<span class="dashicons dashicons-lock" aria-hidden="true"></span>
 						<?php echo esc_html( $is_category ? __( 'Give this category its own layout', 'wp-easycart' ) : __( 'Give this product its own layout', 'wp-easycart' ) ); ?>
-						<span class="ecv2-cl-pro-badge"><?php echo esc_html( $badge ); ?></span>
+						<span class="ecv2-cl-pro-badge <?php echo esc_attr( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::chip_state( $badge ) : '' ); ?>"><?php echo esc_html( $badge ); ?></span>
 					</button>
 				</div>
 			</div>

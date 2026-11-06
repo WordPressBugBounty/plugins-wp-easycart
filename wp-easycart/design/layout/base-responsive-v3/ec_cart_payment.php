@@ -18,7 +18,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 $wpec_step_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exists( 'wp_easycart_cart_fit', 'one_column_sizes' ) ) ? wp_easycart_cart_fit::one_column_sizes() : 'tablet_wide tablet smartphone';
 $wpec_pay_ships       = ( get_option( 'ec_option_use_shipping' ) && ( $this->cart->shippable_total_items > 0 || $this->order_totals->handling_total > 0 || $this->cart->excluded_shippable_total_items > 0 ) );
 $wpec_pay_method      = ( get_option( 'ec_option_use_shipping' ) && ( $this->cart->shippable_total_items > 0 || $this->order_totals->handling_total > 0 ) );
-$wpec_pay_open        = ( ! $this->cart->has_restaurant_items() || $this->cart->is_restaurant_open() );
+$wpec_pay_open        = ( ! $this->cart->has_restaurant_items() || wp_easycart_pickup::takes_restaurant_orders( $this->cart ) ); /* 6.0.7: ordering ahead takes the order while closed */
 $wpec_pay_change      = wp_strip_all_tags( $this->checkout_text( 'cart_onepage', 'change', 'Change' ) );
 $wpec_pay_data        = $GLOBALS['ec_cart_data']->cart_data;
 $wpec_pay_billing     = class_exists( 'wp_easycart_address' ) ? wp_easycart_address::one_line( $wpec_pay_data, 'billing' ) : '';
@@ -103,114 +103,10 @@ $wpec_pay_row = function( $key, $label, $value_html, $url, $link_class = '' ) us
 		</div>
 		<?php }?>
 		<div class="ec_cart_pickup_group">
-			<div class="ec_cart_pickup_label"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'preorder_date' ); ?></div>
+			<?php /* 6.0.7: the days and hours the store offers ( wp_easycart_pickup ): a list of days the page turns into the calendar, never a day the store is closed or a date it cannot read. */ ?>
+			<label class="ec_cart_pickup_label" for="preorder_pickup_day"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'preorder_date' ); ?></label>
 			<div class="ec_cart_pickup_items">
-				<input type="text" name="preorder_pickup_date" id="preorder_pickup_date" value="<?php echo esc_attr( ( isset( $GLOBALS['ec_cart_data']->cart_data->pickup_date ) && '' != $GLOBALS['ec_cart_data']->cart_data->pickup_date ) ? date_i18n( apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y' ), strtotime( $GLOBALS['ec_cart_data']->cart_data->pickup_date ) ) : '' ); ?>" placeholder="<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'preorder_pickup_date_label' ); ?>" />
-				<select name="preorder_pickup_time" id="preorder_pickup_time" style="margin-left:5px;"><?php $selected_pickup_date_time = ''; if ( isset( $GLOBALS['ec_cart_data']->cart_data->pickup_date ) && '' != $GLOBALS['ec_cart_data']->cart_data->pickup_date ) { $selected_pickup_date_time = date( 'H:i', strtotime( $GLOBALS['ec_cart_data']->cart_data->pickup_date ) ); } ?>
-					<option value=""<?php if ( '' == $selected_pickup_date_time ) { ?> selected="selected"<?php }?>><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'preorder_pickup_time_label' ); ?></option>
-					<?php for ( $hour = 0; $hour < 24; $hour++ ) { ?>
-					<option value="<?php echo esc_attr( date( 'H:i', strtotime( date( 'Y-m-d ' . $hour . ':00' ) ) ) ); ?>"<?php if ( date( 'H:i', strtotime( date( 'Y-m-d ' . $hour . ':00' ) ) ) == $selected_pickup_date_time ) { ?> selected="selected"<?php }?>><?php echo esc_attr( date( get_option('time_format'), strtotime( date( 'Y-m-d ' . $hour . ':00' ) ) ) ); ?> - <?php echo esc_attr( date( get_option('time_format'), strtotime( date( 'Y-m-d ' . $hour . ':00' ) . ' + 1 hour' ) ) ); ?></option>
-					<?php } ?>
-				</select>
-				<script>
-					var pickup_selected_date = '';
-					var pickup_rules = <?php echo wp_json_encode( $this->cart->get_preorder_schedule() ); ?>;
-					function wp_easycart_pickup_disable_invalid_dates( date ) {
-						var day = date.getDay(); 
-						var today = new Date();
-						var minTime = 0;
-						var maxTime = 0;
-						var formattedDate = jQuery.datepicker.formatDate( 'yy-mm-dd', date );
-						if ( pickup_rules.holidays.hasOwnProperty( formattedDate ) ) {
-							var holidayRule = pickup_rules.holidays[ formattedDate ];
-							if ( typeof holidayRule !== 'undefined' && '1' == holidayRule.is_closed ) {
-								return [false, ''];
-							} else if ( typeof holidayRule !== 'undefined' ) {
-								minTime = holidayRule.min;
-								maxTime = holidayRule.max;
-							}
-						} else {
-							var dayRule = pickup_rules[ Object.keys( pickup_rules )[ day ] ];
-							if ( typeof dayRule !== 'undefined' && '1' == dayRule.is_closed ) {
-								return [false, ''];
-							} else if ( typeof dayRule !== 'undefined' ) {
-								minTime = dayRule.min;
-								maxTime = dayRule.max;
-							}
-						}
-						var minDateTime = new Date( date.getTime() - minTime * 60000 );
-						var maxDateTime = new Date( date.getTime() - maxTime * 60000 );
-						return [
-							( today >= minDateTime && today <= maxDateTime ),
-							''
-						];
-					}
-					function wp_easycart_update_pickup_time_box( date, reset ) {
-						if ( date ) {
-							var open = '00:00';
-							var close = '24:00';
-							var day = date.getDay(); 
-							var today = new Date();
-							today.setHours(0, 0, 0, 0);
-							var formattedDate = jQuery.datepicker.formatDate( 'yy-mm-dd', date );
-							if ( pickup_rules.holidays.hasOwnProperty( formattedDate ) ) {
-								var holidayRule = pickup_rules.holidays[ formattedDate ];
-								open = holidayRule.open;
-								close = holidayRule.close;
-							} else {
-								var dayRule = pickup_rules[ Object.keys( pickup_rules )[ day ] ];
-								open = dayRule.open;
-								close = dayRule.close;
-							}
-							if ( pickup_selected_date != jQuery( '#preorder_pickup_date' ).val() ) {
-								pickup_selected_date = jQuery( '#preorder_pickup_date' ).val();
-								var open_found = false;
-								var close_found = false;
-								jQuery( '#preorder_pickup_time > option' ).attr( 'disabled', 'disabled' ).hide();
-								jQuery( '#preorder_pickup_time > option[value=""]' ).removeAttr( 'disabled' ).show();
-								if ( reset ) {
-									jQuery( '#preorder_pickup_time' ).val( '' );
-								}
-								jQuery( '#preorder_pickup_time > option' ).each( function() {
-									if ( jQuery( this ).attr( 'value' ) == open ) {
-										open_found = true;
-									}
-									if ( jQuery( this ).attr( 'value' ) == close ) {
-										close_found = true;
-									}
-									if ( open_found && ! close_found ) {
-										jQuery( this ).removeAttr( 'disabled' ).show();
-									} else if ( jQuery( this ).attr( 'selected' ) ) {
-										jQuery( '#preorder_pickup_time' ).val( '' );
-									}
-								} );
-							}
-						} else {
-							jQuery( '#preorder_pickup_time > option' ).attr( 'disabled', 'disabled' ).hide();
-							jQuery( '#preorder_pickup_time > option[value=""]' ).removeAttr( 'disabled' ).show();
-							jQuery( '#preorder_pickup_time' ).val( '' );
-						}
-					}
-					jQuery( '#preorder_pickup_date' ).datepicker( {
-						beforeShowDay: wp_easycart_pickup_disable_invalid_dates,
-						onSelect: function( dateText, inst ) {
-							wp_easycart_update_pickup_time_box( jQuery( this ).datepicker( 'getDate' ), true );
-							ec_cart_save_pickup_date_time();
-						},
-						onClose: function( dateText, inst ) {
-							var selectedDate = jQuery( this ).datepicker( 'getDate' );
-							var is_valid_date = ( selectedDate ) ? wp_easycart_pickup_disable_invalid_dates( selectedDate ) : [ false ];
-							if ( selectedDate && ! is_valid_date[0] ) {
-								jQuery( this ).val( '' );
-								wp_easycart_update_pickup_time_box( selectedDate, true );
-							}
-						},
-						minDate: 0,
-						dateFormat: "<?php echo esc_attr( apply_filters( 'wp_easycart_pickup_date_jquery_format', 'MM d, yy' ) ); ?>",<?php $selected_date = explode( '-', $GLOBALS['ec_cart_data']->cart_data->pickup_date ); if ( is_array( $selected_date ) && count( $selected_date ) == 3 ) { ?>
-						defaultDate: new Date( <?php echo esc_attr( (int) $selected_date[0] ); ?>, <?php echo esc_attr( (int) $selected_date[1] ); ?>, <?php echo esc_attr( (int) $selected_date[2] ); ?> )<?php }?>
-					} );
-					wp_easycart_update_pickup_time_box( jQuery( '#preorder_pickup_date' ).datepicker( 'getDate' ), false );
-				</script>
+				<?php wp_easycart_pickup::print_preorder_fields(); ?>
 			</div>
 		</div>
 	</div>
@@ -226,16 +122,11 @@ $wpec_pay_row = function( $key, $label, $value_html, $url, $link_class = '' ) us
 
 	<?php if ( $this->cart->has_restaurant_items() ) {
 		$restaurant_hours = $this->cart->get_restaurant_hours();
-		$start_time = ( ( $restaurant_hours->start_hour > $restaurant_hours->now_hour ) ? $restaurant_hours->start_hour : $restaurant_hours->now_hour ) . ':' . ( ( $restaurant_hours->now_hour < $restaurant_hours->start_hour ) ? $restaurant_hours->start_minute :  $restaurant_hours->now_minute );
 		$now_timestamp = time();
 		$end_timestamp = strtotime( $restaurant_hours->end_hour . ':' . $restaurant_hours->end_minute );
-		$start_time_timestamp = strtotime( $start_time );
-		$start_time_adjusted_timestamp = $start_time_timestamp + ( 60 * (int) get_option( 'ec_option_restaurant_pickup_asap_length' ) );
-		$start_min = (int) date( 'i', $start_time_adjusted_timestamp );
-		$start_min_rounded = ( ceil( $start_min / (int) get_option( 'ec_option_restaurant_schedule_range' ) ) * (int) get_option( 'ec_option_restaurant_schedule_range' ) ) % 60;
-		$start_min_adjusted = ( $start_min_rounded - $start_min ) * 60; 
-		$start_time_adjusted_timestamp_2 = $start_time_adjusted_timestamp + $start_min_adjusted;
-		$start_hour = (int) date( 'G', $start_time_adjusted_timestamp_2 );
+		/* 6.0.7: the times left today, rounded up to the store's step ( it wrapped to the start of the hour ), written HH:MM. */
+		$wpec_restaurant_times  = wp_easycart_pickup::restaurant_times( $this->cart );
+		$wpec_restaurant_chosen = wp_easycart_pickup::clean_time( (string) $GLOBALS['ec_cart_data']->cart_data->pickup_time );
 	?>
 	<div class="ec_cart_header ec_top">
 		<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'restaurant_title' ); ?><?php if ( $end_timestamp - $now_timestamp < 60 * 60 && $end_timestamp - $now_timestamp > 0 ) { ?> <div class="ec_cart_restaurant_timer"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'restaurant_closes' ); ?> <span class="ec_cart_restaurant_timer_min"><?php echo esc_attr( floor( ( $end_timestamp - $now_timestamp ) / 60 ) ); ?></span>:<span class="ec_cart_restaurant_timer_sec"><?php echo esc_attr( sprintf( '%02d', ( ( $end_timestamp - $now_timestamp ) % 60 ) ) ); ?></span><script>ec_cart_restaurant_start_timer();</script></div><?php }?>
@@ -257,32 +148,28 @@ $wpec_pay_row = function( $key, $label, $value_html, $url, $link_class = '' ) us
 		<div class="ec_cart_pickup_group">
 			<div class="ec_cart_pickup_label"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'restaurant_time' ); ?></div>
 			<div class="ec_cart_pickup_items">
-				<?php if ( $this->cart->is_restaurant_open() ) { ?>
+				<?php wp_easycart_pickup::print_nonce(); /* 6.0.7: the pickup save's own nonce */ ?><?php if ( $this->cart->is_restaurant_open() ) { ?>
 				<ul>
 					<li><input type="radio" value="ASAP" name="restaurant_pickup_time" id="restaurant_pickup_time_asap"<?php if ( isset( $GLOBALS['ec_cart_data']->cart_data->pickup_asap ) && 1 == $GLOBALS['ec_cart_data']->cart_data->pickup_asap ) { ?> checked="checked"<?php }?> /> <label for="restaurant_pickup_time_asap">ASAP</label></li>
-					<?php if ( get_option( 'ec_option_restaurant_allow_scheduling' ) && ( $start_hour < $restaurant_hours->end_hour || ( $start_hour == $restaurant_hours->end_hour && $start_min_rounded <= $restaurant_hours->end_minute ) ) ) { ?>
+					<?php if ( get_option( 'ec_option_restaurant_allow_scheduling' ) && $wpec_restaurant_times ) { ?>
 					<li>
 						<input type="radio" value="schedule" name="restaurant_pickup_time" id="restaurant_pickup_time_schedule"<?php if ( isset( $GLOBALS['ec_cart_data']->cart_data->pickup_asap ) && 0 == $GLOBALS['ec_cart_data']->cart_data->pickup_asap ) { ?> checked="checked"<?php }?> /> 
 						<label for="restaurant_pickup_time_schedule">Schedule for later</label>
 						<select name="restaurant_pickup_time" id="restaurant_pickup_time">
-							<?php
-							for ( $hour = $start_hour; $hour <= $restaurant_hours->end_hour; $hour++ ) {
-								for ( $minute = ( ( $hour == $start_hour ) ? $start_min_rounded : 0 ); $minute <= ( ( $hour < $restaurant_hours->end_hour ) ? 59 : $restaurant_hours->end_minute ); $minute += (int) get_option( 'ec_option_restaurant_schedule_range' ) ) {?>
-							<option value="<?php echo esc_attr( $hour . ':' . $minute ); ?>"<?php if ( $hour . ':' . $minute == $GLOBALS['ec_cart_data']->cart_data->pickup_time ) { ?> selected="selected"<?php }?>><?php echo esc_attr( date( get_option('time_format'), strtotime( date( 'Y-m-d ' . $hour . ':' . $minute ) ) ) ); ?></option>
-							<?php }
-							}
-							?>
+							<?php foreach ( $wpec_restaurant_times as $wpec_restaurant_time ) { ?>
+							<option value="<?php echo esc_attr( $wpec_restaurant_time ); ?>"<?php selected( $wpec_restaurant_time, $wpec_restaurant_chosen ); ?>><?php echo esc_html( gmdate( get_option( 'time_format' ), wp_easycart_pickup::minutes( $wpec_restaurant_time ) * 60 ) ); ?></option>
+							<?php } ?>
 						</select>
 					</li>
 					<?php } ?>
 				</ul>
 				<?php } else { ?>
-				<div class="ec_cart_pickup_closed"><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'restaurant_closed' ); ?></div>
+				<?php wp_easycart_pickup::print_restaurant_closed(); /* 6.0.7: when it opens, and with ordering ahead the pickup then ( case study L37 ) */ ?>
 				<?php }?>
 			</div>
 		</div>
 	</div>
-	<?php if ( $this->cart->is_restaurant_open() && get_option( 'ec_option_shedule_pickup_restaurant' ) && '' != get_option( 'ec_option_shedule_pickup_restaurant' ) ) { ?>
+	<?php if ( wp_easycart_pickup::takes_restaurant_orders( $this->cart ) && get_option( 'ec_option_shedule_pickup_restaurant' ) && '' != get_option( 'ec_option_shedule_pickup_restaurant' ) ) { ?>
 	<div class="ec_cart_header">
 		<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'restaurant_pickup_title' ); ?>
 	</div>
@@ -1043,4 +930,5 @@ if( jQuery( document.getElementById( 'ec_security_code' ) ).length ){
 <?php do_action( 'wp_easycart_cart_payment_end', $this ); ?>
 
 <div style="clear:both;"></div>
+<?php if ( function_exists( 'wp_easycart_checkout_policy_links' ) ) { wp_easycart_checkout_policy_links(); } /* 6.0.7: the store's policy pages ( D22 ) */ ?>
 <div id="ec_current_media_size"></div>

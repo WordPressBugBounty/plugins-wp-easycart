@@ -123,7 +123,8 @@ $ec_invoice_rows = array(
 $ec_invoice_paid = ( $ec_invoice_order > 0 && class_exists( 'wp_easycart_order_payments' ) ) ? wp_easycart_order_payments::summary( $ec_invoice_order ) : null;
 if ( $ec_invoice_paid && $ec_invoice_paid['recorded'] && $ec_invoice_paid['paid'] >= 0.005 && $ec_invoice_paid['due'] >= 0.005 ) {
 	$ec_invoice_rows[] = array(
-		'label' => class_exists( 'wp_easycart_order_pay' ) ? wp_easycart_order_pay::text( 'pay_paid_label', __( 'Paid', 'wp-easycart' ) ) : esc_html__( 'Paid', 'wp-easycart' ),
+		/* 6.0.7: a deposit on an order not paid yet says so. */
+		'label' => ! class_exists( 'wp_easycart_order_pay' ) ? esc_html__( 'Paid', 'wp-easycart' ) : ( ! empty( $ec_invoice_paid['deposit'] ) ? wp_easycart_order_pay::text( 'pay_deposit_label', __( 'Deposit paid', 'wp-easycart' ) ) : wp_easycart_order_pay::text( 'pay_paid_label', __( 'Paid', 'wp-easycart' ) ) ),
 		'value' => $ed::ltr( '-' . $ec_invoice_cur->get_currency_display( $ec_invoice_paid['paid'] - $ec_invoice_paid['overpaid_refunded'] ) ),
 	);
 	$ec_invoice_rows[] = array(

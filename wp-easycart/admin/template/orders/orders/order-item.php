@@ -286,7 +286,7 @@ $ecodv2_line_pack  = ! empty( $ecodv2_pack );
 		if( $line_item->is_download ){
 			if ( ! $is_download_allowed ) {
 				echo '<div id="ec_details_option_no_downloads_' . esc_attr( $line_item->orderdetail_id ) . '" class="ecodv2-download-off">';
-					echo '<div class="ec_details_option_label">' . esc_attr__( 'Download disabled by option item settings.', 'wp-easycart' ) . '</div> ';
+					echo '<div class="ec_details_option_label">' . esc_attr__( 'Download turned off by a choice on this line.', 'wp-easycart' ) . '</div> ';
 					echo '<div class="ec_details_option_value"><button type="button" class="ecv2-btn ecv2-btn-sm" onclick="ec_admin_enable_download_item(\'' . esc_attr( $line_item->orderdetail_id ) . '\'); return false;">' . esc_html__( 'Enable Download', 'wp-easycart' ) . '</button></div>';
 				echo '</div>';
 			}

@@ -160,7 +160,8 @@ if ( ! class_exists( 'wp_easycart_admin_email_help' ) ) :
 				$state     = 'empty';
 				$text      = __( 'Nothing has been sent in the last 7 days, so there is no delivery rate yet. Send yourself a test to check the setup.', 'wp-easycart' );
 				$show_test = true;
-			} elseif ( $h['rate'] >= 98 ) {
+			} elseif ( ! (int) $h['failed'] ) {
+				/* 6.0.7: healthy only with no failure in the 7 days ( a 98% rate rounded up said every email was accepted ). */
 				$state = 'healthy';
 				$text  = __( 'Your mail server accepted every recent email. The delivery checks below help those emails reach the inbox instead of spam.', 'wp-easycart' );
 			} else {

@@ -138,7 +138,7 @@ return array(
 	'title'       => __( 'Search & AI', 'wp-easycart' ),
 	'description' => __( 'How your products appear in Google, Bing and AI assistants like ChatGPT, Gemini, Perplexity and Copilot.', 'wp-easycart' ),
 	'group'       => 'marketing',
-	'order'       => 10,
+	'order'       => 40, /* 6.0.7: after Marketing, Email marketing and Analytics & ads */
 	'icon'        => 'search',
 	'docs'        => array( 'settings', 'search-ai', 'search-ai' ),
 	'legacy'      => array(),
@@ -162,7 +162,7 @@ return array(
 				'ec_option_product_schema'           => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Share product details with search engines and AI assistants', 'wp-easycart' ),
-					'desc'     => __( 'Adds each product\'s price, stock, variants, barcode and reviews to its page in the format Google, Bing and AI assistants read. Turn it off only if another plugin already does this.', 'wp-easycart' ),
+					'desc'     => __( 'Adds each product\'s price, stock, variations, barcode and reviews to its page in the format Google, Bing and AI assistants read. Turn it off only if another plugin already does this.', 'wp-easycart' ),
 					'default'  => 1,
 					'keywords' => array( 'schema', 'structured data', 'json-ld', 'rich results', 'google shopping', 'merchant listings', 'chatgpt', 'ai', 'seo' ),
 					'legacy'   => $ecst_search_ai_legacy,

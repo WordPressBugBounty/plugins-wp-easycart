@@ -170,10 +170,13 @@ if ( ! class_exists( 'wp_easycart_cli_db_command' ) ) :
 		/**
 		 * Check every WP EasyCart table and column against the schema, and repair what is missing.
 		 *
+		 * Also lists tables whose text uses another collation than the store's own tables ( MySQL refuses to compare the two ).
+		 *
 		 * ## OPTIONS
 		 *
 		 * [--repair]
-		 * : Add the missing tables and columns, as the Store Status page's Repair does.
+		 * : Add the missing tables and columns, as the Store Status page's Repair does, and match the collations, as its Match
+		 * them now does.
 		 *
 		 * [--yes]
 		 * : Repair without asking first.
@@ -198,30 +201,66 @@ if ( ! class_exists( 'wp_easycart_cli_db_command' ) ) :
 		 */
 		public function verify( $args, $assoc_args ) {
 			wp_easycart_cli::used( 'db' );
-			$manager  = new ec_db_manager();
-			$problems = $manager->verify_db( true );
-			if ( ! $problems ) {
+			$manager    = new ec_db_manager();
+			$problems   = $manager->verify_db( true );
+			$collations = self::collation_problems();
+			if ( ! $problems && ! $collations ) {
 				WP_CLI::success( __( 'Every WP EasyCart table and column is in place.', 'wp-easycart' ) );
 				return;
 			}
 			$rows = array();
-			foreach ( $problems as $problem ) {
+			foreach ( (array) $problems as $problem ) {
 				$rows[] = array(
 					'type'    => $problem['type'],
 					'problem' => $problem['error'],
 				);
 			}
+			foreach ( $collations as $problem ) {
+				$rows[] = array(
+					'type'    => 'collation',
+					'problem' => $problem,
+				);
+			}
+			$problems = array_merge( (array) $problems, $collations );
 			\WP_CLI\Utils\format_items( \WP_CLI\Utils\get_flag_value( $assoc_args, 'format', 'table' ), $rows, array( 'type', 'problem' ) );
 			if ( ! \WP_CLI\Utils\get_flag_value( $assoc_args, 'repair', false ) ) {
 				/* translators: %d: number of problems */
 				WP_CLI::error( sprintf( _n( '%d problem found. Run again with --repair to fix it.', '%d problems found. Run again with --repair to fix them.', count( $problems ), 'wp-easycart' ), count( $problems ) ) );
 			}
 			WP_CLI::confirm( __( 'Repair these tables?', 'wp-easycart' ), $assoc_args );
-			$remaining = $manager->try_repair();
+			$remaining = ( count( $problems ) > count( $collations ) ) ? wp_list_pluck( (array) $manager->try_repair(), 'error' ) : array();
+			if ( $collations ) {
+				$result = wp_easycart_collation::run( array( 'auto' => false ) );
+				foreach ( $result['failed'] as $table => $message ) {
+					/* translators: 1: database table name, 2: the error MySQL gave. */
+					$remaining[] = sprintf( __( 'MySQL could not change %1$s: %2$s', 'wp-easycart' ), $table, $message );
+				}
+			}
 			if ( $remaining ) {
-				self::fail( __( 'Some problems could not be repaired.', 'wp-easycart' ), wp_list_pluck( $remaining, 'error' ) );
+				self::fail( __( 'Some problems could not be repaired.', 'wp-easycart' ), $remaining );
 			}
 			WP_CLI::success( __( 'Repaired. Every WP EasyCart table and column is in place.', 'wp-easycart' ) );
+		}
+
+		/**
+		 * Tables whose text columns use another collation than the store's own tables ( 6.0.7 ), as problem lines.
+		 *
+		 * @return array
+		 */
+		private static function collation_problems() {
+			if ( ! class_exists( 'wp_easycart_collation' ) ) {
+				return array();
+			}
+			$out = array();
+			wp_easycart_collation::refresh();
+			foreach ( wp_easycart_collation::pending() as $table => $one ) {
+				if ( 'convert' !== $one['action'] ) {
+					continue;
+				}
+				/* translators: 1: database table name, 2: its collations, 3: the collation it should use. */
+				$out[] = sprintf( __( '%1$s compares text in %2$s, the store\'s tables in %3$s', 'wp-easycart' ), $table, implode( ', ', array_keys( $one['collations'] ) ), $one['target'] );
+			}
+			return $out;
 		}
 
 		/**

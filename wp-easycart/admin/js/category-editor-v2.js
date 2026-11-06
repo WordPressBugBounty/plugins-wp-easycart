@@ -176,7 +176,7 @@ jQuery( function( $ ) {
 	$root.on( 'click', '.eccat-dd-item', function( e ) {
 		e.preventDefault();
 		if ( this.id === 'eccat_dd_browse' ) { $( '#eccat_dd' ).hide(); ecv2_catalog.pick_products( D.category_id, on_picked ); return; }
-		if ( this.id === 'eccat_dd_new' ) { $( '#eccat_dd' ).hide(); try { window.ecv2_new_product_category = D.category_id; wp_easycart_admin_open_slideout( 'new_product_box' ); } catch ( err ) {} return; }
+		if ( this.id === 'eccat_dd_new' ) { $( '#eccat_dd' ).hide(); window.location.href = ( D.new_product_url || 'admin.php?page=wp-easycart-products&subpage=products&ec_admin_form_action=add-new' ) + '&category=' + encodeURIComponent( D.category_id ); return; }
 		var items = $( '#eccat_dd' ).data( 'items' ) || [], p = items[ parseInt( $( this ).data( 'i' ), 10 ) ];
 		if ( p ) { add_product( p ); }
 		$( '#eccat_search' ).val( '' ); $( '#eccat_dd' ).hide(); last_q = null;
@@ -341,14 +341,15 @@ jQuery( function( $ ) {
 		function enabled() { return !! ( S.available && S.is_pro ); }
 		function type_of( f ) { return S.fields[ f ] ? S.fields[ f ].type : 'text'; }
 		function first_op( f ) { var ops = S.ops[ type_of( f ) ] || {}; for ( var k in ops ) { return k; } return ''; }
-		function default_value( f ) { var t = type_of( f ); if ( t === 'select' ) { var src = S.sources[ S.fields[ f ].source ] || []; return src.length ? src[0].value : ''; } if ( t === 'days' ) { return 14; } if ( t === 'number' ) { return 0; } return ''; }
+		function default_value( f ) { var t = type_of( f ); if ( t === 'select' || t === 'kind' ) { var src = S.sources[ S.fields[ f ].source ] || []; return src.length ? src[0].value : ''; } if ( t === 'days' ) { return 14; } if ( t === 'sold' ) { return 1; } if ( t === 'number' ) { return 0; } return ''; }
 		function opts_html( map, sel ) { var h = ''; $.each( map, function( k, label ) { h += '<option value="' + esc( k ) + '"' + ( String( k ) === String( sel ) ? ' selected' : '' ) + '>' + esc( label ) + '</option>'; } ); return h; }
 		function src_html( f, sel ) { var h = ''; $.each( S.sources[ S.fields[ f ].source ] || [], function( i, o ) { h += '<option value="' + esc( o.value ) + '"' + ( String( o.value ) === String( sel ) ? ' selected' : '' ) + '>' + esc( o.label ) + '</option>'; } ); return h || '<option value="">—</option>'; }
 		function value_html( i, r ) {
 			var t = type_of( r.f );
-			if ( t === 'select' ) { return '<select class="ecv2-select eccat-rule-v" data-i="' + i + '">' + src_html( r.f, r.v ) + '</select>'; }
+			if ( t === 'select' || t === 'kind' ) { return '<select class="ecv2-select eccat-rule-v" data-i="' + i + '">' + src_html( r.f, r.v ) + '</select>'; }
 			if ( t === 'bool' ) { return '<span class="ecos-hint"></span>'; }
 			if ( t === 'days' ) { return '<div class="eccat-rule-days"><input type="number" min="1" class="ecv2-input eccat-rule-v" data-i="' + i + '" value="' + esc( r.v ) + '"><span>days</span></div>'; }
+			if ( t === 'sold' ) { return '<input type="number" min="1" step="1" class="ecv2-input eccat-rule-v" data-i="' + i + '" value="' + esc( r.v ) + '">'; }
 			if ( t === 'number' ) { return '<input type="number" step="any" class="ecv2-input eccat-rule-v" data-i="' + i + '" value="' + esc( r.v ) + '">'; }
 			return '<input type="text" class="ecv2-input eccat-rule-v" data-i="' + i + '" value="' + esc( r.v ) + '" placeholder="…">';
 		}
@@ -363,7 +364,9 @@ jQuery( function( $ ) {
 			$( '#eccat_rules_only_warn' ).toggle( mode === 1 );
 			schedule_preview();
 		}
-		function schedule_preview() { clearTimeout( pv_timer ); pv_timer = setTimeout( preview, 350 ); }
+		/* 6.0.7: the rules read as a sentence ( category-smart-v2.js ). */
+		function say() { if ( window.ecv2_smart ) { $( '#eccat_sentence' ).html( ecv2_smart.sentence( rules_obj() ) ); } }
+		function schedule_preview() { say(); clearTimeout( pv_timer ); pv_timer = setTimeout( preview, 350 ); }
 		function preview() {
 			if ( ! enabled() || ! mode ) { return; }
 			$( '#eccat_preview' ).addClass( 'is-loading' );
@@ -384,19 +387,86 @@ jQuery( function( $ ) {
 		$root.on( 'click', '.eccat-rule-x', function() { rules.splice( +$( this ).data( 'i' ), 1 ); mark_dirty(); render(); } );
 		$root.on( 'change', '#eccat_rules_mode', function() { mark_dirty(); schedule_preview(); } );
 		$root.on( 'click', '#eccat_exclude_clear', function( e ) { e.preventDefault(); exclude = []; mark_dirty(); render(); } );
+
+		/* 6.0.7: the upgrade ( trial first ), else the old toast. */
+		function locked() {
+			if ( window.ecv2_smart ) { ecv2_smart.upsell(); return; }
+			ecv2_toast( L.smart_locked || 'Smart mode for categories is included with Pro and Premium licenses.', 'info' );
+			if ( S.upgrade_url ) { window.open( S.upgrade_url, '_blank', 'noopener' ); }
+		}
+		function paint_mode() {
+			$( '#eccat_mode_row .ecsm-path' ).each( function() {
+				var on = ( +$( this ).data( 'mode' ) > 0 ) === ( mode > 0 );
+				$( this ).toggleClass( 'is-on', on ).attr( 'aria-checked', on ? 'true' : 'false' );
+			} );
+			$( '#eccat_both' ).prop( 'checked', 2 === mode );
+			$( '#eccat_rules' ).toggle( mode > 0 );
+			$( '#eccat_rail_rules' ).text( mode > 0 ? ( L.rail_rules || 'Smart rules' ) : ( L.rail_auto || 'Fill it automatically' ) );
+		}
+		function set_mode( m ) {
+			if ( ! S.available ) { return; }
+			if ( ! S.is_pro ) { locked(); return; }
+			if ( m === mode ) { paint_mode(); return; }
+			var was = mode;
+			mode = m;
+			paint_mode();
+			if ( m > 0 && ! rules.length ) { rules.push( { f: 'added', o: 'within', v: 14 } ); if ( ! was ) { ideas_open( true ); } }
+			mark_dirty(); render(); render_tokens();
+		}
+		/* The cards' arrow keys, as a radio group. */
+		$root.on( 'keydown', '#eccat_mode_row .ecsm-path', function( e ) {
+			if ( -1 === $.inArray( e.key, [ 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown' ] ) ) { return; }
+			e.preventDefault();
+			var $n = $( this ).siblings( '.ecsm-path' ).first();
+			$n.trigger( 'focus' ).trigger( 'click' );
+		} );
+		$root.on( 'change', '#eccat_both', function() {
+			if ( ! S.is_pro ) { this.checked = false; locked(); return; }
+			set_mode( this.checked ? 2 : 1 );
+		} );
+
+		/* Start from an idea: the store's own ideas; picking one replaces the rules ( asked first when there are some ). */
+		function ideas_open( open ) {
+			var $l = $( '#eccat_idea_list' ), $b = $( '#eccat_idea_toggle' );
+			if ( ! window.ecv2_smart || ! $l.length ) { return; }
+			if ( ! open ) { $l.prop( 'hidden', true ); $b.attr( 'aria-expanded', 'false' ); return; }
+			$l.prop( 'hidden', false ).html( '<div class="ecos-hint">' + esc( ecv2_smart.data.i18n.loading || '' ) + '</div>' );
+			$b.attr( 'aria-expanded', 'true' );
+			ecv2_smart.ideas( function( list ) { $l.html( ecv2_smart.ideas_html( list ) ); } );
+		}
+		function apply_idea( idea ) {
+			rules = $.map( idea.rules.rules || [], function( r ) { return $.extend( {}, r ); } );
+			$( '#eccat_rules_mode' ).val( 'any' === idea.rules.mode ? 'any' : 'all' );
+			ideas_open( false );
+			mark_dirty(); render();
+			ecv2_toast( T( 'Rules set from “%s”. Save to apply them.', idea.name ), 'success' );
+		}
+		$root.on( 'click', '#eccat_idea_toggle', function() { ideas_open( $( '#eccat_idea_list' ).prop( 'hidden' ) ); } );
+		$root.on( 'click', '#eccat_idea_list .ecsm-idea', function() {
+			var idea = window.ecv2_smart ? ecv2_smart.find_idea( $( this ).data( 'idea' ) ) : null;
+			if ( ! idea ) { return; }
+			if ( ecv2_smart.needs_update( idea ) ) { ecv2_smart.upsell(); return; }
+			var has = $.grep( rules, function( r ) { return r && r.f !== 'active'; } ).length;
+			if ( ! has || ! window.ecv2_show_confirm ) { apply_idea( idea ); return; }
+			window.ecv2_show_confirm( ecv2_smart.data.i18n.start_idea || T( 'Start from an idea' ), ecv2_smart.data.i18n.rules_dropped || '' ).then( function( ok ) { if ( ok ) { apply_idea( idea ); } } );
+		} );
+
+		/* Free, an older WP EasyCart PRO, a lapsed license: three of the store's ideas and the upgrade. */
+		if ( S.available && ! S.is_pro && window.ecv2_smart && $( '#eccat_free_ideas_list' ).length ) {
+			$( '#eccat_free_lock' ).html( ecv2_smart.locked_html() );
+			ecv2_smart.ideas( function( list ) {
+				if ( ! list.length ) { $( '#eccat_free_ideas_list' ).remove(); return; }
+				$( '#eccat_free_ideas_list' ).html( ecv2_smart.ideas_html( list.slice( 0, 3 ) ) );
+			} );
+			$root.on( 'click', '#eccat_free_ideas_list .ecsm-idea', function() { ecv2_smart.upsell(); } );
+		}
+
 		if ( S.available ) { render(); }
 		return {
 			enabled: enabled,
 			mode: function() { return mode; },
 			rules: rules_obj,
-			set_mode: function( m ) {
-				if ( ! S.available ) { return; }
-				if ( ! S.is_pro ) { ecv2_toast( L.smart_locked || 'Smart mode for categories is included with Pro and Premium licenses.', 'info' ); if ( S.upgrade_url ) { window.open( S.upgrade_url, '_blank' ); } return; }
-				mode = m; $( '#eccat_mode_row .ecv2-seg-btn' ).removeClass( 'is-on' ).filter( '[data-mode="' + m + '"]' ).addClass( 'is-on' );
-				$( '#eccat_rules' ).toggle( m > 0 );
-				if ( m > 0 && ! rules.length ) { rules.push( { f: 'added', o: 'within', v: 14 } ); }
-				mark_dirty(); render(); render_tokens();
-			},
+			set_mode: set_mode,
 			add_rule: function() { rules.push( { f: 'title', o: 'contains', v: '' } ); mark_dirty(); render(); setTimeout( function() { $( '#eccat_rules_list .eccat-rule:last .eccat-rule-v' ).trigger( 'focus' ); }, 50 ); },
 			note_excluded: function( id ) { if ( $.inArray( id, exclude ) < 0 ) { exclude.push( id ); } render(); },
 			after_save: function( res ) { if ( res ) { schedule_preview(); } }

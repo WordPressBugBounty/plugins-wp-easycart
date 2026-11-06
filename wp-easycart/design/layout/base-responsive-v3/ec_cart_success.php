@@ -79,6 +79,13 @@ if ( function_exists( 'wp_easycart_meta_purchase' ) ) {
 <?php } ?>
 <?php } ?>
 
+<?php
+if ( function_exists( 'wp_easycart_google_ads_purchase' ) ) {
+	// 6.0.7: Google Ads purchases through the Google tag ( tag ID and conversion label ); none while the older conversion tag below is saved.
+	wp_easycart_google_ads_purchase( $order );
+}
+?>
+
 <?php if( get_option( 'ec_option_google_adwords_conversion_id' ) != "" ){ ?>
 <!-- Google Code for WP EasyCart Sale Conversion Page -->
 <script type="text/javascript">
@@ -131,10 +138,11 @@ $wpec_confirmation = class_exists( 'wp_easycart_order_confirmation' ) && wp_easy
 </div>
 <?php }?>
 <?php if ( $order->includes_preorder_items ) { ?>
+	<?php if ( '' !== wp_easycart_pickup::text( $order->pickup_date, 'Y' ) ) { /* 6.0.7: an order with no pickup day ( 1969 before ) says nothing; the location still shows */ ?>
 	<div class="ec_cart_notice_row" style="margin-bottom:20px;">
 		<?php
-		$ec_pickup_open  = date( apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ), strtotime( $order->pickup_date ) );
-		$ec_pickup_close = date( apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), strtotime( $order->pickup_date . ' +1 hour' ) );
+		$ec_pickup_open  = wp_easycart_pickup::text( $order->pickup_date, apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ) );
+		$ec_pickup_close = wp_easycart_pickup::text( $order->pickup_date, apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), ' +1 hour' );
 		echo esc_html(
 			str_replace(
 				'[pickup_date]',
@@ -144,6 +152,7 @@ $wpec_confirmation = class_exists( 'wp_easycart_order_confirmation' ) && wp_easy
 		);
 		?> 
 	</div>
+	<?php } ?>
 	<?php if ( $order->location_id ) { ?>
 		<?php $location = $order->get_location(); ?>
 		<?php if ( is_object( $location ) ) { ?>
@@ -205,10 +214,10 @@ $wpec_confirmation = class_exists( 'wp_easycart_order_confirmation' ) && wp_easy
 		<?php }?>
 	<?php }?>
 <?php } ?>
-<?php if ( $order->includes_restaurant_type ) { ?>
+<?php if ( $order->includes_restaurant_type && '' !== wp_easycart_pickup::text( $order->pickup_time, 'Y' ) ) { /* 6.0.7 */ ?>
 <div class="ec_cart_notice_row" style="margin-bottom:20px;">
 	<?php
-	$ec_pickup_time = date( apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ), strtotime( $order->pickup_time ) );
+	$ec_pickup_time = wp_easycart_pickup::text( $order->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
 	echo esc_html(
 		str_replace(
 			'[pickup_time]',

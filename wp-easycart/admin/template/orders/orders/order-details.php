@@ -107,7 +107,47 @@ if ( $wpec_packing ) {
 $wpec_screen_data = array(
 	'order_id' => (int) $this->order->order_id,
 	'money'    => wp_easycart_admin_order_screen::money_config(),
+	/* 6.0.7: a paid status on an order that still owes asks what was received; Correct on a payment recorded by mistake. */
+	'pay'      => method_exists( 'wp_easycart_admin_order_screen', 'pay_config' ) ? array_merge(
+		wp_easycart_admin_order_screen::pay_config( $this->order, $wpec_pay_sum ),
+		array( 'balance' => $wpec_pay_sum ? round( (float) $wpec_pay_sum['balance'], 2 ) : 0 )
+	) : array(),
 	'text'     => array(
+		/* translators: %s: order status name. */
+		'pay_title'         => __( 'Set the status to %s?', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'pay_body'          => __( 'This order still owes %s. How much did the customer pay?', 'wp-easycart' ),
+		/* translators: 1: amount still owed, 2: deposit already received. */
+		'pay_body_deposit'  => __( 'This order still owes %1$s; a %2$s deposit was received before. How much did the customer pay now?', 'wp-easycart' ),
+		'pay_amount'        => __( 'Amount received', 'wp-easycart' ),
+		'pay_note'          => __( 'Note or reference (optional)', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'pay_yes_full'      => __( 'Record %s and mark paid', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'pay_yes_deposit'   => __( 'Record a %s deposit', 'wp-easycart' ),
+		/* translators: %s: order status name. */
+		'pay_says_full'     => __( 'The order is paid in full and becomes %s.', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'pay_says_deposit'  => __( 'A deposit: the order keeps its status and still owes %s.', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'pay_says_over'     => __( 'That’s %s more than the order owes, so it will show a refund due.', 'wp-easycart' ),
+		'pay_need_amount'   => __( 'Enter the amount received.', 'wp-easycart' ),
+		'pay_failed'        => __( 'The payment could not be recorded. Reload the page and try again.', 'wp-easycart' ),
+		'fix_title'         => __( 'Correct this payment', 'wp-easycart' ),
+		'fix_body'          => __( 'For a payment recorded by mistake. Nothing is charged or sent back: to give the customer money back, use Refund.', 'wp-easycart' ),
+		'fix_body_free'     => __( 'For a payment recorded by mistake. Nothing is charged or sent back: to give the customer money back, use Refund. To record another amount, remove this one, then set the status again and enter what was received.', 'wp-easycart' ),
+		'fix_amount'        => __( 'The payment should be', 'wp-easycart' ),
+		'fix_note'          => __( 'Why (optional, shown in the activity)', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'fix_remove'        => __( 'Remove this %s payment', 'wp-easycart' ),
+		'fix_yes'           => __( 'Save correction', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'fix_says_owes'     => __( 'The order will owe %s.', 'wp-easycart' ),
+		'fix_says_paid'     => __( 'The order stays paid in full.', 'wp-easycart' ),
+		'fix_if_removed'    => __( 'If you remove it:', 'wp-easycart' ),
+		/* translators: %s: amount. */
+		'fix_says_over'     => __( 'The order will show a refund due of %s.', 'wp-easycart' ),
+		'fix_failed'        => __( 'The payment could not be corrected. Reload the page and try again.', 'wp-easycart' ),
 		'saving'            => __( 'Saving…', 'wp-easycart' ),
 		'saved'             => __( 'Saved', 'wp-easycart' ),
 		'failed'            => __( 'This change could not be saved. Reload the page and try again.', 'wp-easycart' ),
@@ -377,6 +417,7 @@ $wpec_screen_data = array(
 				'nonce'             => wp_create_nonce( 'wp-easycart-ecv2-order-email-' . (int) $this->order->order_id ),
 				'pro'               => class_exists( 'wp_easycart_documents' ) && wp_easycart_documents::pro_enabled(),
 				'pro_badge'         => class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::badge_for( 'documents' ) : ( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : 'Pro' ),
+				'pro_update'        => class_exists( 'wp_easycart_admin_upsell' ) && 'is-update' === wp_easycart_admin_upsell::chip_state( wp_easycart_admin_upsell::badge_for( 'documents' ) ), /* 6.0.7: an Update chip keeps its own look */
 				'send_title'        => __( 'Send email', 'wp-easycart' ),
 				'kind_label'        => __( 'Email', 'wp-easycart' ),
 				'kind_receipt'      => __( 'Order receipt', 'wp-easycart' ),
@@ -756,6 +797,11 @@ $wpec_screen_data = array(
 				'cancelled' => array( 'is-muted', __( 'Canceled', 'wp-easycart' ) ),
 			);
 			$wpec_pay_chip      = isset( $wpec_pay_chips[ $wpec_pay_state ] ) ? $wpec_pay_chips[ $wpec_pay_state ] : null;
+			/* 6.0.7: an order not paid yet with a deposit recorded ( wp_easycart_order_payments::summary()'s deposit ). */
+			$wpec_pay_deposit   = $wpec_pay_sum && ! empty( $wpec_pay_sum['deposit'] );
+			if ( $wpec_pay_deposit ) {
+				$wpec_pay_chip = array( 'is-warn', __( 'Deposit paid', 'wp-easycart' ) );
+			}
 			?>
 			<div class="ecdv2-card ecodv2-card-totals ecodv2-o-payment">
 				<div class="ecdv2-card-header">
@@ -802,7 +848,7 @@ $wpec_screen_data = array(
 					<div class="ecodv2-figures<?php echo $wpec_fig_due ? ' is-due' : ''; ?>" id="ecodv2_figures">
 						<?php if ( $wpec_fig_due ) { ?>
 						<div class="ecodv2-figure"><span class="ecodv2-figure-label"><?php esc_html_e( 'Order total', 'wp-easycart' ); ?></span><span class="ecodv2-figure-amt" data-ecodv2-mirror="ec_admin_order_details_totals_grand_total"><?php echo esc_html( wp_easycart_admin_order_screen::money( $this->order->grand_total ) ); ?></span></div>
-						<div class="ecodv2-figure"><span class="ecodv2-figure-label"><?php esc_html_e( 'Paid', 'wp-easycart' ); ?></span><span class="ecodv2-figure-amt"<?php if ( $wpec_fig_recorded ) { ?> data-ecodv2-mirror="ec_admin_order_details_totals_paid"<?php } ?>><?php echo esc_html( wp_easycart_admin_order_screen::money( $wpec_fig_paid ) ); ?></span><?php if ( '' !== $wpec_fig_how && $wpec_fig_paid >= 0.005 ) { ?><span class="ecodv2-figure-sub"><?php echo esc_html( $wpec_fig_how ); ?></span><?php } ?></div>
+						<div class="ecodv2-figure"><span class="ecodv2-figure-label"><?php echo $wpec_pay_deposit ? esc_html__( 'Deposit', 'wp-easycart' ) : esc_html__( 'Paid', 'wp-easycart' ); ?></span><span class="ecodv2-figure-amt"<?php if ( $wpec_fig_recorded ) { ?> data-ecodv2-mirror="ec_admin_order_details_totals_paid"<?php } ?>><?php echo esc_html( wp_easycart_admin_order_screen::money( $wpec_fig_paid ) ); ?></span><?php if ( '' !== $wpec_fig_how && $wpec_fig_paid >= 0.005 && ! $wpec_pay_deposit ) { ?><span class="ecodv2-figure-sub"><?php echo esc_html( $wpec_fig_how ); ?></span><?php } ?></div>
 						<div class="ecodv2-figure is-due"><span class="ecodv2-figure-label"<?php if ( $wpec_fig_recorded ) { ?> data-ecodv2-mirror-text="ec_admin_order_details_totals_balance_label"<?php } ?>><?php echo esc_html( $wpec_fig_recorded && 'partial' === $wpec_pay_sum['state'] ? __( 'Balance due', 'wp-easycart' ) : __( 'Amount due', 'wp-easycart' ) ); ?></span><span class="ecodv2-figure-amt"<?php if ( $wpec_fig_recorded ) { ?> data-ecodv2-mirror="ec_admin_order_details_totals_balance"<?php } ?>><?php echo esc_html( wp_easycart_admin_order_screen::money( $wpec_fig_recorded ? $wpec_pay_sum['due'] : $this->order->grand_total ) ); ?></span></div>
 						<?php } else { ?>
 						<div class="ecodv2-figure"><span class="ecodv2-figure-label"><?php esc_html_e( 'Charged', 'wp-easycart' ); ?></span><span class="ecodv2-figure-amt"<?php if ( $wpec_fig_recorded ) { ?> data-ecodv2-mirror="ec_admin_order_details_totals_paid"<?php } ?>><?php echo esc_html( wp_easycart_admin_order_screen::money( $wpec_fig_paid ) ); ?></span><?php if ( '' !== $wpec_fig_how ) { ?><span class="ecodv2-figure-sub"><?php echo esc_html( $wpec_fig_how ); ?></span><?php } ?></div>
@@ -1000,7 +1046,7 @@ $wpec_screen_data = array(
 								$wpec_pay_amount = ( 'overpaid' === $wpec_pay_sum['state'] ) ? $wpec_pay_sum['over'] : $wpec_pay_sum['due'];
 								?>
 							<div class="ecodv2-trow ecodv2-trow-paid<?php echo ( $wpec_pay_sum['paid'] < 0.005 ) ? ' ec_admin_initial_hide' : ''; ?>" id="ec_admin_order_details_totals_paid_row">
-								<div class="ecodv2-trow-label"><?php esc_html_e( 'Paid by customer', 'wp-easycart' ); ?></div>
+								<div class="ecodv2-trow-label"><?php echo $wpec_pay_deposit ? esc_html__( 'Deposit received', 'wp-easycart' ) : esc_html__( 'Paid by customer', 'wp-easycart' ); ?></div>
 								<div class="ecodv2-trow-total"><?php echo wp_easycart_admin_order_screen::amount_html( 'ec_admin_order_details_totals_paid', $wpec_pay_sum['paid'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- amount_html() escapes. ?></div>
 							</div>
 							<?php } ?>
@@ -1037,10 +1083,25 @@ $wpec_screen_data = array(
 								 */
 								do_action( 'wp_easycart_admin_order_details_payments', $this->order, $wpec_pay_sum );
 							}
+							/* 6.0.7: a deposit or payment taken outside the store, on an order not paid yet, is recorded with WP EasyCart PRO
+							   6.0.7's Record payment ( it answers the filter ). Otherwise the button opens the plans, or Update for an older PRO. */
+							if ( $wpec_pay_sum && $wpec_pay_sum['recorded'] && empty( $this->order->is_approved ) && in_array( $wpec_pay_sum['state'], array( 'unpaid', 'partial' ), true ) && class_exists( 'wp_easycart_order_pay' ) && 'payable' === wp_easycart_order_pay::state( $this->order ) && ! apply_filters( 'wp_easycart_admin_order_records_deposits', false, $this->order ) ) {
+								?>
+							<div class="ecodv2-record-pay-locked">
+								<button type="button" class="ecv2-btn ecv2-btn-sm" onclick="ecodv2_locked( 'payments' ); return false;"><span class="dashicons dashicons-money-alt" aria-hidden="true"></span> <?php esc_html_e( 'Record payment', 'wp-easycart' ); ?> <span class="ecodv2-pro-pill"><?php echo esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : __( 'Pro/Premium', 'wp-easycart' ) ); ?></span></button>
+							</div>
+								<?php
+							}
 							/* 6.0.2: an order paid more than once lists each payment, what was refunded from it and how a refund
 							   of it goes back ( wp_easycart_order_refunds ). */
 							$wpec_payments = class_exists( 'wp_easycart_order_refunds' ) ? wp_easycart_order_refunds::payments( $this->order ) : array();
-							if ( count( $wpec_payments ) > 1 ) {
+							/* 6.0.7: a payment recorded by hand ( or by a paid status ) can be corrected, so the list shows even for one. */
+							$wpec_fixable = ! in_array( (int) $this->order->orderstatus_id, array( 16, 19 ), true ) && method_exists( 'wp_easycart_admin_order_screen', 'back_status' );
+							$wpec_fix_any = false;
+							foreach ( $wpec_payments as $wpec_payment ) {
+								$wpec_fix_any = $wpec_fix_any || ( $wpec_fixable && ! empty( $wpec_payment['correctable'] ) );
+							}
+							if ( count( $wpec_payments ) > 1 || $wpec_fix_any ) {
 								?>
 							<div class="ecodv2-payments" id="ecodv2_payments">
 								<div class="ecodv2-payments-title"><?php esc_html_e( 'Payments', 'wp-easycart' ); ?></div>
@@ -1048,18 +1109,24 @@ $wpec_screen_data = array(
 								foreach ( $wpec_payments as $wpec_payment ) {
 									$wpec_payment_at   = strtotime( $wpec_payment['date'] . ' UTC' );
 									$wpec_payment_date = $wpec_payment_at ? ( function_exists( 'wp_date' ) ? wp_date( get_option( 'date_format' ), $wpec_payment_at ) : gmdate( 'Y-m-d', $wpec_payment_at ) ) : '';
-									$wpec_payment_meta = array_filter( array( $wpec_payment['kind'], $wpec_payment_date, $wpec_payment['reference'] ) );
+									$wpec_payment_fix  = $wpec_fixable && ! empty( $wpec_payment['correctable'] );
+									$wpec_payment_meta = array_filter( array( $wpec_payment['kind'], $wpec_payment_date, $wpec_payment['reference'], ! empty( $wpec_payment['corrected'] ) ? __( 'Corrected', 'wp-easycart' ) : '' ) );
 									?>
 								<div class="ecodv2-payment is-<?php echo esc_attr( $wpec_payment['route'] ); ?>">
 									<div class="ecodv2-payment-main">
 										<span class="ecodv2-payment-name"><?php echo esc_html( $wpec_payment['name'] ); ?></span>
 										<span class="ecodv2-payment-meta"><?php echo esc_html( implode( ' · ', $wpec_payment_meta ) ); ?></span>
+										<?php if ( ! $wpec_payment_fix ) { ?>
 										<span class="ecodv2-payment-note"><?php echo esc_html( $wpec_payment['note'] ); ?></span>
+										<?php } ?>
 									</div>
 									<div class="ecodv2-payment-amounts">
 										<span class="ecodv2-payment-amount"><?php echo esc_html( wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( $wpec_payment['amount'] ) ) ); ?></span>
 										<?php if ( $wpec_payment['refunded'] >= 0.005 ) { ?>
 										<span class="ecodv2-payment-refunded"><?php echo esc_html( sprintf( /* translators: %s: amount. */ __( 'Refunded %s', 'wp-easycart' ), wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( $wpec_payment['refunded'] ) ) ) ); ?></span>
+										<?php } ?>
+										<?php if ( $wpec_payment_fix ) { ?>
+										<button type="button" class="ecodv2-payment-fix" data-payment-id="<?php echo (int) $wpec_payment['id']; ?>" data-amount="<?php echo esc_attr( number_format( (float) $wpec_payment['amount'], 2, '.', '' ) ); ?>" data-name="<?php echo esc_attr( $wpec_payment['name'] ); ?>" data-back="<?php echo (int) wp_easycart_admin_order_screen::back_status( $this->order, $wpec_payment ); ?>" onclick="ecodv2_fix_payment( this ); return false;" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: payment name, 2: amount. */ __( 'Correct %1$s of %2$s', 'wp-easycart' ), $wpec_payment['name'], wp_strip_all_tags( $GLOBALS['currency']->get_currency_display( $wpec_payment['amount'] ) ) ) ); ?>"><span class="dashicons dashicons-edit" aria-hidden="true"></span> <?php esc_html_e( 'Correct', 'wp-easycart' ); ?></button>
 										<?php } ?>
 									</div>
 								</div>
@@ -1620,6 +1687,12 @@ $wpec_screen_data = array(
 			<button type="button" class="ecv2-btn ecv2-btn-primary" id="ecodv2_confirm_yes"></button>
 		</div>
 	</div>
+	<?php
+	/* 6.0.7: what was received when a paid status is chosen on an order that still owes, and Correct on a payment. */
+	if ( method_exists( 'wp_easycart_admin_order_screen', 'print_pay_dialog' ) ) {
+		wp_easycart_admin_order_screen::print_pay_dialog();
+	}
+	?>
 
 	<?php /* Full activity history drawer — a copy of the inline timeline. */ ?>
 	<div class="ecodv2-hdrawer-backdrop" id="ecodv2_history_backdrop" onclick="ecodv2_close_history_drawer(); return false;"></div>

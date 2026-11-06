@@ -18,6 +18,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! function_exists( 'wp_easycart_settings_design_render_popup_moved' ) ) {
+	/**
+	 * The Newsletter popup section's signpost ( 6.0.7: the popup moved to Settings › Email marketing ).
+	 *
+	 * @param array $page    Page declaration.
+	 * @param array $section Section declaration.
+	 */
+	function wp_easycart_settings_design_render_popup_moved( $page, $section ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- the engine's section 'render' signature.
+		$on  = function_exists( 'get_option' ) && get_option( 'ec_option_enable_newsletter_popup' );
+		$url = function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=wp-easycart-settings&subpage=newsletter-services' ) : '';
+		echo '<p class="ecst-row-desc" style="margin:0;">' . esc_html( $on ? __( 'The popup is on.', 'wp-easycart' ) : __( 'The popup is off.', 'wp-easycart' ) ) . ' ' . esc_html__( 'It is set on Settings › Email marketing, with every other place shoppers sign up.', 'wp-easycart' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Open Email marketing', 'wp-easycart' ) . '</a></p>';
+	}
+}
+
 if ( ! function_exists( 'ecv2_design_font_options' ) ) {
 	/** Google font families from the bundled list, plus "theme default" and "custom". */
 	function ecv2_design_font_options() {
@@ -112,6 +126,34 @@ if ( ! function_exists( 'ecv2_design_cart_look_note' ) ) {
 	 * wp-easycart-data ) or of the stylesheet made before 6.0.6, which keep the table ( ec_cartpage::cart_page_template() ). Nothing
 	 * otherwise, so the row hides.
 	 */
+	/**
+	 * Settings › Design › Match my theme: what the theme gives the store ( 6.0.7, wp_easycart_classic_theme ).
+	 */
+	function ecv2_design_match_theme_note() {
+		if ( ! class_exists( 'wp_easycart_classic_theme' ) || ! wp_easycart_classic_theme::load() ) {
+			return;
+		}
+		$labels = array(
+			'main-color'    => __( 'Accent', 'wp-easycart' ),
+			'text-color'    => __( 'Text', 'wp-easycart' ),
+			'heading-color' => __( 'Headings', 'wp-easycart' ),
+			'surface-color' => __( 'Background', 'wp-easycart' ),
+			'button-bg'     => __( 'Buttons', 'wp-easycart' ),
+			'font-main'     => __( 'Text font', 'wp-easycart' ),
+			'font-heading'  => __( 'Headings font', 'wp-easycart' ),
+		);
+		$theme  = wp_get_theme();
+		$found  = WP_EasyCart_Tokens::theme();
+		$rows   = array();
+		foreach ( $labels as $key => $label ) {
+			if ( isset( $found[ $key ] ) ) {
+				$rows[] = '<li><strong>' . esc_html( $label ) . '</strong> ' . esc_html( wp_easycart_classic_theme::words( $found[ $key ][0] ) ) . '</li>';
+			}
+		}
+		echo '<p>' . esc_html( sprintf( /* translators: %s: theme */ __( 'Your theme: %s.', 'wp-easycart' ), $theme->get( 'Name' ) ) ) . ' ';
+		echo $rows ? esc_html__( 'The store takes these from it, and your Main and Second colors where it says nothing:', 'wp-easycart' ) . '</p><ul>' . implode( '', $rows ) . '</ul>' : esc_html__( 'It doesn’t say which colors and fonts it uses, so the store takes your Main and Second colors below, the text color around it and your theme’s fonts.', 'wp-easycart' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each row escaped above.
+	}
+
 	function ecv2_design_cart_look_note() {
 		if ( ! class_exists( 'ec_cartpage' ) || ! method_exists( 'ec_cartpage', 'cart_template_copy' ) || ! class_exists( 'wp_easycart_admin' ) ) {
 			return;
@@ -168,8 +210,24 @@ return array(
 
 		'colors' => array(
 			'title'  => __( 'Store colors', 'wp-easycart' ),
-			'hint'   => __( 'Brand colors, text on dark sites and corner style', 'wp-easycart' ),
+			'hint'   => __( 'Match your theme, brand colors, text on dark sites and corner style', 'wp-easycart' ),
 			'fields' => array(
+				/* 6.0.7: the store in the theme's colours and fonts ( wp_easycart_classic_theme ). On for a new store ( seed_new_store() ); never saved = off. */
+				'ec_option_match_theme' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Match my theme', 'wp-easycart' ),
+					'desc'     => __( 'Store pages take your theme’s colors and fonts: product cards, prices, buttons, titles, labels and checkout follow it and stay readable. Main color and Second color are used where your theme sets none.', 'wp-easycart' ),
+					'default'  => 0,
+					'keywords' => array( 'theme colors', 'match theme', 'fonts', 'look like my site', 'brand', 'style' ),
+					'legacy'   => array( 'page' => 'design', 'section' => 'Store Colors', 'label' => '( new in 6.0.7 )' ),
+				),
+				'ecst_match_theme_status' => array(
+					'type'      => 'html',
+					'label'     => __( 'What your theme gives', 'wp-easycart' ),
+					'parent'    => 'ec_option_match_theme',
+					'show_when' => '1',
+					'render'    => 'ecv2_design_match_theme_note',
+				),
 				'ec_option_details_main_color' => array(
 					'type'     => 'color',
 					'label'    => __( 'Main color', 'wp-easycart' ),
@@ -244,9 +302,16 @@ return array(
 		),
 
 		'product-listings' => array(
-			'title'  => __( 'Product listings', 'wp-easycart' ),
-			'hint'   => __( 'How products look on store and category pages', 'wp-easycart' ),
-			'fields' => array(
+			'title'    => __( 'Product listings', 'wp-easycart' ),
+			'hint'     => __( 'How products look on store and category pages', 'wp-easycart' ),
+			/* 6.0.7: the five screen sizes are one row ( they were one row each, four behind advanced ). */
+			'clusters' => array(
+				'listing_columns' => array(
+					'title' => __( 'Products per row', 'wp-easycart' ),
+					'hint'  => __( 'On each screen size. More columns means smaller pictures.', 'wp-easycart' ),
+				),
+			),
+			'fields'   => array(
 				'ec_option_default_product_type' => array(
 					'type'     => 'select',
 					'label'    => __( 'Product layout', 'wp-easycart' ),
@@ -262,6 +327,21 @@ return array(
 					),
 					'keywords' => array( 'grid', 'list', 'card', 'display type' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => 'Product Display Type' ),
+				),
+				/* 6.0.7: every card's photo in one frame ( wp_easycart_classic_theme::shape() ), the café's mixed photos made a ragged grid. */
+				'ec_option_card_photo_shape' => array(
+					'type'     => 'pills',
+					'label'    => __( 'Card photo shape', 'wp-easycart' ),
+					'desc'     => __( 'Every product card shows its photo in the same frame, filled edge to edge. Original keeps each photo’s own shape and the photo heights below.', 'wp-easycart' ),
+					'default'  => 'original',
+					'options'  => array(
+						'original'  => __( 'Original', 'wp-easycart' ),
+						'square'    => __( 'Square', 'wp-easycart' ),
+						'portrait'  => __( 'Portrait ( 4:5 )', 'wp-easycart' ),
+						'landscape' => __( 'Landscape ( 4:3 )', 'wp-easycart' ),
+					),
+					'keywords' => array( 'image shape', 'aspect ratio', 'square photos', 'crop', 'thumbnail' ),
+					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => '( new in 6.0.7 )' ),
 				),
 				'ec_option_default_product_align' => array(
 					'type'     => 'pills',
@@ -396,36 +476,41 @@ return array(
 					'options'  => $ecv2_design_columns_1_5,
 					'keywords' => array( 'columns', 'grid', 'desktop', 'per row' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => 'Desktop Columns' ),
+					'cluster'  => 'listing_columns',
+					'cell'     => __( 'Desktop', 'wp-easycart' ),
 				),
 				'ec_option_default_laptop_columns' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on tablet ( landscape )', 'wp-easycart' ),
 					'desc'     => __( 'Products per row on a sideways tablet or small laptop.', 'wp-easycart' ),
 					'default'  => '3',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_5,
 					'keywords' => array( 'columns', 'tablet', 'landscape', 'laptop' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => 'Tablet Landscape Columns' ),
+					'cluster'  => 'listing_columns',
+					'cell'     => __( 'Tablet ( landscape )', 'wp-easycart' ),
 				),
 				'ec_option_default_tablet_wide_columns' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on tablet ( portrait )', 'wp-easycart' ),
 					'desc'     => __( 'Products per row on an upright tablet.', 'wp-easycart' ),
 					'default'  => '2',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_5,
 					'keywords' => array( 'columns', 'tablet', 'portrait' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => 'Tablet Portrait Columns' ),
+					'cluster'  => 'listing_columns',
+					'cell'     => __( 'Tablet ( portrait )', 'wp-easycart' ),
 				),
 				'ec_option_default_tablet_columns' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on phone ( landscape )', 'wp-easycart' ),
 					'desc'     => __( 'Products per row on a sideways phone.', 'wp-easycart' ),
 					'default'  => '2',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_5,
 					'keywords' => array( 'columns', 'phone', 'landscape', 'mobile' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => 'Smartphone Landscape Columns' ),
+					'cluster'  => 'listing_columns',
+					'cell'     => __( 'Phone ( landscape )', 'wp-easycart' ),
 				),
 				'ec_option_default_smartphone_columns' => array(
 					'type'     => 'select',
@@ -435,6 +520,8 @@ return array(
 					'options'  => $ecv2_design_columns_1_5,
 					'keywords' => array( 'columns', 'phone', 'portrait', 'mobile' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => 'Smartphone Portrait Columns' ),
+					'cluster'  => 'listing_columns',
+					'cell'     => __( 'Phone', 'wp-easycart' ),
 				),
 				'ec_option_default_dynamic_sizing' => array(
 					'type'     => 'toggle',
@@ -508,9 +595,15 @@ return array(
 		),
 
 		'product-page' => array(
-			'title'  => __( 'Product page', 'wp-easycart' ),
-			'hint'   => __( 'Gallery beside or above the details, per screen size', 'wp-easycart' ),
-			'fields' => array(
+			'title'    => __( 'Product page', 'wp-easycart' ),
+			'hint'     => __( 'Gallery beside or above the details, per screen size', 'wp-easycart' ),
+			'clusters' => array(
+				'details_columns' => array(
+					'title' => __( 'Columns on the product page', 'wp-easycart' ),
+					'hint'  => __( '2 puts the pictures beside the details; 1 puts them above.', 'wp-easycart' ),
+				),
+			),
+			'fields'   => array(
 				'ec_option_details_columns_desktop' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on desktop', 'wp-easycart' ),
@@ -519,36 +612,41 @@ return array(
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'product details', 'columns', 'desktop', 'gallery' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Details Design Options', 'label' => 'Product Details: Desktop Columns' ),
+					'cluster'  => 'details_columns',
+					'cell'     => __( 'Desktop', 'wp-easycart' ),
 				),
 				'ec_option_details_columns_laptop' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on tablet ( landscape )', 'wp-easycart' ),
 					'desc'     => __( 'Gallery beside ( 2 ) or above ( 1 ) the details on a sideways tablet or small laptop.', 'wp-easycart' ),
 					'default'  => '2',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'product details', 'columns', 'tablet', 'laptop' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Details Design Options', 'label' => 'Product Details: Tablet Landscape Columns' ),
+					'cluster'  => 'details_columns',
+					'cell'     => __( 'Tablet ( landscape )', 'wp-easycart' ),
 				),
 				'ec_option_details_columns_tablet_wide' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on tablet ( portrait )', 'wp-easycart' ),
 					'desc'     => __( 'Gallery beside ( 2 ) or above ( 1 ) the details on an upright tablet.', 'wp-easycart' ),
 					'default'  => '1',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'product details', 'columns', 'tablet', 'portrait' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Details Design Options', 'label' => 'Product Details: Tablet Portrait Columns' ),
+					'cluster'  => 'details_columns',
+					'cell'     => __( 'Tablet ( portrait )', 'wp-easycart' ),
 				),
 				'ec_option_details_columns_tablet' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on phone ( landscape )', 'wp-easycart' ),
 					'desc'     => __( 'Gallery beside ( 2 ) or above ( 1 ) the details on a sideways phone.', 'wp-easycart' ),
 					'default'  => '1',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'product details', 'columns', 'phone', 'landscape' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Details Design Options', 'label' => 'Product Details: Smartphone Landscape Columns' ),
+					'cluster'  => 'details_columns',
+					'cell'     => __( 'Phone ( landscape )', 'wp-easycart' ),
 				),
 				'ec_option_details_columns_smartphone' => array(
 					'type'     => 'select',
@@ -558,6 +656,8 @@ return array(
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'product details', 'columns', 'phone', 'mobile' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Details Design Options', 'label' => 'Product Details: Smartphone Portrait Columns' ),
+					'cluster'  => 'details_columns',
+					'cell'     => __( 'Phone', 'wp-easycart' ),
 				),
 			),
 		),
@@ -566,6 +666,12 @@ return array(
 			'title'   => __( 'Cart & checkout look', 'wp-easycart' ),
 			'hint'    => __( 'The cart page’s look, fitting the cart to your theme, and the order summary beside or below the cart and checkout form per screen size', 'wp-easycart' ),
 			'enqueue' => array( 'wp_easycart_admin_cart_fit', 'enqueue' ),
+			'clusters' => array(
+				'cart_columns' => array(
+					'title' => __( 'Columns in the cart and checkout', 'wp-easycart' ),
+					'hint'  => __( '2 puts the order summary beside the cart and the checkout form; 1 puts it below.', 'wp-easycart' ),
+				),
+			),
 			'fields'  => array(
 				/* 6.0.6 ( Matt: "the one on the single page layout looks so much better, we can just use that design by default" ): the classic
 				   checkout's cart page in the one-page checkout's cart look ( ec_cart_modern.php ), or the table ( ec_cart.php ). Never saved = modern,
@@ -620,36 +726,41 @@ return array(
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'cart', 'checkout', 'columns', 'desktop' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Cart Design Options', 'label' => 'Cart Page Columns: Desktop' ),
+					'cluster'  => 'cart_columns',
+					'cell'     => __( 'Desktop', 'wp-easycart' ),
 				),
 				'ec_option_cart_columns_laptop' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on tablet ( landscape )', 'wp-easycart' ),
 					'desc'     => __( 'Summary beside ( 2 ) or below ( 1 ) the form on a sideways tablet or small laptop.', 'wp-easycart' ),
 					'default'  => '2',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'cart', 'checkout', 'columns', 'tablet' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Cart Design Options', 'label' => 'Cart Page Columns: Tablet Horizontal' ),
+					'cluster'  => 'cart_columns',
+					'cell'     => __( 'Tablet ( landscape )', 'wp-easycart' ),
 				),
 				'ec_option_cart_columns_tablet_wide' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on tablet ( portrait )', 'wp-easycart' ),
 					'desc'     => __( 'Summary beside ( 2 ) or below ( 1 ) the form on an upright tablet.', 'wp-easycart' ),
 					'default'  => '1',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'cart', 'checkout', 'columns', 'tablet' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Cart Design Options', 'label' => 'Cart Page Columns: Tablet Vertical' ),
+					'cluster'  => 'cart_columns',
+					'cell'     => __( 'Tablet ( portrait )', 'wp-easycart' ),
 				),
 				'ec_option_cart_columns_tablet' => array(
 					'type'     => 'select',
 					'label'    => __( 'Columns on phone ( landscape )', 'wp-easycart' ),
 					'desc'     => __( 'Summary beside ( 2 ) or below ( 1 ) the form on a sideways phone.', 'wp-easycart' ),
 					'default'  => '1',
-					'advanced' => true,
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'cart', 'checkout', 'columns', 'phone' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Cart Design Options', 'label' => 'Cart Page Columns: Phone Horizontal' ),
+					'cluster'  => 'cart_columns',
+					'cell'     => __( 'Phone ( landscape )', 'wp-easycart' ),
 				),
 				'ec_option_cart_columns_smartphone' => array(
 					'type'     => 'select',
@@ -659,6 +770,8 @@ return array(
 					'options'  => $ecv2_design_columns_1_2,
 					'keywords' => array( 'cart', 'checkout', 'columns', 'phone', 'mobile' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Cart Design Options', 'label' => 'Cart Page Columns: Phone Vertical' ),
+					'cluster'  => 'cart_columns',
+					'cell'     => __( 'Phone', 'wp-easycart' ),
 				),
 			),
 		),
@@ -692,19 +805,14 @@ return array(
 			),
 		),
 
+		/* 6.0.7: the popup moved to Settings › Email marketing ( D3 / D15 of the remaining settings plan ); a signpost here. */
 		'newsletter-popup' => array(
-			'title'  => __( 'Newsletter popup', 'wp-easycart' ),
-			'hint'   => __( 'A sign-up form that opens over the page for new visitors', 'wp-easycart' ),
-			'fields' => array(
-				'ec_option_enable_newsletter_popup' => array(
-					'type'     => 'toggle',
-					'label'    => __( 'Show the newsletter sign-up popup', 'wp-easycart' ),
-					'desc'     => __( 'Opens a name and email form on every page until the visitor closes or submits it; it then stays hidden on that browser. Sign-ups appear under Users › Subscribers.', 'wp-easycart' ),
-					'default'  => 0,
-					'keywords' => array( 'newsletter', 'popup', 'subscribe', 'mailing list' ),
-					'legacy'   => array( 'page' => 'miscellaneous', 'section' => 'Additional Options', 'label' => 'Newsletter Popup' ),
-				),
-			),
+			'title'    => __( 'Newsletter popup', 'wp-easycart' ),
+			'hint'     => __( 'Now on Settings › Email marketing, with the other places shoppers sign up', 'wp-easycart' ),
+			'moved_to' => 'newsletter-services',
+			'keywords' => array( 'newsletter', 'popup', 'subscribe', 'mailing list' ),
+			'fields'   => array(),
+			'render'   => 'wp_easycart_settings_design_render_popup_moved',
 		),
 
 		'custom-css' => array(

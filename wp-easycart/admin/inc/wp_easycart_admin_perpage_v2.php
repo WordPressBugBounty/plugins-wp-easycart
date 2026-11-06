@@ -70,19 +70,27 @@ if ( ! class_exists( 'wp_easycart_admin_perpage_v2' ) ) :
 			return true;
 		}
 
-		public function output() {
+		/**
+		 * The list. 6.0.7: $embed draws it in the Page sizes dialog of Settings › Products ( no page header and no paging
+		 * switches: that page's own switches sit beside the dialog's button ).
+		 *
+		 * @param bool $embed Drawn inside a dialog.
+		 */
+		public function output( $embed = false ) {
 			$vals = self::values();
 			$paging = (bool) get_option( 'ec_option_enable_product_paging' );
 			$menu = (bool) get_option( 'ec_option_enable_product_paging_per_page' );
 			$docs = wp_easycart_admin()->helpsystem->print_docs_url( 'settings', 'per-page-options', 'per-page-options' );
 			$highlight = isset( $_GET['perpage_id'] ) ? (int) $_GET['perpage_id'] : 0;
 			?>
-			<div class="ecv2-wrap ecsl-wrap" id="ecperpage" data-nonce="<?php echo esc_attr( wp_create_nonce( self::NONCE ) ); ?>">
+			<div class="ecv2-wrap ecsl-wrap<?php echo $embed ? ' is-embedded' : ''; ?>" id="ecperpage" data-nonce="<?php echo esc_attr( wp_create_nonce( self::NONCE ) ); ?>">
+				<?php if ( ! $embed ) : ?>
 				<div class="ecv2-page-header">
 					<div class="ecv2-page-header-left"><h1 class="ecv2-page-title"><?php esc_html_e( 'Per Page Options', 'wp-easycart' ); ?></h1><span class="ecv2-record-count" id="ecperpage_count"><?php echo esc_html( sprintf( _n( '%d value', '%d values', count( $vals ), 'wp-easycart' ), count( $vals ) ) ); ?></span></div>
 					<div class="ecv2-page-header-right"><a href="<?php echo esc_url( $docs ); ?>" target="_blank" class="ecv2-help-link"><span class="dashicons dashicons-editor-help"></span> <?php esc_html_e( 'Help', 'wp-easycart' ); ?></a></div>
 				</div>
-				<?php if ( ! $paging ) { ?><div class="ecos-note"><span class="dashicons dashicons-warning"></span><div><b><?php esc_html_e( 'Pagination is off', 'wp-easycart' ); ?></b> — <?php esc_html_e( 'all products show on one page and these values are not used.', 'wp-easycart' ); ?> <a href="#" onclick="ecperpage.option( 'ec_option_enable_product_paging', 1, this ); return false;"><?php esc_html_e( 'Turn pagination on', 'wp-easycart' ); ?></a></div></div><?php } ?>
+				<?php endif; ?>
+				<?php if ( ! $paging && ! $embed ) { ?><div class="ecos-note"><span class="dashicons dashicons-warning"></span><div><b><?php esc_html_e( 'Pagination is off', 'wp-easycart' ); ?></b> — <?php esc_html_e( 'all products show on one page and these values are not used.', 'wp-easycart' ); ?> <a href="#" onclick="ecperpage.option( 'ec_option_enable_product_paging', 1, this ); return false;"><?php esc_html_e( 'Turn pagination on', 'wp-easycart' ); ?></a></div></div><?php } ?>
 				<div class="ecsl-panel">
 					<div class="ecsl-panel-h"><h3><?php esc_html_e( 'Values shoppers can choose', 'wp-easycart' ); ?></h3><span class="ecos-hint"><?php esc_html_e( 'Shoppers start on the default value. Click the star on another value to make it the default.', 'wp-easycart' ); ?></span></div>
 					<div class="ecperpage-chips" id="ecperpage_chips">
@@ -90,12 +98,14 @@ if ( ! class_exists( 'wp_easycart_admin_perpage_v2' ) ) :
 						<span class="ecperpage-add"><input type="number" min="1" max="<?php echo (int) self::MAX; ?>" class="ecv2-input" id="ecperpage_new" placeholder="<?php esc_attr_e( 'Add…', 'wp-easycart' ); ?>" onkeydown="if ( event.key === 'Enter' ) { ecperpage.add(); return false; }"><button type="button" class="ecv2-btn ecv2-btn-sm" onclick="ecperpage.add();"><?php esc_html_e( 'Add', 'wp-easycart' ); ?></button></span>
 					</div>
 				</div>
+				<?php if ( ! $embed ) : ?>
 				<div class="ecsl-panel">
 					<div class="ecsl-panel-h"><h3><?php esc_html_e( 'How pagination behaves', 'wp-easycart' ); ?></h3><span class="ecos-hint"><?php esc_html_e( 'These live in Product settings too; they’re here because the values above depend on them.', 'wp-easycart' ); ?></span></div>
 					<label class="ecos-toggle-row"><span class="ecv2-toggle"><input type="checkbox"<?php checked( $paging ); ?> onchange="ecperpage.option( 'ec_option_enable_product_paging', this.checked ? 1 : 0, this );"><span class="ecv2-toggle-slider"></span></span><span><span class="ecos-toggle-t"><?php esc_html_e( 'Split products into pages', 'wp-easycart' ); ?></span><small><?php esc_html_e( 'Off shows every product on one page.', 'wp-easycart' ); ?></small></span></label>
 					<label class="ecos-toggle-row"><span class="ecv2-toggle"><input type="checkbox"<?php checked( $menu ); ?> onchange="ecperpage.option( 'ec_option_enable_product_paging_per_page', this.checked ? 1 : 0, this );"><span class="ecv2-toggle-slider"></span></span><span><span class="ecos-toggle-t"><?php esc_html_e( 'Let shoppers pick a page size', 'wp-easycart' ); ?></span><small><?php esc_html_e( 'Shows the per-page menu with the values above. Off always uses the default value.', 'wp-easycart' ); ?></small></span></label>
 				</div>
 				<div id="ecv2-toast-container"></div>
+				<?php endif; ?>
 			</div>
 			<?php
 		}

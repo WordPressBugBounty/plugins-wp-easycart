@@ -44,7 +44,7 @@
 .ecudv2-input-error { border-color:#ef4444 !important; }
 .ecudv2-field [hidden] { display:none !important; } /* 6.0.6: the region box or its list, whichever the country uses */
 .ecudv2-req { color:#ef4444; }
-.ecudv2-field-hint { display:block; font-size:11px; color:var(--ecv2-g400,#9ca3af); margin-top:3px; line-height:1.45; }
+.ecudv2-field-hint { display:block; font-size:11px; color:var(--ecv2-g500,#6b7280); margin-top:3px; line-height:1.45; }
 .ecudv2-field-error { display:block; font-size:11px; color:#ef4444; min-height:13px; margin-top:2px; }
 .ecudv2-textarea { resize:vertical; min-height:120px; }
 
@@ -56,7 +56,7 @@
 .ecudv2-readout-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px 16px; margin:12px 0; }
 .ecudv2-readout { display:flex; flex-direction:column; gap:2px; font-size:13px; }
 .ecudv2-readout a { text-decoration:none; }
-.ecudv2-readout-label { font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:var(--ecv2-g400,#9ca3af); font-weight:700; }
+.ecudv2-readout-label { font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:var(--ecv2-g500,#6b7280); font-weight:700; }
 .ecudv2-legacy-hash { color:#b45309; display:inline-flex; align-items:center; gap:4px; font-size:12px; }
 .ecudv2-legacy-hash .dashicons { font-size:14px; width:14px; height:14px; }
 

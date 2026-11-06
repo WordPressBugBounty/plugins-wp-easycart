@@ -383,7 +383,9 @@ if ( ! class_exists( 'wp_easycart_order_ledger' ) ) :
 				);
 			}
 			unset( self::$pending[ $order_id ] );
-			if ( $paid >= 0.005 && null === $order->paid_at ) {
+			/* 6.0.7: a deposit is money received, not the order paid: paid_at ( the Fulfillment report's start ) waits for the
+			   order to count as paid or be paid in full. */
+			if ( $paid >= 0.005 && null === $order->paid_at && ( ! class_exists( 'wp_easycart_order_payments' ) || wp_easycart_order_payments::paid_status( $order ) || $paid >= round( (float) $order->grand_total, 2 ) - 0.005 ) ) {
 				$wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET paid_at = %s WHERE order_id = %d AND paid_at IS NULL', self::now(), $order_id ) );
 			}
 
@@ -598,11 +600,23 @@ if ( ! class_exists( 'wp_easycart_order_ledger' ) ) :
 			if ( ! empty( $args['balance'] ) ) {
 				$details['balance'] = 1;
 			}
+			if ( ! empty( $args['deposit'] ) ) {
+				$details['deposit'] = 1; /* 6.0.7: a deposit on an order not paid yet */
+			}
 			if ( ! empty( $args['charge'] ) ) {
 				$details['charge'] = substr( sanitize_text_field( (string) $args['charge'] ), 0, 100 );
 			}
 			if ( ! empty( $args['card'] ) ) {
 				$details['card'] = substr( sanitize_text_field( (string) $args['card'] ), 0, 60 );
+			}
+			/* 6.0.7: the status the order had before this payment made it paid ( a correction moves it back there ), and a
+			   correction's payment ( the row it changes, wp_easycart_order_payments::correct() ). */
+			if ( ! empty( $args['from_status'] ) ) {
+				$details['from_status'] = (int) $args['from_status'];
+			}
+			if ( ! empty( $args['correction'] ) && ! empty( $args['payment_id'] ) ) {
+				$details['correction'] = 1;
+				$details['payment']    = (int) $args['payment_id'];
 			}
 			return $details;
 		}

@@ -160,7 +160,7 @@ if ( ! class_exists( 'wp_easycart_admin_search_ai' ) ) :
 
 			echo '<ul class="ecsa-lines">';
 			if ( $enabled ) {
-				self::line( true, esc_html__( 'Product pages share their price, stock, variants, barcode and reviews.', 'wp-easycart' ) );
+				self::line( true, esc_html__( 'Product pages share their price, stock, variations, barcode and reviews.', 'wp-easycart' ) );
 			} else {
 				self::line( false, '<b>' . esc_html__( 'Product details are not shared.', 'wp-easycart' ) . '</b> ' . esc_html__( 'Search engines and AI assistants only see the page text. Turn it on below unless another plugin already adds this data.', 'wp-easycart' ) );
 			}
@@ -252,7 +252,7 @@ if ( ! class_exists( 'wp_easycart_admin_search_ai' ) ) :
 		 * @since 6.0.2
 		 */
 		public static function render_attributes_locked() {
-			echo '<p class="ecsa-sub">' . esc_html__( 'Download a spreadsheet of every product and variant with its Google attributes ( product category, gender, age group, sizes ), fill them in and upload it back. Your product feed picks the changes up within the hour.', 'wp-easycart' ) . '</p>';
+			echo '<p class="ecsa-sub">' . esc_html__( 'Download a spreadsheet of every product and variation with its Google attributes ( product category, gender, age group, sizes ), fill them in and upload it back. Your product feed picks the changes up within the hour.', 'wp-easycart' ) . '</p>';
 		}
 
 		/**
@@ -758,7 +758,7 @@ if ( ! class_exists( 'wp_easycart_admin_search_ai' ) ) :
 			}
 			$link = ' <a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Open Search & AI', 'wp-easycart' ) . '</a>';
 			if ( wp_easycart_product_schema::enabled() ) {
-				self::status_row( true, esc_html__( 'Product pages share their price, stock, variants and reviews with search engines and AI assistants.', 'wp-easycart' ) );
+				self::status_row( true, esc_html__( 'Product pages share their price, stock, variations and reviews with search engines and AI assistants.', 'wp-easycart' ) );
 			} else {
 				self::status_row( false, esc_html__( 'Product details for search engines and AI assistants are switched off.', 'wp-easycart' ) . $link );
 			}
@@ -847,7 +847,7 @@ if ( ! class_exists( 'wp_easycart_admin_search_ai' ) ) :
 			echo '<div class="ecdv2-field ecdv2-field-full"><label class="ecdv2-label" for="ecdv2_sai_gtin">' . esc_html__( 'Barcode ( GTIN, UPC, EAN or ISBN )', 'wp-easycart' ) . '</label>';
 			echo '<input type="text" inputmode="numeric" id="ecdv2_sai_gtin" name="ecdv2_sai_gtin" value="' . esc_attr( $gtin ) . '" autocomplete="off"' . $sec . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec is a static attribute literal.
 			echo '<span class="ecdv2-sai-error" id="ecdv2_sai_gtin_error" role="alert" hidden></span>';
-			echo '<span class="ecdv2-field-desc">' . esc_html__( 'The number under the barcode on the packaging. Google uses it to match your product to searches. Variants keep their own barcodes on the Options tab.', 'wp-easycart' ) . '</span></div>';
+			echo '<span class="ecdv2-field-desc">' . esc_html__( 'The number under the barcode on the packaging. Google uses it to match your product to searches. Variations keep their own barcodes on the Options tab.', 'wp-easycart' ) . '</span></div>';
 
 			echo '<div class="ecdv2-field"><label class="ecdv2-label" for="ecdv2_sai_mpn">' . esc_html__( 'Manufacturer part number', 'wp-easycart' ) . '</label>';
 			echo '<input type="text" id="ecdv2_sai_mpn" name="ecdv2_sai_mpn" value="' . esc_attr( $mpn ) . '" autocomplete="off" placeholder="' . esc_attr__( 'Only if there\'s no barcode', 'wp-easycart' ) . '"' . $sec . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec is a static attribute literal.
@@ -948,10 +948,10 @@ if ( ! class_exists( 'wp_easycart_admin_search_ai' ) ) :
 					}
 				}
 				/* translators: %d: number of variants. */
-				$out[] = array( $count > 0, sprintf( _n( '%d variant with its own price and stock', '%d variants with their own price and stock', $count, 'wp-easycart' ), $count ) );
+				$out[] = array( $count > 0, sprintf( _n( '%d variation with its own price and stock', '%d variations with their own price and stock', $count, 'wp-easycart' ), $count ) );
 				if ( $count && $missing && '' === $gtin && '' === $mpn ) {
 					/* translators: %d: number of variants. */
-					$out[] = array( false, sprintf( _n( '%d variant has no barcode', '%d variants have no barcode', $missing, 'wp-easycart' ), $missing ) );
+					$out[] = array( false, sprintf( _n( '%d variation has no barcode', '%d variations have no barcode', $missing, 'wp-easycart' ), $missing ) );
 				}
 			}
 

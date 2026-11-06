@@ -410,8 +410,11 @@ class ec_storepage{
 	}
 
 	private function display_product_details_page( ){
-		if ( class_exists( 'wp_easycart_store_activity' ) && isset( $this->product ) ) {
-			wp_easycart_store_activity::product_viewed( $this->product ); /* 6.0.2: Reports' product views ( theme copies of the details template too ) */
+		/* 6.0.7: a Product Tracking widget in the product's Elementor template decides its view events: it claims the product
+		 * here, before any of them goes out ( wp_easycart_product_views ). */
+		do_action( 'wp_easycart_product_view_claims', $this->product, $this->atts );
+		if ( class_exists( 'wp_easycart_product_views' ) && isset( $this->product ) ) {
+			wp_easycart_product_views::send( $this->product, array( 'reports' ) ); /* 6.0.2: Reports' product views ( theme copies of the details template too ) */
 		}
 		$storepageid = get_option('ec_option_storepage');
 		$cartpageid = get_option('ec_option_cartpage');
@@ -431,52 +434,10 @@ class ec_storepage{
 			echo "<script>(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)})(window,document,'script','//www.google-analytics.com/analytics.js','ga');ga('create', '" . esc_js( get_option( 'ec_option_googleanalyticsid' ) ) . "', 'auto');ga('send', 'pageview');ga('require', 'ec');ga('ec:addImpression',{'id': '" . esc_js( $this->product->model_number ) . "','name': '" . esc_js( $this->product->title ) . "','price': '" . esc_js( number_format( $this->product->price, 2, '.', '' ) ) . "',});ga('send', 'pageview');function  ec_google_addToCart( ){ga('create', '" . esc_js( get_option( 'ec_option_googleanalyticsid' ) ) . "', 'auto');ga('require', 'ec');ga('ec:addProduct', {'id': '" . esc_js( $this->product->model_number ) . "','name': '" . esc_js( $this->product->title ) . "','price': '" . esc_js( number_format( $this->product->price, 2, '.', '' ) ) . "','quantity': document.getElementById( 'product_quantity_" . esc_js( $this->product->model_number ) . "' )});ga('ec:setAction', 'add');ga('send', 'event', 'UX', 'click', 'add to cart');}</script>";
 		}
 
-		/* 6.0.2: never from the Elementor editor or its preview, and once per product per page ( the Product Meta widget shares the flag ). */
-		$wpec_ga4_in_editor = ( function_exists( 'wp_easycart_elementor_is_editor' ) && wp_easycart_elementor_is_editor() );
-		if ( ! isset( $GLOBALS['wpeasycart_ga4_view_item_printed'] ) || ! is_array( $GLOBALS['wpeasycart_ga4_view_item_printed'] ) ) {
-			$GLOBALS['wpeasycart_ga4_view_item_printed'] = array();
-		}
-		if ( '' != get_option( 'ec_option_google_ga4_property_id' ) && ! $wpec_ga4_in_editor && ! isset( $GLOBALS['wpeasycart_ga4_view_item_printed'][ (int) $this->product->product_id ] ) ) {
-			$GLOBALS['wpeasycart_ga4_view_item_printed'][ (int) $this->product->product_id ] = true;
-			if ( get_option( 'ec_option_google_ga4_tag_manager' ) ) {
-				echo '<script>
-				document.addEventListener( \'DOMContentLoaded\', function() {
-					dataLayer.push( { ecommerce: null } );
-					dataLayer.push( {
-						event: "view_item",
-						ecommerce: {
-							currency: "' . esc_attr( wp_easycart_base_currency_code() ) . '",
-							value: ' . esc_attr( number_format( $this->product->price, 2, '.', '' ) ) . ',
-							items: [ {
-								item_id: "' . esc_attr( $this->product->model_number ) . '",
-								item_name: "' . esc_attr( $this->product->title ) . '",
-								index: 0,
-								price: ' . esc_attr( number_format( $this->product->price, 2, '.', '' ) ) . ',
-								item_brand: "' . esc_attr( $this->product->manufacturer_name ) . '",
-								quantity: 1
-							} ]
-						}
-					} );
-				} );
-				</script>';
-			} else {
-				echo '<script>
-				document.addEventListener( \'DOMContentLoaded\', function() {
-					gtag( "event", "view_item", {
-						currency: "' . esc_attr( wp_easycart_base_currency_code() ) . '",
-						value: ' . esc_attr( number_format( $this->product->price, 2, '.', '' ) ) . ',
-						items: [ {
-							item_id: "' . esc_attr( $this->product->model_number ) . '",
-							item_name: "' . esc_attr( $this->product->title ) . '",
-							index: 0,
-							price: ' . esc_attr( number_format( $this->product->price, 2, '.', '' ) ) . ',
-							item_brand: "' . esc_attr( $this->product->manufacturer_name ) . '",
-							quantity: 1
-						} ]
-					} );
-				} );
-				</script>';
-			}
+		/* 6.0.2: never from the Elementor editor or its preview, and once per product per page ( the Product Meta widget shares the
+		 * flag ). 6.0.7: printed by wp_easycart_product_views::ga4() ( the same view_item the Elementor widgets send ). */
+		if ( class_exists( 'wp_easycart_product_views' ) ) {
+			wp_easycart_product_views::send( $this->product, array( 'ga4' ) );
 		}
 
 		/* 6.0.2: a product template made in Elementor ( Settings › Elementor › Product pages ) draws the product instead of the

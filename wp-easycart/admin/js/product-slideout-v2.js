@@ -624,7 +624,7 @@
 		} );
 		var $line = $f( 'ecpsv2_opt_summary_line' );
 		if ( ! names.length ) { $line.prop( 'hidden', true ); return; }
-		var txt = ( L.opt_summary || 'Variants: %s' ).replace( '%s', names.join( ' × ' ) );
+		var txt = ( L.opt_summary || 'Variations: %s' ).replace( '%s', names.join( ' × ' ) );
 		if ( ! unknown ) { txt += ' · ' + ( combos === 1 ? ( L.opt_combo_one || '1 combination' ) : ( L.opt_combos || '%d combinations' ).replace( '%d', combos ) ); }
 		$f( 'ecpsv2_opt_summary_text' ).text( txt );
 		$line.prop( 'hidden', false );

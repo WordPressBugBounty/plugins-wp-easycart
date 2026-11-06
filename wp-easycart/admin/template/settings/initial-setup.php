@@ -664,7 +664,7 @@ if ( ! function_exists( 'ecv2_store_details_render_units_note' ) ) {
 	function ecv2_store_details_render_units_note( $field, $page ) {
 		?>
 		<div class="ecst-row-text">
-			<span class="ecst-row-desc"><?php esc_html_e( 'The units you enter weights and sizes in for products, variants and boxes. Shipping rates by weight, live carriers, PayPal and search engines read them in these units. When you change the weight unit, you can convert the weights already saved.', 'wp-easycart' ); ?></span>
+			<span class="ecst-row-desc"><?php esc_html_e( 'The units you enter weights and sizes in for products, variations and boxes. Shipping rates by weight, live carriers, PayPal and search engines read them in these units. When you change the weight unit, you can convert the weights already saved.', 'wp-easycart' ); ?></span>
 			<?php echo ecv2_store_details_weight_convert_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts. ?>
 		</div>
 		<?php
@@ -690,7 +690,7 @@ if ( ! function_exists( 'ecv2_store_details_weight_convert_html' ) ) {
 			/* translators: %s: number of products */
 			'products' => _n_noop( '%s product', '%s products', 'wp-easycart' ),
 			/* translators: %s: number of variants */
-			'variants' => _n_noop( '%s variant', '%s variants', 'wp-easycart' ),
+			'variants' => _n_noop( '%s variation', '%s variations', 'wp-easycart' ),
 			/* translators: %s: number of option choices */
 			'options'  => _n_noop( '%s option choice', '%s option choices', 'wp-easycart' ),
 			/* translators: %s: number of boxes */
@@ -722,7 +722,7 @@ if ( ! function_exists( 'ecv2_store_details_weight_convert_html' ) ) {
 				<span><?php echo esc_html( $text . ' ' . $sample ); ?></span>
 			</div>
 			<div class="ecsd-weight-convert-buttons">
-				<button type="button" class="ecv2-btn ecv2-btn-primary" data-action="convert_weights" data-sec="location" data-confirm-title="<?php /* translators: %s: new unit ( grams ) */ echo esc_attr( sprintf( __( 'Convert saved weights to %s?', 'wp-easycart' ), $to ) ); ?>" data-confirm="<?php esc_attr_e( 'Products, variants, option choices, boxes, weight-based shipping rates and the weights recorded on orders are converted. This cannot be undone, but you can convert back the same way.', 'wp-easycart' ); ?>" data-confirm-ok="<?php esc_attr_e( 'Convert weights', 'wp-easycart' ); ?>"><?php /* translators: %s: new unit ( grams ) */ echo esc_html( sprintf( __( 'Convert to %s', 'wp-easycart' ), $to ) ); ?></button>
+				<button type="button" class="ecv2-btn ecv2-btn-primary" data-action="convert_weights" data-sec="location" data-confirm-title="<?php /* translators: %s: new unit ( grams ) */ echo esc_attr( sprintf( __( 'Convert saved weights to %s?', 'wp-easycart' ), $to ) ); ?>" data-confirm="<?php esc_attr_e( 'Products, variations, option choices, boxes, weight-based shipping rates and the weights recorded on orders are converted. This cannot be undone, but you can convert back the same way.', 'wp-easycart' ); ?>" data-confirm-ok="<?php esc_attr_e( 'Convert weights', 'wp-easycart' ); ?>"><?php /* translators: %s: new unit ( grams ) */ echo esc_html( sprintf( __( 'Convert to %s', 'wp-easycart' ), $to ) ); ?></button>
 				<button type="button" class="ecv2-btn" data-action="keep_weights" data-sec="location"><?php /* translators: %s: new unit ( grams ) */ echo esc_html( sprintf( __( 'They are already in %s', 'wp-easycart' ), $to ) ); ?></button>
 			</div>
 		</div>
@@ -1041,7 +1041,7 @@ return array(
 				array(
 					'id'       => 'convert_weights',
 					'label'    => __( 'Convert saved weights', 'wp-easycart' ),
-					'desc'     => __( 'Converts the weights of products, variants, option choices, boxes, weight-based shipping rates and orders to the new unit.', 'wp-easycart' ),
+					'desc'     => __( 'Converts the weights of products, variations, option choices, boxes, weight-based shipping rates and orders to the new unit.', 'wp-easycart' ),
 					'inline'   => true,
 					'callback' => 'ecv2_store_details_convert_weights',
 				),

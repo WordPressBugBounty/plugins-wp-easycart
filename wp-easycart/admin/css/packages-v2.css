@@ -39,7 +39,7 @@
 .ecpk-order { border-top: 1px solid var( --ecv2-g100, #f3f4f6 ); padding: 12px 16px 14px; }
 .ecpk-order-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 10px; }
 .ecpk-order-head.is-returns { margin-top: 14px; }
-.ecpk-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var( --ecv2-g400, #9ca3af ); }
+.ecpk-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var( --ecv2-g500, #9ca3af ); }
 .ecpk-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var( --ecv2-g100, #f3f4f6 ); color: var( --ecv2-g600, #4b5563 ); font-size: 10.5px; letter-spacing: 0; }
 .ecpk-order-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .ecpk-order-tools .ecv2-btn { gap: 5px; }

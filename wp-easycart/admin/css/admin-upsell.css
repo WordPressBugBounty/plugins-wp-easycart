@@ -3,8 +3,11 @@
 /* Depends on admin-v2.css tokens ( fallbacks inline ).                    */
 /* ====================================================================== */
 
-.ecv2-cl-pro-badge { display:inline-flex; align-items:center; font-size:9.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; line-height:1; padding:3px 6px; border-radius:4px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#fff; vertical-align:middle; flex-shrink:0; }
+.ecv2-cl-pro-badge { display:inline-flex; align-items:center; font-size:9.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; line-height:1; padding:3px 6px; border-radius:4px; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); vertical-align:middle; flex-shrink:0; }
 .ecv2-cl-pro-badge-lg { font-size:11px; padding:5px 9px; }
+/* 6.0.7: the chip names a plan in the one plan look ( --ecv2-plan-*, admin-v2.css ). Update ( the popup's update mode, a chip from
+   wp_easycart_admin_upsell::badge_for() ) keeps the amber it always had; Paused and Renew keep red ( below ). */
+.ecv2-cl-pro-badge.is-update, .ecv2-upsell.is-update .ecv2-cl-pro-badge { background:linear-gradient(135deg, #b45309, #92400e); color:#fff; }
 
 /* ---------- Feature strip ( shared by Cart Links + locked pages ) ------ */
 .ecv2-cl-upsell { background:#fff; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:var(--ecv2-rl, 12px); padding:14px 16px 12px; margin-bottom:16px; background-image:linear-gradient(180deg, #fffbeb 0%, #fff 60px); }
@@ -208,7 +211,7 @@ body.ecv2-upsell-lock { overflow:hidden; }
 
 /* Lapsed-license page body ( PRO renew.php ) */
 .ecv2-cl-upsell.is-lapsed { border-color:#fecaca; background-image:linear-gradient(180deg, #fef2f2 0%, #fff 60px); }
-.ecv2-cl-upsell.is-lapsed .ecv2-cl-pro-badge { background:var(--ecv2-danger, #ef4444); }
+.ecv2-cl-upsell.is-lapsed .ecv2-cl-pro-badge { background:var(--ecv2-danger, #dc2626); color:#fff; }
 .ecv2-cl-upsell.is-lapsed .ecv2-cl-upsell-lock { color:var(--ecv2-danger, #ef4444); }
 .ecpr-lapsed-foot { display:flex; gap:8px; align-items:flex-start; margin:0 0 20px; font-size:12.5px; color:var(--ecv2-g500, #6b7280); line-height:1.5; }
 .ecpr-lapsed-foot .dashicons { flex-shrink:0; color:var(--ecv2-g400, #9ca3af); }
@@ -249,5 +252,5 @@ body.ecv2-upsell-lock { overflow:hidden; }
 .ecv2-upsell.is-premium .ecv2-upsell-plans { grid-template-columns:1fr; }
 .ecv2-upsell.is-premium .ecv2-upsell-plan.is-recommended { border-color:#f59e0b; background:#fffbeb; }
 .ecv2-upsell.is-premium .ecv2-upsell-plan.is-recommended .ecv2-upsell-plan-tag { display:none; }
-.ecv2-upsell.is-renew .ecv2-cl-pro-badge { background:var(--ecv2-danger, #ef4444); }
+.ecv2-upsell.is-renew .ecv2-cl-pro-badge { background:var(--ecv2-danger, #dc2626); color:#fff; }
 .ecv2-upsell.is-renew .ecv2-upsell-plan.is-recommended { border-color:#fecaca; background:#fef2f2; }

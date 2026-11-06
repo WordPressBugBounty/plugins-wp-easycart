@@ -21,6 +21,7 @@ $paypal_url = wp_easycart_paypal_connect::onboard_url( 'production', $admin . '?
 $stripe_url = wp_easycart_stripe_connect_relay::connect_url( false, 'wizard' ); /* 6.0.4: through admin-post to WP EasyCart Connect's /stripe-v2/; the return now carries the wp-easycart-stripe nonce onboard_stripe() checks ( the wizard's link had none, so connecting there was refused ) */
 $square_url = wp_easycart_square_relay::connect_url( false, 'wizard' ); /* 6.0.4: through admin-post to WP EasyCart Connect's /square-v3/ ( no tokens in the return address ); the return handler still checks the wp-easycart-square nonce */
 $payment_settings = admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' );
+$setup_payments   = admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' ); /* 6.0.7: Store setup › Payments asks the same first question */
 $store_country    = class_exists( 'wp_easycart_carriers' ) ? strtoupper( (string) wp_easycart_carriers::store_country() ) : '';
 
 /* 6.0.5 ( admin review M8 ): what fits the store's country ( Step 1 saved it ). Square takes payments for stores in eight countries,
@@ -31,6 +32,12 @@ $paypal_line = $by_country ? wp_easycart_admin_payment_v2::paypal_text() : __( '
 $pro_names   = $by_country ? wp_easycart_admin_payment_v2::pro_examples() : array( 'Authorize.net', 'Braintree', 'NMI' );
 $pro_more    = $by_country ? wp_easycart_admin_payment_v2::pro_more_count( count( $pro_names ) ) : 30;
 $pro_methods = array();
+/* 6.0.7 ( D14 ): another gateway as the card processor, as on Store setup › Payments: in use, set up there ( Pro ), or the plan. */
+$other_key  = class_exists( 'wp_easycart_admin_payment_v2' ) && method_exists( 'wp_easycart_admin_payment_v2', 'active' ) ? (string) wp_easycart_admin_payment_v2::active( 'live' ) : '';
+$other_key  = in_array( $other_key, array( '', 'stripe_connect', 'square' ), true ) ? '' : $other_key;
+$other_gw   = '' !== $other_key ? wp_easycart_admin_payment_v2::gateway( $other_key ) : false;
+$other_name = ( $other_gw && ! empty( $other_gw['label'] ) ) ? wp_strip_all_tags( (string) $other_gw['label'] ) : $other_key;
+$other_pro  = class_exists( 'wp_easycart_admin_payment_v2' ) && method_exists( 'wp_easycart_admin_payment_v2', 'pro_active' ) && wp_easycart_admin_payment_v2::pro_active();
 if ( $by_country ) {
 	foreach ( array_slice( wp_easycart_admin_payment_v2::stripe_local_methods(), 0, 3 ) as $pro_row ) {
 		$pro_methods[] = wp_easycart_admin_payment_v2::stripe_method_label( $pro_row );
@@ -59,7 +66,8 @@ $ssl_badge = $env['https']
 
 	<div class="ecwz-body">
 		<h2><?php esc_html_e( 'How will customers pay?', 'wp-easycart' ); ?></h2>
-		<p class="ecwz-lede"><?php echo sprintf( esc_html__( 'Turn on manual payments now, or connect a gateway in a couple of clicks. More gateways can be added any time under %s.', 'wp-easycart' ), '<a href="' . esc_url( $payment_settings ) . '">' . esc_html__( 'Settings › Payment', 'wp-easycart' ) . '</a>' ); ?></p>
+		<?php /* translators: %s: a link to Store setup › Payments. */ ?>
+		<p class="ecwz-lede"><?php echo sprintf( esc_html__( 'Choose who takes your card payments, then the other ways to pay. You can change any of it later in %s.', 'wp-easycart' ), '<a href="' . esc_url( $setup_payments ) . '">' . esc_html__( 'Store setup › Payments', 'wp-easycart' ) . '</a>' ); ?></p>
 
 		<?php if ( $flash ) { ?>
 		<div class="ecwz-note <?php echo isset( $_GET['error'] ) ? 'ecwz-note-amber' : 'ecwz-note-brand'; ?>">
@@ -84,12 +92,12 @@ $ssl_badge = $env['https']
 		<?php /* 6.0.3: the same lines as Settings › Payment, grouped by way to pay ( Card payments, Checkout buttons, Pay later ). */ ?>
 		<div class="ecwz-plines" id="ecwz_pay_cards">
 
-			<div class="ecwz-pgroup"><?php esc_html_e( 'Card payments', 'wp-easycart' ); ?></div>
+			<div class="ecwz-pgroup" id="ecwz_card_question"><?php esc_html_e( 'Who takes your card payments?', 'wp-easycart' ); ?></div>
 
 			<div class="ecwz-pline<?php echo $gw['stripe'] ? ' is-on' : ''; ?>" data-pay="stripe">
 				<span class="ecwz-ico" style="background:#635bff">S</span>
 				<div class="ecwz-pline-text">
-					<h4>Stripe <?php if ( ! $gw['stripe'] && ! $gw['square'] ) { ?><span class="ecwz-badge ecwz-badge-green"><?php esc_html_e( 'Recommended', 'wp-easycart' ); ?></span><?php } ?></h4>
+					<h4>Stripe</h4>
 					<span class="ecwz-sub"><?php esc_html_e( 'Cards, Apple Pay, Google Pay and Link', 'wp-easycart' ); ?> · <?php echo $ssl_badge; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above. ?></span>
 				</div>
 				<div class="ecwz-pline-act">
@@ -121,6 +129,36 @@ $ssl_badge = $env['https']
 				</div>
 			</div>
 			<?php } ?>
+
+			<?php /* 6.0.7 ( D12, D14 ): the third card processor choice, as equal as Stripe and Square. */ ?>
+			<div class="ecwz-pline<?php echo '' !== $other_key ? ' is-on' : ''; ?>" data-pay="other">
+				<span class="ecwz-ico" style="background:#334155" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>
+				<div class="ecwz-pline-text">
+					<h4><?php echo esc_html( '' !== $other_key ? $other_name : __( 'Another gateway', 'wp-easycart' ) ); ?><?php if ( '' === $other_key && ! $other_pro ) { ?> <span class="ecwz-badge ecwz-badge-plan"><?php echo esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : __( 'Pro/Premium', 'wp-easycart' ) ); ?></span><?php } ?></h4>
+					<span class="ecwz-sub">
+					<?php
+					if ( '' !== $other_key ) {
+						esc_html_e( 'Takes your card payments now.', 'wp-easycart' );
+					} else {
+						/* translators: 1: payment gateway names, e.g. "Moneris Canada, Bambora, Authorize.net", 2: how many more, e.g. 30. */
+						echo esc_html( sprintf( __( '%1$s and %2$d+ more gateways.', 'wp-easycart' ), implode( ', ', $pro_names ), $pro_more ) );
+					}
+					?>
+					</span>
+				</div>
+				<div class="ecwz-pline-act">
+					<?php if ( '' !== $other_key ) { ?>
+					<span class="ecwz-badge ecwz-badge-green">&#10003; <?php esc_html_e( 'In use', 'wp-easycart' ); ?></span>
+					<a class="ecwz-btn ecwz-btn-sm ecwz-btn-ghost" href="<?php echo esc_url( $setup_payments ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Manage', 'wp-easycart' ); ?></a>
+					<?php } elseif ( $other_pro ) { ?>
+					<a class="ecwz-btn ecwz-btn-sm ecwz-btn-ghost" href="<?php echo esc_url( $setup_payments . '#ecsu_pay_ways' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Choose a gateway', 'wp-easycart' ); ?></a>
+					<?php } elseif ( $wizard->show_trial() ) { ?>
+					<a class="ecwz-btn ecwz-btn-sm ecwz-btn-ghost" href="<?php echo esc_url( wp_easycart_admin()->pro_install_url( 'trial' ) ); ?>" target="_blank"><?php esc_html_e( 'Try Pro free', 'wp-easycart' ); ?></a>
+					<?php } else { ?>
+					<a class="ecwz-btn ecwz-btn-sm ecwz-btn-ghost" href="<?php echo esc_url( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::PRICING_URL : 'https://www.wpeasycart.com/wordpress-shopping-cart-pricing/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'See plans', 'wp-easycart' ); ?></a>
+					<?php } ?>
+				</div>
+			</div>
 
 			<div class="ecwz-pgroup"><?php esc_html_e( 'Checkout buttons', 'wp-easycart' ); ?></div>
 
@@ -158,14 +196,11 @@ $ssl_badge = $env['https']
 			</div>
 		</div>
 
-		<?php if ( $upsell ) { ?>
+		<?php if ( $upsell && $pro_methods ) { ?>
 		<div class="ecwz-hint ecwz-upsell-row">
-			<span class="ecwz-badge ecwz-badge-amber"><?php echo esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : __( 'Pro/Premium', 'wp-easycart' ) ); ?></span>
+			<span class="ecwz-badge ecwz-badge-plan"><?php echo esc_html( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : __( 'Pro/Premium', 'wp-easycart' ) ); ?></span>
 			<?php
-			/* translators: 1: payment gateway names, e.g. "Moneris Canada, Bambora, Authorize.net", 2: how many more, e.g. 30. */
-			echo esc_html( sprintf( __( '%1$s and %2$d+ more gateways.', 'wp-easycart' ), implode( ', ', $pro_names ), $pro_more ) );
 			if ( $pro_methods ) {
-				echo ' ';
 				/* translators: %s: payment methods, e.g. "iDEAL, Klarna, SEPA Direct Debit". */
 				echo esc_html( sprintf( __( 'Through Stripe: %s.', 'wp-easycart' ), implode( ', ', $pro_methods ) ) );
 			}

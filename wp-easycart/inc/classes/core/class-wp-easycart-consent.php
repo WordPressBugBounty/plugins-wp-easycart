@@ -660,7 +660,7 @@ if ( ! class_exists( 'wp_easycart_consent' ) ) :
 		 */
 		public static function store_status_rows() {
 			$status = self::status();
-			$link   = ' <a href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=integrations#ecst-sec-cookie-consent' ) ) . '">' . esc_html__( 'Open Cookie consent', 'wp-easycart' ) . '</a>';
+			$link   = ' <a href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=analytics#ecst-sec-cookie-consent' ) ) . '">' . esc_html__( 'Open Cookie consent', 'wp-easycart' ) . '</a>';
 			if ( 'off' === $status['level'] ) {
 				self::status_row( true, esc_html__( 'Cookie consent: tags load without asking ( no cookie banner plugin was found ).', 'wp-easycart' ) );
 				return;

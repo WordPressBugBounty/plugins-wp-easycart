@@ -6,6 +6,10 @@
  * Description, Product Specifications, Product Tabs, Product Reviews, Breadcrumbs, Product Meta, Related Products and Share
  * Buttons. They replace the older widgets of the same kind, which stay registered so saved pages keep drawing them, and leave
  * the panel through the filter wp_easycart_elementor_retired_widgets ( maps: WP_EasyCart_Product_Info_Maps ).
+ * - 6.0.7: Product Tracking ( code only, shoppers see nothing ): the product's view events with a switch each, a data layer event,
+ *   the other pixels on the page and the store's own code. Helpers and the claims that let it decide for its page:
+ *   includes/class-wp-easycart-product-tracking.php ( with core's wp_easycart_product_views ). It replaces the older code-only
+ *   Product Meta widget ( wp_easycart_product_details_meta ).
  *
  * - Helpers ( text, ratings, content, breadcrumbs, share links, related products, the reviews block ):
  *   includes/class-wp-easycart-product-info.php; the reviews markup: templates/reviews.php.
@@ -27,6 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/class-wp-easycart-product-info.php';
 require_once __DIR__ . '/includes/class-wp-easycart-product-info-maps.php';
+require_once __DIR__ . '/includes/class-wp-easycart-product-tracking.php';
 
 WP_EasyCart_Product_Info::setup( __FILE__ );
 
@@ -55,6 +60,7 @@ if ( ! function_exists( 'wp_easycart_product_info_widget_classes' ) ) {
 			'meta'              => 'Meta',
 			'related'           => 'Related',
 			'share'             => 'Share',
+			'tracking'          => 'Tracking',
 		);
 		$classes = is_array( $classes ) ? $classes : array();
 		foreach ( $widgets as $slug => $name ) {

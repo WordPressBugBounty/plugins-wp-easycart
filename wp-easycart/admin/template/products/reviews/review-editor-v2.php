@@ -46,7 +46,7 @@ ecv2_lite_header( array(
 
 		<?php if ( $this->native ) { ?>
 		<div class="ecdv2-card<?php echo $this->pro ? '' : ' ecrv-locked'; ?>" id="rvv2-reply">
-			<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Your reply', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php echo $this->pro ? esc_html__( 'Shown publicly under the review, signed as the store', 'wp-easycart' ) : '<span class="ecv2-chip ecv2-chip-blue">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span> ' . esc_html__( 'Reply publicly to reviews and email the customer your response', 'wp-easycart' ); ?></span></div>
+			<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Your reply', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php echo $this->pro ? esc_html__( 'Shown publicly under the review, signed as the store', 'wp-easycart' ) : '<span class="ecv2-chip ecv2-chip-plan">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span> ' . esc_html__( 'Reply publicly to reviews and email the customer your response', 'wp-easycart' ); ?></span></div>
 			<div class="ecdv2-card-body">
 				<div class="ecrv-thread">
 					<div class="ecrv-thread-review"><?php echo wp_easycart_admin_review_table::stars_html( $r->rating ); ?> <b><?php echo esc_html( wp_unslash( $r->title ) ? wp_unslash( $r->title ) : __( '(no title)', 'wp-easycart' ) ); ?></b> <span class="ecv2-sub" style="display:inline"><?php echo esc_html( $who ? $who : __( 'Anonymous', 'wp-easycart' ) ); ?><?php if ( $this->request ) { echo ' · ' . esc_html( sprintf( __( 'Order #%d', 'wp-easycart' ), (int) $this->request->order_id ) ); } ?></span>

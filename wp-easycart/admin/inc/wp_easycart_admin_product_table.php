@@ -135,9 +135,9 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			$this->set_header( __( 'Manage Products', 'wp-easycart' ) );
 			$this->set_importer( true, __( 'Import Products', 'wp-easycart' ) );
 			$this->set_docs_link( 'products', 'products' );
-			/* Add product opens the Quick add panel ( Matt 2026-10-10: one Add product button, never the editor on a draft ). */
+			/* Add product opens the product builder ( 6.0.7, D5; Matt 2026-10-10: one Add product button, never the editor on a draft ). */
 			$this->set_add_new( true, 'add-new', __( 'Add product', 'wp-easycart' ) );
-			$this->set_add_new_js( 'wp_easycart_admin_open_slideout( \'new_product_box\' ); return false;' );
+			$this->set_add_new_href( wp_easycart_admin_product_new_url() );
 			$this->set_add_new_css( 'ecv2-btn ecv2-btn-primary' );
 			$this->set_label( __( 'Product', 'wp-easycart' ), __( 'Products', 'wp-easycart' ) );
 			$this->set_view_modes( array( 'table', 'card', 'spreadsheet' ) );
@@ -196,8 +196,10 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				array( 'select' => '(SELECT COUNT(*) FROM ec_roleprice WHERE ec_roleprice.product_id = ec_product.product_id) AS roleprice_count', 'name' => 'roleprice_count', 'format' => 'hidden', 'label' => '' ),
 			) ) );
 
+			/* 6.0.7: the kind a product was made as in the product builder ( D19 ) and its variation count, shown under its title. */
+			$kind_select = class_exists( 'wp_easycart_admin_product_builder' ) && wp_easycart_admin_product_builder::ready() ? ', ec_product.product_kind, ec_product.product_kind_label, CASE WHEN ec_product.option_id_1 > 0 OR ec_product.option_id_2 > 0 THEN (SELECT COUNT(*) FROM ec_optionitemquantity WHERE ec_optionitemquantity.product_id = ec_product.product_id) ELSE 0 END AS variation_count' : '';
 			$this->set_custom_select(
-				'(SELECT COUNT(*) FROM ec_categoryitem WHERE ec_categoryitem.product_id = ec_product.product_id) AS category_count'
+				'(SELECT COUNT(*) FROM ec_categoryitem WHERE ec_categoryitem.product_id = ec_product.product_id) AS category_count' . $kind_select
 			);
 
 			$this->set_search_columns( array( 'ec_product.title', 'ec_product.short_description', 'ec_product.description', 'ec_product.model_number' ) );
@@ -733,7 +735,24 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 					return "ec_product.is_download = 1 AND ( ec_product.download_file_name IS NULL OR ec_product.download_file_name = '' ) AND NOT ( ec_product.is_amazon_download = 1 AND ec_product.amazon_key IS NOT NULL AND ec_product.amazon_key <> '' )";
 				case 'square_synced':
 					return "ec_product.square_id IS NOT NULL AND ec_product.square_id != ''";
+				/* 6.0.7 ( Payments and Taxes plan, D12 ): Settings › Taxes counts products by how they are taxed and links each count here. */
+				case 'tax_taxable':
+					return 'ec_product.is_taxable = 1';
+				case 'tax_untaxed':
+					return 'ec_product.is_taxable = 0';
+				case 'tax_vat':
+					return 'ec_product.vat_rate <> 0';
+				case 'tax_novat':
+					return 'ec_product.vat_rate = 0';
+				case 'tax_vat_standard':
+					$known = class_exists( 'wp_easycart_tax_classes' ) ? array_keys( wp_easycart_tax_classes::classes() ) : array();
+					return 'ec_product.vat_rate <> 0' . ( $known ? " AND ec_product.tax_class NOT IN ( '" . implode( "', '", array_map( 'esc_sql', $known ) ) . "' )" : '' );
+				case 'tax_tic':
+					return "ec_product.TIC <> '' AND ec_product.TIC <> '00000'";
 				default:
+					if ( 0 === strpos( $filter_key, 'tax_vat_' ) && class_exists( 'wp_easycart_tax_classes' ) && array_key_exists( substr( $filter_key, 8 ), wp_easycart_tax_classes::classes() ) ) {
+						return "ec_product.vat_rate <> 0 AND ec_product.tax_class = '" . esc_sql( substr( $filter_key, 8 ) ) . "'";
+					}
 					return '';
 			}
 		}
@@ -1286,6 +1305,13 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				echo esc_html( strip_tags( wp_unslash( $result->title ) ) );
 				echo '</span>';
 			}
+			/* 6.0.7: the seller's word for it, "eBook · 3 variations" ( D19 ); only for products made in the product builder. */
+			$kind = class_exists( 'wp_easycart_admin_product_builder' ) ? wp_easycart_admin_product_builder::kind_label( $result ) : '';
+			if ( '' !== $kind ) {
+				$count = isset( $result->variation_count ) ? (int) $result->variation_count : 0;
+				/* translators: %d: how many variations. */
+				echo '<span class="ecv2-product-kind">' . esc_html( $kind . ( $count > 0 ? ' · ' . sprintf( _n( '%d variation', '%d variations', $count, 'wp-easycart' ), $count ) : '' ) ) . '</span>';
+			}
 
 			echo '<div class="ecv2-product-row-actions">';
 			echo '<a href="' . esc_url( $edit_url ) . '" class="ecv2-row-action-link">' . esc_html__( 'Edit', 'wp-easycart' ) . '</a>';
@@ -1405,8 +1431,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				/* translators: %d is the number of variants that have a per-variant price set. */
 				$variant_badge_aria = sprintf(
 					_n(
-						'%d variant priced — manage',
-						'%d variants priced — manage',
+						'%d variation priced — manage',
+						'%d variations priced — manage',
 						$variant_price_count,
 						'wp-easycart'
 					),
@@ -1414,7 +1440,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				);
 				echo '<button type="button" class="ecv2-price-variant-badge"';
 				echo ' onclick="' . esc_attr( $variant_badge_onclick ) . '"';
-				echo ' title="' . esc_attr__( 'Manage variant pricing', 'wp-easycart' ) . '"';
+				echo ' title="' . esc_attr__( 'Manage variation pricing', 'wp-easycart' ) . '"';
 				echo ' aria-label="' . esc_attr( $variant_badge_aria ) . '">';
 				echo '<span class="dashicons dashicons-admin-settings" aria-hidden="true"></span>';
 				echo '<span class="ecv2-price-variant-count">' . esc_html( $variant_price_count ) . '</span>';
@@ -1579,7 +1605,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			// price is -1 fall back to this. The label is reframed for clarity in that case.
 			echo '<div class="ecv2-price-menu-section">';
 			if ( $has_variant_pricing ) {
-				echo '<label class="ecv2-price-menu-label">' . esc_html__( 'Base Price', 'wp-easycart' ) . ' <span class="ecv2-price-menu-hint">' . esc_html__( '(used when variants don\'t override)', 'wp-easycart' ) . '</span></label>';
+				echo '<label class="ecv2-price-menu-label">' . esc_html__( 'Base Price', 'wp-easycart' ) . ' <span class="ecv2-price-menu-hint">' . esc_html__( '(used when variations don\'t override)', 'wp-easycart' ) . '</span></label>';
 			} else {
 				echo '<label class="ecv2-price-menu-label">' . esc_html__( 'Price', 'wp-easycart' ) . '</label>';
 			}
@@ -1747,13 +1773,13 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			if ( $tracking_type === 'option' ) {
 				if ( $variant_tracking_enabled ) {
 					echo '<a href="#" class="ecv2-stock-menu-item" onclick="ecv2_open_variant_popup( ' . esc_attr( $product_id ) . ' ); return false;">';
-					echo '<span class="dashicons dashicons-list-view"></span> ' . esc_html__( 'Manage Variants', 'wp-easycart' );
+					echo '<span class="dashicons dashicons-list-view"></span> ' . esc_html__( 'Manage Variations', 'wp-easycart' );
 					echo '</a>';
 					echo '<div class="ecv2-stock-menu-divider"></div>';
 				} else {
 					$locked_onclick = "jQuery( this ).closest( '.ecv2-stock-menu' ).removeClass( 'ecv2-stock-menu-open ecv2-menu-fixed' ); return wpec_gate.locked_action( ecv2_lang.variant_gate );";
 					echo '<a href="#" class="ecv2-stock-menu-item ecv2-stock-menu-item-locked" onclick="' . esc_attr( $locked_onclick ) . '">';
-					echo '<span class="dashicons dashicons-list-view"></span> ' . esc_html__( 'Manage Variants', 'wp-easycart' );
+					echo '<span class="dashicons dashicons-list-view"></span> ' . esc_html__( 'Manage Variations', 'wp-easycart' );
 					echo ' <span class="dashicons dashicons-lock ecv2-menu-lock-icon"></span>';
 					echo '</a>';
 				}
@@ -1763,9 +1789,9 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			echo '<div class="ecv2-stock-menu-label ecv2-stock-menu-label-section">' . esc_html__( 'Change Tracking Type', 'wp-easycart' ) . '</div>';
 
 			$types = array(
-				'unlimited' => array( 'icon' => 'marker', 'label' => __( 'Unlimited', 'wp-easycart' ), 'desc' => __( 'Do not track stock', 'wp-easycart' ), 'pro' => false ),
-				'basic'     => array( 'icon' => 'chart-bar', 'label' => __( 'Basic Tracking', 'wp-easycart' ), 'desc' => __( 'Track overall quantity', 'wp-easycart' ), 'pro' => false ),
-				'option'    => array( 'icon' => 'admin-settings', 'label' => __( 'Option/Variant Tracking', 'wp-easycart' ), 'desc' => __( 'Track per variation', 'wp-easycart' ), 'pro' => true ),
+				'unlimited' => array( 'icon' => 'marker', 'label' => __( 'Not tracked', 'wp-easycart' ), 'desc' => __( 'Do not track stock', 'wp-easycart' ), 'pro' => false ),
+				'basic'     => array( 'icon' => 'chart-bar', 'label' => __( 'Total', 'wp-easycart' ), 'desc' => __( 'Track overall quantity', 'wp-easycart' ), 'pro' => false ),
+				'option'    => array( 'icon' => 'admin-settings', 'label' => __( 'Per variation', 'wp-easycart' ), 'desc' => __( 'Track per variation', 'wp-easycart' ), 'pro' => true ),
 			);
 			foreach ( $types as $type_key => $type_info ) {
 				$is_current     = ( $type_key === $tracking_type );
@@ -2154,21 +2180,27 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			if ( isset( $this->docs_guide ) ) {
 				echo '<a href="' . esc_url( wp_easycart_admin()->helpsystem->print_docs_url( $this->docs_guide, $this->docs_link, 'master-record' ) ) . '" target="_blank" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm"><span class="dashicons dashicons-editor-help"></span> <span class="ecv2-btn-label">' . esc_html__( 'Help', 'wp-easycart' ) . '</span></a>';
 			}
-			/* 6.0.3: Import offers a CSV file ( the panel on this page ) or another store ( Products › Import ). */
-			echo '<details class="ecv2-imp-menu"><summary class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm" title="' . esc_attr__( 'Import products', 'wp-easycart' ) . '"><span class="dashicons dashicons-upload"></span> <span class="ecv2-btn-label">' . esc_html__( 'Import', 'wp-easycart' ) . '</span></summary>';
-			echo '<div class="ecv2-imp-menu-list"><button type="button" data-ecv2pi-open="import">' . esc_html__( 'From a CSV file', 'wp-easycart' ) . '</button>';
-			echo '<a href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=import' ) ) . '">' . esc_html__( 'From WooCommerce or Square', 'wp-easycart' ) . '</a></div></details>';
+			/* 6.0.3: Import offers a CSV file ( the panel on this page ) or another store ( Products › Import ). 6.0.7: the start
+			   screen's tiles, each source with its state ( wp_easycart_admin_import::print_header_menu() ); the older menu without it. */
+			$tiles_menu = class_exists( 'wp_easycart_admin_import' ) && method_exists( 'wp_easycart_admin_import', 'print_header_menu' ) && wp_easycart_admin_import::can() && wp_easycart_admin_import::print_header_menu();
+			if ( ! $tiles_menu ) {
+				echo '<details class="ecv2-imp-menu"><summary class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm" title="' . esc_attr__( 'Import products', 'wp-easycart' ) . '"><span class="dashicons dashicons-upload"></span> <span class="ecv2-btn-label">' . esc_html__( 'Import', 'wp-easycart' ) . '</span></summary>';
+				echo '<div class="ecv2-imp-menu-list"><button type="button" data-ecv2pi-open="import">' . esc_html__( 'From a CSV file', 'wp-easycart' ) . '</button>';
+				echo '<a href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=import' ) ) . '">' . esc_html__( 'From WooCommerce or Square', 'wp-easycart' ) . '</a></div></details>';
+			}
 			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm" data-ecv2pi-open="export" title="' . esc_attr__( 'Export products to a CSV file', 'wp-easycart' ) . '"><span class="dashicons dashicons-download"></span> <span class="ecv2-btn-label">' . esc_html__( 'Export', 'wp-easycart' ) . '</span></button>';
 			if ( $this->add_new ) {
-				echo '<a href="' . esc_url( $this->add_new_url() ) . '" class="ecv2-btn ecv2-btn-primary"' . ( $this->add_new_js ? ' onclick="' . esc_attr( $this->add_new_js ) . '"' : '' ) . '><span class="dashicons dashicons-plus-alt2"></span> <span class="ecv2-btn-label">' . esc_html( $this->add_new_label ) . '</span></a>';
+				echo '<a href="' . esc_url( $this->add_new_url() ) . '" class="ecv2-btn ecv2-btn-primary" data-ecv2-add-new="1"' . ( $this->add_new_js ? ' onclick="' . esc_attr( $this->add_new_js ) . '"' : '' ) . '><span class="dashicons dashicons-plus-alt2"></span> <span class="ecv2-btn-label">' . esc_html( $this->add_new_label ) . '</span></a>';
 			}
 			echo '</div>';
 			echo '</div>';
 		}
 
 		/**
-		 * 6.0.3: a store with no products at all is offered the ways to fill it: add one, import from WooCommerce or Square,
-		 * or a CSV file. A search or filter that finds nothing keeps the usual line.
+		 * 6.0.3: a store with no products at all is offered the ways to fill it: add one, or bring the catalog over. 6.0.7: the
+		 * second is a question, "Have a store to bring over?", whose list shows only what works here ( WooCommerce on this site,
+		 * Square connected or to connect, a CSV file: wp_easycart_admin_import::print_start_menu() ). A search or filter that
+		 * finds nothing keeps the usual line.
 		 */
 		protected function print_empty_state() {
 			global $wpdb;
@@ -2179,13 +2211,16 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			echo '<div class="ecv2-empty-start">';
 			echo '<b>' . esc_html__( 'Your store has no products yet', 'wp-easycart' ) . '</b>';
 			echo '<span>' . esc_html__( 'Add your first product, or bring your catalog in from the store you use now.', 'wp-easycart' ) . '</span>';
-			echo '<span class="ecv2-empty-start-actions">';
+			echo '<div class="ecv2-empty-start-actions">';
 			if ( $this->add_new ) {
 				echo '<a class="ecv2-btn ecv2-btn-primary" href="' . esc_url( $this->add_new_url() ) . '"' . ( $this->add_new_js ? ' onclick="' . esc_attr( $this->add_new_js ) . '"' : '' ) . '>' . esc_html__( 'Add a product', 'wp-easycart' ) . '</a>';
 			}
-			echo '<a class="ecv2-btn" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=import' ) ) . '">' . esc_html__( 'Import from WooCommerce or Square', 'wp-easycart' ) . '</a>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost" data-ecv2pi-open="import">' . esc_html__( 'Import a CSV file', 'wp-easycart' ) . '</button>';
-			echo '</span></div>';
+			if ( class_exists( 'wp_easycart_admin_import' ) && method_exists( 'wp_easycart_admin_import', 'print_start_menu' ) && wp_easycart_admin_import::can() ) {
+				wp_easycart_admin_import::print_start_menu();
+			} else {
+				echo '<button type="button" class="ecv2-btn ecv2-btn-ghost" data-ecv2pi-open="import">' . esc_html__( 'Import a CSV file', 'wp-easycart' ) . '</button>';
+			}
+			echo '</div></div>';
 		}
 
 		protected function print_custom_modals() {
@@ -2990,7 +3025,7 @@ function ecv2_product_change_tracking_type() {
 	if ( $new_type === 'option' && ! ecv2_is_variant_tracking_enabled() ) {
 		$gate = ecv2_get_variant_tracking_gate();
 		wp_send_json_error( array(
-			'message' => wp_easycart_admin_pro_gate::message( $gate, __( 'Option/Variant tracking', 'wp-easycart' ) ),
+			'message' => wp_easycart_admin_pro_gate::message( $gate, __( 'Stock per variation', 'wp-easycart' ) ),
 		) );
 	}
 
@@ -3347,32 +3382,20 @@ if ( ! function_exists( 'ecv2_category_insert' ) ) {
 	 * @return array category_id ( 0 when the row could not be made ), post_id.
 	 */
 	function ecv2_category_insert( $name, $parent = 0, $active = 1, $image = '' ) {
-		global $wpdb;
-		$parent   = (int) $parent;
-		$active   = $active ? 1 : 0;
-		$priority = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE( MAX( priority ), 0 ) FROM ec_category WHERE parent_id = %d', $parent ) ) + 1;
-		$wpdb->insert( 'ec_category', array( 'is_active' => $active, 'featured_category' => 0, 'category_name' => $name, 'parent_id' => $parent, 'image' => $image, 'short_description' => '', 'priority' => $priority ) );
-		$category_id = (int) $wpdb->insert_id;
-		if ( ! $category_id ) {
-			return array( 'category_id' => 0, 'post_id' => 0 );
-		}
-		$post_id = wp_easycart_post_sync()->insert(
-			'category',
-			$category_id,
+		/* 6.0.7: one way to make a category ( wp_easycart_catalog_writer, which the WP EasyCart API uses too ). */
+		$category_id = wp_easycart_catalog_writer::save_category(
 			array(
-				'post_content' => '[ec_store groupid="' . $category_id . '"]',
-				'post_status'  => $active ? 'publish' : 'private',
-				'post_title'   => wp_easycart_language()->convert_text( $name ),
-				'post_type'    => 'ec_store',
-				'post_excerpt' => '',
+				'name'      => $name,
+				'parent_id' => (int) $parent,
+				'is_active' => $active ? 1 : 0,
+				'image'     => (string) $image,
 			)
 		);
-		if ( $post_id ) {
-			wp_set_post_tags( $post_id, array( 'category' ), true );
-			$wpdb->update( 'ec_category', array( 'post_id' => (int) $post_id ), array( 'category_id' => $category_id ) );
+		if ( is_wp_error( $category_id ) ) {
+			return array( 'category_id' => 0, 'post_id' => 0 );
 		}
-		do_action( 'wpeasycart_category_added', $category_id );
-		return array( 'category_id' => $category_id, 'post_id' => (int) $post_id );
+		$row = wp_easycart_catalog_writer::category_row( $category_id );
+		return array( 'category_id' => (int) $category_id, 'post_id' => $row ? (int) $row->post_id : 0 );
 	}
 }
 

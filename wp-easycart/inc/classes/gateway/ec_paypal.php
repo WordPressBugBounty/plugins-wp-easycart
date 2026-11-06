@@ -1999,6 +1999,15 @@ function wp_easycart_ajax_complete_paypal_express( ){
 			die();
 		}
 	}
+	/* 6.0.7: a pickup day and hour the store offers, and an open restaurant ( PayPal's button skips the page's checks ), before PayPal
+	   captures. Without it, an order with no pickup day was made and kept December 31, 1969. */
+	if ( class_exists( 'wp_easycart_pickup' ) ) {
+		$wpec_pickup_error = wp_easycart_pickup::session_error();
+		if ( '' !== $wpec_pickup_error ) {
+			echo esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => $wpec_pickup_error ) ) );
+			die();
+		}
+	}
 
 	$paypal = new ec_paypal();
 	$response =  $paypal->capture_order( sanitize_text_field( $_POST['token'] ) );
@@ -2193,6 +2202,10 @@ function wpeasycart_paypal_express_partner_authorized( ){
 		update_option( 'ec_option_paypal_sandbox_secret', '' );
 		wpeasycart_paypal_onboarded( 'sandbox', preg_replace( "/[^A-Za-z0-9]/", '', sanitize_text_field( $_GET['merchantIdInPayPal'] ) ) );
 		do_action( 'wpeasycart_third_party_payment_updated', get_option( 'ec_option_payment_third_party' ) );
+		if ( isset( $_GET['is_setup'] ) && 'true' === $_GET['is_setup'] ) { /* 6.0.7: Store setup › Payments */
+			wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=payment&success=paypal-connected' );
+			die( );
+		}
 		wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=payment' );
 		die( );
 
@@ -2209,6 +2222,8 @@ function wpeasycart_paypal_express_partner_authorized( ){
 		do_action( 'wpeasycart_third_party_payment_updated', get_option( 'ec_option_payment_third_party' ) );
 		if( isset( $_GET['is_wizard'] ) && $_GET['is_wizard'] == 'true' ){
 			wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=setup-wizard&step=3' );
+		} else if ( isset( $_GET['is_setup'] ) && 'true' === $_GET['is_setup'] ) { /* 6.0.7: Store setup › Payments */
+			wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=payment&success=paypal-connected' );
 		}else{
 			wp_redirect( 'admin.php?page=wp-easycart-settings&subpage=payment' );
 		}

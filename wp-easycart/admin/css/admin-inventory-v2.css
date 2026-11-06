@@ -41,7 +41,7 @@
 .ecv2i-locked-menu-item { color: var(--ecv2-g500); }
 .ecv2i-locked-menu-item .dashicons { color: var(--ecv2-g400); }
 .ecv2i-locked-menu-item:hover { color: var(--ecv2-g800); }
-.ecv2i-menu-pro { margin-left: auto; display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--ecv2-amber, #f59e0b); color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: .5px; line-height: 1.5; }
+.ecv2i-menu-pro { margin-left: auto; display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--ecv2-plan-bg, #ede9fe); color: var(--ecv2-plan-fg, #5b21b6); font-size: 9.5px; font-weight: 800; letter-spacing: .5px; line-height: 1.5; }
 .ecv2-wrap > .ecv2-cl-upsell { margin: 0 0 16px; }
 .ecv2i-menu-lock { float: right; color: #fc0; font-size: 14px; width: 14px; height: 14px; margin-top: 2px; }
 

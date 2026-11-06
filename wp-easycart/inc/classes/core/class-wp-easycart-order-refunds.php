@@ -120,7 +120,9 @@ if ( ! class_exists( 'wp_easycart_order_refunds' ) ) :
 		 *
 		 * @param object|int $order Order row or id.
 		 * @return array[] id, date ( UTC ), amount, refunded, refundable, source, gateway, reference, charge, card, balance,
-		 *                 original, route ( order | stripe | square | paypal | record ), name, kind, note.
+		 *                 original, route ( order | stripe | square | paypal | record ), name, kind, note, and 6.0.7: deposit,
+		 *                 from_status ( the status before it made the order paid ), corrected, correctable ( correct() may
+		 *                 change or remove it: recorded by hand or by a paid status, nothing refunded from it ).
 		 */
 		public static function payments( $order ) {
 			$order = self::order_row( $order );
@@ -130,14 +132,21 @@ if ( ! class_exists( 'wp_easycart_order_refunds' ) ) :
 			$order_id = (int) $order->order_id;
 			wp_easycart_order_ledger::sync( $order_id );
 
-			$entries = array();
-			$adjust  = 0.0;
-			$tied    = array();
-			$untied  = 0.0;
+			$entries     = array();
+			$adjust      = 0.0;
+			$tied        = array();
+			$untied      = 0.0;
+			$corrections = array();
 			foreach ( wp_easycart_order_ledger::transactions( $order_id ) as $row ) {
 				$details = json_decode( (string) $row->details, true );
 				$details = is_array( $details ) ? $details : array();
 				$amount  = round( (float) $row->amount, 2 );
+				if ( 'payment' === $row->txn_type && ! empty( $details['correction'] ) && ! empty( $details['payment'] ) ) {
+					/* 6.0.7: a correction changes the payment it names ( wp_easycart_order_payments::correct() ). */
+					$pid                 = (int) $details['payment'];
+					$corrections[ $pid ] = round( ( isset( $corrections[ $pid ] ) ? $corrections[ $pid ] : 0.0 ) + $amount, 2 );
+					continue;
+				}
 				if ( 'payment' === $row->txn_type ) {
 					if ( $amount >= 0.005 ) {
 						$entries[] = array(
@@ -150,7 +159,10 @@ if ( ! class_exists( 'wp_easycart_order_refunds' ) ) :
 							'reference' => (string) $row->reference,
 							'charge'    => isset( $details['charge'] ) ? (string) $details['charge'] : '',
 							'card'      => isset( $details['card'] ) ? (string) $details['card'] : '',
-							'balance'   => ! empty( $details['balance'] ),
+							'balance'     => ! empty( $details['balance'] ),
+							'deposit'     => ! empty( $details['deposit'] ), /* 6.0.7 */
+							'from_status' => isset( $details['from_status'] ) ? (int) $details['from_status'] : 0,
+							'corrected'   => false,
 						);
 					} else {
 						$adjust += -$amount;
@@ -166,6 +178,21 @@ if ( ! class_exists( 'wp_easycart_order_refunds' ) ) :
 			}
 			if ( ! $entries ) {
 				return array();
+			}
+
+			/* 6.0.7: corrections, on the payment each names ( one that names none still on the list comes off the newest ). */
+			foreach ( $corrections as $pid => $change ) {
+				$hit = false;
+				foreach ( $entries as $index => $entry ) {
+					if ( $entry['id'] === $pid ) {
+						$entries[ $index ]['amount']    = round( max( 0, $entry['amount'] + $change ), 2 );
+						$entries[ $index ]['corrected'] = true;
+						$hit                            = true;
+					}
+				}
+				if ( ! $hit && $change < 0 ) {
+					$adjust += -$change;
+				}
 			}
 
 			/* What the order says it was paid went down ( an adjustment ): it comes off the newest payments. */
@@ -218,13 +245,42 @@ if ( ! class_exists( 'wp_easycart_order_refunds' ) ) :
 				if ( $entry['original'] && '' === $entry['card'] && isset( $order->creditcard_digits ) && '' !== trim( (string) $order->creditcard_digits ) && ! self::outside( $entry['source'] ) ) {
 					$entry['card'] = '•••• ' . substr( preg_replace( '/[^0-9]/', '', (string) $order->creditcard_digits ), -4 );
 				}
-				$entry['route']    = self::route( $entry, $order );
-				$entry['name']     = self::payment_name( $entry );
-				$entry['kind']     = self::payment_kind( $entry );
-				$entry['note']     = self::payment_note( $entry, $order );
-				$entries[ $index ] = $entry;
+				$entry['route']       = self::route( $entry, $order );
+				$entry['name']        = self::payment_name( $entry );
+				$entry['kind']        = self::payment_kind( $entry );
+				$entry['note']        = self::payment_note( $entry, $order );
+				$entry['correctable'] = self::correctable( $entry, $order );
+				$entries[ $index ]    = $entry;
 			}
+			/* A payment corrected to nothing was removed ( correct() ). */
+			$entries = array_filter(
+				$entries,
+				function ( $entry ) {
+					return $entry['amount'] >= 0.005 || $entry['refunded'] >= 0.005;
+				}
+			);
 			return array_values( $entries );
+		}
+
+		/**
+		 * 6.0.7: may this payment be corrected or removed ( wp_easycart_order_payments::correct() )? A payment staff recorded,
+		 * one recorded when staff gave the order a paid status, or the payment of an order paid by bank transfer or Bill
+		 * later, that nothing was refunded from: no money moved through a gateway for it, so a mistake in it is fixed by
+		 * correcting the record, not by a refund. Never a payment an app ( an accounting system ) or a gateway recorded.
+		 *
+		 * @param array  $entry Payment.
+		 * @param object $order Order row.
+		 * @return bool
+		 */
+		private static function correctable( $entry, $order ) {
+			if ( 'record' !== $entry['route'] || $entry['refunded'] >= 0.005 ) {
+				return false;
+			}
+			if ( in_array( (string) $entry['source'], array( 'admin', 'approved' ), true ) ) {
+				return true;
+			}
+			$manual = in_array( strtolower( (string) $order->payment_method ), array( '', 'manual_bill', 'direct_deposit', 'manual' ), true );
+			return $manual && in_array( (string) $entry['source'], array( '', 'checkout', 'status', 'backfill' ), true );
 		}
 
 		/**
@@ -261,6 +317,12 @@ if ( ! class_exists( 'wp_easycart_order_refunds' ) ) :
 		 * @return string
 		 */
 		private static function payment_name( $entry ) {
+			if ( ! empty( $entry['deposit'] ) ) {
+				return __( 'Deposit', 'wp-easycart' ); /* 6.0.7: a deposit on an order not paid yet */
+			}
+			if ( 'admin' === $entry['source'] ) {
+				return __( 'Payment received', 'wp-easycart' ); /* 6.0.7: staff recorded it ( its label was "Staff" ) */
+			}
 			if ( self::outside( $entry['source'] ) ) {
 				return ( '' !== $entry['label'] && strtolower( $entry['label'] ) !== strtolower( $entry['source'] ) ) ? $entry['label'] : __( 'Recorded payment', 'wp-easycart' );
 			}
@@ -281,6 +343,9 @@ if ( ! class_exists( 'wp_easycart_order_refunds' ) ) :
 			}
 			if ( 'pay_link' === $entry['source'] ) {
 				return $entry['balance'] ? __( 'Balance paid by pay link', 'wp-easycart' ) : __( 'Paid by pay link', 'wp-easycart' );
+			}
+			if ( 'approved' === $entry['source'] ) {
+				return __( 'Recorded when the status was set to paid', 'wp-easycart' ); /* 6.0.7 */
 			}
 			return __( 'Order payment', 'wp-easycart' );
 		}

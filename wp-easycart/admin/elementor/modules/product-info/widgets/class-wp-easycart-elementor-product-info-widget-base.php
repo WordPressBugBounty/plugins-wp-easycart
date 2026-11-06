@@ -67,10 +67,12 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Info_Widget_Base' ) && class
 				}
 				return null;
 			}
-			if ( ! self::ec_is_loop_card() && function_exists( 'wp_easycart_product_details_schema' ) ) {
+			$picked = isset( $settings['ec_product_source'] ) && 'pick' === $settings['ec_product_source'];
+			/* 6.0.7: a Product Tracking widget on the page decides this product's structured data and view events. */
+			if ( ! self::ec_is_loop_card() && function_exists( 'wp_easycart_product_details_schema' ) && ! WP_EasyCart_Product_Info::tracking_claimed( $product, $picked ? 'pick' : 'page' ) ) {
 				wp_easycart_product_details_schema( $product );
 			}
-			if ( ! isset( $settings['ec_product_source'] ) || 'pick' !== $settings['ec_product_source'] ) {
+			if ( ! $picked ) {
 				WP_EasyCart_Product_Info::view_events( $product );
 			}
 			return $product;

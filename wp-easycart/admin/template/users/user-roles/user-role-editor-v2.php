@@ -23,7 +23,7 @@ ecv2_lite_header( array(
 		<div class="ecdv2-grid">
 			<?php ecv2_lite_field( 'eclite_name', __( 'Role name', 'wp-easycart' ), ecv2_lite_text( 'eclite_name', 'name', wp_unslash( $r->role_label ), '', 'data-bind="title"' . ( $this->master ? ' disabled' : '' ) ), '', __( 'Customers are assigned a role on their account. Renaming updates every user, role price and access rule that references it.', 'wp-easycart' ) ); ?>
 			<div class="ecdv2-field">
-				<label class="ecdv2-label"><?php esc_html_e( 'Remote admin access', 'wp-easycart' ); ?><?php if ( ! $this->pro ) { ?> <span class="ecv2-chip ecv2-chip-blue"><?php echo esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span><?php } ?></label>
+				<label class="ecdv2-label"><?php esc_html_e( 'Remote admin access', 'wp-easycart' ); ?><?php if ( ! $this->pro ) { ?> <span class="ecv2-chip ecv2-chip-plan"><?php echo esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span><?php } ?></label>
 				<?php echo ecv2_lite_toggle_row( 'eclite_access', 'admin_access', (bool) $r->admin_access, __( 'Members can sign in to the EasyCart mobile admin', 'wp-easycart' ), $this->pro ? __( 'Choose which panels they can open below.', 'wp-easycart' ) : wp_easycart_admin_edition::included_text( 'pro' ) ); ?>
 				<?php if ( ! $this->pro ) { ?><script>document.getElementById('eclite_access').disabled=true;</script><span class="ecdv2-field-desc"><a href="<?php echo esc_url( $upgrade ); ?>" target="_blank" rel="noopener" onclick="<?php echo esc_attr( $upgrade_click ); ?>"><?php echo esc_html( sprintf( /* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */ __( 'Learn about %s', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ) ); ?></a></span><?php } ?>
 			</div>
@@ -53,9 +53,9 @@ ecv2_lite_header( array(
 		 */
 		$rp_gate   = method_exists( 'wp_easycart_admin_pro_gate', 'price_rules' ) ? wp_easycart_admin_pro_gate::price_rules() : array( 'state' => 'enabled', 'desc' => '', 'url' => '' );
 		$rp_locked = ( 'enabled' !== $rp_gate['state'] );
-		$rp_badge  = $rp_locked ? ' <span class="ecv2-chip ecv2-chip-blue ecrl-rp-lock-chip"><span class="dashicons dashicons-lock" style="font-size:12px;width:12px;height:12px"></span> ' . esc_html( 'upsell' === $rp_gate['state'] ? wp_easycart_admin_upsell::badge_for( 'products', 'pro', 'b2b' ) : __( 'Update', 'wp-easycart' ) ) . '</span>' : '';
+		$rp_badge  = $rp_locked ? ' <span class="ecv2-chip ' . ( 'upsell' === $rp_gate['state'] && 'is-update' !== wp_easycart_admin_upsell::chip_state( wp_easycart_admin_upsell::badge_for( 'products', 'pro', 'b2b' ) ) ? 'ecv2-chip-plan' : 'ecv2-chip-blue' ) . ' ecrl-rp-lock-chip"><span class="dashicons dashicons-lock" style="font-size:12px;width:12px;height:12px"></span> ' . esc_html( 'upsell' === $rp_gate['state'] ? wp_easycart_admin_upsell::badge_for( 'products', 'pro', 'b2b' ) : __( 'Update', 'wp-easycart' ) ) . '</span>' : '';
 		if ( $rp_locked && ! in_array( $rp_gate['state'], array( 'upsell', 'update' ), true ) ) {
-			$rp_badge = ' <span class="ecv2-chip ecv2-chip-blue ecrl-rp-lock-chip"><span class="dashicons dashicons-lock" style="font-size:12px;width:12px;height:12px"></span> ' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
+			$rp_badge = ' <span class="ecv2-chip ecv2-chip-plan ecrl-rp-lock-chip"><span class="dashicons dashicons-lock" style="font-size:12px;width:12px;height:12px"></span> ' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
 		}
 		ecv2_lite_card_open( 'rlv2-prices', __( 'Role prices', 'wp-easycart' ), __( 'Customers in this role see these prices instead of the regular price', 'wp-easycart' ), $rp_badge . '<a href="' . esc_url( $this->docs_link ) . '" target="_blank" class="ecdv2-help-link"><span class="dashicons dashicons-editor-help"></span>' . esc_html__( 'Help', 'wp-easycart' ) . '</a>' ); ?>
 		<?php if ( $rp_locked ) { ?>

@@ -930,12 +930,16 @@ if ( ! class_exists( 'wp_easycart_fulfillment' ) ) :
 			$o         = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $alias );
 			$fulfilled = implode( ', ', array_map( 'intval', class_exists( 'wp_easycart_shipments' ) ? wp_easycart_shipments::fulfilled_status_ids() : array( 2, 18 ) ) );
 			$ship      = 'd.is_shippable = 1 AND d.is_download = 0 AND d.is_giftcard = 0 AND d.quantity > d.refunded_quantity';
-			$is_ptr    = "s.provider <> '' AND EXISTS ( SELECT 1 FROM ec_orderdetail pd WHERE pd.order_id = s.order_id AND pd.fulfillment_provider = s.provider )";
-			$is_store  = "( s.provider = '' OR NOT EXISTS ( SELECT 1 FROM ec_orderdetail pd WHERE pd.order_id = s.order_id AND pd.fulfillment_provider = s.provider ) )";
+			/* 6.0.7 ( FREE #697 ): ec_order_shipment ( 6.0.2 ) may be in another collation than ec_orderdetail and ec_order on a store
+			   set up years ago, and MySQL refuses to compare their text columns ( every count on the Orders page read 0 ). */
+			$same_ptr  = wp_easycart_collation::eq( 'pd.fulfillment_provider', 's.provider', 'ec_orderdetail' );
+			$same_trk  = wp_easycart_collation::eq( 's.tracking_number', $o . '.tracking_number', 'ec_order_shipment' );
+			$is_ptr    = "s.provider <> '' AND EXISTS ( SELECT 1 FROM ec_orderdetail pd WHERE pd.order_id = s.order_id AND {$same_ptr} )";
+			$is_store  = "( s.provider = '' OR NOT EXISTS ( SELECT 1 FROM ec_orderdetail pd WHERE pd.order_id = s.order_id AND {$same_ptr} ) )";
 			$out       = "s.is_return = 0 AND s.status IN ( 'label', 'shipped', 'delivered', 'exception' )";
 			$store_out = "EXISTS ( SELECT 1 FROM ec_order_shipment s WHERE s.order_id = {$o}.order_id AND {$out} AND {$is_store} )";
 			$store_pk  = "EXISTS ( SELECT 1 FROM ec_order_shipment s WHERE s.order_id = {$o}.order_id AND s.is_return = 0 AND s.status = 'packed' AND {$is_store} )";
-			$ptr_track = "EXISTS ( SELECT 1 FROM ec_order_shipment s WHERE s.order_id = {$o}.order_id AND s.is_return = 0 AND s.status <> 'voided' AND s.tracking_number = {$o}.tracking_number AND {$is_ptr} )";
+			$ptr_track = "EXISTS ( SELECT 1 FROM ec_order_shipment s WHERE s.order_id = {$o}.order_id AND s.is_return = 0 AND s.status <> 'voided' AND {$same_trk} AND {$is_ptr} )";
 			$store     = "( EXISTS ( SELECT 1 FROM ec_orderdetail d WHERE d.order_id = {$o}.order_id AND d.fulfillment_provider = '' AND {$ship} ) AND {$o}.orderstatus_id NOT IN ( {$fulfilled} ) AND ( ( {$store_out} AND {$store_pk} ) OR ( NOT {$store_out} AND ( {$o}.tracking_number = '' OR {$ptr_track} ) ) ) )";
 			$ptr_line  = "EXISTS ( SELECT 1 FROM ec_orderdetail d WHERE d.order_id = {$o}.order_id AND d.fulfillment_provider <> '' AND {$ship} AND d.fulfillment_status NOT IN ( 'shipped', 'returned', 'cancelled' ) )";
 			$ptr_pk    = "EXISTS ( SELECT 1 FROM ec_order_shipment s WHERE s.order_id = {$o}.order_id AND s.is_return = 0 AND s.status = 'packed' AND {$is_ptr} )";

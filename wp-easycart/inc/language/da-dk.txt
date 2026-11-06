@@ -2079,6 +2079,10 @@
                     "title": "Cart, Cart Totals, Shipping",
                     "value": "Forsendelse"
                 },
+                "cart_totals_shipping_next_step": {
+                    "title": "Cart, Cart Totals, Shipping Calculated at Next Step",
+                    "value": "Beregnes i næste trin"
+                },
                 "cart_totals_tax": {
                     "title": "Cart, Cart Totals, Tax",
                     "value": "Skat"
@@ -2203,6 +2207,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Fortsæt"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"Jeg accepterer, at mit abonnement fornyes automatisk til [price], indtil jeg opsiger det. Jeg kan opsige det når som helst under min konto."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"Jeg accepterer, at mit abonnement fornyes automatisk til [price]. Jeg kan opsige det når som helst under min konto."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"Accepter venligst fornyelsesvilkårene for at fortsætte."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2777,6 +2793,22 @@
                     "title": "Cart, Payment Information, Review Order Button",
                     "value": "KONTROLLER ORDRE"
                 },
+                "checkout_policy_terms": {
+                    "title": "Checkout, Policy Link: Terms",
+                    "value": "Vilkår"
+                },
+                "checkout_policy_privacy": {
+                    "title": "Checkout, Policy Link: Privacy",
+                    "value": "Privatliv"
+                },
+                "checkout_policy_returns": {
+                    "title": "Checkout, Policy Link: Returns",
+                    "value": "Returnering"
+                },
+                "checkout_policy_label": {
+                    "title": "Checkout, Policy Links ( Screen Readers )",
+                    "value": "Butikkens politikker"
+                },
                 "cart_payment_information_submit_order_button": {
                     "title": "Cart, Payment Information, Submit Order Button",
                     "value": "BESTIL OG BETAL"
@@ -2881,6 +2913,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Vælg Afhentningstid"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Der er ingen ledige afhentningsdatoer for disse varer lige nu. Kontakt os for at aftale en afhentning."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Afhentningsvejledning"
@@ -2928,6 +2964,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"Vi kan ikke modtage kortbetalinger lige nu. Prøv igen om et par minutter, eller kontakt os, hvis problemet fortsætter."
+				},
+				"restaurant_when_today": {
+					"title": "Restaurant, Opens Today ( [time] )",
+					"value": "i dag kl. [time]"
+				},
+				"restaurant_when_tomorrow": {
+					"title": "Restaurant, Opens Tomorrow ( [time] )",
+					"value": "i morgen kl. [time]"
+				},
+				"restaurant_when_day": {
+					"title": "Restaurant, Opens On A Day ( [day], [time] )",
+					"value": "[day] kl. [time]"
+				},
+				"restaurant_opens": {
+					"title": "Restaurant Closed, When Ordering Opens ( product page )",
+					"value": "Bestilling åbner [when]"
+				},
+				"restaurant_closed_opens": {
+					"title": "Restaurant Closed, Store Page And Cart Notice",
+					"value": "Vi har lukket lige nu. Bestilling åbner [when]."
+				},
+				"restaurant_order_ahead": {
+					"title": "Restaurant Closed, Order Now For Later",
+					"value": "Du kan bestille nu og hente, når vi åbner."
+				},
+				"restaurant_pickup_opening": {
+					"title": "Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value": "Så snart vi åbner ( [when] )"
 				}
             }
         },
@@ -6103,6 +6167,14 @@
                 "account_pay_balance": {
                     "title": "My Account Order Balance Due Notice ( the amount follows )",
                     "value": "Denne ordre er ændret, efter den blev betalt. Restbeløb:"
+                },
+                "pay_deposit_label": {
+                    "title": "Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+                    "value": "Depositum betalt"
+                },
+                "account_pay_deposit": {
+                    "title": "My Account Order Deposit Notice ( the balance due follows )",
+                    "value": "Vi har modtaget dit depositum. Restbeløb:"
                 }
             }
         },

@@ -232,6 +232,9 @@ class ec_cartitem {
 			$this->quantity = $this->grid_quantity;
 		}
 		$this->weight = $cartitem_data->weight;
+		if ( (float) $this->weight <= 0 && ! empty( $cartitem_data->is_shippable ) && class_exists( 'wp_easycart_packages' ) && method_exists( 'wp_easycart_packages', 'default_weight' ) ) {
+			$this->weight = wp_easycart_packages::default_weight(); /* 6.0.7: the store's default weight ( Shipping settings ), 0 when none */
+		}
 		$this->width = $cartitem_data->width;
 		$this->height = $cartitem_data->height;
 		$this->length = $cartitem_data->length;
@@ -1333,7 +1336,9 @@ class ec_cartitem {
 			return $GLOBALS['currency']->get_currency_display( $this->deconetwork_total );
 		} else {
 			$total_price = $this->total_price;
-			if ( get_option( 'ec_option_show_promotion_discount_total' ) && $this->promotion_discount_total > 0 ) {
+			/* 6.0.7: the line's saving, not the unit's: a buy one, get one saves on some units of a line only ( ec_promotion ), so it has
+			   no per-unit saving and the struck price was the discounted one. The per-item promotions set both, so they are unchanged. */
+			if ( get_option( 'ec_option_show_promotion_discount_total' ) && $this->promotion_discount_line_total > 0 ) {
 				$total_price += $this->promotion_discount_line_total;
 			}
 			$display_html = '';

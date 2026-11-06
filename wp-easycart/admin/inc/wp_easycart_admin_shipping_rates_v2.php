@@ -424,57 +424,31 @@ class wp_easycart_admin_shipping_rates_v2 {
 		$name      = $choices[ $method ]['label'];
 		$explain   = $choices[ $method ]['desc'];
 		$reg       = class_exists( 'wp_easycart_admin_settings_registry' );
-		$more_url  = $reg ? wp_easycart_admin_settings_registry::page_url( 'shipping-settings', 'ec_option_shipping_method' ) : admin_url( 'admin.php?page=wp-easycart-settings&subpage=shipping-settings' );
-		$on_url    = $reg ? wp_easycart_admin_settings_registry::page_url( 'shipping-settings', 'ec_option_use_shipping' ) : $more_url;
-		$frakt_url = $reg ? wp_easycart_admin_settings_registry::page_url( 'shipping-settings', 'fraktjakt_customer_id' ) : $more_url;
+		$on_url    = $reg ? wp_easycart_admin_settings_registry::page_url( 'shipping-settings', 'ec_option_use_shipping' ) : admin_url( 'admin.php?page=wp-easycart-settings&subpage=shipping-settings' );
+		$frakt_url = $reg ? wp_easycart_admin_settings_registry::page_url( 'shipping-settings', 'fraktjakt_customer_id' ) : admin_url( 'admin.php?page=wp-easycart-settings&subpage=shipping-settings&view=all' );
+		?>
+		<?php
+		if ( class_exists( 'wp_easycart_admin_setup_shipping' ) ) {
+			echo wp_easycart_admin_setup_shipping::tabs_html( 'rates' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in tabs_html().
+		}
+		$shipping_url = admin_url( 'admin.php?page=wp-easycart-settings&subpage=shipping-settings' );
 		?>
 		<div class="ecsr-active" id="ecsr_active" data-method="<?php echo esc_attr( $method ); ?>" data-pro="<?php echo self::pro_on() ? '1' : '0'; ?>">
 			<div class="ecsr-active-top">
 				<div class="ecsr-active-text">
-					<span class="ecsr-active-kicker"><?php esc_html_e( 'Active method', 'wp-easycart' ); ?></span>
+					<span class="ecsr-active-kicker"><?php esc_html_e( 'Shoppers pay', 'wp-easycart' ); ?></span>
 					<b class="ecsr-active-title"><?php echo esc_html( $name ); ?></b>
 					<span class="ecsr-active-desc"<?php echo '' === $explain ? ' hidden' : ''; ?>><?php echo esc_html( $explain ); ?></span>
 				</div>
-				<a class="ecsr-active-change" href="<?php echo esc_url( $more_url ); ?>"><?php esc_html_e( 'Shipping settings', 'wp-easycart' ); ?> →</a>
-			</div>
-			<div class="ecsr-switch">
-				<span class="ecsr-switch-label" id="ecsr_switch_label"><?php esc_html_e( 'Charge shipping', 'wp-easycart' ); ?></span>
-				<?php
-				$main     = array();
-				$advanced = array();
-				foreach ( $choices as $key => $choice ) {
-					if ( ! empty( $choice['advanced'] ) ) {
-						$advanced[ $key ] = $choice;
-					} else {
-						$main[ $key ] = $choice;
-					}
-				}
-				?>
-				<div class="ecsr-pills" role="group" aria-labelledby="ecsr_switch_label">
-					<?php
-					foreach ( $main as $key => $choice ) {
-						self::render_pill( $key, $choice, $method );
-					}
-					?>
-					<?php if ( ! empty( $advanced ) ) : ?>
-						<button type="button" class="ecsr-more" aria-expanded="false" aria-controls="ecsr_pills_more"><?php esc_html_e( 'More methods', 'wp-easycart' ); ?><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-						<span class="ecsr-pills-more" id="ecsr_pills_more" hidden>
-							<?php
-							foreach ( $advanced as $key => $choice ) {
-								self::render_pill( $key, $choice, $method );
-							}
-							?>
-						</span>
-					<?php endif; ?>
-				</div>
+				<a class="ecsr-active-change" href="<?php echo esc_url( $shipping_url ); ?>"><?php esc_html_e( 'Change on Shipping', 'wp-easycart' ); ?> →</a>
 			</div>
 		</div>
 		<?php if ( ! self::shipping_on() ) : ?>
-			<div class="ecsr-notice is-warn"><?php esc_html_e( 'Shipping is turned off, so none of these rates are charged. Turn it on in Shipping settings to use them.', 'wp-easycart' ); ?> <a href="<?php echo esc_url( $on_url ); ?>"><?php esc_html_e( 'Open Shipping settings', 'wp-easycart' ); ?> →</a></div>
+			<div class="ecsr-notice is-warn"><?php esc_html_e( 'Shipping is turned off, so none of these rates are charged. Turn it on on Shipping to use them.', 'wp-easycart' ); ?> <a href="<?php echo esc_url( $on_url ); ?>"><?php esc_html_e( 'Open Shipping', 'wp-easycart' ); ?> →</a></div>
 		<?php endif; ?>
 		<div class="ecsr-notice is-warn" data-for-method="live"<?php echo ( 'live' === $method && ! self::pro_on() ) ? '' : ' hidden'; ?>><?php echo esc_html( self::live_locked_text() . ' ' . __( 'Until then, pick one of the rate tables below as your method.', 'wp-easycart' ) ); ?></div>
-		<div class="ecsr-notice" data-for-method="fraktjakt"<?php echo 'fraktjakt' === $method ? '' : ' hidden'; ?>><?php esc_html_e( 'Your Fraktjakt account and ship-from address are on the Shipping settings page.', 'wp-easycart' ); ?> <a href="<?php echo esc_url( $frakt_url ); ?>"><?php esc_html_e( 'Open Fraktjakt account', 'wp-easycart' ); ?> →</a></div>
-		<p class="ecsr-active-foot"><?php esc_html_e( 'The tables for the other methods are kept below, collapsed. Whatever you enter there is stored, but only the active method’s table is used at checkout.', 'wp-easycart' ); ?></p>
+		<div class="ecsr-notice" data-for-method="fraktjakt"<?php echo 'fraktjakt' === $method ? '' : ' hidden'; ?>><?php esc_html_e( 'Your Fraktjakt account and ship-from address are in All shipping settings.', 'wp-easycart' ); ?> <a href="<?php echo esc_url( $frakt_url ); ?>"><?php esc_html_e( 'Open Fraktjakt account', 'wp-easycart' ); ?> →</a></div>
+		<p class="ecsr-active-foot"><?php esc_html_e( 'The tables for other ways are kept below, folded, so nothing is lost when you switch. Checkout reads only the way in use.', 'wp-easycart' ); ?></p>
 		<?php
 	}
 
@@ -1283,8 +1257,9 @@ class wp_easycart_admin_shipping_rates_v2 {
 		$css = plugins_url( '/admin/css/', EC_PLUGIN_DIRECTORY . '/wpeasycart.php' );
 		$js  = plugins_url( '/admin/js/', EC_PLUGIN_DIRECTORY . '/wpeasycart.php' );
 		wp_enqueue_style( 'wp_easycart_admin_settings_shipping_rates_v2_css', $css . 'settings-shipping-rates-v2.css', array( 'wp_easycart_admin_settings_page_v2_css' ), EC_CURRENT_VERSION );
+		wp_enqueue_style( 'wp_easycart_admin_setup_shipping_v2_css', $css . 'setup-shipping-v2.css', array( 'wp_easycart_admin_settings_shipping_rates_v2_css' ), EC_CURRENT_VERSION ); /* 6.0.7: the shipping pages' tabs, who pays what */
 		wp_enqueue_script( 'wp_easycart_admin_settings_shipping_rates_v2_js', $js . 'settings-shipping-rates-v2.js', array( 'jquery', 'jquery-ui-sortable', 'wp_easycart_admin_settings_page_v2_js' ), EC_CURRENT_VERSION, true );
-		$zones_url = class_exists( 'wp_easycart_admin_settings_registry' ) ? wp_easycart_admin_settings_registry::page_url( 'shipping-settings' ) . '#ecst-sec-zones' : admin_url( 'admin.php?page=wp-easycart-settings&subpage=shipping-settings' );
+		$zones_url = admin_url( 'admin.php?page=wp-easycart-settings&subpage=shipping-rates' ) . '#ecst-sec-places'; /* 6.0.7: places are edited on Rates */
 		wp_localize_script(
 			'wp_easycart_admin_settings_shipping_rates_v2_js',
 			'ecsr_vars',

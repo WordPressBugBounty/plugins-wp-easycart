@@ -63,7 +63,15 @@ if ( ! class_exists( 'wp_easycart_admin_email_health' ) ) :
 		/* Health card                                                         */
 		/* ------------------------------------------------------------------ */
 
-		public static function health_card( $compact = false ) {
+		/**
+		 * The Email health card: the delivery ring, what it means, the figures, the queue, the last 14 days and the last error.
+		 *
+		 * @param bool  $compact The narrower ring column ( Store Status, the Delivery box ).
+		 * @param array $args    head ( its own heading and log link, true ), queue ( the queue line, true ), class ( more classes ). 6.0.7:
+		 *                       Settings › Email leads with it inside its own card ( wp_easycart_admin_setup_emails ), which has both.
+		 */
+		public static function health_card( $compact = false, $args = array() ) {
+			$args = wp_parse_args( (array) $args, array( 'head' => true, 'queue' => true, 'class' => '' ) );
 			if ( ! self::available() ) {
 				echo '<div class="ecem-card"><div class="ecem-card-h"><h3>' . esc_html__( 'Email health', 'wp-easycart' ) . '</h3></div><div class="ecos-note"><span class="dashicons dashicons-warning"></span><div>' . esc_html__( 'The database update for email logging has not run yet. Load any EasyCart admin page after updating.', 'wp-easycart' ) . '</div></div></div>';
 				return;
@@ -72,13 +80,15 @@ if ( ! class_exists( 'wp_easycart_admin_email_health' ) ) :
 			$rate = $h['rate']; $tone = null === $rate ? 'gray' : ( $rate >= 98 ? 'green' : ( $rate >= 85 ? 'amber' : 'red' ) );
 			$since = '';
 			if ( $h['failed'] ) { global $wpdb; $first = $wpdb->get_var( "SELECT MIN( created_at ) FROM ec_email_log WHERE status IN ( 'failed', 'retrying' ) AND created_at >= DATE_SUB( NOW(), INTERVAL 7 DAY )" ); if ( $first ) { $since = wp_easycart_admin_date( strtotime( $first ), 'day' ); } }
-			echo '<div class="ecem-card ecem-health" id="ecem_health">';
-			echo '<div class="ecem-card-h"><h3>' . esc_html__( 'Email health', 'wp-easycart' ) . '</h3><span class="ecem-hint">' . esc_html__( 'Receipts, status updates, account mail, review requests', 'wp-easycart' ) . '</span><a class="ecem-link" href="' . esc_url( self::settings_url() . '#ecem_log' ) . '">' . esc_html__( 'Open the email log →', 'wp-easycart' ) . '</a></div>';
+			echo '<div class="ecem-card ecem-health' . ( '' !== (string) $args['class'] ? ' ' . esc_attr( (string) $args['class'] ) : '' ) . '" id="ecem_health">';
+			if ( $args['head'] ) {
+				echo '<div class="ecem-card-h"><h3>' . esc_html__( 'Email health', 'wp-easycart' ) . '</h3><span class="ecem-hint">' . esc_html__( 'Receipts, status updates, account mail, review requests', 'wp-easycart' ) . '</span><a class="ecem-link" href="' . esc_url( self::settings_url() . '#ecem_log' ) . '">' . esc_html__( 'Open the email log →', 'wp-easycart' ) . '</a></div>';
+			}
 			echo '<div class="ecem-health-grid' . ( $compact ? ' is-compact' : '' ) . '">';
 			echo '<div class="ecem-gauge"><div class="ecem-ring ecem-ring-' . esc_attr( $tone ) . '" style="--pct:' . (int) ( null === $rate ? 0 : $rate ) . '"><i><b>' . ( null === $rate ? '—' : (int) $rate . '%' ) . '</b><small>' . esc_html__( 'delivered · 7d', 'wp-easycart' ) . '</small></i></div>';
 			if ( $h['streak'] >= ec_email::FAIL_STREAK_ALERT ) { echo '<span class="ecv2-chip ecv2-chip-red">' . esc_html( $since ? sprintf( __( 'Failing since %s', 'wp-easycart' ), $since ) : __( 'Failing', 'wp-easycart' ) ) . '</span>'; }
 			else if ( null === $rate ) { echo '<span class="ecv2-chip ecv2-chip-gray">' . esc_html__( 'No emails sent yet', 'wp-easycart' ) . '</span>'; }
-			else if ( $rate >= 98 ) { echo '<span class="ecv2-chip ecv2-chip-green">' . esc_html__( 'Healthy', 'wp-easycart' ) . '</span>'; }
+			else if ( ! (int) $h['failed'] ) { echo '<span class="ecv2-chip ecv2-chip-green">' . esc_html__( 'Healthy', 'wp-easycart' ) . '</span>'; }
 			else { echo '<span class="ecv2-chip ecv2-chip-amber">' . esc_html__( 'Some failures', 'wp-easycart' ) . '</span>'; }
 			echo '</div><div>';
 			if ( class_exists( 'wp_easycart_admin_email_help' ) ) { wp_easycart_admin_email_help::print_summary( $h ); }
@@ -96,7 +106,7 @@ if ( ! class_exists( 'wp_easycart_admin_email_health' ) ) :
 			}
 			echo '<div class="ecem-kpi"><b>' . esc_html( ec_email::transport_label( $h['transport'] ) ) . '</b><span>' . esc_html( __( 'transport in use', 'wp-easycart' ) . $kpi_note ) . '</span></div>';
 			echo '</div>';
-			if ( $h['queued'] || $h['parked'] ) { echo '<div class="ecem-queue-line">' . esc_html( sprintf( __( 'Queue: %1$d waiting to retry · %2$d need attention', 'wp-easycart' ), $h['queued'], $h['parked'] ) ) . ( $h['affected_orders'] ? ' · <a href="' . esc_url( self::orders_url() ) . '">' . esc_html( sprintf( _n( '%d order affected', '%d orders affected', $h['affected_orders'], 'wp-easycart' ), $h['affected_orders'] ) ) . '</a>' : '' ) . '</div>'; }
+			if ( $args['queue'] && ( $h['queued'] || $h['parked'] ) ) { echo '<div class="ecem-queue-line">' . esc_html( sprintf( __( 'Queue: %1$d waiting to retry · %2$d need attention', 'wp-easycart' ), $h['queued'], $h['parked'] ) ) . ( $h['affected_orders'] ? ' · <a href="' . esc_url( self::orders_url() ) . '">' . esc_html( sprintf( _n( '%d order affected', '%d orders affected', $h['affected_orders'], 'wp-easycart' ), $h['affected_orders'] ) ) . '</a>' : '' ) . '</div>'; }
 			/* sparkline */
 			echo '<div class="ecem-spark-label">' . esc_html__( 'Last 14 days', 'wp-easycart' ) . '</div><div class="ecem-spark">';
 			$max = 1; foreach ( $h['daily'] as $d ) { $max = max( $max, $d['sent'] + $d['failed'] ); }

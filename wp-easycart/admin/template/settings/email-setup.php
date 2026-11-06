@@ -29,14 +29,19 @@ if ( ! function_exists( 'ecst_email_render_pdf_moved' ) ) {
 }
 
 if ( ! function_exists( 'ecst_email_render_deliverability' ) ) {
-	/** Health card + pre-flight checks + log, exactly what the legacy page showed at the top. */
+	/**
+	 * Health card + pre-flight checks + the retry queue + log, what the legacy page showed at the top. 6.0.7: drawn as the Delivery box
+	 * under Settings › Email, it leaves the health card out ( the page leads with it once mail goes out: wp_easycart_admin_setup_emails ).
+	 */
 	function ecst_email_render_deliverability() {
 		if ( ! function_exists( 'wp_easycart_admin_email_health_card' ) ) {
 			echo '<p>' . esc_html__( 'Email health reporting is not available on this install.', 'wp-easycart' ) . '</p>';
 			return;
 		}
 		echo '<div class="ecem-wrap">';
-		wp_easycart_admin_email_health_card( true );
+		if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) || ! wp_easycart_admin_setup_emails::page_draws_health() ) {
+			wp_easycart_admin_email_health_card( true );
+		}
 		wp_easycart_admin_email_checks_panel();
 		if ( function_exists( 'wp_easycart_admin_email_queue_panel' ) ) {
 			wp_easycart_admin_email_queue_panel(); /* 6.0.0: what is waiting to be retried, "send queue now" and the failed-send simulation. */
@@ -427,7 +432,7 @@ if ( ! function_exists( 'ecst_email_save_phrase' ) ) {
 }
 
 if ( ! function_exists( 'ecst_email_phrase_fields' ) ) {
-	/** One text/textarea row per phrase. Receipt-email phrases stay visible; success-page and other email phrases fold as advanced. */
+	/** One text/textarea row per phrase. 6.0.7: none folds under advanced. */
 	function ecst_email_phrase_fields() {
 		$labels = array(
 			'cart_payment_receipt_title'                    => __( 'Receipt subject line', 'wp-easycart' ),
@@ -489,16 +494,7 @@ if ( ! function_exists( 'ecst_email_phrase_fields' ) ) {
 			'cart_refund_email_title'                       => __( 'Refund email subject', 'wp-easycart' ),
 			'cart_refund_email_message'                     => __( 'Refund email message', 'wp-easycart' ),
 		);
-		/* Phrases that appear in the receipt email itself stay visible; everything else is folded. */
-		$visible = array(
-			'cart_payment_receipt_title', 'cart_payment_receipt_order_details_link', 'cart_payment_receipt_subscription_details_link',
-			'cart_payment_complete_line_1', 'cart_payment_complete_line_2', 'cart_payment_complete_line_3', 'cart_payment_complete_line_4', 'cart_payment_complete_line_5',
-			'cart_payment_complete_click_here', 'cart_payment_complete_to_view_order', 'cart_payment_complete_billing_label', 'cart_payment_complete_shipping_label',
-			'cart_payment_complete_details_header_1', 'cart_payment_complete_details_header_2', 'cart_payment_complete_details_header_3', 'cart_payment_complete_details_header_4',
-			'cart_payment_complete_order_totals_subtotal', 'cart_payment_complete_order_totals_shipping', 'cart_payment_complete_order_totals_tax', 'cart_payment_complete_order_totals_discount',
-			'cart_payment_complete_order_totals_vat', 'cart_payment_complete_order_totals_duty', 'cart_payment_complete_order_totals_grand_total', 'cart_payment_complete_order_totals_balance_left',
-			'cart_payment_complete_bottom_line_1', 'cart_payment_complete_bottom_line_2', 'cart_payment_view_order',
-		);
+		/* 6.0.7 ( D13 ): every phrase shown, none folded under advanced; Store setup draws them in a drawer per email. */
 		/* 6.0.2: phrases nothing prints any more ( the success page's old create-password form ): no rows; the keys stay in the language files. */
 		$unused = array( 'cart_success_create_password', 'cart_success_verify_password', 'cart_success_password_hint' );
 		$fields = array();
@@ -530,7 +526,6 @@ if ( ! function_exists( 'ecst_email_phrase_fields' ) ) {
 				'label'    => isset( $labels[ $key ] ) ? $labels[ $key ] : $title,
 				'desc'     => '',
 				'default'  => $value,
-				'advanced' => ! in_array( $key, $visible, true ),
 				'sanitize' => 'ecst_email_sanitize_phrase',
 				'on_save'  => 'ecst_email_save_phrase',
 				'keywords' => $words,

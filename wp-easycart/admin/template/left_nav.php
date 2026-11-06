@@ -157,6 +157,10 @@ function ecsh_nav_sublink( $href, $label, $is_current, $locked = false ) {
 		ecsh_nav_sublink( 'admin.php?page=wp-easycart-rates&subpage=cart-links', __( 'Cart Links', 'wp-easycart' ), 'cart-links' === $ecsh_subpage );
 		ecsh_nav_sublink( 'admin.php?page=wp-easycart-rates&subpage=abandon-cart', __( 'Abandoned Cart', 'wp-easycart' ), 'abandon-cart' === $ecsh_subpage, true );
 		ecsh_nav_sublink( 'admin.php?page=wp-easycart-rates&subpage=gift-cards', __( 'Gift Cards', 'wp-easycart' ), 'gift-cards' === $ecsh_subpage, true );
+		/* 6.0.7 ( D16 ): Settings › Marketing, every marketing job and the settings these lists use. */
+		if ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_settings' ) ) {
+			ecsh_nav_sublink( 'admin.php?page=wp-easycart-settings&subpage=marketing', __( 'Marketing settings', 'wp-easycart' ), false );
+		}
 		?>
 	</div>
 </div>

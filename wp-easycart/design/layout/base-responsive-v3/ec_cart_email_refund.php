@@ -90,13 +90,13 @@ $ec_refund_ctx   = $ed::ctx();
 $ec_refund_badge = 'display:inline-block;margin-' . $ec_refund_ctx['start'] . ':6px;padding:1px 8px;font-size:11px;font-weight:bold;border-radius:3px;text-transform:uppercase;vertical-align:middle;';
 
 /* Pickup banners */
-if ( $this->includes_preorder_items ) {
-	$ec_pickup_open  = date( apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ), strtotime( $this->pickup_date ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- legacy pickup format kept.
-	$ec_pickup_close = date( apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), strtotime( $this->pickup_date . ' +1 hour' ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- legacy pickup format kept.
+if ( $this->includes_preorder_items && '' !== wp_easycart_pickup::text( $this->pickup_date, 'Y' ) ) { /* 6.0.7: an order with no pickup day ( 1969 before ) says nothing */
+	$ec_pickup_open  = wp_easycart_pickup::text( $this->pickup_date, apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ) );
+	$ec_pickup_close = wp_easycart_pickup::text( $this->pickup_date, apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), ' +1 hour' );
 	$ed::notice( esc_html( str_replace( '[pickup_date]', $ec_pickup_open . ' - ' . $ec_pickup_close, $ec_refund_lang->get_text( 'ec_errors', 'preorder_message' ) ) ), 'success' );
 }
-if ( $this->includes_restaurant_type ) {
-	$ec_pickup_time = date( apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ), strtotime( $this->pickup_time ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- legacy pickup format kept.
+if ( $this->includes_restaurant_type && '' !== wp_easycart_pickup::text( $this->pickup_time, 'Y' ) ) {
+	$ec_pickup_time = wp_easycart_pickup::text( $this->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
 	$ed::notice( esc_html( str_replace( '[pickup_time]', $ec_pickup_time, $ec_refund_lang->get_text( 'ec_errors', 'restaurant_message' ) ) ), 'success' );
 }
 

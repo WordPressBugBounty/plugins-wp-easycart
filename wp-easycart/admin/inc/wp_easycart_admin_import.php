@@ -100,6 +100,214 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 		}
 
 		/**
+		 * What a store with no products is offered under "Have a store to bring over?" ( 6.0.7, Matt: only what works here ): each
+		 * import source's glance() ( this site's data and saved options, never a request to the source ), then a spreadsheet. A
+		 * source that is not connected and does not serve stores in this country ( Square ) is left out.
+		 *
+		 * @since 6.0.7
+		 * @param bool $fresh Work it out again ( it is kept for the request: the list draws the start screen in each of its views ).
+		 * @return array[] id, label, state found | ready | connect | none, status, note, url ( '' = not offered ), action ( the link's
+		 *                 words when it is not the Import page ), csv ( opens the CSV window ).
+		 */
+		public static function start_choices( $fresh = false ) {
+			static $kept = null;
+			if ( null !== $kept && ! $fresh ) {
+				return $kept;
+			}
+			$choices = array();
+			foreach ( wp_easycart_import::sources() as $id => $source ) {
+				$glance = wp_parse_args(
+					method_exists( $source, 'glance' ) ? (array) $source->glance() : array(),
+					array(
+						'state'  => 'ready',
+						'status' => $source->description(),
+						'note'   => '',
+						'url'    => '',
+						'action' => '',
+					)
+				);
+				$state  = sanitize_key( (string) $glance['state'] );
+				if ( 'off' === $state || ( 'connect' === $state && ! self::serves_store_country( $id ) ) ) {
+					continue;
+				}
+				$url = (string) $glance['url'];
+				if ( 'none' === $state ) {
+					$url = '';
+				} elseif ( '' === $url ) {
+					$url = self::url( array( 'source' => $id ) );
+				}
+				$choices[] = array(
+					'id'     => (string) $id,
+					'label'  => $source->label(),
+					'state'  => $state,
+					'status' => (string) $glance['status'],
+					'note'   => (string) $glance['note'],
+					'url'    => $url,
+					'action' => (string) $glance['action'],
+					'csv'    => false,
+				);
+			}
+			$choices[] = array(
+				'id'     => 'csv',
+				'label'  => __( 'A spreadsheet ( CSV )', 'wp-easycart' ),
+				'state'  => 'ready',
+				'status' => __( 'Import a CSV file, or start from our template', 'wp-easycart' ),
+				'note'   => '',
+				'url'    => '',
+				'action' => '',
+				'csv'    => true,
+			);
+			/**
+			 * What the products list of a store with no products offers under "Have a store to bring over?".
+			 *
+			 * @since 6.0.7
+			 * @param array[] $choices See start_choices().
+			 */
+			$kept = (array) apply_filters( 'wp_easycart_import_start_choices', $choices );
+			return $kept;
+		}
+
+		/**
+		 * A source that can only be connected serves stores in this country ( Square: the countries Settings › Payments lists for it;
+		 * a store whose country is not known sees it ).
+		 *
+		 * @since 6.0.7
+		 * @param string $id Source id.
+		 * @return bool
+		 */
+		private static function serves_store_country( $id ) {
+			if ( ! class_exists( 'wp_easycart_admin_payment_v2' ) || ! method_exists( 'wp_easycart_admin_payment_v2', 'gateway_countries' ) || ! method_exists( 'wp_easycart_admin_payment_v2', 'available_in' ) ) {
+				return true;
+			}
+			$countries = wp_easycart_admin_payment_v2::gateway_countries();
+			if ( empty( $countries[ $id ] ) ) {
+				return true;
+			}
+			return wp_easycart_admin_payment_v2::available_in( array( 'countries' => (array) $countries[ $id ] ) );
+		}
+
+		/**
+		 * "Have a store to bring over?": a button that opens a list of tiles ( start_choices(), start_tiles_html() ), each with its mark,
+		 * name and state. A disclosure, not a menu: the tiles are links ( the Import page, Connect Square ) and a button ( the CSV
+		 * window ). The button and the list are printed side by side into the caller's row of buttons, the list taking a line of its
+		 * own under it: drawn in the flow, since the products table clips anything placed over it. admin/js/product-import-v2.js opens
+		 * it, Escape closes it.
+		 *
+		 * @since 6.0.7
+		 */
+		public static function print_start_menu() {
+			static $printed = 0;
+			$tiles = self::start_tiles_html();
+			if ( '' === $tiles ) {
+				return;
+			}
+			/* The products list draws its table, card and spreadsheet views at once, so the start screen is printed three times. */
+			++$printed;
+			$suffix = ( 1 === $printed ) ? '' : '_' . $printed;
+			echo '<button type="button" class="ecv2-btn ecv2-bring-toggle" id="ecv2_bring_toggle' . esc_attr( $suffix ) . '" data-ecv2-bring aria-expanded="false" aria-controls="ecv2_bring_list' . esc_attr( $suffix ) . '">';
+			echo '<span>' . esc_html__( 'Have a store to bring over?', 'wp-easycart' ) . '</span> <span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>';
+			echo '</button>';
+			echo '<ul class="ecv2-bring-list is-start" id="ecv2_bring_list' . esc_attr( $suffix ) . '" aria-labelledby="ecv2_bring_toggle' . esc_attr( $suffix ) . '" hidden>';
+			echo $tiles; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- start_tiles_html() escapes every part.
+			echo '</ul>';
+		}
+
+		/**
+		 * The products page header's Import button ( 6.0.7 ): the same tiles as the start screen ( start_tiles_html() ), in a list that
+		 * drops down under the button ( the header does not clip it ). It took the place of a menu with "From a CSV file" and "From
+		 * WooCommerce or Square", which a store with neither was offered too. Answers false when it can't be drawn, so the caller can
+		 * print the older menu.
+		 *
+		 * @since 6.0.7
+		 * @return bool
+		 */
+		public static function print_header_menu() {
+			$tiles = self::start_tiles_html();
+			if ( '' === $tiles ) {
+				return false;
+			}
+			echo '<div class="ecv2-imp-menu is-tiles">';
+			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2-bring-toggle" id="ecv2_imp_toggle" data-ecv2-bring="menu" aria-expanded="false" aria-controls="ecv2_imp_list" title="' . esc_attr__( 'Import products', 'wp-easycart' ) . '">';
+			echo '<span class="dashicons dashicons-upload" aria-hidden="true"></span> <span class="ecv2-btn-label">' . esc_html__( 'Import', 'wp-easycart' ) . '</span>';
+			echo '</button>';
+			echo '<ul class="ecv2-bring-list is-menu" id="ecv2_imp_list" aria-label="' . esc_attr__( 'Import products from', 'wp-easycart' ) . '" hidden>';
+			echo $tiles; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- start_tiles_html() escapes every part.
+			echo '</ul>';
+			echo '</div>';
+			return true;
+		}
+
+		/**
+		 * The tiles of start_choices(), one <li> each ( shared by the start screen and the header's Import button ): a link to where
+		 * the source goes, a button that opens the CSV window, or, for a source with nothing here, a tile that is shown, not offered.
+		 *
+		 * @since 6.0.7
+		 * @return string Escaped markup, '' with no choices.
+		 */
+		public static function start_tiles_html() {
+			$html = '';
+			foreach ( self::start_choices() as $choice ) {
+				$choice = wp_parse_args(
+					(array) $choice,
+					array(
+						'id'     => '',
+						'label'  => '',
+						'state'  => 'ready',
+						'status' => '',
+						'note'   => '',
+						'url'    => '',
+						'action' => '',
+						'csv'    => false,
+					)
+				);
+				$id     = sanitize_key( (string) $choice['id'] );
+				$state  = sanitize_key( (string) $choice['state'] );
+				$is_csv = ! empty( $choice['csv'] );
+				$offer  = $is_csv || '' !== (string) $choice['url'];
+				$inner  = '<span class="ecv2-bring-mark is-' . esc_attr( $id ) . '" aria-hidden="true">' . self::start_mark( $id, (string) $choice['label'] ) . '</span>';
+				$inner .= '<span class="ecv2-bring-text"><b>' . esc_html( (string) $choice['label'] ) . '</b>';
+				$inner .= '<span class="ecv2-bring-state is-' . esc_attr( $state ) . '">' . esc_html( (string) $choice['status'] ) . '</span>';
+				if ( '' !== (string) $choice['note'] ) {
+					$inner .= '<small>' . esc_html( (string) $choice['note'] ) . '</small>';
+				}
+				$inner .= '</span>';
+				if ( $offer ) {
+					$go     = '' !== (string) $choice['action'] ? (string) $choice['action'] : ( $is_csv ? __( 'Open', 'wp-easycart' ) : __( 'Start', 'wp-easycart' ) );
+					$inner .= '<span class="ecv2-bring-go">' . esc_html( $go ) . ' <span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span></span>';
+				}
+				$html .= '<li class="ecv2-bring-item is-' . esc_attr( $state ) . '" data-source="' . esc_attr( $id ) . '">';
+				if ( $is_csv ) {
+					$html .= '<button type="button" class="ecv2-bring-tile" data-ecv2pi-open="import">' . $inner . '</button>';
+				} elseif ( $offer ) {
+					$html .= '<a class="ecv2-bring-tile" href="' . esc_url( (string) $choice['url'] ) . '">' . $inner . '</a>';
+				} else {
+					$html .= '<div class="ecv2-bring-tile is-off">' . $inner . '</div>';
+				}
+				$html .= '</li>';
+			}
+			return $html;
+		}
+
+		/**
+		 * A tile's small mark: a letter or a shape in the source's colours ( no logos ).
+		 *
+		 * @since 6.0.7
+		 * @param string $id    Source id.
+		 * @param string $label Its name.
+		 * @return string Escaped markup.
+		 */
+		private static function start_mark( $id, $label ) {
+			if ( 'csv' === $id ) {
+				return '<span class="dashicons dashicons-media-spreadsheet"></span>';
+			}
+			if ( 'square' === $id ) {
+				return '<span class="ecv2-bring-square"></span>';
+			}
+			$letter = function_exists( 'mb_substr' ) ? mb_substr( $label, 0, 1 ) : substr( $label, 0, 1 );
+			return esc_html( strtoupper( '' !== $letter ? $letter : '?' ) );
+		}
+
+		/**
 		 * Print the page.
 		 */
 		public function load_page() {

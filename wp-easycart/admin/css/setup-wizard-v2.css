@@ -72,6 +72,7 @@
 .ecwz-sec-first { margin-top: 4px; }
 .ecwz-lede { margin: 0 0 20px; color: var(--z-g600); font-size: 13.5px; line-height: 1.55; max-width: 70ch; }
 .ecwz-lede a, .ecwz-lnk { color: var(--z-brand-hover); font-weight: 600; }
+.ecwz-way-title { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--z-g500); } /* 6.0.7: My own rates, above its starting points */
 .ecwz-lnk-sm { font-size: 12px; }
 .ecwz-muted { color: var(--z-g400); }
 .ecwz-foot { display: flex; align-items: center; gap: 8px; padding: 14px 28px; border-top: 1px solid var(--z-g200); background: var(--z-g50); border-radius: 0 0 var(--z-r) var(--z-r); }
@@ -173,6 +174,7 @@
 .ecwz-badge-green { background: rgba(34,197,94,.12); color: #15803d; }
 .ecwz-badge-gray { background: var(--z-g100); color: var(--z-g600); }
 .ecwz-badge-amber { background: #fff7e6; color: #874d00; border: 1px solid #ffd591; }
+.ecwz-badge.ecwz-badge-plan { background: var(--ecv2-plan-bg, #ede9fe); color: var(--ecv2-plan-fg, #5b21b6); border: 1px solid var(--ecv2-plan-bg, #ede9fe); text-transform: uppercase; letter-spacing: .04em; } /* 6.0.7: a badge that names a plan: the one plan chip look ( .ecwz-badge-amber stays for statuses ) */
 .ecwz-badge-blue { background: rgba(59,130,246,.10); color: #1d4ed8; }
 .ecwz-badge-red { background: rgba(239,68,68,.10); color: #b91c1c; }
 
@@ -311,6 +313,14 @@
 .ecwz-ci-t small { display: block; color: var(--z-g600); font-weight: 400; font-size: 12px; margin-top: 1px; }
 .ecwz-ci.is-feat { background: var(--z-brand-softer); }
 .ecwz-dismiss { padding: 4px 8px; font-size: 14px; line-height: 1; color: var(--z-g400); }
+/* 6.0.7: Mark as done by hand, and the note on an item marked that way. */
+.ecwz-ci .ecwz-mark, .ecwz-ci .ecwz-unmark { white-space: nowrap; }
+.ecwz-ci-marked { color: var(--z-g500); font-size: 12px; white-space: nowrap; }
+@media ( max-width: 600px ) {
+	.ecwz-ci { flex-wrap: wrap; }
+	.ecwz-ci .ecwz-ci-t { flex-basis: calc( 100% - 32px ); }
+	.ecwz-ci .ecwz-ci-t + * { margin-left: 32px; }
+}
 .ecwz-chk-foot { padding: 9px 16px; background: var(--z-g50); border-top: 1px solid var(--z-g200); font-size: 12px; color: var(--z-g500); display: flex; align-items: center; gap: 6px; }
 .ecwz-chk-foot svg { width: 13px; height: 13px; color: var(--z-g400); flex-shrink: 0; }
 .ecwz-chk-foot a { color: var(--z-brand-hover); font-weight: 600; }

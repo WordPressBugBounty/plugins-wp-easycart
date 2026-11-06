@@ -2206,7 +2206,8 @@ select.wp-easycart-admin-field + .wp-easycart-admin-icons-container > .wp-easyca
 .ec_user_overview .ecuo-lock-overlay { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:24px; background:linear-gradient( 180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.85) 100% ); border-radius:0 0 var(--ecv2-r,8px) var(--ecv2-r,8px); }
 .ec_user_overview .ecuo-lock-icon { font-size:28px; width:28px; height:28px; color:var(--ecv2-primary-hover,#16a34a); }
 .ec_user_overview .ecuo-lock-title { font-size:15px; font-weight:700; color:var(--ecv2-g900,#111827); }
-.ec_user_overview .ecuo-lock-badge { display:inline-block; background:var(--ecv2-primary,#22c55e); color:#fff; font-size:10px; font-weight:700; letter-spacing:.05em; border-radius:4px; padding:2px 6px; vertical-align:2px; }
+.ec_user_overview .ecuo-lock-badge { display:inline-block; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); font-size:10px; font-weight:700; letter-spacing:.05em; border-radius:4px; padding:2px 6px; vertical-align:2px; }
+.ec_user_overview .ecuo-lock-badge.is-update { background:var(--ecv2-primary,#22c55e); color:#fff; } /* 6.0.7: UPDATE keeps its look; the plan chip is the one plan look */
 .ec_user_overview .ecuo-lock-text { max-width:460px; font-size:12px; line-height:1.5; color:var(--ecv2-g600,#4b5563); }
 .ec_user_overview .ecuo-locked:hover .ecuo-lock-overlay .ecuo-btn-primary { filter:brightness(.95); }
 

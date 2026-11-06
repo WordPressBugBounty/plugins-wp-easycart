@@ -394,7 +394,7 @@ if ( ! function_exists( 'ecv2_shipping_method_options' ) ) {
 	 */
 	function ecv2_shipping_method_options() {
 		$options = array(
-			'method'     => __( 'Static methods ( flat rates you name )', 'wp-easycart' ),
+			'method'     => __( 'Flat rates you name', 'wp-easycart' ),
 			'price'      => __( 'By order total', 'wp-easycart' ),
 			'weight'     => __( 'By order weight', 'wp-easycart' ),
 			'quantity'   => __( 'By item quantity', 'wp-easycart' ),
@@ -940,7 +940,7 @@ $ecv2_shipping_plan = class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_
 
 return ecv2_shipping_arrange( array(
 	'slug'        => 'shipping-settings',
-	'title'       => __( 'Shipping settings', 'wp-easycart' ),
+	'title'       => __( 'Shipping', 'wp-easycart' ),
 	'description' => __( 'How shipping is charged, what shoppers can choose, and where you ship.', 'wp-easycart' ),
 	'group'       => 'shipping',
 	'order'       => 10,
@@ -965,14 +965,14 @@ return ecv2_shipping_arrange( array(
 				),
 				'ec_option_shipping_method' => array(
 					'type'     => 'select',
-					'label'    => __( 'How rates are calculated', 'wp-easycart' ),
+					'label'    => __( 'How you charge for shipping', 'wp-easycart' ), // 6.0.7 ( D16 ): plain words; the old name is a search word
 					/* translators: %s: plan name, Pro or Premium ( Pro/Premium when no license is known ). */
-					'desc'     => sprintf( __( 'Pick the system, then build its rate table on the Shipping rates page. Live carrier rates and Fraktjakt are included with %s.', 'wp-easycart' ), $ecv2_shipping_plan ),
+					'desc'     => sprintf( __( 'Your own rates by name, order total, weight, number of items or a share of the total, built on the Shipping rates page. Live carrier rates and Fraktjakt are included with %s. Shipping setup explains each way.', 'wp-easycart' ), $ecv2_shipping_plan ),
 					'default'  => (string) ecv2_shipping_setting( 'shipping_method', 'method' ),
 					'options'  => ecv2_shipping_method_options(),
 					'parent'   => 'ec_option_use_shipping',
 					'on_save'  => 'ecv2_shipping_on_save_method',
-					'keywords' => array( 'static', 'weight', 'quantity', 'live rates' ),
+					'keywords' => array( 'static', 'static methods', 'weight', 'quantity', 'live rates', 'how rates are calculated', 'shipping method' ),
 					'legacy'   => array( 'page' => 'shipping-rates', 'section' => 'Shipping Method', 'label' => 'Select and Manage Your Shipping Method', 'note' => 'stored in ec_setting.shipping_method; the chooser on the rates page still works' ),
 				),
 				'shipping_handling_rate' => array(
@@ -1002,6 +1002,22 @@ return ecv2_shipping_arrange( array(
 					'keywords'    => array( 'expedited', 'express', 'rush', 'surcharge' ),
 					'legacy'      => array( 'page' => 'shipping-settings', 'section' => 'Additional Shipping Options', 'label' => 'Expedited Shipping Cost', 'note' => 'stored in ec_setting.shipping_expedite_rate' ),
 				),
+				/* 6.0.7 ( guided setup D8 ): what a product without a weight counts as when rates are worked out; empty = nothing. */
+				'ec_option_default_product_weight' => array(
+					'type'        => 'number',
+					'label'       => __( 'Products without a weight count as', 'wp-easycart' ),
+					'desc'        => __( 'For products that ship and have no weight of their own, when rates read weights. Leave empty to count them as weighing nothing.', 'wp-easycart' ),
+					'default'     => '',
+					'placeholder' => '0',
+					'min'         => 0,
+					'step'        => 0.001,
+					'unit'        => ( class_exists( 'wp_easycart_packages' ) && method_exists( 'wp_easycart_packages', 'units' ) ) ? (string) wp_easycart_packages::units()['weight'] : '',
+					'advanced'    => true,
+					'parent'      => 'ec_option_use_shipping',
+					'on_save'     => 'ecv2_shipping_flush_cache',
+					'keywords'    => array( 'default weight', 'missing weight', 'no weight', 'live rates', 'weight' ),
+					'legacy'      => array( 'page' => 'shipping-settings', 'section' => 'Shipping method', 'label' => 'Products without a weight count as', 'note' => 'new in 6.0.7' ),
+				),
 				/* 6.0.5: the weight and dimension units are set in Settings › Store details › Country and units. */
 				'ecv2_shipping_units_note' => array(
 					'type'     => 'html',
@@ -1021,10 +1037,10 @@ return ecv2_shipping_arrange( array(
 				'ec_option_hide_shipping_rate_page1' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Hide rates until an address is entered', 'wp-easycart' ),
-					'desc'     => __( 'The cart page shows no shipping estimate; rates appear once the shopper gives their address at checkout.', 'wp-easycart' ),
+					'desc'     => __( 'The cart page and the first checkout step leave shipping out of the total; shoppers see it once they choose a rate.', 'wp-easycart' ),
 					'parent'   => 'ec_option_use_shipping',
 					'on_save'  => 'ecv2_shipping_flush_cache',
-					'keywords' => array( 'estimate', 'cart page', 'hide', 'address' ),
+					'keywords' => array( 'estimate', 'cart page', 'hide', 'address', 'checkout details', 'calculated at next step' ),
 					'legacy'   => array( 'page' => 'shipping-settings', 'section' => 'Additional Shipping Options', 'label' => 'Hide Cart Shipping Rate' ),
 				),
 				'ec_option_add_local_pickup' => array(
@@ -1104,9 +1120,9 @@ return ecv2_shipping_arrange( array(
 				'ec_option_mark_delivered_auto' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Mark orders delivered from tracking', 'wp-easycart' ),
-					'desc'     => __( 'When a label service reports that every package on a paid order arrived, the order moves to the status below.', 'wp-easycart' ),
+					'desc'     => __( 'Needs WP EasyCart for Shippo, ShipStation or Stamps.com: when its tracking says every package on a paid order arrived, the order moves to the status below. Without one this does nothing, and you mark orders delivered on their order screen.', 'wp-easycart' ),
 					'default'  => 1,
-					'keywords' => array( 'delivered', 'tracking', 'arrived', 'status' ),
+					'keywords' => array( 'delivered', 'tracking', 'arrived', 'status', 'shippo', 'shipstation', 'stamps.com' ),
 					'legacy'   => array( 'page' => 'shipping-settings', 'section' => 'Delivery', 'label' => 'New in 6.0.2' ),
 				),
 				'ec_option_orderstatus_delivered' => array(

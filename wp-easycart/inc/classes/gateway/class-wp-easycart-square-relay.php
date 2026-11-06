@@ -275,12 +275,12 @@ if ( ! class_exists( 'wp_easycart_square_relay' ) ) :
 		/**
 		 * Where Connect sends the merchant back ( process_square_app() ).
 		 *
-		 * @param string $back '' | wizard | import.
+		 * @param string $back '' | wizard | import | setup ( 6.0.7: Store setup › Payments ).
 		 * @return string
 		 */
 		public static function return_url( $back = '' ) {
 			$url = esc_url_raw( admin_url() ) . '?ec_admin_form_action=handle-square';
-			if ( in_array( $back, array( 'wizard', 'import' ), true ) ) {
+			if ( in_array( $back, array( 'wizard', 'import', 'setup' ), true ) ) {
 				$url .= '&goto=' . $back;
 			}
 			return $url;
@@ -290,7 +290,7 @@ if ( ! class_exists( 'wp_easycart_square_relay' ) ) :
 		 * A Connect Square link: admin-post, which keeps the verifier here and sends the merchant on ( handle_connect() ).
 		 *
 		 * @param bool|null $sandbox Square's test account ( null = the mode in use ).
-		 * @param string    $back    '' | wizard | import.
+		 * @param string    $back    '' | wizard | import | setup.
 		 * @return string
 		 */
 		public static function connect_url( $sandbox = null, $back = '' ) {
@@ -299,7 +299,7 @@ if ( ! class_exists( 'wp_easycart_square_relay' ) ) :
 				'action' => self::CONNECT_ACTION,
 				'mode'   => $sandbox ? 'sandbox' : 'live',
 			);
-			if ( in_array( $back, array( 'wizard', 'import' ), true ) ) {
+			if ( in_array( $back, array( 'wizard', 'import', 'setup' ), true ) ) {
 				$args['goto'] = $back;
 			}
 			$args['_wpnonce'] = wp_create_nonce( 'wp-easycart-square-connect' ); /* not wp_nonce_url(): its &amp; would reach scripts as is */

@@ -707,6 +707,7 @@ if ( ! class_exists( 'wp_easycart_admin_tracking' ) ) :
 			$summary      = get_option( 'wp_easycart_reports_summary' );
 			$tax          = class_exists( 'wp_easycart_tax_providers' ) && method_exists( 'wp_easycart_tax_providers', 'active_id' ) ? (string) wp_easycart_tax_providers::active_id() : '';
 			$cli          = get_option( 'wp_easycart_cli_used' ); // 6.0.4: when a wp easycart command last ran, and which groups.
+			$setup        = self::setup_fields(); // 6.0.7 ( D16, D20 ): each Store setup area's way and readiness, and the product kinds.
 
 			$data = array(
 				'live_gateway'     => ( '0' === $live ) ? '' : $live,
@@ -739,7 +740,7 @@ if ( ! class_exists( 'wp_easycart_admin_tracking' ) ) :
 				'cli'              => ( is_array( $cli ) && ! empty( $cli['last'] ) ) ? self::days_band( time() - (int) $cli['last'] ) : 'none',
 				'cli_commands'     => ( is_array( $cli ) && ! empty( $cli['groups'] ) ) ? implode( ',', array_map( 'sanitize_key', (array) $cli['groups'] ) ) : '',
 				'limited_pages'    => self::band( class_exists( 'wp_easycart_page_access' ) && method_exists( 'wp_easycart_page_access', 'count_limited' ) ? wp_easycart_page_access::count_limited() : 0 ), // 6.0.5: pages Limit Access keeps for members.
-			);
+			) + $setup;
 			/**
 			 * The weekly check-in's fields ( WP EasyCart PRO adds its own ). Keep to keys, flags and bands: scrub() removes
 			 * personal fields, and the receiver keeps only the fields it knows.
@@ -947,7 +948,62 @@ if ( ! class_exists( 'wp_easycart_admin_tracking' ) ) :
 			if ( $this->count( 'SELECT COUNT(*) FROM ec_order', 'ec_order' ) > 0 ) {
 				$steps[] = 'first_order';
 			}
+			/* 6.0.7 ( D16 ): Store setup's areas, as last described. */
+			$setup = self::setup_fields();
+			if ( isset( $setup['ship_ready'] ) && 'ready' === $setup['ship_ready'] ) {
+				$steps[] = 'shipping_ready';
+			}
+			if ( isset( $setup['setup_ready'] ) && '4' === $setup['setup_ready'] ) {
+				$steps[] = 'setup_ready';
+			}
 			return $steps;
+		}
+
+		/**
+		 * Store setup's areas ( 6.0.7, D16 ) and the product builder's kinds ( D20 ), from what the admin last described: way and
+		 * readiness words, the kinds picked most and how often a kind was found through the guide or an everyday thing, as ranges.
+		 *
+		 * @return array
+		 */
+		private static function setup_fields() {
+			$out      = array();
+			$snapshot = get_option( 'wp_easycart_setup_snapshot' );
+			$areas    = ( is_array( $snapshot ) && isset( $snapshot['areas'] ) && is_array( $snapshot['areas'] ) ) ? $snapshot['areas'] : array();
+			$names    = array(
+				'shipping' => 'ship',
+				'tax'      => 'tax',
+				'payments' => 'pay',
+				'products' => 'products',
+				'checkout' => 'checkout',
+				'emails'   => 'emails',
+			);
+			$ready    = 0;
+			foreach ( $names as $slug => $name ) {
+				if ( empty( $areas[ $slug ]['status'] ) ) {
+					continue;
+				}
+				$out[ $name . '_ready' ] = sanitize_key( (string) $areas[ $slug ]['status'] );
+				if ( ! empty( $areas[ $slug ]['way'] ) ) {
+					$out[ $name . '_way' ] = sanitize_key( (string) $areas[ $slug ]['way'] );
+				}
+				if ( in_array( $slug, array( 'products', 'shipping', 'tax', 'payments' ), true ) && in_array( $out[ $name . '_ready' ], array( 'ready', 'own', 'off' ), true ) ) {
+					$ready++;
+				}
+			}
+			if ( $areas ) {
+				$out['setup_ready'] = (string) $ready;
+			}
+			$kinds = get_option( 'wp_easycart_product_kind_counts' );
+			if ( is_array( $kinds ) && ! empty( $kinds['kinds'] ) && is_array( $kinds['kinds'] ) ) {
+				$picked = array_map( 'intval', $kinds['kinds'] );
+				arsort( $picked );
+				$how                   = ( isset( $kinds['how'] ) && is_array( $kinds['how'] ) ) ? array_map( 'intval', $kinds['how'] ) : array();
+				$out['product_kinds']  = implode( ',', array_map( 'sanitize_key', array_slice( array_keys( $picked ), 0, 10 ) ) );
+				$out['kinds_made']     = self::band( array_sum( $picked ) );
+				$out['kinds_guide']    = self::band( isset( $how['guide'] ) ? $how['guide'] + ( isset( $how['closest'] ) ? $how['closest'] : 0 ) : 0 );
+				$out['kinds_thing']    = self::band( isset( $how['thing'] ) ? $how['thing'] : 0 );
+			}
+			return $out;
 		}
 
 		/**

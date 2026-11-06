@@ -178,16 +178,38 @@
 			$row.find( '.ecst-onoff' ).text( on ? ( T.on || 'On' ) : ( T.off || 'Off' ) );
 			applyDeps( key );
 		}
+		/* 6.0.7 ( Matt: toggling quickly glitched ): one setting's saves go one after another. A change made while its save runs
+		 * waits, a newer one replacing it, and is sent when the answer is back ( unless it puts back what was just saved ); a
+		 * refusal followed by a newer choice leaves the switch to that choice. */
+		var saving = {};
 		function saveNow( key, value ) {
+			var line = saving[ key ];
+			if ( line && line.busy ) {
+				line.next = value;
+				line.waits = true;
+				setState( key, 'saving', T.saving );
+				return;
+			}
+			line = saving[ key ] = { busy: true, waits: false, next: null };
+			saveOne( key, value, function( ok ) {
+				var next = line.next, waits = line.waits;
+				line.busy = false;
+				line.waits = false;
+				line.next = null;
+				if ( waits && ( ! ok || next !== value ) ) { saveNow( key, next ); }
+			} );
+		}
+		function saveOne( key, value, done ) {
 			var changes = {};
 			changes[ key ] = value;
 			setState( key, 'saving', T.saving );
 			setMsg( key, '' );
-			post( 'ecv2_settings_save', { page: page, changes: JSON.stringify( changes ) }, function( d ) {
+			post( 'ecv2_settings_save', { page: page, source: $wrap.data( 'source' ) || '', changes: JSON.stringify( changes ) }, function( d ) {
 				if ( d.errors && d.errors[ key ] ) {
 					setState( key, 'error', T.save_failed );
 					setMsg( key, d.errors[ key ] );
-					revertToggle( key );
+					if ( ! saving[ key ] || ! saving[ key ].waits ) { revertToggle( key ); }
+					done( false );
 					return;
 				}
 				setState( key, 'saved', T.saved );
@@ -197,9 +219,11 @@
 				if ( d.problems ) { applyProblems( d.problems ); }
 				applyReset( d.reset );
 				$( document ).trigger( 'ecst:saved', [ d, [ key ] ] );
+				done( true );
 			}, function( m ) {
 				setState( key, 'error', T.save_failed );
 				setMsg( key, m );
+				done( false );
 			} );
 		}
 
@@ -230,7 +254,7 @@
 			$( '#ecst_save' ).prop( 'disabled', true );
 			setStatus( 'saving', T.saving );
 			keys.forEach( function( k ) { setState( k, 'saving', T.saving ); setMsg( k, '' ); } );
-			post( 'ecv2_settings_save', { page: page, changes: JSON.stringify( changes ) }, function( d ) {
+			post( 'ecv2_settings_save', { page: page, source: $wrap.data( 'source' ) || '', changes: JSON.stringify( changes ) }, function( d ) {
 				$( '#ecst_save' ).prop( 'disabled', false );
 				var failed = 0;
 				keys.forEach( function( k ) {
@@ -633,6 +657,21 @@
 		$wrap.on( 'keydown', '.ecst-row[data-mode="batch"] input.ecst-input', function( e ) {
 			if ( e.key === 'Enter' ) { e.preventDefault(); saveBatch(); }
 		} );
+		/* 6.0.7: Store setup draws its Fine-tune rows again when the area shows other ones ( setup-v2.js ): read their saved values. */
+		$( document ).on( 'ecst:rows', function() {
+			initial = {};
+			initialChips = {};
+			dirty = {};
+			$wrap.find( '.ecst-row' ).each( function() {
+				var $row = $( this ), key = $row.data( 'key' );
+				if ( ! key || $row.data( 'type' ) === 'html' ) { return; }
+				initial[ key ] = valueOf( $row );
+				var $rp = $row.find( '.ecst-picker.is-remote' );
+				if ( $rp.length ) { initialChips[ key ] = rpChips( $rp ); }
+			} );
+			$wrap.find( '.ecst-row' ).each( function() { applyDeps( $( this ).data( 'key' ) ); } );
+			refreshSavebar();
+		} );
 		$( '#ecst_save' ).on( 'click', saveBatch );
 		$( '#ecst_discard' ).on( 'click', discard );
 		$( document ).on( 'keydown', function( e ) {
@@ -673,6 +712,8 @@
 		}
 		function closeDrawers( quiet ) {
 			var was_open = $( '.ecst-drawer:not([hidden])' ).length > 0;
+			/* 6.0.7: an embed group drawn as a side drawer ( a dialog; it puts the focus back itself ). */
+			$wrap.find( 'dialog.ecst-embed-drawer[open]' ).each( function() { try { this.close(); } catch ( err ) { /* not a dialog */ } } );
 			$( '.ecst-drawer, .ecst-drawer-backdrop' ).prop( 'hidden', true );
 			$( 'body' ).removeClass( 'ecst-drawer-open' );
 			if ( ! quiet && was_open && drawerReturn && drawerReturn.focus ) { drawerReturn.focus(); }
@@ -699,6 +740,8 @@
 			if ( 'Escape' === e.key && $( '.ecst-drawer:not([hidden])' ).length ) { closeDrawers(); }
 		} );
 		$( document ).on( 'ecst:reveal', function( e, $target ) {
+			var $dialog = $target && $target.length ? $target.closest( 'dialog.ecst-embed-drawer' ) : $();
+			if ( $dialog.length && ! $dialog[ 0 ].open && 'function' === typeof $dialog[ 0 ].showModal ) { $dialog[ 0 ].showModal(); }
 			var $drawer = $target && $target.length ? $target.closest( '.ecst-drawer' ) : $();
 			if ( $drawer.length && $drawer.prop( 'hidden' ) ) { openDrawer( $drawer ); }
 		} );
@@ -811,7 +854,13 @@
 					if ( d.fields ) { Object.keys( d.fields ).forEach( function( k ) { applyField( k, d.fields[ k ] ); } ); }
 					if ( d.problems ) { applyProblems( d.problems ); }
 					if ( d.reload ) { setTimeout( function() { window.location.reload(); }, 700 ); }
-				}, function( m ) { done( false, ( m && m !== 'Request failed.' ) ? m : ( T.req_failed || 'Request failed.' ) ); } );
+					/* 6.0.7: a setup page draws itself again after an action that does not reload ( setup-v2.js ). */
+					$( document ).trigger( 'ecst:action', [ { ok: true, reload: !! d.reload, section: $b.data( 'sec' ), action: $b.data( 'action' ), button: $b[ 0 ] } ] );
+				}, function( m ) {
+					done( false, ( m && m !== 'Request failed.' ) ? m : ( T.req_failed || 'Request failed.' ) );
+					/* 6.0.7: an action that failed may have changed what the page shows ( a connection check that failed ). */
+					$( document ).trigger( 'ecst:action', [ { ok: false, reload: false, section: $b.data( 'sec' ), action: $b.data( 'action' ), button: $b[ 0 ] } ] );
+				} );
 			};
 			/* data-confirm-title + data-confirm ( body ) + data-confirm-ok open the V2 dialog with a real title and button. data-confirm
 			 * alone used to be the whole dialog title over an empty body and a generic "Confirm"; it now becomes the body, under the
@@ -828,10 +877,11 @@
 
 		/* section list: active on scroll + smooth jump */
 		var $links = $( '#ecst_secnav a' );
-		/* 6.0.5: a section folded under the page's "Other …" group opens it first. */
+		/* 6.0.5: a section folded under the page's "Other …" group opens it first; 6.0.7: so does a setup page's box of settings. */
 		function openMore( $el ) {
-			var more = $el.closest( 'details.ecst-more' )[0];
+			var more = $el.closest( 'details.ecst-more' )[0], group = $el.closest( 'details.ecst-embed-group' )[0];
 			if ( more && ! more.open ) { more.open = true; }
+			if ( group && ! group.open ) { group.open = true; }
 		}
 		$links.on( 'click', function( e ) {
 			e.preventDefault();

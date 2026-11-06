@@ -132,13 +132,13 @@ if ( ! $this->is_approved && ( 7 == $this->orderstatus_id || 9 == $this->orderst
 }
 
 /* Pre-order / restaurant pickup banners */
-if ( ! empty( $this->includes_preorder_items ) ) {
-	$ec_pickup_open  = date( apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ), strtotime( $this->pickup_date ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- unchanged pickup formatting.
-	$ec_pickup_close = date( apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), strtotime( $this->pickup_date . ' +1 hour' ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- unchanged pickup formatting.
+if ( ! empty( $this->includes_preorder_items ) && '' !== wp_easycart_pickup::text( $this->pickup_date, 'Y' ) ) { /* 6.0.7: an order with no pickup day ( 1969 before ) says nothing */
+	$ec_pickup_open  = wp_easycart_pickup::text( $this->pickup_date, apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ) );
+	$ec_pickup_close = wp_easycart_pickup::text( $this->pickup_date, apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), ' +1 hour' );
 	$ed::notice( esc_html( str_replace( '[pickup_date]', $ec_pickup_open . ' - ' . $ec_pickup_close, $ec_receipt_lang->get_text( 'ec_errors', 'preorder_message' ) ) ), 'info' );
 }
-if ( ! empty( $this->includes_restaurant_type ) ) {
-	$ec_pickup_time = date( apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ), strtotime( $this->pickup_time ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- unchanged pickup formatting.
+if ( ! empty( $this->includes_restaurant_type ) && '' !== wp_easycart_pickup::text( $this->pickup_time, 'Y' ) ) {
+	$ec_pickup_time = wp_easycart_pickup::text( $this->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
 	$ed::notice( esc_html( str_replace( '[pickup_time]', $ec_pickup_time, $ec_receipt_lang->get_text( 'ec_errors', 'restaurant_message' ) ) ), 'info' );
 }
 
@@ -238,6 +238,11 @@ if ( $ec_receipt_show( 'gift' ) && class_exists( 'wp_easycart_order_gift' ) ) {
 /* 6.0.2: answers to checkout fields ( WP EasyCart PRO ), where each field and this profile show them. */
 if ( $ec_receipt_show( 'checkout_fields' ) && class_exists( 'wp_easycart_order_fields' ) ) {
 	wp_easycart_order_fields::print_email_section( (int) $this->order_id, empty( $is_admin ) ? 'receipt' : 'receipt_admin' );
+}
+
+/* 6.0.7: the store-wide note for buyers ( Settings › Documents › Notes for buyers ), once, before the products' own notes. */
+if ( class_exists( 'wp_easycart_store_notes' ) ) {
+	wp_easycart_store_notes::print_email( (int) $this->order_id );
 }
 
 /* Product order-complete email notes */
@@ -506,7 +511,19 @@ $ed::totals( $ec_receipt_totals, array( wp_kses_post( $ec_receipt_lang->get_text
 
 /* Balance and refund rows ( under the order total, as before ) */
 $ec_receipt_after_totals = array();
-if ( 14 == $this->orderstatus_id ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- numeric strings from the database.
+/* 6.0.7: part of the order is paid ( a deposit, or an order changed after it was paid ): what was paid and what is still due. */
+$ec_receipt_paid = ( class_exists( 'wp_easycart_order_payments' ) && class_exists( 'wp_easycart_documents' ) && ! empty( $this->order_id ) ) ? wp_easycart_order_payments::summary( (int) $this->order_id ) : null;
+if ( $ec_receipt_paid && $ec_receipt_paid['recorded'] && $ec_receipt_paid['paid'] >= 0.005 && $ec_receipt_paid['due'] >= 0.005 ) {
+	$ec_receipt_after_totals[] = array(
+		'label' => ! empty( $ec_receipt_paid['deposit'] ) ? wp_easycart_documents::text( 'pay_deposit_label', __( 'Deposit paid', 'wp-easycart' ) ) : wp_easycart_documents::text( 'pay_paid_label', __( 'Paid', 'wp-easycart' ) ),
+		'value' => $ed::ltr( '-' . $ec_receipt_currency->get_currency_display( $ec_receipt_paid['paid'] - $ec_receipt_paid['overpaid_refunded'] ) ),
+	);
+	$ec_receipt_after_totals[] = array(
+		'label' => wp_easycart_documents::text( 'pay_balance_label', __( 'Balance due', 'wp-easycart' ) ),
+		'value' => $ed::money( $ec_receipt_paid['due'] ),
+		'tone'  => 'strong',
+	);
+} elseif ( 14 == $this->orderstatus_id ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- numeric strings from the database.
 	$ec_receipt_after_totals[] = array(
 		'label' => wp_kses_post( $ec_receipt_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_balance_left' ) ),
 		'value' => $ed::ltr( $total ),

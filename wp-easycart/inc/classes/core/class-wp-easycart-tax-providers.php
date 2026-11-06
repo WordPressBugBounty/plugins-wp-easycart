@@ -882,6 +882,62 @@ if ( ! class_exists( 'wp_easycart_tax_providers' ) ) :
 		private static $last = array();
 
 		/**
+		 * Quotes of this request that charged shipping, by the key of the same request without it ( 6.0.7 ).
+		 *
+		 * @var array
+		 */
+		private static $by_goods = array();
+
+		/**
+		 * Whether the totals being worked out are only shown ( 6.0.7: wp_easycart_shipping_wait::totals() ).
+		 *
+		 * @var bool
+		 */
+		private static $display_only = false;
+
+		/**
+		 * Mark the quotes that follow as shown only, never charged ( 6.0.7 ). While on, a request without shipping takes the tax of the
+		 * same request this one already quoted with shipping, less that quote's shipping tax, instead of asking the service a second
+		 * time ( the totals shown before a shipping rate is chosen asked AvaTax again on every cart page ), and the quote the order
+		 * will record ( last() ) is left as it was.
+		 *
+		 * @since 6.0.7
+		 * @param bool $on On.
+		 * @return bool What it was.
+		 */
+		public static function display_only( $on ) {
+			$was                = self::$display_only;
+			self::$display_only = (bool) $on;
+			return $was;
+		}
+
+		/**
+		 * A request's key as if it charged no shipping.
+		 *
+		 * @param wp_easycart_tax_request $request Request.
+		 * @return string
+		 */
+		private static function goods_key( $request ) {
+			$copy           = clone $request;
+			$copy->shipping = 0.0;
+			return $copy->key();
+		}
+
+		/**
+		 * A quote with its shipping tax taken out ( for display only: the line taxes do not depend on the shipping line ).
+		 *
+		 * @param wp_easycart_tax_quote $quote Quote of the request with shipping.
+		 * @return wp_easycart_tax_quote
+		 */
+		private static function without_shipping( $quote ) {
+			$copy               = clone $quote;
+			$copy->tax_total    = round( max( 0, (float) $quote->tax_total - (float) $quote->shipping_tax ), 2 );
+			$copy->shipping_tax = 0.0;
+			$copy->data         = array_merge( (array) $quote->data, array( 'wpec_shown_without_shipping' => true ) );
+			return $copy;
+		}
+
+		/**
 		 * The subscription product being priced ( wpeasycart_cart_subscription_pre_tax ).
 		 *
 		 * @var array|null
@@ -943,6 +999,7 @@ if ( ! class_exists( 'wp_easycart_tax_providers' ) ) :
 			self::$providers = null;
 			self::$cache     = array();
 			self::$last      = array();
+			self::$by_goods  = array();
 		}
 
 		/**
@@ -1053,6 +1110,10 @@ if ( ! class_exists( 'wp_easycart_tax_providers' ) ) :
 				return null;
 			}
 			$key = $provider->id() . ':' . $request->key();
+			if ( self::$display_only && ! array_key_exists( $key, self::$cache ) && (float) $request->shipping <= 0 && isset( self::$by_goods[ $key ] ) ) {
+				/* 6.0.7: shown only, and this request was already quoted with shipping: no second call to the service. */
+				return self::without_shipping( self::$by_goods[ $key ] );
+			}
 			if ( ! array_key_exists( $key, self::$cache ) ) {
 				$quote = $provider->quote( $request );
 				if ( $quote instanceof wp_easycart_tax_quote ) {
@@ -1061,12 +1122,18 @@ if ( ! class_exists( 'wp_easycart_tax_providers' ) ) :
 					$quote = null;
 				}
 				self::$cache[ $key ] = $quote;
+				if ( $quote && (float) $request->shipping > 0 ) {
+					self::$by_goods[ $provider->id() . ':' . self::goods_key( $request ) ] = $quote;
+				}
 			}
-			$quote                           = self::$cache[ $key ];
-			self::$last[ $request->context ] = array(
-				'request' => $request,
-				'quote'   => $quote,
-			);
+			$quote = self::$cache[ $key ];
+			if ( ! self::$display_only ) {
+				/* A total only shown ( 6.0.7 ) never becomes the quote the order records. */
+				self::$last[ $request->context ] = array(
+					'request' => $request,
+					'quote'   => $quote,
+				);
+			}
 			return $quote;
 		}
 

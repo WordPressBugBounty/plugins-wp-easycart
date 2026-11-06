@@ -51,7 +51,7 @@ if ( ! class_exists( 'WP_EasyCart_Product_Info_Maps' ) ) :
 				'wp_easycart_product_details_social'       => array( 'wp_easycart_product_share', __( 'Share Buttons', 'wp-easycart' ), 'social' ),
 				'wp_easycart_product_details_category'     => array( 'wp_easycart_product_meta', __( 'Product Meta', 'wp-easycart' ), 'category' ),
 				'wp_easycart_product_details_manufacturer' => array( 'wp_easycart_product_meta', __( 'Product Meta', 'wp-easycart' ), 'manufacturer' ),
-				'wp_easycart_product_details_meta'         => array( 'wp_easycart_product_meta', __( 'Product Meta', 'wp-easycart' ), 'meta' ),
+				'wp_easycart_product_details_meta'         => array( 'wp_easycart_product_tracking', __( 'Product Tracking', 'wp-easycart' ), 'tracking' ), /* 6.0.7: was Product Meta with every detail off */
 				'wp_easycart_product_details_featured_products' => array( 'wp_easycart_related_products', __( 'Related Products', 'wp-easycart' ), 'featured_products' ),
 			);
 			foreach ( $table as $legacy => $entry ) {
@@ -603,6 +603,17 @@ if ( ! class_exists( 'WP_EasyCart_Product_Info_Maps' ) ) :
 			$out['show_categories'] = '';
 			$out['show_tag']        = '';
 			return $out;
+		}
+
+		/**
+		 * Product Tracking from the older Product Meta widget ( 6.0.7: its real replacement, code only like it ): the same
+		 * product, every part it sent left on ( the widget's defaults ).
+		 *
+		 * @param array $old Older settings.
+		 * @return array
+		 */
+		public static function tracking( $old ) {
+			return self::base( is_array( $old ) ? $old : array() );
 		}
 
 		/**

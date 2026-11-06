@@ -88,7 +88,7 @@ $tabs = apply_filters( 'wp_easycart_admin_product_details_v2_tabs', array(
 	'shipping'  => array( 'label' => __( 'Shipping', 'wp-easycart' ), 'icon' => 'dashicons-car', 'group' => 'essentials', 'desc' => __( 'Whether it ships, its package, what it adds to shipping, and customs.', 'wp-easycart' ) ),
 	/* 6.0.5 ( Matt: tax was rolled into Pricing ): its own essential, after Shipping as checkout totals it. */
 	'tax'       => array( 'label' => __( 'Tax', 'wp-easycart' ), 'icon' => 'dashicons-calculator', 'group' => 'essentials', 'desc' => __( 'Which taxes checkout charges on it, at what rate, and the code your tax service reads.', 'wp-easycart' ) ),
-	'options'   => array( 'label' => __( 'Options & variants', 'wp-easycart' ), 'icon' => 'dashicons-admin-settings', 'group' => 'catalog', 'desc' => __( 'Sizes, colours and add-ons, and each variant\'s SKU, price and stock.', 'wp-easycart' ) ),
+	'options'   => array( 'label' => __( 'Options & variations', 'wp-easycart' ), 'icon' => 'dashicons-admin-settings', 'group' => 'catalog', 'desc' => __( 'Choices such as sizes and colours, modifiers, and each variation\'s SKU, price and stock.', 'wp-easycart' ) ),
 	'inventory' => array( 'label' => __( 'Inventory', 'wp-easycart' ), 'icon' => 'dashicons-archive', 'group' => 'catalog', 'desc' => __( 'How stock is counted, limits on a purchase, back-in-stock requests and stock history.', 'wp-easycart' ) ),
 	'organize'  => array( 'label' => __( 'Storefront', 'wp-easycart' ), 'icon' => 'dashicons-store', 'group' => 'advanced', 'desc' => __( 'Where it shows in your store: menus, related products, specials and sort order.', 'wp-easycart' ) ),
 	/* 6.0.4: the product card's badge and picture effects, which most products never use ( they were under Media ). */
@@ -216,9 +216,9 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 					&middot; <span id="ecdv2_header_price"><?php echo esc_html( $this->format_price( $product->price ) ); ?></span>
 					<?php /* 6.0.2: always printed ( hidden while stock is not tracked ), so the header follows a saved Track Quantity change. */ ?>
 					<span id="ecdv2_header_stock_wrap"<?php echo ( $product->show_stock_quantity || $product->use_optionitem_quantity_tracking ) ? '' : ' style="display:none;"'; ?>>
-						&middot; <span class="<?php echo ( (int) $product->stock_quantity > 0 || $product->use_optionitem_quantity_tracking ) ? 'ecdv2-instock' : 'ecdv2-outstock'; ?>" id="ecdv2_header_stock" data-text-variant="<?php esc_attr_e( 'Variant stock', 'wp-easycart' ); ?>" data-text-in="<?php /* translators: %d: units in stock. */ esc_attr_e( '%d in stock', 'wp-easycart' ); ?>" data-text-out="<?php esc_attr_e( 'Out of stock', 'wp-easycart' ); ?>"><?php
+						&middot; <span class="<?php echo ( (int) $product->stock_quantity > 0 || $product->use_optionitem_quantity_tracking ) ? 'ecdv2-instock' : 'ecdv2-outstock'; ?>" id="ecdv2_header_stock" data-text-variant="<?php esc_attr_e( 'Variation stock', 'wp-easycart' ); ?>" data-text-in="<?php /* translators: %d: units in stock. */ esc_attr_e( '%d in stock', 'wp-easycart' ); ?>" data-text-out="<?php esc_attr_e( 'Out of stock', 'wp-easycart' ); ?>"><?php
 							if ( $product->use_optionitem_quantity_tracking ) {
-								esc_attr_e( 'Variant stock', 'wp-easycart' );
+								esc_attr_e( 'Variation stock', 'wp-easycart' );
 							} else if ( (int) $product->stock_quantity > 0 ) {
 								echo esc_html( sprintf( __( '%d in stock', 'wp-easycart' ), (int) $product->stock_quantity ) );
 							} else {
@@ -296,7 +296,7 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 					<button type="button" id="ecdv2_menu_save_next" hidden onclick="ecdv2.menu_close(); ecdv2.save_next();"><span class="dashicons dashicons-controls-forward"></span><?php esc_html_e( 'Save and open the next product', 'wp-easycart' ); ?></button>
 					<?php } ?>
 					<?php /* Quick add, on this page ( loaded above ); the link opens it on the products list without script. */ ?>
-					<a href="<?php echo esc_url( wp_easycart_admin_product_new_url() ); ?>" id="ec_admin_product_details_add_new_button" onclick="ecdv2.menu_close(); wp_easycart_admin_open_slideout( 'new_product_box' ); return false;"><span class="dashicons dashicons-plus-alt2"></span><?php esc_attr_e( 'Add New Product', 'wp-easycart' ); ?></a>
+					<a href="<?php echo esc_url( wp_easycart_admin_product_new_url() ); ?>" id="ec_admin_product_details_add_new_button"><span class="dashicons dashicons-plus-alt2"></span><?php esc_attr_e( 'Add New Product', 'wp-easycart' ); ?></a>
 					<?php if ( ! $is_new && ! $is_draft ) { ?>
 					<?php /* 6.0.4: the nonce process_duplicate_product() checks ( wp_easycart_nonce, as the list's Duplicate builds it ); a _wpnonce link did nothing. */ ?>
 					<a href="<?php echo esc_url( 'admin.php?page=wp-easycart-products&subpage=products&product_id=' . (int) $product->product_id . '&ec_admin_form_action=duplicate-product&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-action-duplicate-product' ) ); ?>" id="ecdv2_duplicate_product"><span class="dashicons dashicons-admin-page"></span><?php esc_attr_e( 'Duplicate Product', 'wp-easycart' ); ?></a>
@@ -615,7 +615,7 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 				if ( '' !== $ecdv2_optionitem_quantity ) {
 					?>
 					<div class="ecdv2-card" id="ecdv2_optionitem_quantity_wrap">
-						<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_attr_e( 'Variation Inventory', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php esc_attr_e( 'Per-variant stock and notification tools', 'wp-easycart' ); ?></span></div>
+						<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_attr_e( 'Variation Inventory', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php esc_attr_e( 'Per-variation stock and notification tools', 'wp-easycart' ); ?></span></div>
 						<div class="ecdv2-card-body ecdv2-legacy-pro"><?php echo $ecdv2_optionitem_quantity; /* phpcs:ignore WordPress.Security.EscapeOutput */ ?></div>
 					</div>
 				<?php } ?>
@@ -935,19 +935,26 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 				$this->pane_open( 'confirmation' );
 				$this->section_open( 'order_completed_note', __( 'Order confirmation page note', 'wp-easycart' ), __( 'Shown on the order confirmation page after they buy it.', 'wp-easycart' ), array( 'pane' => true ) );
 				do_action( 'wp_easycart_admin_product_details_order_completed_note_fields' );
+				$this->print_note_shortcodes( 'order_completed_note', 'confirmation', $product->order_completed_note );
 				$this->section_close();
 				$this->pane_close();
 				$this->pane_open( 'email' );
 				$this->section_open( 'order_completed_email_note', __( 'Order email note', 'wp-easycart' ), __( 'Added to the order confirmation email.', 'wp-easycart' ), array( 'pane' => true ) );
 				do_action( 'wp_easycart_admin_product_details_order_completed_email_note_fields' );
+				$this->print_note_shortcodes( 'order_completed_email_note', 'email', $product->order_completed_email_note );
 				$this->section_close();
 				$this->pane_close();
 				$this->pane_open( 'account' );
 				$this->section_open( 'order_completed_details_note', __( 'Order details note', 'wp-easycart' ), __( 'Shown with the order in the customer\'s account.', 'wp-easycart' ), array( 'pane' => true ) );
 				do_action( 'wp_easycart_admin_product_details_order_completed_details_note_fields' );
+				$this->print_note_shortcodes( 'order_completed_details_note', 'account', $product->order_completed_details_note );
 				$this->section_close();
 				$this->pane_close();
 				$this->tabset_close();
+				/* 6.0.7: the same note on every product is one store-wide note ( wp_easycart_store_notes ), printed once an order. */
+				if ( class_exists( 'wp_easycart_store_notes' ) && class_exists( 'wp_easycart_admin_settings_registry' ) ) {
+					echo '<p class="ecdv2-notes-store">' . sprintf( /* translators: %s: a link to Settings › Documents › Notes for buyers */ esc_html__( 'Same note on every product? Write it once in %s and it shows once an order, however many products are in it.', 'wp-easycart' ), '<a href="' . esc_url( wp_easycart_admin_settings_registry::page_url( 'documents', 'ec_option_store_note_confirmation' ) ) . '">' . esc_html__( 'Settings › Documents › Notes for buyers', 'wp-easycart' ) . '</a>' ) . '</p>';
+				}
 				?>
 			</div>
 

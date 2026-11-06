@@ -163,13 +163,13 @@ $ec_in_open['top_html'] = $ec_in_head;
 $ed::open( $ec_in_open );
 
 /* Pickup banners */
-if ( ! empty( $ec_in_order->includes_preorder_items ) ) {
-	$ec_in_pickup_open  = date( apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ), strtotime( $ec_in_order->pickup_date ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- the stored pickup time is already local, as on the printable receipt.
-	$ec_in_pickup_close = date( apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), strtotime( $ec_in_order->pickup_date . ' +1 hour' ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- as above.
+if ( ! empty( $ec_in_order->includes_preorder_items ) && '' !== wp_easycart_pickup::text( $ec_in_order->pickup_date, 'Y' ) ) { /* 6.0.7: an order with no pickup day ( 1969 before ) says nothing */
+	$ec_in_pickup_open  = wp_easycart_pickup::text( $ec_in_order->pickup_date, apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ) );
+	$ec_in_pickup_close = wp_easycart_pickup::text( $ec_in_order->pickup_date, apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), ' +1 hour' );
 	$ed::notice( esc_html( str_replace( '[pickup_date]', $ec_in_pickup_open . ' - ' . $ec_in_pickup_close, $ec_in_lang->get_text( 'ec_errors', 'preorder_message' ) ) ), 'success' );
 }
-if ( ! empty( $ec_in_order->includes_restaurant_type ) ) {
-	$ec_in_pickup_time = date( apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ), strtotime( $ec_in_order->pickup_time ) ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date -- as above.
+if ( ! empty( $ec_in_order->includes_restaurant_type ) && '' !== wp_easycart_pickup::text( $ec_in_order->pickup_time, 'Y' ) ) {
+	$ec_in_pickup_time = wp_easycart_pickup::text( $ec_in_order->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
 	$ed::notice( esc_html( str_replace( '[pickup_time]', $ec_in_pickup_time, $ec_in_lang->get_text( 'ec_errors', 'restaurant_message' ) ) ), 'success' );
 }
 
@@ -440,7 +440,7 @@ if ( $ec_in_price ) {
 	if ( $ec_in_paid && $ec_in_paid['recorded'] && $ec_in_paid['paid'] >= 0.005 && $ec_in_paid['due'] >= 0.005 && abs( $ec_in_paid['total'] - (float) $ec_in_grand ) < 0.005 ) {
 		$ed::totals(
 			array(
-				array( wp_easycart_documents::text( 'pay_paid_label', __( 'Paid', 'wp-easycart' ) ), $ed::ltr( '-' . $ec_in_curr->get_currency_display( $ec_in_paid['paid'] - $ec_in_paid['overpaid_refunded'] ) ) ),
+				array( ! empty( $ec_in_paid['deposit'] ) ? wp_easycart_documents::text( 'pay_deposit_label', __( 'Deposit paid', 'wp-easycart' ) ) : wp_easycart_documents::text( 'pay_paid_label', __( 'Paid', 'wp-easycart' ) ), $ed::ltr( '-' . $ec_in_curr->get_currency_display( $ec_in_paid['paid'] - $ec_in_paid['overpaid_refunded'] ) ) ), /* 6.0.7: a deposit says so */
 			),
 			array( wp_easycart_documents::text( 'pay_balance_label', __( 'Balance due', 'wp-easycart' ) ), $ed::money( $ec_in_paid['due'] ) )
 		);

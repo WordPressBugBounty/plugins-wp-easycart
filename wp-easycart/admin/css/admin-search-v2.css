@@ -79,8 +79,8 @@ html.wpec-search-open { overflow:hidden; }
 	color:var(--wpec-badge); background:color-mix(in srgb, var(--wpec-badge) 12%, #fff); border:1px solid color-mix(in srgb, var(--wpec-badge) 30%, #fff);
 }
 @supports not (color: color-mix(in srgb, red, blue)) { .wpec-search-badge { background:var(--ecsh-g100,#f3f4f6); border-color:var(--ecsh-g200,#e5e7eb); } }
-.wpec-search-plan { font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-radius:4px; padding:1px 6px; background:#ede9fe; color:#5b21b6; }
-.wpec-search-plan.is-premium { background:#fef3c7; color:#92400e; }
+.wpec-search-plan { font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-radius:4px; padding:1px 6px; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); }
+/* 6.0.7: Premium reads as every plan chip ( one look ); an Update chip keeps its blue. */
 .wpec-search-plan.is-update { background:#dbeafe; color:#1e40af; }
 .wpec-search-when { font-size:11.5px; color:var(--ecsh-g400,#9ca3af); white-space:nowrap; }
 .wpec-search-out { color:var(--ecsh-g400,#9ca3af); display:flex; }
@@ -142,7 +142,7 @@ html.wpec-search-open { overflow:hidden; }
 .ecsh-tb-search input { cursor:text; }
 
 /* Settings home: the one line that says where search went */
-.ecst-search-hint { display:flex; align-items:center; gap:8px; margin:4px 0 18px; font-size:13px; color:var(--ecsh-g500,#6b7280); }
+.ecst-search-hint { display:flex; align-items:center; gap:8px; margin:4px 0 18px; font-size:13px; color:var(--ecsh-g600,#4b5563); }
 .ecst-search-hint button {
 	display:inline-flex; align-items:center; gap:8px; border:1px solid var(--ecsh-g300,#d1d5db); border-radius:9px; background:#fff;
 	padding:7px 12px; font-size:13px; color:var(--ecsh-g600,#4b5563); cursor:pointer; min-width:min(360px, 100%);

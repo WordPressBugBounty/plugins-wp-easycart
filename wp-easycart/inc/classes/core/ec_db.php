@@ -2793,9 +2793,13 @@ class ec_db{
 			$vat_rate = 0;
 		}
 		$wp_timezone_string = get_option( 'timezone_string' );
-		date_default_timezone_set( $wp_timezone_string );
-		$pickup_timestamp = ( $GLOBALS['ec_cart_data']->cart_data->pickup_asap ) ? strtotime( '+' . (int) get_option( 'ec_option_restaurant_pickup_asap_length' ) . ' minutes' ) : strtotime( $GLOBALS['ec_cart_data']->cart_data->pickup_time );
-		$formatted_pickup_time = date( 'Y-m-d H:i', $pickup_timestamp );
+		if ( $wp_timezone_string ) { /* 6.0.7: a store set to a UTC offset has none ( '' was a PHP notice on every order ) */
+			date_default_timezone_set( $wp_timezone_string );
+		}
+		/* 6.0.7: the pickup an order keeps comes from wp_easycart_pickup: a day and hour only when both were chosen, the restaurant's
+		   time only with restaurant items, else NULL. Before, a missing one became strtotime( '' ), Unix time 0: December 31, 1969. */
+		$formatted_pickup_date = wp_easycart_pickup::order_date( $cart );
+		$formatted_pickup_time = wp_easycart_pickup::order_time( $cart );
 		self::$mysqli->insert( 'ec_order', array(
 			'user_id' => $user->user_id, 
 			'last_updated' => date( 'Y-m-d H:i:s' ),
@@ -2867,8 +2871,8 @@ class ec_db{
 
 			'includes_preorder_items' => ( $cart->has_preorder_items() ) ? 1 : 0,
 			'includes_restaurant_type' => ( $cart->has_restaurant_items() ) ? 1 : 0,
-			'pickup_date' => date( 'Y-m-d H:i:00', strtotime( $GLOBALS['ec_cart_data']->cart_data->pickup_date ) ),
-			'pickup_asap' => $GLOBALS['ec_cart_data']->cart_data->pickup_asap,
+			'pickup_date' => $formatted_pickup_date,
+			'pickup_asap' => wp_easycart_pickup::order_asap(),
 			'pickup_time' => $formatted_pickup_time,
 
 			'converted_cart_id' => $GLOBALS['ec_cart_data']->ec_cart_id,
@@ -6631,12 +6635,54 @@ class ec_db{
 			return array();
 		}
 
+		$tied = self::download_lines( $downloads );
+		$list = array();
+		foreach ( $downloads as $index => $download ) {
+			$line = $tied[ $index ]['line'];
+			if ( ! $line ) {
+				continue; /* no line, so the order details page has nothing to download it from */
+			}
+			$allowed = ! $tied[ $index ]['switched'];
+			/** This filter is documented in inc/classes/core/class-wp-easycart-storefront-access.php */
+			if ( ! apply_filters( 'wp_easycart_download_allowed', $allowed, $line ) ) {
+				continue;
+			}
+			$download->title                     = $line->title;
+			$download->orderdetail_id            = $line->orderdetail_id;
+			$download->is_download               = $line->is_download;
+			$download->maximum_downloads_allowed = (int) $line->maximum_downloads_allowed;
+			$download->download_expires          = ( (int) $line->download_timelimit_seconds > 0 ) ? (int) $download->date_created_timestamp + (int) $line->download_timelimit_seconds : 0;
+			$list[]                              = $download;
+		}
+		return $list;
+	}
+
+	/**
+	 * The order line each download belongs to ( 6.0.7: get_download_list()'s matching, shared with wp_easycart_records::downloads() ):
+	 * the line whose download_key it is, else the line whose chosen option added it ( download_addition_file ), else, for older or
+	 * imported orders, a download line of the same product, else any line of it, else the order's first line.
+	 *
+	 * @param array $downloads ec_download rows ( order_id, product_id, download_id ).
+	 * @return array Same keys as $downloads: { line: ec_orderdetail row or null, switched: an option on the line switches downloads off }.
+	 */
+	public static function download_lines( $downloads ) {
+		global $wpdb;
+		$out       = array();
 		$order_ids = array();
-		foreach ( $downloads as $download ) {
-			$order_ids[ (int) $download->order_id ] = (int) $download->order_id;
+		foreach ( (array) $downloads as $index => $download ) {
+			$out[ $index ] = array(
+				'line'     => null,
+				'switched' => false,
+			);
+			if ( is_object( $download ) && (int) $download->order_id > 0 ) {
+				$order_ids[ (int) $download->order_id ] = (int) $download->order_id;
+			}
+		}
+		if ( ! $order_ids ) {
+			return $out;
 		}
 		$order_ids = array_values( $order_ids );
-		$lines     = self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT * FROM ec_orderdetail WHERE order_id IN ( ' . implode( ', ', array_fill( 0, count( $order_ids ), '%d' ) ) . ' ) ORDER BY orderdetail_id ASC', $order_ids ) );
+		$lines     = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_orderdetail WHERE order_id IN ( ' . implode( ', ', array_fill( 0, count( $order_ids ), '%d' ) ) . ' ) ORDER BY orderdetail_id ASC', $order_ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- one %d per order.
 
 		$by_id    = array();
 		$by_key   = array();
@@ -6652,7 +6698,7 @@ class ec_db{
 		$switched  = array();
 		if ( count( $by_id ) > 0 ) {
 			$line_ids = array_keys( $by_id );
-			$options  = self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT orderdetail_id, optionitem_allow_download, download_addition_file FROM ec_order_option WHERE orderdetail_id IN ( ' . implode( ', ', array_fill( 0, count( $line_ids ), '%d' ) ) . ' )', $line_ids ) );
+			$options  = $wpdb->get_results( $wpdb->prepare( 'SELECT orderdetail_id, optionitem_allow_download, download_addition_file FROM ec_order_option WHERE orderdetail_id IN ( ' . implode( ', ', array_fill( 0, count( $line_ids ), '%d' ) ) . ' )', $line_ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- one %d per line.
 			foreach ( (array) $options as $option ) {
 				if ( ! (int) $option->optionitem_allow_download ) {
 					$switched[ (int) $option->orderdetail_id ] = true;
@@ -6663,8 +6709,10 @@ class ec_db{
 			}
 		}
 
-		$list = array();
-		foreach ( $downloads as $download ) {
+		foreach ( (array) $downloads as $index => $download ) {
+			if ( ! is_object( $download ) ) {
+				continue;
+			}
 			$order_id = (int) $download->order_id;
 			$line     = null;
 			if ( isset( $by_key[ $order_id . ':' . $download->download_id ] ) ) {
@@ -6685,22 +6733,12 @@ class ec_db{
 					$line = $by_order[ $order_id ][0];
 				}
 			}
-			if ( ! $line ) {
-				continue; /* no line, so the order details page has nothing to download it from */
-			}
-			$allowed = ! isset( $switched[ (int) $line->orderdetail_id ] );
-			/** This filter is documented in inc/classes/core/class-wp-easycart-storefront-access.php */
-			if ( ! apply_filters( 'wp_easycart_download_allowed', $allowed, $line ) ) {
-				continue;
-			}
-			$download->title                     = $line->title;
-			$download->orderdetail_id            = $line->orderdetail_id;
-			$download->is_download               = $line->is_download;
-			$download->maximum_downloads_allowed = (int) $line->maximum_downloads_allowed;
-			$download->download_expires          = ( (int) $line->download_timelimit_seconds > 0 ) ? (int) $download->date_created_timestamp + (int) $line->download_timelimit_seconds : 0;
-			$list[]                              = $download;
+			$out[ $index ] = array(
+				'line'     => $line,
+				'switched' => $line ? isset( $switched[ (int) $line->orderdetail_id ] ) : false,
+			);
 		}
-		return $list;
+		return $out;
 	}
 	
 	public static function get_rates_by_class( $cart ){

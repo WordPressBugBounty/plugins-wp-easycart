@@ -108,6 +108,42 @@ ob_start();
 		<?php }?>
 
 		<?php
+		/*
+		 * 6.0.7 ( FREE #697 ): tables made by later updates in another collation than the store's own ( a store set up years ago ).
+		 * MySQL refuses to compare their text with the older tables', so a page joining them shows a database error.
+		 */
+		$ecds_collation = method_exists( $status, 'collation_check' ) ? $status->collation_check() : array();
+		if ( ! empty( $ecds_collation['tables'] ) ) {
+			$ecds_collation_from = array();
+			foreach ( $ecds_collation['tables'] as $ecds_table => $ecds_row ) {
+				$ecds_collation_from[] = $ecds_table . ' ( ' . implode( ', ', array_keys( $ecds_row['collations'] ) ) . ' )';
+			}
+			$ecds_collation_to = ! empty( $ecds_collation['anchor']['collation'] ) ? $ecds_collation['anchor']['collation'] : '';
+			?>
+		<div class="ec_status_warning"><div class="dashicons-before dashicons-warning"></div>
+			<span class="ec_status_label"><?php
+			if ( '' !== $ecds_collation_to ) {
+				/* translators: 1: number of database tables, 2: the collation the store's tables use, e.g. utf8mb4_unicode_ci. */
+				echo esc_html( sprintf( _n( '%1$d WP EasyCart table compares text in another collation than the rest of your store\'s tables ( %2$s ), so pages that join them can show a database error ( "Illegal mix of collations" ).', '%1$d WP EasyCart tables compare text in another collation than the rest of your store\'s tables ( %2$s ), so pages that join them can show a database error ( "Illegal mix of collations" ).', count( $ecds_collation['tables'] ), 'wp-easycart' ), count( $ecds_collation['tables'] ), $ecds_collation_to ) );
+			} else {
+				/* translators: %d: number of database tables. */
+				echo esc_html( sprintf( _n( '%d WP EasyCart table compares text in another collation than the rest of your store\'s tables.', '%d WP EasyCart tables compare text in another collation than the rest of your store\'s tables.', count( $ecds_collation['tables'] ), 'wp-easycart' ), count( $ecds_collation['tables'] ) ) );
+			}
+			?> <a href="<?php echo esc_url( $ecds_collation['url'] ); ?>"><?php esc_html_e( 'Match them now', 'wp-easycart' ); ?></a>
+			<br /><?php esc_html_e( 'Back up your database first. A large table takes longer, and changes to it wait until it is done, so a quiet time is best.', 'wp-easycart' ); ?>
+			<details><summary><?php esc_html_e( 'Show the tables', 'wp-easycart' ); ?></summary><?php echo esc_html( implode( ', ', $ecds_collation_from ) ); ?></details>
+			<?php foreach ( $ecds_collation['failed'] as $ecds_table => $ecds_fail ) { ?>
+			<br /><?php
+				/* translators: 1: database table name, 2: the error MySQL gave. */
+				echo esc_html( sprintf( __( 'MySQL could not change %1$s: %2$s', 'wp-easycart' ), $ecds_table, isset( $ecds_fail['error'] ) ? $ecds_fail['error'] : '' ) );
+			}
+			?></span>
+		</div>
+			<?php
+		}
+		?>
+
+		<?php
 		///////////////////////////////////////////////
 		// Server Status Section
 		///////////////////////////////////////////////
@@ -677,6 +713,11 @@ ob_start();
 		<div class="ec_status_warning"><div class="dashicons-before dashicons-warning"></div><span class="ec_status_label"><?php echo esc_html( sprintf( /* translators: %s: payment gateway name. */ __( '%s is in sandbox ( test ) mode, so its payments are not real charges. Switch it to live before you take real orders.', 'wp-easycart' ), $wpec_test_gateway ) ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment' ) ); ?>"><?php esc_html_e( 'Open Settings › Payments', 'wp-easycart' ); ?></a></span></div>
 				<?php
 			}
+		}
+
+		/* 6.0.7: each Store setup area in one sentence ( D17 ), so support reads how the store ships, taxes and takes payment. */
+		if ( class_exists( 'wp_easycart_admin_setup' ) ) {
+			wp_easycart_admin_setup::store_status_rows();
 		}
 
 		/* 6.0.4: Stripe test-mode customers, and a test mode chosen without test keys. */

@@ -133,36 +133,36 @@ if ( ! class_exists( 'wp_easycart_admin_option' ) ) :
 			} else if ( isset( $_GET['success'] ) && 'option-updated' == $_GET['success'] ) {
 				$messages[] = __( 'Option successfully updated', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && 'option-deleted' == $_GET['success'] ) {
-				$messages[] = __( 'Option successfully deleted', 'wp-easycart' );
+				$messages[] = __( 'Option set successfully deleted', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && 'option-item-inserted' == $_GET['success'] ) {
-				$messages[] = __( 'Option item successfully created', 'wp-easycart' );
+				$messages[] = __( 'Choice successfully created', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && 'option-item-updated' == $_GET['success'] ) {
-				$messages[] = __( 'Option item successfully updated', 'wp-easycart' );
+				$messages[] = __( 'Choice successfully updated', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && 'option-item-deleted' == $_GET['success'] ) {
-				$messages[] = __( 'Option item successfully deleted', 'wp-easycart' );
+				$messages[] = __( 'Choice successfully deleted', 'wp-easycart' );
 			} else if ( isset( $_GET['success'] ) && 'option-item-duplicated' == $_GET['success'] ) {
-				$messages[] = __( 'Option item successfully duplicated', 'wp-easycart' );
+				$messages[] = __( 'Choice successfully duplicated', 'wp-easycart' );
 			}
 			return $messages;
 		}
 
 		public function add_failure_messages( $messages ) {
 			if ( isset( $_GET['error'] ) && 'option-inserted-error' == $_GET['error'] ) {
-				$messages[] = __( 'Option failed to create', 'wp-easycart' );
+				$messages[] = __( 'Option set failed to create', 'wp-easycart' );
 			} else if ( isset( $_GET['error'] ) && 'option-updated-error' == $_GET['error'] ) {
-				$messages[] = __( 'Option failed to update', 'wp-easycart' );
+				$messages[] = __( 'Option set failed to update', 'wp-easycart' );
 			} else if ( isset( $_GET['error'] ) && 'option-deleted-error' == $_GET['error'] ) {
-				$messages[] = __( 'Option failed to delete', 'wp-easycart' );
+				$messages[] = __( 'Option set failed to delete', 'wp-easycart' );
 			} else if ( isset( $_GET['error'] ) && 'option-duplicate' == $_GET['error'] ) {
-				$messages[] = __( 'Option failed to create due to duplicate', 'wp-easycart' );
+				$messages[] = __( 'Option set failed to create due to duplicate', 'wp-easycart' );
 			} else if ( isset( $_GET['error'] ) && 'option-item-duplicate' == $_GET['error'] ) {
-				$messages[] = __( 'Option item failed to create due to duplicate', 'wp-easycart' );
+				$messages[] = __( 'Choice failed to create due to duplicate', 'wp-easycart' );
 			} else if ( isset( $_GET['error'] ) && 'option-item-inserted-error' == $_GET['error'] ) {
-				$messages[] = __( 'Option item failed to create', 'wp-easycart' );
+				$messages[] = __( 'Choice failed to create', 'wp-easycart' );
 			} else if ( isset( $_GET['error'] ) && 'option-item-deleted-error' == $_GET['error'] ) {
-				$messages[] = __( 'Option item failed to delete', 'wp-easycart' );
+				$messages[] = __( 'Choice failed to delete', 'wp-easycart' );
 			} else if ( isset( $_GET['error'] ) && 'option-item-duplicate-error' == $_GET['error'] ) {
-				$messages[] = __( 'Option item failed to duplicate', 'wp-easycart' );
+				$messages[] = __( 'Choice failed to duplicate', 'wp-easycart' );
 			}
 			return $messages;
 		}
@@ -295,7 +295,7 @@ if ( ! class_exists( 'wp_easycart_admin_option' ) ) :
 
 			$sql = 'UPDATE ec_option SET ';
 			foreach ( $original_record as $key => $value ) {
-				if ( 'option_id' != $key && 'square_id' != $key ) {
+				if ( 'option_id' != $key && 'square_id' != $key && 'owner_product_id' != $key ) { /* 6.0.7: a copy of a product's own set is the store's ( the list shows both ) */
 					$sql .= '`'.$key.'` = ' . $wpdb->prepare( '%s', $value ) .', ';
 				}
 			}
@@ -316,7 +316,7 @@ if ( ! class_exists( 'wp_easycart_admin_option' ) ) :
 				$wpdb->query( $sql . $wpdb->prepare( ' WHERE optionitem_id = %d', $new_optionitem_id ) );
 			}
 
-			do_action( 'wp_easycart_optionset_created', $new_optionitem_id );
+			do_action( 'wp_easycart_optionset_created', $new_option_id ); /* 6.0.7: the copy's id ( it passed its last choice's ) */
 
 			$args = array( 'success' => 'option-duplicated' );
 

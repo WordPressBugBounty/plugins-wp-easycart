@@ -11,7 +11,7 @@
 	<?php if ( $this->cart->has_restaurant_items() && ! $this->cart->is_restaurant_open() ) { ?>
 	<div class="ec_cart_error">
 		<div>
-			<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'restaurant_closed' ); ?>
+			<?php echo class_exists( 'wp_easycart_pickup' ) && method_exists( 'wp_easycart_pickup', 'closed_text' ) ? wp_kses_post( wp_easycart_pickup::closed_text() ) : wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_closed' ); /* 6.0.7: when it opens ( case study L37 ) */ ?>
 		</div>
 	</div>
 	<?php }?>

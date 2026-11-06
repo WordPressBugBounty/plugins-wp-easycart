@@ -131,74 +131,7 @@ if ( ! class_exists( 'wp_easycart_admin_inventory' ) ) :
 		 * @return array|false Change data on success ( old_quantity, new_quantity, delta, ... ).
 		 */
 		public function apply_stock_change( $args ) {
-			global $wpdb;
-
-			$defaults = array(
-				'product_id'            => 0,
-				'optionitemquantity_id' => 0,
-				'mode'                  => 'set',
-				'value'                 => 0,
-				'reason'                => 'manual-set',
-				'source'                => 'manual',
-				'note'                  => '',
-				'floor'                 => null,
-			);
-			$args = wp_parse_args( $args, $defaults );
-
-			$product_id = (int) $args['product_id'];
-			$oiq_id = (int) $args['optionitemquantity_id'];
-			$value = (int) $args['value'];
-			if ( $product_id <= 0 ) {
-				return false;
-			}
-
-			if ( $oiq_id > 0 ) {
-				$old = $wpdb->get_var( $wpdb->prepare( 'SELECT quantity FROM ec_optionitemquantity WHERE optionitemquantity_id = %d AND product_id = %d', $oiq_id, $product_id ) );
-			} else {
-				$old = $wpdb->get_var( $wpdb->prepare( 'SELECT stock_quantity FROM ec_product WHERE product_id = %d', $product_id ) );
-			}
-			if ( null === $old ) {
-				return false;
-			}
-			$old = (int) $old;
-
-			$new = ( 'adjust' === $args['mode'] ) ? $old + $value : $value;
-			if ( 'adjust' === $args['mode'] && $value < 0 && null !== $args['floor'] ) {
-				/* A removal never pushes stock below the floor ( and never lowers stock that is already below it ). */
-				$new = max( $new, min( $old, (int) $args['floor'] ) );
-			}
-			$delta = $new - $old;
-
-			if ( $oiq_id > 0 ) {
-				$wpdb->query( $wpdb->prepare( 'UPDATE ec_optionitemquantity SET quantity = %d WHERE optionitemquantity_id = %d AND product_id = %d', $new, $oiq_id, $product_id ) );
-				/* Keep the parent product's rolled-up total in sync. */
-				$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET stock_quantity = ( SELECT COALESCE( SUM( quantity ), 0 ) FROM ec_optionitemquantity WHERE product_id = %d AND is_enabled = 1 ) WHERE product_id = %d', $product_id, $product_id ) );
-			} else {
-				$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET stock_quantity = %d WHERE product_id = %d', $new, $product_id ) );
-			}
-
-			$change = array(
-				'product_id'            => $product_id,
-				'optionitemquantity_id' => $oiq_id,
-				'old_quantity'          => $old,
-				'new_quantity'          => $new,
-				'delta'                 => $delta,
-				'reason'                => sanitize_key( $args['reason'] ),
-				'source'                => sanitize_key( $args['source'] ),
-				'note'                  => sanitize_text_field( $args['note'] ),
-				'user_id'               => get_current_user_id(),
-			);
-
-			/**
-			 * Fires after any inventory quantity write made through the
-			 * central helper. PRO hooks this to record ec_inventory_log
-			 * entries. Third parties may hook it for sync purposes.
-			 *
-			 * @param array $change See apply_stock_change() docblock.
-			 */
-			do_action( 'wpeasycart_inventory_stock_changed', $change );
-
-			return $change;
+			return wp_easycart_inventory::change( $args ); /* 6.0.7: moved to core ( requests without the admin use it too ) */
 		}
 
 		/* ------------------------------------------------------------------ */
@@ -385,9 +318,9 @@ if ( ! class_exists( 'wp_easycart_admin_inventory' ) ) :
 		public static function export_header() {
 			$header = array(
 				'product_id' => __( 'Product ID', 'wp-easycart' ),
-				'variant_id' => __( 'Variant ID', 'wp-easycart' ),
+				'variant_id' => __( 'Variation ID', 'wp-easycart' ),
 				'product'    => __( 'Product', 'wp-easycart' ),
-				'variant'    => __( 'Variant', 'wp-easycart' ),
+				'variant'    => __( 'Variation', 'wp-easycart' ),
 				'sku'        => __( 'SKU', 'wp-easycart' ),
 				'type'       => __( 'Type', 'wp-easycart' ),
 				'tracked'    => __( 'Tracked', 'wp-easycart' ),
@@ -473,7 +406,7 @@ if ( ! class_exists( 'wp_easycart_admin_inventory' ) ) :
 					wp_unslash( $row->title ),
 					wp_unslash( $row->variant_label ),
 					$row->sku,
-					( 'variant' == $row->row_type ) ? __( 'Variant', 'wp-easycart' ) : __( 'Product', 'wp-easycart' ),
+					( 'variant' == $row->row_type ) ? __( 'Variation', 'wp-easycart' ) : __( 'Product', 'wp-easycart' ),
 					$row->tracked ? __( 'Yes', 'wp-easycart' ) : __( 'No', 'wp-easycart' ),
 					$row->tracked ? $row->quantity : '',
 					$status,

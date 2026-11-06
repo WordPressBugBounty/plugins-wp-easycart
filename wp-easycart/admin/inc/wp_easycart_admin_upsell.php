@@ -282,7 +282,7 @@ class wp_easycart_admin_upsell {
 			case 'products':
 				if ( $s['products'] >= 3 ) {
 					/* translators: 1: number of products, 2: plan name, Pro or Premium. 6.0.6: true for a free trial too. */
-					return sprintf( __( 'You have %1$s active products. Variant tracking and tiered pricing apply to any of them as soon as you have %2$s.', 'wp-easycart' ), $n( $s['products'] ), $plan );
+					return sprintf( __( 'You have %1$s active products. Stock per variation and tiered pricing apply to any of them as soon as you have %2$s.', 'wp-easycart' ), $n( $s['products'] ), $plan );
 				}
 				break;
 			case 'reports':
@@ -540,6 +540,20 @@ class wp_easycart_admin_upsell {
 					'schedule'  => self::f( 'dashicons-calendar-alt', __( 'Per-location scheduling', 'wp-easycart' ), __( 'Pickup slots specific to each store.', 'wp-easycart' ) ),
 				),
 			),
+			/* 6.0.7: categories that fill themselves ( WP EasyCart PRO's smart categories ), from the New category window and the editor. */
+			'smart_categories' => array(
+				'title'    => __( 'Smart categories', 'wp-easycart' ),
+				'headline' => __( 'Categories that fill themselves', 'wp-easycart' ),
+				'lede'     => __( 'Set a rule once: products join and leave as their price, stock, sales or date change.', 'wp-easycart' ),
+				'plan'     => 'pro',
+				'icon'     => 'dashicons-category',
+				'features' => array(
+					'rules' => self::f( 'dashicons-filter', __( 'Rules you set once', 'wp-easycart' ), __( 'Price, brand, title words, date added and more, checked whenever a product is saved and once an hour.', 'wp-easycart' ) ),
+					'ideas' => self::f( 'dashicons-lightbulb', __( 'Ideas from your store', 'wp-easycart' ), __( 'New arrivals, gifts under a price, on sale and your brands, with today’s counts.', 'wp-easycart' ) ),
+					'sales' => array_merge( self::f( 'dashicons-chart-bar', __( 'Best sellers and favourites', 'wp-easycart' ), __( 'Rules on units sold and customer ratings.', 'wp-easycart' ) ), array( 'min_version' => '6.0.7' ) ),
+					'stock' => array_merge( self::f( 'dashicons-clock', __( 'Almost gone', 'wp-easycart' ), __( 'Products with only a few left, in a category of their own.', 'wp-easycart' ) ), array( 'min_version' => '6.0.7' ) ),
+				),
+			),
 			'cart_links' => array(
 				'title'    => __( 'Cart Links', 'wp-easycart' ),
 				'headline' => __( 'Do more with cart links', 'wp-easycart' ),
@@ -548,7 +562,7 @@ class wp_easycart_admin_upsell {
 				'icon'     => 'dashicons-admin-links',
 				'features' => array(
 					'multi_product' => self::f( 'dashicons-products', __( 'Multi-product links', 'wp-easycart' ), __( 'Bundle up to 20 products, each with its own quantity and options, into one link.', 'wp-easycart' ) ),
-					'modifiers'     => self::f( 'dashicons-admin-settings', __( 'Advanced option preselects', 'wp-easycart' ), __( 'Pre-fill modifiers such as engraving text, add-ons, and swatches — not just basic variations.', 'wp-easycart' ) ),
+					'modifiers'     => self::f( 'dashicons-admin-settings', __( 'Modifier preselects', 'wp-easycart' ), __( 'Pre-fill modifiers such as engraving text, gift wrap and swatches — not just variations.', 'wp-easycart' ) ),
 					'codes'         => self::f( 'dashicons-tag', __( 'Auto-applied coupon & offer codes', 'wp-easycart' ), __( 'Attach codes to the link so the discount is already applied when the cart opens.', 'wp-easycart' ) ),
 					'limits'        => self::f( 'dashicons-clock', __( 'Expiry dates & use limits', 'wp-easycart' ), __( 'Run time-boxed promotions or cap a link at a set number of redemptions.', 'wp-easycart' ) ),
 					'qr'            => self::f( 'dashicons-smartphone', __( 'Print-ready QR codes', 'wp-easycart' ), __( 'Download a high-resolution QR code for packaging, flyers, and in-store signage.', 'wp-easycart' ) ),
@@ -558,13 +572,13 @@ class wp_easycart_admin_upsell {
 			'products' => array(
 				'title'    => __( 'Advanced Product Tools', 'wp-easycart' ),
 				'headline' => __( 'Do more with every product', 'wp-easycart' ),
-				'lede'     => __( 'Variant inventory, tiered and B2B pricing, and richer galleries — all managed from this list.', 'wp-easycart' ),
+				'lede'     => __( 'Variation inventory, tiered and B2B pricing, and richer galleries — all managed from this list.', 'wp-easycart' ),
 				'plan'     => 'pro',
 				'icon'     => 'dashicons-products',
 				'docs'     => 'https://docs.wpeasycart.com/wp-easycart-administrative-console-guide/?section=products',
 				'features' => array(
-					'variants'     => self::f( 'dashicons-randomize', __( 'Variant inventory & pricing', 'wp-easycart' ), __( 'Track stock and set a price per size, color, or any option combination.', 'wp-easycart' ) ),
-					'modifiers'    => self::f( 'dashicons-admin-settings', __( 'Product modifiers', 'wp-easycart' ), __( 'Text, number, date and file inputs, add-on checkboxes, radios and quantity grids, each with its own price.', 'wp-easycart' ) ),
+					'variants'     => self::f( 'dashicons-randomize', __( 'Variation inventory & pricing', 'wp-easycart' ), __( 'Track stock and set a price per size, color, or any option combination.', 'wp-easycart' ) ),
+					'modifiers'    => self::f( 'dashicons-admin-settings', __( 'Product modifiers', 'wp-easycart' ), __( 'Text, number, date and file inputs, checkboxes, radios and quantity grids, each with its own price.', 'wp-easycart' ) ),
 					'volume'       => self::f( 'dashicons-chart-bar', __( 'Volume pricing tiers', 'wp-easycart' ), __( 'Buy 10 save 5%, buy 50 save 15% — tiers shown on the product page.', 'wp-easycart' ) ),
 					'b2b'          => self::f( 'dashicons-groups', __( 'B2B role pricing', 'wp-easycart' ), __( 'Wholesale and trade prices by customer role; require login to see them.', 'wp-easycart' ) ),
 					'advanced'     => self::f( 'dashicons-tag', __( 'Advanced pricing display', 'wp-easycart' ), __( 'Price ranges, custom price labels, and login-to-view pricing.', 'wp-easycart' ) ),
@@ -645,7 +659,7 @@ class wp_easycart_admin_upsell {
 					'attributes' => self::f( 'dashicons-tag', __( 'Google attributes per product', 'wp-easycart' ), __( 'Google category, color, size, gender, age group and more for each product, so it shows up for the right searches.', 'wp-easycart' ) ),
 					'auto'     => self::f( 'dashicons-update', __( 'Updates by itself', 'wp-easycart' ), __( 'Rebuilt every night and within the hour after product or stock changes, so products never expire in Merchant Center.', 'wp-easycart' ) ),
 					'match'    => self::f( 'dashicons-yes-alt', __( 'Matches your product pages', 'wp-easycart' ), __( 'Built from the same data as the page, so Google never finds a different price and disapproves the product.', 'wp-easycart' ) ),
-					'variants' => self::f( 'dashicons-randomize', __( 'Every variant listed', 'wp-easycart' ), __( 'Each size and color with its own price, stock, image and a link that opens it already chosen.', 'wp-easycart' ) ),
+					'variants' => self::f( 'dashicons-randomize', __( 'Every variation listed', 'wp-easycart' ), __( 'Each size and color with its own price, stock, image and a link that opens it already chosen.', 'wp-easycart' ) ),
 					'connect'  => self::f( 'dashicons-admin-links', __( 'Connect Merchant Center', 'wp-easycart' ), __( 'Add the feed in one step and see active, pending and disapproved products with the top problems.', 'wp-easycart' ) ),
 					'channels' => self::f( 'dashicons-share', __( 'Bing and Pinterest too', 'wp-easycart' ), __( 'The same address works in Microsoft Merchant Center, and a tab-separated copy for Pinterest catalogs.', 'wp-easycart' ) ),
 					'health'   => self::f( 'dashicons-heart', __( 'What to fix', 'wp-easycart' ), __( 'Products left out and why, missing or wrong barcodes, and images too small for Google.', 'wp-easycart' ) ),
@@ -663,6 +677,7 @@ class wp_easycart_admin_upsell {
 					'lines'        => self::f( 'dashicons-list-view', __( 'Add, edit & remove line items', 'wp-easycart' ), __( 'Swap a size, change a quantity or add a forgotten item; totals recalculate.', 'wp-easycart' ) ),
 					'refunds'      => self::f( 'dashicons-undo', __( 'Refunds through your gateway', 'wp-easycart' ), __( 'Full or partial, per line or by amount, sent straight to Stripe, Square, PayPal or Authorize.net.', 'wp-easycart' ) ),
 					'totals'       => self::f( 'dashicons-money-alt', __( 'Adjust totals', 'wp-easycart' ), __( 'Change shipping, tax or discounts on an existing order.', 'wp-easycart' ) ),
+					'payments'     => array_merge( self::f( 'dashicons-money-alt', __( 'Deposits and payments', 'wp-easycart' ), __( 'Record a deposit or a payment you took outside the store; the order shows what is still due.', 'wp-easycart' ) ), array( 'min_version' => '6.0.7' ) ),
 					'labels'       => self::f( 'dashicons-printer', __( 'Shipping labels', 'wp-easycart' ), __( 'Buy and print a label from the order; tracking fills in and the shopper is emailed.', 'wp-easycart' ) ),
 					'history'      => self::f( 'dashicons-backup', __( 'Full order log', 'wp-easycart' ), __( 'Status changes, payments, refunds, emails sent and staff notes on one timeline.', 'wp-easycart' ) ),
 					'emails'       => self::f( 'dashicons-email-alt', __( 'Custom emails & tags', 'wp-easycart' ), __( 'Write the shopper a one-off email from the order, and tag orders for your own workflow.', 'wp-easycart' ) ),
@@ -699,6 +714,37 @@ class wp_easycart_admin_upsell {
 					'paylater' => self::f( 'dashicons-calendar-alt', __( 'Pay Later', 'wp-easycart' ), __( 'PayPal’s pay-in-installments offers, where PayPal has them.', 'wp-easycart' ) ),
 					'cart'     => self::f( 'dashicons-cart', __( 'PayPal on the cart page', 'wp-easycart' ), __( 'Shoppers check out with PayPal straight from the cart.', 'wp-easycart' ) ),
 					'gateways' => self::f( 'dashicons-admin-plugins', __( '20+ gateways', 'wp-easycart' ), __( 'Stripe, Square, Authorize.net, and more.', 'wp-easycart' ) ),
+				),
+			),
+			/* 6.0.7: Store setup › Payments ( the Another gateway card, wallets, local ways to pay, Amazon Pay, Square's stock and gift cards ). */
+			'payments' => array(
+				'title'    => __( 'More ways to pay', 'wp-easycart' ),
+				'headline' => __( 'Take payments the way your shoppers like to pay', 'wp-easycart' ),
+				'lede'     => __( 'Every gateway, the wallets on their phones and the ways to pay in their country, with no WP EasyCart fee on each sale.', 'wp-easycart' ),
+				'plan'     => 'pro',
+				'icon'     => 'dashicons-money-alt',
+				'docs'     => 'https://docs.wpeasycart.com/docs/administrative-console-guide/payments-setup/',
+				'features' => array(
+					'gateways'  => self::f( 'dashicons-admin-plugins', __( '30+ more gateways', 'wp-easycart' ), __( 'The gateways stores in your country use, such as Authorize.net, Moneris, eWAY and NMI.', 'wp-easycart' ) ),
+					'wallets'   => self::f( 'dashicons-smartphone', __( 'Apple Pay, Google Pay and Link', 'wp-easycart' ), __( 'With Stripe or Square: shoppers pay with the wallet on their phone or in their browser.', 'wp-easycart' ) ),
+					'methods'   => self::f( 'dashicons-bank', __( 'Local ways to pay', 'wp-easycart' ), __( 'Klarna, Afterpay, iDEAL, SEPA and more through Stripe, where the shopper qualifies.', 'wp-easycart' ) ),
+					'amazonpay' => self::f( 'dashicons-cart', __( 'Amazon Pay', 'wp-easycart' ), __( 'Shoppers pay with the address and card in their Amazon account.', 'wp-easycart' ) ),
+					'square'    => self::f( 'dashicons-update', __( 'Square stock and gift cards', 'wp-easycart' ), __( 'Stock that follows Square, and the gift cards you sell at your register.', 'wp-easycart' ) ),
+					'nofee'     => self::f( 'dashicons-yes-alt', __( 'No WP EasyCart fee', 'wp-easycart' ), __( 'Stripe, Square and PayPal take no 2% WP EasyCart fee on Pro and Premium.', 'wp-easycart' ) ),
+				),
+			),
+			/* 6.0.7: Store setup › Checkout and accounts. */
+			'checkout' => array(
+				'title'    => __( 'A faster checkout', 'wp-easycart' ),
+				'headline' => __( 'Checkout on one page', 'wp-easycart' ),
+				'lede'     => __( 'Contact, shipping and payment together, with no page loads between them, and the questions your store needs.', 'wp-easycart' ),
+				'plan'     => 'pro',
+				'icon'     => 'dashicons-cart',
+				'docs'     => 'https://docs.wpeasycart.com/docs/administrative-console-guide/checkout-settings/',
+				'features' => array(
+					'onepage' => self::f( 'dashicons-align-wide', __( 'One-page checkout', 'wp-easycart' ), __( 'Shoppers enter their details, pick shipping and pay on one page, with items changeable in the order summary.', 'wp-easycart' ) ),
+					'fields'  => self::f( 'dashicons-forms', __( 'Checkout fields', 'wp-easycart' ), __( 'Questions of your own, such as a delivery date, a gift message or a PO number, kept with the order.', 'wp-easycart' ) ),
+					'nofee'   => self::f( 'dashicons-yes-alt', __( 'No WP EasyCart fee', 'wp-easycart' ), __( 'Stripe, Square and PayPal take no 2% WP EasyCart fee on Pro and Premium.', 'wp-easycart' ) ),
 				),
 			),
 		);
@@ -845,6 +891,24 @@ class wp_easycart_admin_upsell {
 			return __( 'Update', 'wp-easycart' );
 		}
 		return self::plan_badge( $plan );
+	}
+
+	/**
+	 * The class a plan chip adds when its words are not a plan ( badge_for(), the settings engine's locked_badge() ): every plan
+	 * chip has one look ( --ecv2-plan-bg / --ecv2-plan-fg, admin-v2.css ), and Update and Renew keep the look they had.
+	 *
+	 * @since 6.0.7
+	 * @param string $text The chip's words.
+	 * @return string 'is-update', 'is-renew' or ''.
+	 */
+	public static function chip_state( $text ) {
+		if ( __( 'Update', 'wp-easycart' ) === $text ) {
+			return 'is-update';
+		}
+		if ( __( 'Renew', 'wp-easycart' ) === $text ) {
+			return 'is-renew';
+		}
+		return '';
 	}
 
 	public static function entries_for_js() {

@@ -94,6 +94,24 @@ if ( ! class_exists( 'wp_easycart_packages' ) ) :
 		 * @param mixed $value Option value or unit name.
 		 * @return string lb | kg | oz | g ( lb when it is none of them ).
 		 */
+		/**
+		 * What a product that ships and has no weight of its own counts as ( 6.0.7, guided setup D8: Shipping settings › Products
+		 * without a weight count as; empty = nothing, as before ). In the store's weight unit.
+		 *
+		 * @since 6.0.7
+		 * @return float
+		 */
+		public static function default_weight() {
+			$weight = (float) str_replace( ',', '.', (string) get_option( 'ec_option_default_product_weight', '' ) );
+			/**
+			 * What a product without a weight counts as.
+			 *
+			 * @since 6.0.7
+			 * @param float $weight In the store's weight unit; 0 = nothing.
+			 */
+			return max( 0.0, (float) apply_filters( 'wp_easycart_default_product_weight', $weight > 0 ? $weight : 0.0 ) );
+		}
+
 		public static function weight_unit( $value ) {
 			$value = strtolower( trim( (string) $value ) );
 			if ( in_array( $value, array( 'kgs', 'kg', 'kilogram', 'kilograms' ), true ) ) {
@@ -428,7 +446,7 @@ if ( ! class_exists( 'wp_easycart_packages' ) ) :
 		 * Add or change a box.
 		 *
 		 * @param array $data package_id ( 0 = new ), label, package_type, length, width, height, box_weight, max_weight,
-		 *                    carrier_template, is_default, is_active.
+		 *                    carrier_template, is_default, is_active, sort_order ( 6.0.7; a new box goes last without it ).
 		 * @return int|WP_Error Box ID.
 		 */
 		public static function save_box( $data ) {
@@ -450,6 +468,9 @@ if ( ! class_exists( 'wp_easycart_packages' ) ) :
 				'carrier_template' => isset( $data['carrier_template'] ) ? substr( preg_replace( '/[^A-Za-z0-9_.:-]/', '', (string) $data['carrier_template'] ), 0, 100 ) : '',
 				'is_active'        => ! isset( $data['is_active'] ) || ! empty( $data['is_active'] ) ? 1 : 0,
 			);
+			if ( isset( $data['sort_order'] ) && is_numeric( $data['sort_order'] ) ) {
+				$row['sort_order'] = max( 0, (int) $data['sort_order'] ); /* 6.0.7: the box's place in the list ( the WP EasyCart API ); left as it is when not sent */
+			}
 			if ( 'soft' !== $row['package_type'] && ( $row['length'] <= 0 || $row['width'] <= 0 || ( 'box' === $row['package_type'] && $row['height'] <= 0 ) ) ) {
 				return new WP_Error( 'wp_easycart_packages', __( 'Enter the inside length, width and height.', 'wp-easycart' ) );
 			}
@@ -462,7 +483,9 @@ if ( ! class_exists( 'wp_easycart_packages' ) ) :
 			if ( $id > 0 && self::box( $id ) ) {
 				$wpdb->update( 'ec_package', $row, array( 'package_id' => $id ) );
 			} else {
-				$row['sort_order'] = (int) $wpdb->get_var( 'SELECT COALESCE( MAX( sort_order ), 0 ) + 1 FROM ec_package' );
+				if ( ! isset( $row['sort_order'] ) ) {
+					$row['sort_order'] = (int) $wpdb->get_var( 'SELECT COALESCE( MAX( sort_order ), 0 ) + 1 FROM ec_package' );
+				}
 				$wpdb->insert( 'ec_package', $row );
 				$id = (int) $wpdb->insert_id;
 				if ( $id <= 0 ) {
@@ -505,9 +528,18 @@ if ( ! class_exists( 'wp_easycart_packages' ) ) :
 			$wpdb->update( 'ec_product', array( 'package_id' => 0 ), array( 'package_id' => (int) $package_id ) );
 			self::$boxes = null;
 			if ( $was_default ) {
-				$first = self::fresh_boxes();
-				if ( $first ) {
-					self::set_default( (int) $first[0]->package_id );
+				/* 6.0.7: the first box still in use for packing takes the default ( the packer reads active boxes only ), else the first box. */
+				$next = null;
+				foreach ( self::fresh_boxes() as $other ) {
+					if ( null === $next || ( ! empty( $other->is_active ) && empty( $next->is_active ) ) ) {
+						$next = $other;
+					}
+					if ( ! empty( $next->is_active ) ) {
+						break;
+					}
+				}
+				if ( $next ) {
+					self::set_default( (int) $next->package_id );
 				}
 			}
 			return true;
@@ -686,6 +718,9 @@ if ( ! class_exists( 'wp_easycart_packages' ) ) :
 		 */
 		private static function unit_weight( $row, $weights ) {
 			$product_weight = isset( $row->weight ) ? (float) $row->weight : 0.0;
+			if ( $product_weight <= 0 ) {
+				$product_weight = self::default_weight(); /* 6.0.7: as the cart weighed it */
+			}
 			$unit           = $product_weight;
 			$adds           = 0.0;
 			if ( isset( $row->variant_weight ) && null !== $row->variant_weight && (float) $row->variant_weight > 0 ) {

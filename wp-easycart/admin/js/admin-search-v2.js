@@ -599,7 +599,9 @@
 			/* With strong matches, rows found only in a description are noise ( "stripe" in a setting's help text ). Help articles
 			   have their own floor above. */
 			if ( list[ 0 ].s >= 200 && 'doc' !== d.type ) {
-				var floor = list[ 0 ].s / 4;
+				/* 6.0.7: at most 150, so an exact name ( "newsletter popup" ) keeps the rows whose name or keywords hold every word too
+				   ( "Show the newsletter sign-up popup" ); a description-only row stays under it. */
+				var floor = Math.min( list[ 0 ].s / 4, 150 );
 				list = $.grep( list, function( m ) { return m.s >= floor; } );
 			}
 			out.push( {

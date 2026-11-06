@@ -186,6 +186,46 @@ if ( ! class_exists( 'wp_easycart_product_safety' ) ) :
 		}
 
 		/**
+		 * Save a manufacturer's details ( only the fields given ): MAKER_COLUMNS keys => values, each cleaned for its kind
+		 * ( 6.0.7: shared by the manufacturer editor's card and wp_easycart_catalog_writer ).
+		 *
+		 * @param int   $manufacturer_id Manufacturer.
+		 * @param array $fields          address, country, email, website, rep_name, rep_address, rep_email.
+		 * @return bool Something was written.
+		 */
+		public static function save_maker( $manufacturer_id, $fields ) {
+			if ( ! self::ready() || ! is_array( $fields ) ) {
+				return false;
+			}
+			$update = array();
+			foreach ( self::MAKER_COLUMNS as $field => $column ) {
+				if ( ! array_key_exists( $field, $fields ) ) {
+					continue;
+				}
+				$value = trim( (string) $fields[ $field ] );
+				if ( in_array( $field, array( 'address', 'rep_address' ), true ) ) {
+					$value = sanitize_textarea_field( $value );
+				} elseif ( in_array( $field, array( 'email', 'rep_email' ), true ) ) {
+					$value = sanitize_email( $value );
+				} elseif ( 'website' === $field ) {
+					$value = '' === $value ? '' : esc_url_raw( preg_match( '#^https?://#i', $value ) ? $value : 'https://' . $value );
+				} elseif ( 'country' === $field ) {
+					$value = strtoupper( substr( preg_replace( '/[^A-Za-z]/', '', $value ), 0, 2 ) );
+				} else {
+					$value = sanitize_text_field( $value );
+				}
+				$update[ $column ] = $value;
+			}
+			if ( ! $update ) {
+				return false;
+			}
+			global $wpdb;
+			$wpdb->update( 'ec_manufacturer', $update, array( 'manufacturer_id' => (int) $manufacturer_id ) );
+			self::forget();
+			return true;
+		}
+
+		/**
 		 * A manufacturer's details ( name and each MAKER_COLUMNS field ), or null.
 		 *
 		 * @param int $manufacturer_id Manufacturer.

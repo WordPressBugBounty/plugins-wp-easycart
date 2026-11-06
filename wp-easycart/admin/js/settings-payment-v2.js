@@ -13,7 +13,13 @@
 	var V = window.ecpay_vars || { ajax: window.ajaxurl, nonce: '', page: 'payment', user: 0, i18n: {} };
 	var T = V.i18n || {};
 	var $wrap = $( '#ecst' );
-	if ( ! $wrap.length || $wrap.data( 'page' ) !== V.page ) { return; }
+	if ( ! $wrap.length || $wrap.data( 'page' ) !== V.page ) {
+		/* 6.0.7: Store setup › Payments opens the same drawers and asks the same EasyCart Connect terms; its own writes go through
+		   setup-payments-v2.js, and a drawer that saved redraws the setup page in place when it closes ( replaceSections() finds no
+		   sections there: reload() asks window.ecsu, setup-v2.js ). */
+		$wrap = $( '#ecsu[data-area="payments"]' );
+		if ( ! $wrap.length ) { return; }
+	}
 
 	function toast( msg, kind ) {
 		if ( ! msg ) { return; }
@@ -39,7 +45,15 @@
 		} ).fail( function() { fail( T.request_failed, {} ); } );
 	}
 	function esc( s ) { return $( '<i>' ).text( s == null ? '' : String( s ) ).html(); }
-	function reload( delay ) { setTimeout( function() { window.location.reload(); }, delay || 700 ); }
+	function reload( delay ) {
+		if ( $wrap.is( '#ecsu' ) && window.ecsu && 'function' === typeof window.ecsu.refresh ) {
+			drawer.reload = false;
+			var opener = drawer.opener;
+			window.ecsu.refresh( { focus: opener } ).fail( function() { window.location.reload(); } );
+			return;
+		}
+		setTimeout( function() { window.location.reload(); }, delay || 700 );
+	}
 	function store( key, val ) { try { window.localStorage.setItem( key, val ); } catch ( e ) { /* private mode */ } }
 	function read( key ) { try { return window.localStorage.getItem( key ); } catch ( e ) { return null; } }
 
@@ -507,7 +521,8 @@
 		if ( e.type === 'change' || $i.is( 'select, :checkbox, :radio' ) ) { applyShowIf(); }
 		updateDirty();
 	} );
-	$( document ).on( 'click.ecpay', '#ecpay_gwform .ecpay-reveal', function() {
+	/* 6.0.7: also the secrets in a gateway's own panel ( Stripe's signing secrets and keys: wp_easycart_admin_payment_v2::secret_input() ). */
+	$( document ).on( 'click.ecpay', '#ecpay_gwform .ecpay-reveal, .ecpay-legacy .ecpay-reveal', function() {
 		var $b = $( this ), $field = $b.closest( '.ecpay-secret' ).find( 'input, textarea' ).first(), show = $b.attr( 'aria-pressed' ) !== 'true';
 		if ( $field.is( 'input' ) ) { $field.attr( 'type', show ? 'text' : 'password' ); } else { $b.closest( '.ecpay-secret' ).toggleClass( 'is-masked', ! show ); }
 		$b.attr( 'aria-pressed', show ? 'true' : 'false' ).text( show ? T.hide : T.show );

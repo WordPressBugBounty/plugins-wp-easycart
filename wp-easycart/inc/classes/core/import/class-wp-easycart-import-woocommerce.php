@@ -342,6 +342,38 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 		}
 
 		/**
+		 * The products list's start screen ( 6.0.7 ): one count of WooCommerce's products on this site. The importer reads
+		 * WooCommerce's tables here, so a store whose WooCommerce runs on another site is told why it is not offered.
+		 *
+		 * @since 6.0.7
+		 * @return array
+		 */
+		public function glance() {
+			global $wpdb;
+			$status_sql = $this->status_sql();
+			$products   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status IN ( $status_sql )" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table name from $wpdb and a fixed status list.
+			if ( $products > 0 ) {
+				return array(
+					'state'  => 'found',
+					/* translators: %s: number of products. */
+					'status' => sprintf( _n( 'Found on this site · %s product', 'Found on this site · %s products', $products, 'wp-easycart' ), number_format_i18n( $products ) ),
+					'note'   => class_exists( 'WooCommerce' ) ? '' : __( 'WooCommerce is switched off, but its products are still here.', 'wp-easycart' ),
+					'count'  => $products,
+					'url'    => '',
+					'action' => '',
+				);
+			}
+			return array(
+				'state'  => 'none',
+				'status' => class_exists( 'WooCommerce' ) ? __( 'On this site, with no products yet', 'wp-easycart' ) : __( 'Not found on this site', 'wp-easycart' ),
+				'note'   => __( 'Reads WooCommerce installed on this same WordPress site.', 'wp-easycart' ),
+				'count'  => 0,
+				'url'    => '',
+				'action' => '',
+			);
+		}
+
+		/**
 		 * What can come across.
 		 *
 		 * @param array $detect From detect().
@@ -1822,7 +1854,7 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 			}
 			if ( $split ) {
 				/* translators: %d: number of variations. */
-				$notes['any'] = sprintf( _n( '%d variation was set to "any" choice and became one variant per choice, each with its stock.', '%d variations were set to "any" choice and became one variant per choice, each with its stock.', $split, 'wp-easycart' ), $split );
+				$notes['any'] = sprintf( _n( '%d variation was set to "any" choice and became one variation per choice, each with its stock.', '%d variations were set to "any" choice and became one variation per choice, each with its stock.', $split, 'wp-easycart' ), $split );
 			}
 			if ( $unmatched ) {
 				/* translators: %d: number of variations. */

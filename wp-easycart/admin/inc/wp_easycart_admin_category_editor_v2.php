@@ -212,6 +212,7 @@ if ( ! class_exists( 'wp_easycart_admin_category_editor_v2' ) ) :
 				'children'      => $this->children_rows(),
 				'subtree_ids'   => $this->subtree_ids(),
 				'search_nonce'  => wp_create_nonce( 'wp-easycart-ecv2-category-search' ),
+				'new_product_url' => function_exists( 'wp_easycart_admin_product_new_url' ) ? wp_easycart_admin_product_new_url() : '', /* 6.0.7: Add a new product goes to the product builder with this category */
 				'smart'         => array(
 					'available' => $this->smart_available,
 					'is_pro'    => $this->smart_pro,
@@ -234,6 +235,8 @@ if ( ! class_exists( 'wp_easycart_admin_category_editor_v2' ) ) :
 					'error'        => __( 'Something went wrong. Please try again.', 'wp-easycart' ),
 					'name_required'=> __( 'Give the category a name.', 'wp-easycart' ),
 					'smart_locked' => wp_easycart_admin_edition::requires_text( __( 'Smart mode for categories', 'wp-easycart' ), 'pro' ),
+					'rail_rules'   => __( 'Smart rules', 'wp-easycart' ),
+					'rail_auto'    => __( 'Fill it automatically', 'wp-easycart' ),
 					'leave'        => __( 'You have unsaved changes.', 'wp-easycart' ),
 					'added'        => __( 'Added “%s”', 'wp-easycart' ),
 					'removed'      => __( 'Removed “%s”', 'wp-easycart' ),

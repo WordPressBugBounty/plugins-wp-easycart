@@ -302,6 +302,48 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 		}
 
 		/**
+		 * The products list's start screen ( 6.0.7 ): connected or not from the saved options, and the item count only when one
+		 * is kept from an earlier look. Never asks Square.
+		 *
+		 * @since 6.0.7
+		 * @return array
+		 */
+		public function glance() {
+			$test = $this->sandbox() ? ' · ' . __( 'test account', 'wp-easycart' ) : '';
+			if ( class_exists( 'ec_square' ) && ec_square::is_ready() ) {
+				$kept  = get_transient( 'wpec_import_square_counts_' . md5( $this->site() . $this->location() ) );
+				$items = ( is_array( $kept ) && isset( $kept['items'] ) ) ? (int) $kept['items'] : null;
+				return array(
+					'state'  => ( null !== $items && $items > 0 ) ? 'found' : 'ready',
+					/* translators: %s: number of items. */
+					'status' => ( null !== $items && $items > 0 ? sprintf( _n( 'Connected · %s item', 'Connected · %s items', $items, 'wp-easycart' ), number_format_i18n( $items ) ) : __( 'Connected', 'wp-easycart' ) ) . $test,
+					'note'   => '',
+					'count'  => $items,
+					'url'    => '',
+					'action' => '',
+				);
+			}
+			if ( '' !== $this->token() ) { /* connected, no location chosen: the Import page says where to choose one */
+				return array(
+					'state'  => 'ready',
+					'status' => __( 'Connected, no location chosen yet', 'wp-easycart' ) . $test,
+					'note'   => '',
+					'count'  => null,
+					'url'    => '',
+					'action' => '',
+				);
+			}
+			return array(
+				'state'  => 'connect',
+				'status' => __( 'Not connected', 'wp-easycart' ),
+				'note'   => __( 'Connect your Square account to bring in your items. How your store takes payments stays as it is.', 'wp-easycart' ),
+				'count'  => null,
+				'url'    => self::connect_url(),
+				'action' => __( 'Connect Square', 'wp-easycart' ),
+			);
+		}
+
+		/**
 		 * What the Square account holds.
 		 *
 		 * @param bool $fresh Ask Square again.

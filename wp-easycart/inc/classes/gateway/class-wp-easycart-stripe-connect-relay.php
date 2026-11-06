@@ -120,13 +120,13 @@ if ( ! class_exists( 'wp_easycart_stripe_connect_relay' ) ) :
 		 * Where Connect sends the merchant back ( wp_easycart_admin_payments::onboard_stripe(), which checks the nonce ).
 		 *
 		 * @param bool   $sandbox Stripe's test mode.
-		 * @param string $back    '' | wizard.
+		 * @param string $back    '' | wizard | setup ( 6.0.7: Store setup › Payments ).
 		 * @return string
 		 */
 		public static function return_url( $sandbox, $back = '' ) {
 			$url = esc_url_raw( admin_url() ) . '?ec_admin_form_action=stripe_onboard&env=' . ( $sandbox ? 'sandbox' : 'production' ) . '&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-stripe' );
-			if ( 'wizard' === $back ) {
-				$url .= '&goto=wizard';
+			if ( in_array( $back, array( 'wizard', 'setup' ), true ) ) {
+				$url .= '&goto=' . $back;
 			}
 			return $url;
 		}
@@ -135,7 +135,7 @@ if ( ! class_exists( 'wp_easycart_stripe_connect_relay' ) ) :
 		 * A Connect Stripe link: admin-post, which keeps the verifier here and sends the merchant on ( handle_connect() ).
 		 *
 		 * @param bool   $sandbox Stripe's test mode.
-		 * @param string $back    '' | wizard.
+		 * @param string $back    '' | wizard | setup.
 		 * @return string
 		 */
 		public static function connect_url( $sandbox = false, $back = '' ) {
@@ -143,7 +143,7 @@ if ( ! class_exists( 'wp_easycart_stripe_connect_relay' ) ) :
 				'action' => self::CONNECT_ACTION,
 				'mode'   => $sandbox ? 'sandbox' : 'live',
 			);
-			if ( 'wizard' === $back ) {
+			if ( in_array( $back, array( 'wizard', 'setup' ), true ) ) {
 				$args['goto'] = $back;
 			}
 			$args['_wpnonce'] = wp_create_nonce( 'wp-easycart-stripe-connect' ); /* not wp_nonce_url(): its &amp; would reach scripts as is */

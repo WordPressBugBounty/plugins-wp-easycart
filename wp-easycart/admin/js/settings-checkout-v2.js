@@ -4,14 +4,17 @@
  *   ec_admin_ajax_save_orderstatus           ( status_id, order_status, color_code )
  *   ec_admin_ajax_save_orderstatus_approved  ( status_id, is_approved )  — custom statuses only
  *   ec_admin_ajax_archieve_orderstatus       ( status_id )               — custom statuses only
- * All take wp_easycart_nonce for the 'wp-easycart-settings-checkout' action. */
+ * All take wp_easycart_nonce for the 'wp-easycart-settings-checkout' action.
+ * 6.0.7: Settings › Checkout as a setup page draws this editor in a drawer, and every save on that page draws it again, so the
+ * listeners are on the document ( a box found once at load stopped answering after the first redraw: the color, a new status ). */
 ( function( $ ) {
 	'use strict';
 
 	var V = window.ecst_checkout_vars || { ajax: window.ajaxurl, nonce: '', i18n: {} };
 	var T = V.i18n || {};
-	var $box = $( '#ecst_orderstatus' );
-	if ( ! $box.length ) { return; }
+	var BOX = '#ecst_orderstatus ';
+	var $box = $( document );
+	if ( ! $( BOX ).length ) { return; }
 
 	function toast( msg, kind ) {
 		if ( typeof window.ecv2_toast === 'function' ) { return window.ecv2_toast( msg, kind || 'success' ); }
@@ -42,7 +45,7 @@
 	}
 
 	/* ---- color swatch follows its picker ( list and add bar ) ---- */
-	$box.on( 'input change', '.ecos-color', function() {
+	$box.on( 'input change', BOX + '.ecos-color', function() {
 		$( this ).closest( '.ecos-swatch' ).css( '--ecos-c', this.value );
 	} );
 
@@ -62,15 +65,15 @@
 				.fail( function() { setState( $item, 'error', T.failed ); } );
 		}, 350 ) );
 	}
-	$box.on( 'change', '.ecos-item .ecos-name', function() { saveItem( $( this ).closest( '.ecos-item' ) ); } );
-	$box.on( 'keydown', '.ecos-item .ecos-name', function( e ) {
+	$box.on( 'change', BOX + '.ecos-item .ecos-name', function() { saveItem( $( this ).closest( '.ecos-item' ) ); } );
+	$box.on( 'keydown', BOX + '.ecos-item .ecos-name', function( e ) {
 		if ( e.key === 'Enter' ) { e.preventDefault(); $( this ).trigger( 'blur' ); }
 		if ( e.key === 'Escape' ) { $( this ).val( $( this ).data( 'saved' ) || this.defaultValue ).trigger( 'blur' ); }
 	} );
-	$box.on( 'input change', '.ecos-item .ecos-color', function() { saveItem( $( this ).closest( '.ecos-item' ) ); } );
+	$box.on( 'input change', BOX + '.ecos-item .ecos-color', function() { saveItem( $( this ).closest( '.ecos-item' ) ); } );
 
 	/* ---- counts as paid ( custom statuses and the add bar ) ---- */
-	$box.on( 'change', '.ecos-paid', function() {
+	$box.on( 'change', BOX + '.ecos-paid', function() {
 		var $t = $( this ), on = $t.is( ':checked' ), $chip = $t.closest( '.ecos-paid-chip' ), $item = $t.closest( '.ecos-item' );
 		setPaid( $chip, on );
 		if ( ! $item.length ) { return; }
@@ -81,7 +84,7 @@
 	} );
 
 	/* ---- delete ( archive ) ---- */
-	$box.on( 'click', '.ecos-del', function() {
+	$box.on( 'click', BOX + '.ecos-del', function() {
 		var $item = $( this ).closest( '.ecos-item' );
 		confirmBox( T.confirm_title, T.confirm_text ).then( function( ok ) {
 			if ( ! ok ) { return; }
@@ -131,6 +134,6 @@
 			.fail( function() { setState( $add, 'error', T.failed ); } )
 			.always( function() { $btn.prop( 'disabled', false ); } );
 	}
-	$box.on( 'click', '#ecst_orderstatus_add_btn', addStatus );
-	$box.on( 'keydown', '#ecst_orderstatus_add_name', function( e ) { if ( e.key === 'Enter' ) { e.preventDefault(); addStatus(); } } );
+	$box.on( 'click', BOX + '#ecst_orderstatus_add_btn', addStatus );
+	$box.on( 'keydown', BOX + '#ecst_orderstatus_add_name', function( e ) { if ( e.key === 'Enter' ) { e.preventDefault(); addStatus(); } } );
 } )( jQuery );

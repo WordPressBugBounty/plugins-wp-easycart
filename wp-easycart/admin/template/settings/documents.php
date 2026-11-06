@@ -154,6 +154,40 @@ if ( ! function_exists( 'wp_easycart_settings_documents_sanitize_format' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_easycart_settings_documents_sanitize_note' ) ) {
+	/**
+	 * A store-wide note for buyers: HTML, cleaned as a product's notes for buyers are ( wp_easycart_escape_html ).
+	 *
+	 * @since 6.0.7
+	 * @param string $value Typed note.
+	 * @return string
+	 */
+	function wp_easycart_settings_documents_sanitize_note( $value ) {
+		$value = (string) $value;
+		return function_exists( 'wp_easycart_escape_html' ) ? wp_easycart_escape_html( $value ) : wp_kses_post( $value );
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_settings_documents_note_when' ) ) {
+	/**
+	 * Which orders a store-wide note shows on ( wp_easycart_store_notes::choices() ).
+	 *
+	 * @since 6.0.7
+	 * @return array
+	 */
+	function wp_easycart_settings_documents_note_when() {
+		if ( class_exists( 'wp_easycart_store_notes' ) ) {
+			return wp_easycart_store_notes::choices();
+		}
+		return array(
+			'all'       => __( 'Every order', 'wp-easycart' ),
+			'downloads' => __( 'Orders with a download', 'wp-easycart' ),
+			'members'   => __( 'Orders that open a members-only page', 'wp-easycart' ),
+			'ships'     => __( 'Orders that ship', 'wp-easycart' ),
+		);
+	}
+}
+
 return array(
 	'slug'        => 'documents',
 	'title'       => __( 'Documents', 'wp-easycart' ),
@@ -416,6 +450,15 @@ return array(
 					'keywords' => array( 'success page', 'thank you page', 'order confirmation', 'print receipt' ),
 					'legacy'   => array( 'page' => 'documents', 'section' => 'Customer downloads', 'label' => 'New in 6.0.2' ),
 				),
+				/* 6.0.7: each download's button under its item on the order confirmation page ( wp_easycart_order_confirmation::line_downloads() ). */
+				'ec_option_success_download_links' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Download buttons on the order confirmation page', 'wp-easycart' ),
+					'desc'     => __( 'Each file a customer bought gets its Download button under the item, so an order of many downloads has them all in one place.', 'wp-easycart' ),
+					'default'  => 1,
+					'keywords' => array( 'success page', 'thank you page', 'order confirmation', 'download', 'digital', 'files' ),
+					'legacy'   => array( 'page' => 'documents', 'section' => 'Customer downloads', 'label' => 'New in 6.0.7' ),
+				),
 				'ec_option_account_receipt_pdf' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Download receipt PDF', 'wp-easycart' ),
@@ -466,6 +509,72 @@ return array(
 					'pro'             => true,
 					'pro_min_version' => '6.0.2',
 					'legacy'   => array( 'page' => 'documents', 'section' => 'Customer downloads', 'label' => 'New in 6.0.2' ),
+				),
+			),
+		),
+
+		/* 6.0.7: one note for the whole store, printed once an order ( wp_easycart_store_notes ), above each product's Notes for buyers. */
+		'buyer-notes'  => array(
+			'title'    => __( 'Notes for buyers', 'wp-easycart' ),
+			'hint'     => __( 'Text your whole store shows once an order, above each product’s own notes. Use it for what every product would say, such as where to find downloads.', 'wp-easycart' ),
+			'keywords' => array( 'notes for buyers', 'order note', 'purchase note', 'after purchase', 'thank you page', 'success page', 'order confirmation', 'receipt', 'my account', 'downloads', 'instructions' ),
+			'fields'   => array(
+				'ec_option_store_note_confirmation' => array(
+					'type'        => 'textarea',
+					'rows'        => 4,
+					'label'       => __( 'Order confirmation page', 'wp-easycart' ),
+					'desc'        => __( 'Shown on the page customers see right after they place an order. HTML and shortcodes work; a store page such as [ec_account] shows as a link to My Account.', 'wp-easycart' ),
+					'default'     => '',
+					'placeholder' => __( 'Your downloads are waiting in My Account. Sign in any time to download them again.', 'wp-easycart' ),
+					'sanitize'    => 'wp_easycart_settings_documents_sanitize_note',
+					'keywords'    => array( 'thank you page', 'success page' ),
+					'legacy'      => array( 'page' => 'documents', 'section' => 'Notes for buyers', 'label' => 'New in 6.0.7' ),
+				),
+				'ec_option_store_note_confirmation_when' => array(
+					'type'     => 'select',
+					'label'    => __( 'Show the confirmation page note on', 'wp-easycart' ),
+					'desc'     => __( 'Orders with a download, for example, only show it when the order has a file to download.', 'wp-easycart' ),
+					'default'  => 'all',
+					'options'  => wp_easycart_settings_documents_note_when(),
+					'legacy'   => array( 'page' => 'documents', 'section' => 'Notes for buyers', 'label' => 'New in 6.0.7' ),
+				),
+				'ec_option_store_note_email' => array(
+					'type'        => 'textarea',
+					'rows'        => 4,
+					'label'       => __( 'Order receipt email', 'wp-easycart' ),
+					'desc'        => __( 'In the receipt email customers get when they pay, and in your store’s copy, before each product’s own email note.', 'wp-easycart' ),
+					'default'     => '',
+					'placeholder' => __( 'Download your files from My Account › Downloads.', 'wp-easycart' ),
+					'sanitize'    => 'wp_easycart_settings_documents_sanitize_note',
+					'keywords'    => array( 'receipt', 'order email' ),
+					'legacy'      => array( 'page' => 'documents', 'section' => 'Notes for buyers', 'label' => 'New in 6.0.7' ),
+				),
+				'ec_option_store_note_email_when' => array(
+					'type'     => 'select',
+					'label'    => __( 'Show the receipt note on', 'wp-easycart' ),
+					'desc'     => __( 'Orders with a download, for example, only show it when the order has a file to download.', 'wp-easycart' ),
+					'default'  => 'all',
+					'options'  => wp_easycart_settings_documents_note_when(),
+					'legacy'   => array( 'page' => 'documents', 'section' => 'Notes for buyers', 'label' => 'New in 6.0.7' ),
+				),
+				'ec_option_store_note_account' => array(
+					'type'        => 'textarea',
+					'rows'        => 4,
+					'label'       => __( 'Order page in My Account', 'wp-easycart' ),
+					'desc'        => __( 'On each order’s page in My Account, under Your order, before each product’s own note.', 'wp-easycart' ),
+					'default'     => '',
+					'placeholder' => __( 'Need help with a download? Reply to your receipt email.', 'wp-easycart' ),
+					'sanitize'    => 'wp_easycart_settings_documents_sanitize_note',
+					'keywords'    => array( 'my account', 'order details' ),
+					'legacy'      => array( 'page' => 'documents', 'section' => 'Notes for buyers', 'label' => 'New in 6.0.7' ),
+				),
+				'ec_option_store_note_account_when' => array(
+					'type'     => 'select',
+					'label'    => __( 'Show the My Account note on', 'wp-easycart' ),
+					'desc'     => __( 'Orders with a download, for example, only show it when the order has a file to download.', 'wp-easycart' ),
+					'default'  => 'all',
+					'options'  => wp_easycart_settings_documents_note_when(),
+					'legacy'   => array( 'page' => 'documents', 'section' => 'Notes for buyers', 'label' => 'New in 6.0.7' ),
 				),
 			),
 		),

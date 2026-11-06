@@ -2091,6 +2091,10 @@
 					"title":"Kosár, Teljes kosár,  Szállítás",
 					"value":"Szállítás"
 				},
+				"cart_totals_shipping_next_step":{
+					"title":"Cart, Cart Totals, Shipping Calculated at Next Step",
+					"value":"A következő lépésben számoljuk ki"
+				},
 				"cart_totals_tax":{
 					"title":"Kosár, Teljes kosár,  ADÓ",
 					"value":"ADÓ"
@@ -2215,6 +2219,18 @@
 				"subscription_email_continue":{
 					"title":"Subscription Page, Email Continue Button ( 6.0.5 )",
 					"value":"Tovább"
+				},
+				"subscription_renewal_consent":{
+					"title":"Subscription, Renewal Agreement",
+					"value":"Elfogadom, hogy az előfizetésem automatikusan megújul [price] áron, amíg le nem mondom. Bármikor lemondhatom a fiókomban."
+				},
+				"subscription_renewal_consent_fixed":{
+					"title":"Subscription, Renewal Agreement ( Set Number of Payments )",
+					"value":"Elfogadom, hogy az előfizetésem automatikusan megújul [price] áron. Bármikor lemondhatom a fiókomban."
+				},
+				"subscription_renewal_consent_error":{
+					"title":"Subscription, Renewal Agreement Error",
+					"value":"A folytatáshoz fogadja el a megújítási feltételeket."
 				},
 				"subscription_email_change":{
 					"title":"Subscription Page, Change the Email Link ( 6.0.5 )",
@@ -2789,6 +2805,22 @@
 					"title":"Kosár, Fizetési Információk, Vásárlás áttekintése gomb felirata",
 					"value":"Vásárlás áttekintése"
 				},
+				"checkout_policy_terms":{
+					"title":"Checkout, Policy Link: Terms",
+					"value":"ÁSZF"
+				},
+				"checkout_policy_privacy":{
+					"title":"Checkout, Policy Link: Privacy",
+					"value":"Adatvédelem"
+				},
+				"checkout_policy_returns":{
+					"title":"Checkout, Policy Link: Returns",
+					"value":"Visszaküldés"
+				},
+				"checkout_policy_label":{
+					"title":"Checkout, Policy Links ( Screen Readers )",
+					"value":"Az áruház szabályzatai"
+				},
 				"cart_payment_information_submit_order_button":{
 					"title":"Kosár, Fizetési Információk, Megrendelés beküldése gomb felirata",
 					"value":"Fizetési kötelezettséggel járó megrendelés"
@@ -2893,6 +2925,10 @@
 					"title":"Cart, Preorder for Pickup Time Label",
 					"value":"Válassza az Átvételi idő lehetőséget"
 				},
+				"preorder_no_dates":{
+					"title":"Cart, Preorder No Pickup Dates Open ( 6.0.7 )",
+					"value":"Ezekhez a termékekhez jelenleg nincs elérhető átvételi időpont. Kérjük, vegye fel velünk a kapcsolatot az átvétel egyeztetéséhez."
+				},
 				"preorder_pickup_title":{
 					"title":"Cart, Preorder Pickup Instructions Title",
 					"value":"Felvételi utasítások"
@@ -2940,6 +2976,34 @@
 				"stripe_unavailable":{
 					"title":"Cart, Card Payments Unavailable",
 					"value":"Jelenleg nem tudunk kártyás fizetést fogadni. Kérjük, próbálja újra néhány perc múlva, vagy vegye fel velünk a kapcsolatot, ha a probléma továbbra is fennáll."
+				},
+				"restaurant_when_today":{
+					"title":"Restaurant, Opens Today ( [time] )",
+					"value":"ma, [time]"
+				},
+				"restaurant_when_tomorrow":{
+					"title":"Restaurant, Opens Tomorrow ( [time] )",
+					"value":"holnap, [time]"
+				},
+				"restaurant_when_day":{
+					"title":"Restaurant, Opens On A Day ( [day], [time] )",
+					"value":"[day], [time]"
+				},
+				"restaurant_opens":{
+					"title":"Restaurant Closed, When Ordering Opens ( product page )",
+					"value":"A rendelés indul: [when]"
+				},
+				"restaurant_closed_opens":{
+					"title":"Restaurant Closed, Store Page And Cart Notice",
+					"value":"Most zárva vagyunk. A rendelés indul: [when]."
+				},
+				"restaurant_order_ahead":{
+					"title":"Restaurant Closed, Order Now For Later",
+					"value":"Már most rendelhet, és nyitáskor átveheti."
+				},
+				"restaurant_pickup_opening":{
+					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
+					"value":"Nyitáskor ( [when] )"
 				}
 			}
 		},
@@ -6119,6 +6183,14 @@
 				"account_pay_balance":{
 					"title":"My Account Order Balance Due Notice ( the amount follows )",
 					"value":"Ez a rendelés a fizetés után megváltozott. Fennmaradó összeg:"
+				},
+				"pay_deposit_label":{
+					"title":"Pay Page, Emails And PDF Deposit Label ( an order not paid yet with a deposit )",
+					"value":"Előleg kifizetve"
+				},
+				"account_pay_deposit":{
+					"title":"My Account Order Deposit Notice ( the balance due follows )",
+					"value":"Megkaptuk az előleget. Fennmaradó összeg:"
 				}
 			}
 		},

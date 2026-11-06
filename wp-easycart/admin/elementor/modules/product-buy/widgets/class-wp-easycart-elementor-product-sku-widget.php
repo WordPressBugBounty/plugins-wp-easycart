@@ -218,11 +218,11 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Sku_Widget' ) && class_exist
 			$sku      = trim( (string) $product->model_number );
 			$variants = ( '' === $sku ) ? $this->variant_skus( $product ) : false;
 			if ( '' === $sku && ! $variants ) {
-				$this->ec_editor_notice( __( 'Product SKU', 'wp-easycart' ), __( 'This product has no SKU, and none of its variants has one, so visitors see nothing here. Add one in the product editor.', 'wp-easycart' ) );
+				$this->ec_editor_notice( __( 'Product SKU', 'wp-easycart' ), __( 'This product has no SKU, and none of its variations has one, so visitors see nothing here. Add one in the product editor.', 'wp-easycart' ) );
 				return;
 			}
 			if ( '' === $sku ) {
-				$this->ec_editor_notice( __( 'Product SKU', 'wp-easycart' ), __( 'This product has no SKU of its own: the widget shows once the shopper picks a variant that has one.', 'wp-easycart' ) );
+				$this->ec_editor_notice( __( 'Product SKU', 'wp-easycart' ), __( 'This product has no SKU of its own: the widget shows once the shopper picks a variation that has one.', 'wp-easycart' ) );
 			}
 			WP_EasyCart_Product_Buy::prepare( $product, $this->ec_is_editor() );
 			/* A product without a SKU of its own is printed hidden: product-buy.js shows it with the chosen variant's SKU. */

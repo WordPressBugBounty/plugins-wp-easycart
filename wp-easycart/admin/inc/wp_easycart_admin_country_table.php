@@ -507,8 +507,9 @@ add_action( 'wp_ajax_ecv2_country_toggle_ship', 'ecv2_country_toggle_ship' );
 function ecv2_country_toggle_ship() {
 	ecv2_cnt_guard(); global $wpdb;
 	$kind = isset( $_POST['kind'] ) && 'region' === $_POST['kind'] ? 'region' : 'country'; $id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0; $on = ! empty( $_POST['on'] ) && '0' !== $_POST['on'] ? 1 : 0;
-	if ( 'region' === $kind ) { $wpdb->update( 'ec_state', array( 'ship_to_active' => $on ), array( 'id_sta' => $id ) ); do_action( 'wpeasycart_state_updated', $id ); }
-	else { $wpdb->update( 'ec_country', array( 'ship_to_active' => $on ), array( 'id_cnt' => $id ) ); do_action( 'wpeasycart_country_updated', $id ); }
+	/* 6.0.7: through wp_easycart_country_writer ( the WP EasyCart API's too ): the row, the hook, checkout's lists forgotten. */
+	if ( 'region' === $kind ) { wp_easycart_country_writer::set_region_shipping( $id, $on ); }
+	else { wp_easycart_country_writer::set_shipping( $id, $on ); }
 	wp_easycart_admin_country_table::flush();
 	wp_send_json_success( array( 'on' => $on ) );
 }

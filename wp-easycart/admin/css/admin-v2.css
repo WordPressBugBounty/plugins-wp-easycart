@@ -5,10 +5,14 @@
  */
 
 :root {
-	--ecv2-primary: #22c55e; --ecv2-primary-hover: #16a34a; --ecv2-primary-light: rgba(34,197,94,0.1);
-	--ecv2-danger: #ef4444; --ecv2-danger-hover: #dc2626; --ecv2-danger-light: rgba(239,68,68,0.1);
+	--ecv2-primary: #22c55e; --ecv2-primary-hover: #15803d; --ecv2-primary-light: rgba(34,197,94,0.1);
+	--ecv2-danger: #dc2626; --ecv2-danger-hover: #b91c1c; --ecv2-danger-light: rgba(239,68,68,0.1);
 	--ecv2-amber: #f59e0b; --ecv2-amber-light: rgba(245,158,11,0.1);
-	--ecv2-blue: #3b82f6; --ecv2-blue-light: rgba(59,130,246,0.1);
+	--ecv2-blue: #2563eb; --ecv2-blue-light: rgba(59,130,246,0.1);
+	/* 6.0.7: every plan chip ( the tags that name a plan: Pro/Premium, Pro, Premium ) has this one look, the product builder's
+	   purple ( 7.6:1 ). Chips read them as var( --ecv2-plan-bg, #ede9fe ) so a screen without this file still gets it. A chip
+	   that says Update, Renew or Paused keeps its own colours. */
+	--ecv2-plan-bg: #ede9fe; --ecv2-plan-fg: #5b21b6; --ecv2-plan-border: #ddd6fe;
 	--ecv2-g50: #f9fafb; --ecv2-g100: #f3f4f6; --ecv2-g200: #e5e7eb; --ecv2-g300: #d1d5db;
 	--ecv2-g400: #9ca3af; --ecv2-g500: #6b7280; --ecv2-g600: #4b5563; --ecv2-g700: #374151;
 	--ecv2-g800: #1f2937; --ecv2-g900: #111827;
@@ -38,7 +42,7 @@
 .ecv2-page-header-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .ecv2-page-header-right .ecv2-btn { min-height:38px; }
 .ecv2-page-header-right .ecv2-btn-primary { box-shadow:0 1px 2px rgba(17,24,39,.18); }
-.ecv2-keyboard-hint { font-size:12px; color:var(--ecv2-g400); display:flex; align-items:center; gap:4px; }
+.ecv2-keyboard-hint { font-size:12px; color:var(--ecv2-g500); display:flex; align-items:center; gap:4px; }
 .ecv2-keyboard-hint .dashicons { font-size:14px; width:14px; height:14px; }
 
 /* Buttons */
@@ -72,7 +76,7 @@
 .ecv2-stat-green .ecv2-stat-value { color:var(--ecv2-primary); }
 .ecv2-stat-red .ecv2-stat-value { color:var(--ecv2-danger); }
 .ecv2-stat-amber .ecv2-stat-value { color:var(--ecv2-amber); }
-.ecv2-stat-gray .ecv2-stat-value { color:var(--ecv2-g400); }
+.ecv2-stat-gray .ecv2-stat-value { color:var(--ecv2-g500); }
 .ecv2-stat-default .ecv2-stat-value { color:var(--ecv2-g800); }
 
 /* Stat card loading states */
@@ -337,6 +341,7 @@
 .ecv2-product-thumb-placeholder .dashicons { font-size:20px; width:20px; height:20px; }
 .ecv2-product-title-wrap { display:flex; flex-direction:column; gap:2px; }
 .ecv2-product-title-text { color:var(--ecv2-g800); font-weight:500; cursor:default; line-height:1.4; }
+.ecv2-product-kind { display:block; font-size:12px; line-height:1.4; color:var(--ecv2-g500); } /* 6.0.7: the kind it was made as, eBook · 3 variations */
 .ecv2-product-row-actions { display:flex; align-items:center; gap:0; opacity:0; transition:opacity 0.15s ease; flex-wrap:wrap; line-height:1; }
 .ecv2-row:hover .ecv2-product-row-actions,
 .ecv2-row:focus-within .ecv2-product-row-actions,
@@ -358,11 +363,11 @@
 .ecv2-price-current { font-weight:600; color:var(--ecv2-g800); }
 .ecv2-price-list { font-size:12px; color:var(--ecv2-g400); text-decoration:line-through; }
 .ecv2-stock-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:500; white-space:nowrap; }
-.ecv2-stock-out { background:var(--ecv2-danger-light); color:var(--ecv2-danger); }
-.ecv2-stock-low { background:var(--ecv2-amber-light); color:var(--ecv2-amber); }
-.ecv2-stock-ok { background:var(--ecv2-primary-light); color:var(--ecv2-primary); }
-.ecv2-stock-unlimited { background:var(--ecv2-g100); color:var(--ecv2-g500); }
-.ecv2-stock-option { background:var(--ecv2-blue-light); color:var(--ecv2-blue); }
+.ecv2-stock-out { background:var(--ecv2-danger-light); color:#b91c1c; }
+.ecv2-stock-low { background:var(--ecv2-amber-light); color:#92400e; }
+.ecv2-stock-ok { background:var(--ecv2-primary-light); color:var(--ecv2-primary-hover); }
+.ecv2-stock-unlimited { background:var(--ecv2-g100); color:var(--ecv2-g600); }
+.ecv2-stock-option { background:var(--ecv2-blue-light); color:#1d4ed8; }
 .ecv2-stock-option .dashicons { font-size:12px; width:12px; height:12px; }
 
 /* Toggle */
@@ -574,7 +579,7 @@
 /* Money tiles: the amount is the headline, keep it a touch smaller so currency codes fit. */
 .ecv2-health-dashboard-grouped .ecv2-stat-static .ecv2-stat-value { font-size:15px; }
 /* Zero counts recede so the eye goes to what needs work. */
-.ecv2-health-dashboard-grouped .ecv2-stat-zero .ecv2-stat-value { color:var(--ecv2-g400, #9ca3af); }
+.ecv2-health-dashboard-grouped .ecv2-stat-zero .ecv2-stat-value { color:var(--ecv2-g500, #6b7280); }
 .ecv2-stat-toggle-bar { margin-bottom:8px; }
 
 @container ecv2 (max-width:1100px) {
@@ -948,7 +953,7 @@
 select.ecv2-price-menu-select[multiple] { min-height:60px; padding:4px; }
 
 /* PRO tag (for currently locked groups) */
-.ecv2-price-menu-pro-tag { display:inline-block; padding:1px 6px; font-size:9px; font-weight:700; letter-spacing:.04em; background:#fef3c7; color:#92400e; border-radius:3px; text-transform:uppercase; }
+.ecv2-price-menu-pro-tag { display:inline-block; padding:1px 6px; font-size:9px; font-weight:700; letter-spacing:.04em; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); border-radius:3px; text-transform:uppercase; }
 .ecv2-price-menu-group.ecv2-price-menu-pro { opacity:.85; }
 .ecv2-price-menu-group.ecv2-price-menu-pro .ecv2-price-menu-toggle { cursor:pointer; }
 .ecv2-price-menu-group.ecv2-price-menu-pro .ecv2-price-menu-select { background:var(--ecv2-g50); cursor:not-allowed; }
@@ -1423,7 +1428,7 @@ body.ecv2-gate-open { overflow:hidden; }
 .ecv2-gate-icon { flex:0 0 auto; width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#fff7e6; color:#d48806; }
 .ecv2-gate-icon .dashicons { font-size:22px; width:22px; height:22px; }
 .ecv2-gate-heading { flex:1 1 auto; min-width:0; }
-.ecv2-gate-badge { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:#874d00; background:#fff7e6; border:1px solid #ffd591; border-radius:10px; padding:1px 8px; margin-bottom:6px; }
+.ecv2-gate-badge { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--ecv2-plan-fg, #5b21b6); background:var(--ecv2-plan-bg, #ede9fe); border:1px solid var(--ecv2-plan-border, #ddd6fe); border-radius:10px; padding:1px 8px; margin-bottom:6px; }
 .ecv2-gate-title { font-size:16px; font-weight:600; color:var(--ecv2-g800); margin:0; }
 .ecv2-gate-body { padding:2px 22px 4px; color:var(--ecv2-g600); font-size:13.5px; line-height:1.55; }
 .ecv2-gate-actions { display:flex; justify-content:flex-end; gap:10px; padding:18px 22px 20px; }
@@ -1490,9 +1495,9 @@ body.ecv2-gate-open { overflow:hidden; }
 .ecss-tile.is-on .ecss-tile-icon { color:var(--ecv2-primary-hover); }
 .ecss-tile-state { position:absolute; top:12px; right:12px; width:20px; height:20px; border-radius:50%; background:var(--ecv2-primary-light); color:var(--ecv2-primary-hover); display:grid; place-items:center; }
 .ecss-tile-state .dashicons { font-size:14px; width:14px; height:14px; }
-.ecss-tile-pill { position:absolute; top:12px; right:12px; padding:1px 6px; border-radius:5px; background:var(--ecv2-amber); color:#fff; font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; text-transform:uppercase; white-space:nowrap; }
-.ecss-tile.is-premium .ecss-tile-pill { background:var(--ecv2-g800); }
-.ecss-tile-pill.is-expired { background:var(--ecv2-danger); }
+.ecss-tile-pill { position:absolute; top:12px; right:12px; padding:1px 6px; border-radius:5px; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; text-transform:uppercase; white-space:nowrap; }
+/* 6.0.7: Pro and Premium tiles share the plan chip's look ( --ecv2-plan-* ); an expired license keeps its red. */
+.ecss-tile-pill.is-expired { background:var(--ecv2-danger); color:#fff; }
 .ecss-tile.is-locked { background:var(--ecv2-g50); border-style:dashed; }
 .ecss-tile.is-locked:hover { border-color:#fcd34d; background:#fffbeb; }
 .ecss-tile.is-locked .ecss-tile-icon { color:var(--ecv2-g400); }
@@ -1565,8 +1570,16 @@ body.ecv2-gate-open { overflow:hidden; }
 
 /* ---------- Free-edition upsell strip ( replaces the banner image ) ---------- */
 .ecv2-upsell-banner { display:flex; align-items:center; gap:10px; margin:0 0 16px; padding:10px 14px; background:linear-gradient(90deg,#fffbeb,#fff); border:1px solid #fde68a; border-radius:var(--ecv2-rl); font-size:13px; color:var(--ecv2-g700); }
-.ecv2-upsell-banner-pill { display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px; background:var(--ecv2-amber); color:#fff; font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; flex-shrink:0; }
+.ecv2-upsell-banner-pill { display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px; background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); font-size:9.5px; font-weight:800; letter-spacing:.5px; line-height:1.5; flex-shrink:0; }
+/* 6.0.7: an .ecv2-chip that names a plan ( .ecv2-chip-blue stays for chips that are not plans ). */
+.ecv2-chip.ecv2-chip-plan, .ecv2-chip-plan { background:var(--ecv2-plan-bg, #ede9fe); color:var(--ecv2-plan-fg, #5b21b6); }
+.ecv2-chip-plan .dashicons { color:inherit; }
 .ecv2-upsell-banner-text { flex:1 1 auto; min-width:0; }
+/* 6.0.7: the strip's × ( hidden 30 days for that person: wp_easycart_admin::ajax_hide_upsell_banner() ). */
+.ecv2-upsell-banner-close { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:28px; height:28px; margin:0 -4px 0 0; padding:0; border:0; border-radius:50%; background:transparent; color:var(--ecv2-g600); cursor:pointer; }
+.ecv2-upsell-banner-close:hover { background:#fef3c7; color:var(--ecv2-g900); }
+.ecv2-upsell-banner-close:focus-visible { outline:2px solid var(--ec-brand, var(--ecv2-primary)); outline-offset:1px; }
+.ecv2-upsell-banner-close .dashicons { width:18px; height:18px; font-size:18px; }
 @media screen and (max-width:900px) { .ecv2-upsell-banner { flex-wrap:wrap; } .ecv2-upsell-banner-text { flex-basis:100%; } }
 
 /* ---------- Diagnostics page ( V2 ) ---------- */
@@ -1705,7 +1718,7 @@ body.ecv2-gate-open { overflow:hidden; }
 /* Page tabs ( also used on pages that do not load catalog-v2.css, e.g. the locked Schedule & Locations preview ). Same rules as catalog-v2.css. @since 6.0.0 */
 .ecv2-tabs { display:flex; gap:2px; border-bottom:1px solid var(--ecv2-g200, #e5e7eb); margin:0 0 16px; }
 .ecv2-tabs-wrap { padding-bottom:0; }
-.ecv2-tab { padding:10px 14px; font-weight:600; color:var(--ecv2-g500, #6b7280); text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; display:inline-flex; align-items:center; gap:6px; }
+.ecv2-tab { padding:10px 14px; font-weight:600; color:var(--ecv2-g600, #4b5563); text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; display:inline-flex; align-items:center; gap:6px; }
 .ecv2-tab:hover { color:var(--ecv2-g800, #1f2937); }
 .ecv2-tab.is-active { color:var(--ecv2-primary-hover); border-bottom-color:var(--ecv2-primary); }
 

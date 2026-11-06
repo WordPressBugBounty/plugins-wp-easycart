@@ -1275,6 +1275,9 @@ function ec_admin_save_cart_options() {
 											vat_registration_number: vat_registration_number,
 											is_subscriber: is_subscriber,
 											stripeToken: token.id,
+											wpec_renewal_consent_shown: document.getElementById( 'ec_renewal_consent' ) ? 1 : 0, /* 6.0.7: the separate yes to the renewals ( D23 ) */
+											wpec_renewal_consent: ( document.getElementById( 'ec_renewal_consent' ) && document.getElementById( 'ec_renewal_consent' ).checked ) ? 1 : 0,
+											wpec_renewal_consent_text: jQuery( document.getElementById( 'ec_renewal_consent_words' ) ).val() || '',
 											wpec_signup_later: ( 'later' === jQuery( document.getElementById( 'ec_subscription_account' ) ).attr( 'data-state' ) ) ? 1 : 0, /* 6.0.5: the purchase makes the account */
 											nonce: '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-get-stripe-create-subscription-' . $GLOBALS['ec_cart_data']->ec_cart_id ) ); ?>'
 										};
@@ -1474,6 +1477,7 @@ function ec_admin_save_cart_options() {
 			<?php } else { ?>
 				<input type="hidden" name="ec_terms_agree" id="ec_terms_agree" value="2"  />
 			<?php }?>
+			<?php if ( class_exists( 'wp_easycart_renewal_consent' ) ) { wp_easycart_renewal_consent::print_box( $product, isset( $wpec_sub_plan ) ? $wpec_sub_plan : array( 'quantity' => $subscription_quantity ) ); } /* 6.0.7: a separate yes to the renewals ( D23 ) */ ?>
 
 
 			<div class="ec_cart_error_row" id="ec_submit_order_error">
@@ -1733,6 +1737,7 @@ function ec_admin_save_cart_options() {
 	</div>
 
 	<div style="clear:both;"></div>
+	<?php if ( function_exists( 'wp_easycart_checkout_policy_links' ) ) { wp_easycart_checkout_policy_links(); } /* 6.0.7: the store's policy pages ( D22 ) */ ?>
 	<div id="ec_current_media_size"></div>
 
 </section>

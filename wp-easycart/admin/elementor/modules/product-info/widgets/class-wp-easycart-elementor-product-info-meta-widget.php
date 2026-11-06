@@ -379,7 +379,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Info_Meta_Widget' ) && class
 			if ( ! $product ) {
 				return;
 			}
-			WP_EasyCart_Product_Info::view_events( $product );
+			WP_EasyCart_Product_Info::view_events( $product, ( isset( $settings['ec_product_source'] ) && 'pick' === $settings['ec_product_source'] ) ? 'pick' : 'page' );
 
 			$rows = array();
 			if ( WP_EasyCart_Product_Info::on( $settings, 'show_sku' ) && '' !== trim( (string) $product->model_number ) ) {

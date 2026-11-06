@@ -17,7 +17,10 @@
  *   ecv2_product_import_upload   multipart `file` → { token, analysis }
  *   ecv2_product_import_run      token, offset, line → run_importer() reply { done, next, line, inserted, updated, errors }
  *   ecv2_product_import_discard  token → deletes the uploaded file
- *   ecv2_product_import_sample   → { csv, filename } sample file built from the exporter's header row
+ *   ecv2_product_import_sample   → { csv, filename } sample file built from the exporter's header row ( kept for older scripts )
+ *
+ * 6.0.7: admin-post wpec_product_csv_template ( nonce of the same name, the same capability ) downloads a template: kind=starter
+ * ( the key columns and two example products, starter_columns() ) or kind=full ( every column the export writes ).
  *
  * @since 6.0.0
  */
@@ -40,6 +43,10 @@ if ( ! class_exists( 'wp_easycart_admin_product_import' ) ) :
 		const TTL          = 21600;
 		const DIR          = 'wp-easycart-imports';
 		const DOCS_URL     = 'https://docs.wpeasycart.com/docs/administrative-console-guide/product-importer/';
+		/** 6.0.7: admin-post action ( and nonce ) of the template downloads. */
+		const TEMPLATE_ACTION = 'wpec_product_csv_template';
+		/** 6.0.7: the starter template's example pictures, the setup wizard's demo products' ( support.wpeasycart.com ). */
+		const TEMPLATE_IMAGES = 'https://support.wpeasycart.com/sampledata/v4/products/pics1/';
 
 		/** Same rule as the importer and the export routes. */
 		public static function can_manage() {
@@ -614,24 +621,194 @@ if ( ! class_exists( 'wp_easycart_admin_product_import' ) ) :
 			);
 		}
 
-		/* ------------------------------------------------------------------ sample file */
+		/* ------------------------------------------------------------------ templates ( 6.0.7 ) */
+
+		/**
+		 * The starter template's columns ( 6.0.7, Matt: a new store wants a short file with the key columns ), in this order. A
+		 * column left out of a file keeps its database default on a new product, which is why three are here: activate_in_store
+		 * and show_on_startup default to 0 ( the product would be hidden and left off the store page ), show_stock_quantity to 1
+		 * ( with no stock_quantity the product would read as sold out ). image1 takes a web address, shown from there.
+		 *
+		 * @since 6.0.7
+		 * @return string[]
+		 */
+		public static function starter_columns() {
+			return array( 'product_id', 'model_number', 'title', 'price', 'list_price', 'short_description', 'description', 'image1', 'stock_quantity', 'show_stock_quantity', 'weight', 'is_shippable', 'activate_in_store', 'show_on_startup' );
+		}
+
+		/**
+		 * The starter template's two example products: one counts its stock, one never sells out and has no compare-at price.
+		 *
+		 * @since 6.0.7
+		 * @return array[] Column => value.
+		 */
+		public static function starter_examples() {
+			return array(
+				array(
+					'product_id'          => '0',
+					'model_number'        => 'SHIRT-WHITE-01',
+					'title'               => __( 'White short sleeve shirt', 'wp-easycart' ),
+					'price'               => '24.99',
+					'list_price'          => '29.99',
+					'short_description'   => __( 'Soft cotton, cut for every day.', 'wp-easycart' ),
+					'description'         => '<p>' . __( 'A white short sleeve shirt in soft cotton.', 'wp-easycart' ) . '</p>',
+					'image1'              => self::TEMPLATE_IMAGES . 'womens-5a.jpg',
+					'stock_quantity'      => '25',
+					'show_stock_quantity' => '1',
+					'weight'              => '0.5',
+					'is_shippable'        => '1',
+					'activate_in_store'   => '1',
+					'show_on_startup'     => '1',
+				),
+				array(
+					'product_id'          => '0',
+					'model_number'        => 'COAT-FALL-01',
+					'title'               => __( 'Fall coat', 'wp-easycart' ),
+					'price'               => '169.95',
+					'list_price'          => '',
+					'short_description'   => __( 'A warm coat for cooler days.', 'wp-easycart' ),
+					'description'         => '<p>' . __( 'A warm coat for cooler days, with deep pockets.', 'wp-easycart' ) . '</p>',
+					'image1'              => self::TEMPLATE_IMAGES . 'womens-8c.jpg',
+					'stock_quantity'      => '',
+					'show_stock_quantity' => '0',
+					'weight'              => '2.5',
+					'is_shippable'        => '1',
+					'activate_in_store'   => '1',
+					'show_on_startup'     => '1',
+				),
+			);
+		}
+
+		/**
+		 * A template's rows: the header row, then example products. starter = starter_columns() and starter_examples(); full = the
+		 * exporter's header row ( every column ) and one example product, every other cell its column's default.
+		 *
+		 * @since 6.0.7
+		 * @param string $kind starter | full.
+		 * @return array[]
+		 */
+		public static function template_rows( $kind ) {
+			if ( 'full' === $kind ) {
+				$rows = self::full_template_rows();
+			} else {
+				$columns = self::table_columns();
+				$headers = array();
+				foreach ( self::starter_columns() as $name ) {
+					if ( empty( $columns ) || isset( $columns[ $name ] ) ) {
+						$headers[] = $name;
+					}
+				}
+				$rows = array( $headers );
+				foreach ( self::starter_examples() as $example ) {
+					$row = array();
+					foreach ( $headers as $name ) {
+						$row[] = isset( $example[ $name ] ) ? (string) $example[ $name ] : '';
+					}
+					$rows[] = $row;
+				}
+			}
+			/**
+			 * The rows of a products CSV template ( the header row first ).
+			 *
+			 * @since 6.0.7
+			 * @param array[] $rows Rows.
+			 * @param string  $kind starter | full.
+			 */
+			return (array) apply_filters( 'wp_easycart_product_csv_template_rows', $rows, $kind );
+		}
+
+		/**
+		 * A template as CSV text ( no byte order mark ).
+		 *
+		 * @since 6.0.7
+		 * @param string $kind starter | full.
+		 * @return string
+		 */
+		public static function template_csv( $kind ) {
+			$handle = fopen( 'php://temp', 'r+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- an in-memory buffer.
+			if ( ! $handle ) {
+				return '';
+			}
+			foreach ( self::template_rows( $kind ) as $row ) {
+				fputcsv( $handle, (array) $row, ',', '"', '\\' );
+			}
+			rewind( $handle );
+			$csv = (string) stream_get_contents( $handle );
+			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- the in-memory buffer.
+			return $csv;
+		}
+
+		/**
+		 * The address that downloads a template ( admin-post, nonced ).
+		 *
+		 * @since 6.0.7
+		 * @param string $kind starter | full.
+		 * @return string
+		 */
+		public static function template_url( $kind ) {
+			return add_query_arg(
+				array(
+					'action'   => self::TEMPLATE_ACTION,
+					'kind'     => ( 'full' === $kind ) ? 'full' : 'starter',
+					'_wpnonce' => wp_create_nonce( self::TEMPLATE_ACTION ),
+				),
+				admin_url( 'admin-post.php' )
+			);
+		}
+
+		/**
+		 * admin-post wpec_product_csv_template: sends a template as a download, starting with the UTF-8 byte order mark.
+		 *
+		 * @since 6.0.7
+		 */
+		public static function download_template() {
+			if ( ! self::can_manage() ) {
+				wp_die( esc_html__( 'You do not have permission to download this file.', 'wp-easycart' ), '', array( 'response' => 403 ) );
+			}
+			check_admin_referer( self::TEMPLATE_ACTION );
+			$kind = ( isset( $_GET['kind'] ) && 'full' === sanitize_key( wp_unslash( $_GET['kind'] ) ) ) ? 'full' : 'starter';
+			$name = ( 'full' === $kind ) ? 'easycart-products-every-column.csv' : 'easycart-products-starter.csv';
+			nocache_headers();
+			header( 'Content-Type: text/csv; charset=utf-8' );
+			header( 'Content-Disposition: attachment; filename="' . $name . '"' );
+			$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- the download's own stream.
+			if ( function_exists( 'wp_easycart_admin_csv_bom' ) ) {
+				wp_easycart_admin_csv_bom( $out, 'product_template_' . $kind );
+			}
+			foreach ( self::template_rows( $kind ) as $row ) {
+				fputcsv( $out, (array) $row, ',', '"', '\\' );
+			}
+			fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- the download's own stream.
+			exit;
+		}
 
 		/** The exporter's header row plus one importable example row ( defaults come from the table definition ). */
 		public static function sample_csv() {
+			return self::template_csv( 'full' );
+		}
+
+		/**
+		 * The full template's two rows: every column the export writes, and one example product.
+		 *
+		 * @return array[]
+		 */
+		private static function full_template_rows() {
 			$columns = self::table_columns();
 			$headers = self::exporter_headers();
 			$example = array(
-				'product_id'        => '0',
-				'model_number'      => 'SAMPLE-001',
-				'title'             => 'Sample product',
-				'description'       => 'Full description shown on the product page.',
-				'short_description' => 'One line shown in product lists.',
-				'price'             => '19.99',
-				'list_price'        => '24.99',
-				'activate_in_store' => '1',
-				'stock_quantity'    => '25',
-				'weight'            => '1.00',
-				'post_id'           => '',
+				'product_id'          => '0',
+				'model_number'        => 'SAMPLE-001',
+				'title'               => 'Sample product',
+				'description'         => 'Full description shown on the product page.',
+				'short_description'   => 'One line shown in product lists.',
+				'price'               => '19.99',
+				'list_price'          => '24.99',
+				'activate_in_store'   => '1',
+				'show_on_startup'     => '1', /* 6.0.7: its default ( 0 ) left the example off the store page */
+				'show_stock_quantity' => '1',
+				'stock_quantity'      => '25',
+				'weight'              => '1.00',
+				'post_id'             => '',
 			);
 			$row = array();
 			foreach ( $headers as $name ) {
@@ -655,15 +832,13 @@ if ( ! class_exists( 'wp_easycart_admin_product_import' ) ) :
 					$row[] = '';
 				}
 			}
-			$quote = function( $v ) {
-				return '"' . str_replace( '"', '""', (string) $v ) . '"';
-			};
-			return implode( ',', array_map( $quote, $headers ) ) . "\n" . implode( ',', array_map( $quote, $row ) ) . "\n";
+			return array( $headers, $row );
 		}
 	}
 
 	add_action( 'admin_enqueue_scripts', array( 'wp_easycart_admin_product_import', 'enqueue' ) );
 	add_action( 'wp_easycart_admin_ecv2_render_modals', array( 'wp_easycart_admin_product_import', 'render_modal' ) );
+	add_action( 'admin_post_' . wp_easycart_admin_product_import::TEMPLATE_ACTION, array( 'wp_easycart_admin_product_import', 'download_template' ) );
 
 endif;
 

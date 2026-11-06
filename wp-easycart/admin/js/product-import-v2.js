@@ -5,7 +5,8 @@
  *   Import  choose file → upload ( ecv2_product_import_upload, server-side preview ) → confirm → chunked
  *           ecv2_product_import_run ( the existing run_importer() loop: offset + line ) → results
  *   Export  Export all ( nonced link ) / Export selected ( ecv2_product_bulk_export_prepare with the ticked rows )
- *   Help    docs link + sample CSV ( ecv2_product_import_sample )
+ *   Help    docs link, the starter template and every column ( admin-post wpec_product_csv_template, 6.0.7 )
+ *   Start   6.0.7: a store with no products: "Have a store to bring over?" ( [data-ecv2-bring] ) opens its list of tiles
  *
  * Settings and strings come from `ecv2_product_import` ( wp_localize_script ). Header buttons carry
  * data-ecv2pi-open="import|export|help".
@@ -248,6 +249,59 @@
 			.always( function() { $btn.prop( 'disabled', false ); } );
 	}
 
+	/* ---------------------------------------------------------------- 6.0.7: "Have a store to bring over?" */
+	/* A store with no products, and the header's Import button: the button ( [data-ecv2-bring] ) opens the list of tiles under it
+	   ( a disclosure: the tiles are links and a button ). Down arrow on the button opens it at the first tile, the arrows move
+	   between tiles, Escape closes it and goes back to the button, a click elsewhere closes it; the header's drop-down also closes
+	   when the focus leaves it ( data-ecv2-bring="menu" ). */
+	function bring_list( $btn ) { return $( document.getElementById( $btn.attr( 'aria-controls' ) || '' ) ); }
+	function bring_tiles( $list ) { return $list.find( 'a.ecv2-bring-tile, button.ecv2-bring-tile' ); }
+	function bring_set( $btn, on ) {
+		$btn.attr( 'aria-expanded', on ? 'true' : 'false' ).toggleClass( 'is-open', on );
+		bring_list( $btn ).prop( 'hidden', ! on );
+	}
+	function bring_close_all( $except ) {
+		$( '[data-ecv2-bring][aria-expanded="true"]' ).each( function() { if ( ! $except || this !== $except[0] ) { bring_set( $( this ), false ); } } );
+	}
+	$( function() {
+		$( document ).on( 'click', '[data-ecv2-bring]', function( e ) {
+			e.preventDefault();
+			var $btn = $( this );
+			bring_close_all( $btn );
+			bring_set( $btn, 'true' !== $btn.attr( 'aria-expanded' ) );
+		} );
+		$( document ).on( 'keydown', '[data-ecv2-bring]', function( e ) {
+			if ( 'ArrowDown' !== e.key && 'Escape' !== e.key ) { return; }
+			var $btn = $( this );
+			e.preventDefault();
+			if ( 'Escape' === e.key ) { bring_set( $btn, false ); return; }
+			bring_set( $btn, true );
+			bring_tiles( bring_list( $btn ) ).first().trigger( 'focus' );
+		} );
+		$( document ).on( 'keydown', '.ecv2-bring-list', function( e ) {
+			var $list = $( this ), $btn = $( '[data-ecv2-bring][aria-controls="' + this.id + '"]' ), $tiles = bring_tiles( $list ), at = $tiles.index( document.activeElement );
+			if ( 'Escape' === e.key ) { e.preventDefault(); bring_set( $btn, false ); $btn.trigger( 'focus' ); return; }
+			if ( 'ArrowDown' === e.key || 'ArrowUp' === e.key ) {
+				e.preventDefault();
+				if ( 'ArrowUp' === e.key && at <= 0 ) { $btn.trigger( 'focus' ); return; }
+				$tiles.eq( Math.min( $tiles.length - 1, Math.max( 0, at + ( 'ArrowDown' === e.key ? 1 : -1 ) ) ) ).trigger( 'focus' );
+			} else if ( 'Home' === e.key || 'End' === e.key ) {
+				e.preventDefault();
+				( 'Home' === e.key ? $tiles.first() : $tiles.last() ).trigger( 'focus' );
+			}
+		} );
+		$( document ).on( 'click', '.ecv2-bring-list [data-ecv2pi-open]', function() { bring_close_all(); } );
+		$( document ).on( 'focusout', '.ecv2-imp-menu.is-tiles', function() {
+			var wrap = this;
+			window.setTimeout( function() {
+				if ( ! wrap.contains( document.activeElement ) ) { bring_set( $( wrap ).find( '[data-ecv2-bring]' ), false ); }
+			}, 0 );
+		} );
+		$( document ).on( 'click', function( e ) {
+			if ( ! $( e.target ).closest( '[data-ecv2-bring], .ecv2-bring-list' ).length ) { bring_close_all(); }
+		} );
+	} );
+
 	/* ---------------------------------------------------------------- wiring */
 	$( function() {
 		if ( ! $( '#ecv2pi_modal' ).length ) { return; }
@@ -265,7 +319,14 @@
 		$( document ).on( 'click', '#ecv2pi_reload', function() { window.location.reload(); } );
 		$( '#ecv2pi_export_selected' ).on( 'click', export_selected );
 		$( document ).on( 'change', '.ecv2-row-check, #ecv2-select-all, #ecv2-ss-select-all', function() { if ( $modal && $modal.is( ':visible' ) ) { refresh_selected(); } } );
-		$( '#ecv2pi_sample' ).on( 'click', function() { post( 'ecv2_product_import_sample', {}, function( d ) { download( d.csv, d.filename || t( 'sample_name' ) ); } ); } );
+		/* 6.0.7: the templates are admin-post links ( #ecv2pi_template_starter, #ecv2pi_sample ); "What a CSV file can do" opens Help at its list. */
+		$( document ).on( 'click', '#ecv2pi_modal [data-ecv2pi-tab-go]', function( e ) {
+			e.preventDefault();
+			if ( state.running ) { return; }
+			show_tab( $( this ).data( 'ecv2piTabGo' ) );
+			var covers = document.getElementById( 'ecv2pi_covers' );
+			if ( covers && covers.scrollIntoView ) { covers.scrollIntoView( { block: 'start' } ); }
+		} );
 		$( window ).on( 'beforeunload', function() { if ( state.running ) { return true; } } );
 		/* 6.0.3: the Import page's "Open the CSV importer" lands here with ?ecv2pi=import; the header menu closes once picked. */
 		if ( /[?&]ecv2pi=import(&|$)/.test( window.location.search ) ) { open( 'import' ); }

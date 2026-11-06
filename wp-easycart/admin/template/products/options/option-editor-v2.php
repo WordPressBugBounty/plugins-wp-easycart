@@ -18,6 +18,10 @@ $warn_svg = '<span class="dashicons dashicons-warning"></span>';
 $locked        = $this->locked;
 $upsell_click  = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::onclick( 'products', 'modifiers' ) : 'return false;';
 $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int) $o->option_id . ' ); return false;';
+/* 6.0.7: the option builder's words ( the plan's D7 ): the kind, and who the set is for ( a product's own, or the store's ). */
+$owner_id    = isset( $o->owner_product_id ) ? (int) $o->owner_product_id : 0;
+$owner_title = $owner_id ? wp_unslash( (string) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT title FROM ec_product WHERE product_id = %d', $owner_id ) ) ) : '';
+$kind_text   = method_exists( 'wp_easycart_admin_option_table', 'kind_text' ) ? wp_easycart_admin_option_table::kind_text( $o->option_type ) : $tmeta['label'];
 ?>
 <div class="ecv2-wrap ecdv2-wrap ecos-wrap<?php echo $locked ? ' is-locked' : ''; ?>" id="ecos" data-option-id="<?php echo esc_attr( $o->option_id ); ?>">
 	<script type="application/json" id="ecos_data"><?php echo wp_json_encode( $this->js_data() ); ?></script>
@@ -26,7 +30,7 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 		<a class="ecdv2-header-back" href="<?php echo esc_url( $list_url ); ?>" title="<?php esc_attr_e( 'Back to option sets', 'wp-easycart' ); ?>"><span class="dashicons dashicons-arrow-left-alt2"></span></a>
 		<div class="ecdv2-header-meta">
 			<h1 class="ecdv2-header-title" id="ecos_h_title"><?php echo esc_html( wp_unslash( $o->option_name ) ); ?></h1>
-			<div class="ecdv2-header-sub"><span id="ecos_h_type"><?php echo esc_html( $tmeta['label'] ); ?></span> · <span id="ecos_h_count"><?php echo esc_html( sprintf( _n( '%d choice', '%d choices', count( $this->items ), 'wp-easycart' ), count( $this->items ) ) ); ?></span> · <a href="<?php echo esc_url( $products_url ); ?>"><?php echo esc_html( sprintf( _n( 'used by %d product', 'used by %d products', $this->usage_total, 'wp-easycart' ), $this->usage_total ) ); ?></a> · <?php echo esc_html( 'ID ' . $o->option_id ); ?></div>
+			<div class="ecdv2-header-sub"><span id="ecos_h_type" class="ecos-kind is-<?php echo esc_attr( $tmeta['family'] ); ?>"><?php echo esc_html( $kind_text ); ?></span><?php if ( $owner_id ) { ?> <span class="ecos-own" title="<?php esc_attr_e( 'Made for this product only: other products can’t pick it until you let them use it.', 'wp-easycart' ); ?>"><?php /* translators: %s: a product. */ echo esc_html( sprintf( __( 'Only %s', 'wp-easycart' ), '' !== $owner_title ? $owner_title : __( 'a deleted product', 'wp-easycart' ) ) ); ?></span><?php } ?> · <span id="ecos_h_count"><?php echo esc_html( sprintf( _n( '%d choice', '%d choices', count( $this->items ), 'wp-easycart' ), count( $this->items ) ) ); ?></span> · <a href="<?php echo esc_url( $products_url ); ?>"><?php echo esc_html( sprintf( _n( 'used by %d product', 'used by %d products', $this->usage_total, 'wp-easycart' ), $this->usage_total ) ); ?></a> · <?php echo esc_html( 'ID ' . $o->option_id ); ?></div>
 		</div>
 		<span class="ecdv2-status-pill<?php echo $o->option_required ? ' is-active' : ''; ?>" id="ecos_h_req"><?php echo $o->option_required ? esc_html__( 'Required', 'wp-easycart' ) : esc_html__( 'Optional', 'wp-easycart' ); ?></span>
 		<span class="ecdv2-header-spacer"></span>
@@ -34,11 +38,15 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 		<div class="ecdv2-header-actions">
 			<?php if ( $locked ) { ?>
 				<button type="button" class="ecv2-btn ecv2-btn-ghost" onclick="<?php echo esc_attr( $upsell_click ); ?>"><span class="dashicons dashicons-lock"></span> <?php esc_html_e( 'Duplicate', 'wp-easycart' ); ?></button>
-				<button type="button" class="ecv2-btn" onclick="<?php echo esc_attr( $upsell_click ); ?>"><span class="dashicons dashicons-lock"></span> <?php esc_html_e( 'Assign to products', 'wp-easycart' ); ?></button>
+				<button type="button" class="ecv2-btn" onclick="<?php echo esc_attr( $upsell_click ); ?>"><span class="dashicons dashicons-lock"></span> <?php esc_html_e( 'Add to products', 'wp-easycart' ); ?></button>
 				<button type="button" class="ecv2-btn ecv2-btn-primary" id="ecos_save" onclick="<?php echo esc_attr( $upsell_click ); ?>"><span class="dashicons dashicons-lock"></span> <?php echo esc_html( sprintf( /* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */ __( 'Unlock with %s', 'wp-easycart' ), wp_easycart_admin_edition::plan_name() ) ); ?></button>
 				<?php } else { ?>
 				<a class="ecv2-btn ecv2-btn-ghost" href="<?php echo esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=option&ec_admin_form_action=duplicate-option&option_id=' . (int) $o->option_id . '&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-action-duplicate-option' ) ) ); ?>"><?php esc_html_e( 'Duplicate', 'wp-easycart' ); ?></a>
-				<button type="button" class="ecv2-btn" onclick="ecv2_catalog.assign_option( <?php echo (int) $o->option_id; ?> );"><?php esc_html_e( 'Assign to products', 'wp-easycart' ); ?></button>
+				<?php if ( $owner_id && class_exists( 'wp_easycart_admin_option_builder' ) ) { ?>
+				<input type="hidden" id="ecv2_option_builder_nonce" value="<?php echo esc_attr( wp_create_nonce( wp_easycart_admin_option_builder::NONCE ) ); ?>" />
+				<button type="button" class="ecv2-btn ecv2-btn-ghost" id="ecos_share" onclick="ecv2_catalog.share_option( <?php echo (int) $o->option_id; ?> );"><?php esc_html_e( 'Let other products use it', 'wp-easycart' ); ?></button>
+				<?php } ?>
+				<button type="button" class="ecv2-btn" onclick="ecv2_catalog.assign_option( <?php echo (int) $o->option_id; ?> );"><?php esc_html_e( 'Add to products', 'wp-easycart' ); ?></button>
 				<button type="button" class="ecv2-btn ecv2-btn-primary ecdv2-save-btn" id="ecos_save" onclick="ecos.save();"><span class="ecdv2-save-spin"></span><span class="ecdv2-save-label"><?php esc_html_e( 'Save', 'wp-easycart' ); ?></span></button>
 				<?php } ?>
 		</div>
@@ -47,11 +55,11 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 	<div class="ecdv2-body">
 		<aside class="ecdv2-rail">
 			<div class="ecdv2-rail-group"><?php esc_html_e( 'Option set', 'wp-easycart' ); ?></div>
-			<a href="#osv2-details" class="ecdv2-rail-link is-active"><?php esc_html_e( 'Details', 'wp-easycart' ); ?></a>
+			<a href="#osv2-details" class="ecdv2-rail-link is-active"><?php esc_html_e( 'Name it', 'wp-easycart' ); ?></a>
 			<a href="#osv2-choices" class="ecdv2-rail-link" id="ecos_rail_choices"><?php esc_html_e( 'Choices', 'wp-easycart' ); ?> <span class="ecv2-chip ecv2-chip-gray" id="ecos_rail_count"><?php echo count( $this->items ); ?></span></a>
 			<a href="#osv2-rules" class="ecdv2-rail-link"><?php esc_html_e( 'Rules & validation', 'wp-easycart' ); ?></a>
 			<div class="ecdv2-rail-group"><?php esc_html_e( 'Usage', 'wp-easycart' ); ?></div>
-			<a href="#osv2-used" class="ecdv2-rail-link"><?php esc_html_e( 'Products', 'wp-easycart' ); ?> <span class="ecv2-chip ecv2-chip-gray"><?php echo (int) $this->usage_total; ?></span></a>
+			<a href="#osv2-used" class="ecdv2-rail-link"><?php esc_html_e( 'Who uses it', 'wp-easycart' ); ?> <span class="ecv2-chip ecv2-chip-gray"><?php echo (int) $this->usage_total; ?></span></a>
 			<a href="#osv2-danger" class="ecdv2-rail-link"><?php esc_html_e( 'Danger zone', 'wp-easycart' ); ?></a>
 			<div class="ecdv2-health" id="ecos_health">
 				<div class="ecdv2-health-top"><b><?php esc_html_e( 'Set health', 'wp-easycart' ); ?></b></div>
@@ -86,7 +94,7 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 
 			<!-- Details -->
 			<div class="ecdv2-card" id="osv2-details">
-				<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Details', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php esc_html_e( 'What this set is and how it appears on the product page', 'wp-easycart' ); ?></span><a href="<?php echo esc_url( $this->docs_link ); ?>" target="_blank" class="ecdv2-help-link"><span class="dashicons dashicons-editor-help"></span><?php esc_html_e( 'Help', 'wp-easycart' ); ?></a></div>
+				<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Name it', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php esc_html_e( 'What this set is and how it appears on the product page', 'wp-easycart' ); ?></span><a href="<?php echo esc_url( $this->docs_link ); ?>" target="_blank" class="ecdv2-help-link"><span class="dashicons dashicons-editor-help"></span><?php esc_html_e( 'Help', 'wp-easycart' ); ?></a></div>
 				<div class="ecdv2-card-body">
 					<div class="ecdv2-grid">
 						<div class="ecdv2-field"><label class="ecdv2-label" for="ecos_name"><?php esc_html_e( 'Name', 'wp-easycart' ); ?> <span class="ecdv2-label-hint"><?php esc_html_e( 'internal, shown in admin', 'wp-easycart' ); ?></span></label><input type="text" class="ecv2-input" id="ecos_name" value="<?php echo esc_attr( wp_unslash( $o->option_name ) ); ?>" data-track></div>
@@ -98,7 +106,7 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 						<div class="ecdv2-field">
 							<label class="ecdv2-label" for="ecos_type"><?php esc_html_e( 'Type', 'wp-easycart' ); ?></label>
 							<select class="ecv2-select ecos-select" id="ecos_type" data-track<?php disabled( $locked ); ?>>
-								<optgroup label="<?php esc_attr_e( 'Variations — create stock-tracked variants', 'wp-easycart' ); ?>">
+								<optgroup label="<?php esc_attr_e( 'Variation sets — each combination of choices is a variation with its own stock', 'wp-easycart' ); ?>">
 									<?php foreach ( $types as $k => $t ) { if ( 'variation' !== $t['family'] ) { continue; } ?><option value="<?php echo esc_attr( $k ); ?>"<?php selected( $k, $o->option_type ); ?>><?php echo esc_html( $t['label'] ); ?></option><?php } ?>
 								</optgroup>
 								<optgroup label="<?php echo esc_attr( $this->is_pro ? __( 'Modifiers — adjust the product', 'wp-easycart' ) : sprintf( /* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */ __( 'Modifiers — %s', 'wp-easycart' ), wp_easycart_admin_edition::badge( 'pro' ) ) ); ?>">
@@ -111,7 +119,7 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 							<label class="ecdv2-label"><?php esc_html_e( 'Requirement', 'wp-easycart' ); ?></label>
 							<label class="ecos-toggle-row">
 								<span class="ecv2-toggle<?php echo $is_basic ? ' ecv2-toggle-locked' : ''; ?>"><input type="checkbox" id="ecos_required"<?php checked( (bool) $o->option_required ); ?><?php disabled( $is_basic ); ?> data-track><span class="ecv2-toggle-slider"></span></span>
-								<span><span class="ecos-toggle-t"><?php esc_html_e( 'Shopper must choose before adding to cart', 'wp-easycart' ); ?></span><small id="ecos_required_hint"><?php echo $is_basic ? esc_html__( 'Variation sets are always required.', 'wp-easycart' ) : esc_html__( 'Turn off for optional add-ons.', 'wp-easycart' ); ?></small></span>
+								<span><span class="ecos-toggle-t"><?php esc_html_e( 'Shopper must choose before adding to cart', 'wp-easycart' ); ?></span><small id="ecos_required_hint"><?php echo $is_basic ? esc_html__( 'Variation sets are always required.', 'wp-easycart' ) : esc_html__( 'Turn off to let shoppers skip it.', 'wp-easycart' ); ?></small></span>
 							</label>
 						</div>
 						<div class="ecdv2-field ecdv2-field-full"><label class="ecdv2-label" for="ecos_error"><?php esc_html_e( 'Error message', 'wp-easycart' ); ?> <span class="ecdv2-label-hint"><?php esc_html_e( 'shown if required and nothing chosen', 'wp-easycart' ); ?></span></label><input type="text" class="ecv2-input" id="ecos_error" value="<?php echo esc_attr( wp_unslash( $o->option_error_text ) ); ?>" data-track></div>
@@ -158,7 +166,7 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 							</div>
 							<div class="ecos-stock-note" id="ecos_stock_note"<?php if ( ! $this->stock_rows ) { echo ' style="display:none"'; } ?>>
 								<span class="dashicons dashicons-warning"></span>
-								<div><b><?php esc_html_e( 'Removing a choice', 'wp-easycart' ); ?></b> <?php echo esc_html( sprintf( __( 'also removes its variant stock rows. This set currently has %1$d stock rows across %2$d products. You will be shown the exact impact before anything is deleted.', 'wp-easycart' ), $this->stock_rows, $this->usage_total ) ); ?></div>
+								<div><b><?php esc_html_e( 'Removing a choice', 'wp-easycart' ); ?></b> <?php echo esc_html( sprintf( __( 'also removes the variations it made. This set currently has %1$d variations across %2$d products. You will be shown the exact impact before anything is deleted.', 'wp-easycart' ), $this->stock_rows, $this->usage_total ) ); ?></div>
 							</div>
 						</div>
 						<div class="ecos-preview" id="ecos_preview">
@@ -242,17 +250,30 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 						<div class="ecdv2-field" data-rule="all"><label class="ecdv2-label" for="ecos_meta_url_var"><?php esc_html_e( 'URL variable', 'wp-easycart' ); ?> <span class="ecdv2-label-hint"><?php esc_html_e( 'pre-select via link', 'wp-easycart' ); ?></span></label><input type="text" class="ecv2-input" id="ecos_meta_url_var" value="<?php echo esc_attr( isset( $this->meta['url_var'] ) ? $this->meta['url_var'] : '' ); ?>" placeholder="<?php echo esc_attr( sanitize_title( $o->option_name ) ); ?>" data-track><span class="ecdv2-field-desc" id="ecos_url_var_desc"></span></div>
 					</div>
 					<?php if ( ! $this->is_pro ) { ?>
-					<div class="ecos-note ecos-note-brand"><span class="dashicons dashicons-info-outline"></span><div><?php esc_html_e( 'Text, number and dimension types add min/max, step and length rules here. Quantity grid adds row and column limits.', 'wp-easycart' ); ?> <span class="ecv2-chip ecv2-chip-blue"><?php echo esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span></div></div>
+					<div class="ecos-note ecos-note-brand"><span class="dashicons dashicons-info-outline"></span><div><?php esc_html_e( 'Text, number and dimension types add min/max, step and length rules here. Quantity grid adds row and column limits.', 'wp-easycart' ); ?> <span class="ecv2-chip ecv2-chip-plan"><?php echo esc_html( wp_easycart_admin_edition::badge( 'pro' ) ); ?></span></div></div>
 					<?php } ?>
 				</div>
 			</div>
 
 			<!-- Used by -->
 			<div class="ecdv2-card" id="osv2-used">
-				<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Products using this set', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint" id="ecos_used_hint"><?php echo esc_html( sprintf( _n( '%d product', '%d products', $this->usage_total, 'wp-easycart' ), $this->usage_total ) ); ?><?php if ( $is_basic ) { echo ' · ' . esc_html__( 'variant stock is tracked per product', 'wp-easycart' ); } ?></span><a href="#" class="ecdv2-help-link ecos-link-brand" onclick="<?php echo esc_attr( $assign_click ); ?>"><?php if ( $locked ) { ?><span class="dashicons dashicons-lock"></span> <?php } else { ?>+ <?php } ?><?php esc_html_e( 'Assign to more', 'wp-easycart' ); ?></a></div>
+				<div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Who uses it', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint" id="ecos_used_hint"><?php
+					if ( $owner_id ) {
+						/* translators: %s: a product. */
+						echo esc_html( sprintf( __( 'Only %s: other products do not list it. Save it to your option sets to use it on others.', 'wp-easycart' ), '' !== $owner_title ? $owner_title : __( 'a deleted product', 'wp-easycart' ) ) );
+					} else {
+						echo esc_html( sprintf( _n( '%d product', '%d products', $this->usage_total, 'wp-easycart' ), $this->usage_total ) );
+						if ( $this->usage_total > 1 ) {
+							echo ' · ' . esc_html__( 'a change here reaches every one of them', 'wp-easycart' );
+						}
+					}
+					if ( $is_basic ) {
+						echo ' · ' . esc_html__( 'each product counts its own variation stock', 'wp-easycart' );
+					}
+					?></span><a href="#" class="ecdv2-help-link ecos-link-brand" onclick="<?php echo esc_attr( $assign_click ); ?>"><?php if ( $locked ) { ?><span class="dashicons dashicons-lock"></span> <?php } else { ?>+ <?php } ?><?php esc_html_e( 'Add to more products', 'wp-easycart' ); ?></a></div>
 				<div class="ecdv2-card-body">
 					<?php if ( empty( $this->usage ) ) { ?>
-					<div class="ecos-empty"><?php esc_html_e( 'No products use this set yet.', 'wp-easycart' ); ?> <button type="button" class="ecv2-btn ecv2-btn-sm" onclick="<?php echo esc_attr( $assign_click ); ?>"><?php if ( $locked ) { ?><span class="dashicons dashicons-lock"></span> <?php } ?><?php esc_html_e( 'Assign to products', 'wp-easycart' ); ?></button></div>
+					<div class="ecos-empty"><?php esc_html_e( 'No products use this set yet.', 'wp-easycart' ); ?> <button type="button" class="ecv2-btn ecv2-btn-sm" onclick="<?php echo esc_attr( $assign_click ); ?>"><?php if ( $locked ) { ?><span class="dashicons dashicons-lock"></span> <?php } ?><?php esc_html_e( 'Add to products', 'wp-easycart' ); ?></button></div>
 					<?php } else { ?>
 					<div class="ecos-used" id="ecos_used_list">
 						<?php foreach ( $this->usage as $u ) { ?>
@@ -262,9 +283,9 @@ $assign_click  = $locked ? $upsell_click : 'ecv2_catalog.assign_option( ' . (int
 								<a class="ecv2-link-primary" href="<?php echo esc_url( $u['edit_url'] ); ?>"><?php echo esc_html( $u['title'] ); ?></a>
 								<span class="ecv2-sub"><?php
 									$bits = array();
-									$bits[] = $u['advanced'] ? __( 'Advanced option', 'wp-easycart' ) : sprintf( __( 'Slot %d', 'wp-easycart' ), $u['slot'] );
+									$bits[] = $u['advanced'] ? __( 'Modifier', 'wp-easycart' ) : sprintf( __( 'Slot %d', 'wp-easycart' ), $u['slot'] );
 									if ( $u['other_sets'] ) { $bits[] = sprintf( __( 'also uses %s', 'wp-easycart' ), implode( ', ', $u['other_sets'] ) ); }
-									if ( $u['variant_rows'] ) { $bits[] = sprintf( _n( '%d variant', '%d variants', $u['variant_rows'], 'wp-easycart' ), $u['variant_rows'] ) . ( $u['variant_oos'] ? ', ' . sprintf( __( '%d out of stock', 'wp-easycart' ), $u['variant_oos'] ) : '' ); }
+									if ( $u['variant_rows'] ) { $bits[] = sprintf( _n( '%d variation', '%d variations', $u['variant_rows'], 'wp-easycart' ), $u['variant_rows'] ) . ( $u['variant_oos'] ? ', ' . sprintf( __( '%d out of stock', 'wp-easycart' ), $u['variant_oos'] ) : '' ); }
 									echo esc_html( implode( ' · ', $bits ) );
 								?></span>
 							</div>

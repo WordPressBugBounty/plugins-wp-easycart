@@ -952,7 +952,10 @@
 				$m.find( '[data-progress]' ).text( T.researchReady );
 				var files = '';
 				( d.files || [] ).forEach( function( file ) {
-					files += '<a class="ecrp-dl-row" href="' + esc( file.url ) + '"><span class="ecrp-dl-text"><b>' + esc( file.name ) + '</b><span>' + esc( file.desc || '' ) + '</span></span><span class="ecrp-dl-go">' + esc( T.download ) + '</span></a>';
+					/* 6.0.7: WP EasyCart PRO 6.0.2 to 6.0.6 send an address already HTML-escaped ( "&amp;" between its arguments ):
+					   escaped again, the browser asked for "&amp;_wpnonce=" and the download said it had expired. */
+					var url = String( file.url || '' ).replace( /&amp;/g, '&' );
+					files += '<a class="ecrp-dl-row" href="' + esc( url ) + '"><span class="ecrp-dl-text"><b>' + esc( file.name ) + '</b><span>' + esc( file.desc || '' ) + '</span></span><span class="ecrp-dl-go">' + esc( T.download ) + '</span></a>';
 				} );
 				$m.find( '[data-files]' ).html( '<div class="ecrp-dl-rows">' + files + '</div>' );
 			} ).fail( function() {

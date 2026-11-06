@@ -73,8 +73,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop' ) ) :
 				array( __( 'Sorting', 'wp-easycart' ), __( 'The sort choices shoppers get in the Shop widget, and the store order other lists use by default.', 'wp-easycart' ), self::settings_url( 'products', 'ec_option_default_store_filter' ) ),
 				array( __( 'Add to cart', 'wp-easycart' ), __( 'Whether a card adds in the background or takes the shopper to the cart, and the View cart link.', 'wp-easycart' ), self::settings_url( 'products', 'ec_option_redirect_add_to_cart' ) ),
 				array( __( 'Who can view the store', 'wp-easycart' ), __( 'Visitors the store keeps out see no product lists.', 'wp-easycart' ), self::settings_url( 'products', 'ec_option_restrict_store' ) ),
-				array( __( 'Products per page', 'wp-easycart' ), __( 'The Shop widget\'s page size unless the widget sets its own.', 'wp-easycart' ), admin_url( 'admin.php?page=wp-easycart-settings&subpage=perpage' ) ),
-				array( __( 'Price ranges', 'wp-easycart' ), __( 'The ranges the Shop widget\'s price filter offers.', 'wp-easycart' ), admin_url( 'admin.php?page=wp-easycart-settings&subpage=pricepoint' ) ),
+				array( __( 'Products per page', 'wp-easycart' ), __( 'The Shop widget\'s page size unless the widget sets its own.', 'wp-easycart' ), admin_url( 'admin.php?page=wp-easycart-settings&subpage=products#ecpr_sizes_dialog' ) ),
+				array( __( 'Price ranges', 'wp-easycart' ), __( 'The ranges the Shop widget\'s price filter offers.', 'wp-easycart' ), admin_url( 'admin.php?page=wp-easycart-settings&subpage=products#ecpr_prices_dialog' ) ),
 			);
 			/* The status card's rows ( wpeasycart-elementor-settings.css ), without a state pill. */
 			echo '<div class="ecst-elementor-status"><ul class="ecst-el-list">';

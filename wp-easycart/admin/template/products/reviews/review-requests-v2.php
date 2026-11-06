@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 $s = $this->settings; $pro = $this->pro; $f = $this->funnel;
-$lock = $pro ? '' : ' <span class="ecv2-chip ecv2-chip-blue">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
+$lock = $pro ? '' : ' <span class="ecv2-chip ecv2-chip-plan">' . esc_html( wp_easycart_admin_edition::badge( 'pro' ) ) . '</span>';
 $upgrade = apply_filters( 'wp_easycart_admin_upgrade_url', 'https://www.wpeasycart.com/wordpress-shopping-cart-pricing/?upsell=reviews' );
 $upgrade_click = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::onclick_soft( 'default' ) : ''; /* 6.0.6: the popup, which offers the Free plan the trial */
 ?>

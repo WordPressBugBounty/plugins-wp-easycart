@@ -97,13 +97,13 @@ $ed::open(
 );
 
 /* Pickup banners */
-if ( ! empty( $order->includes_preorder_items ) ) {
-	$ec_pr_pickup_open  = date( apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ), strtotime( $order->pickup_date ) );
-	$ec_pr_pickup_close = date( apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), strtotime( $order->pickup_date . ' +1 hour' ) );
+if ( ! empty( $order->includes_preorder_items ) && '' !== wp_easycart_pickup::text( $order->pickup_date, 'Y' ) ) { /* 6.0.7: an order with no pickup day ( 1969 before ) says nothing */
+	$ec_pr_pickup_open  = wp_easycart_pickup::text( $order->pickup_date, apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ) );
+	$ec_pr_pickup_close = wp_easycart_pickup::text( $order->pickup_date, apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), ' +1 hour' );
 	$ed::notice( esc_html( str_replace( '[pickup_date]', $ec_pr_pickup_open . ' - ' . $ec_pr_pickup_close, $ec_pr_lang->get_text( 'ec_errors', 'preorder_message' ) ) ), 'success' );
 }
-if ( ! empty( $order->includes_restaurant_type ) ) {
-	$ec_pr_pickup_time = date( apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ), strtotime( $order->pickup_time ) );
+if ( ! empty( $order->includes_restaurant_type ) && '' !== wp_easycart_pickup::text( $order->pickup_time, 'Y' ) ) {
+	$ec_pr_pickup_time = wp_easycart_pickup::text( $order->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
 	$ed::notice( esc_html( str_replace( '[pickup_time]', $ec_pr_pickup_time, $ec_pr_lang->get_text( 'ec_errors', 'restaurant_message' ) ) ), 'success' );
 }
 

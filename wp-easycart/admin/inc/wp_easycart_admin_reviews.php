@@ -170,8 +170,7 @@ if ( ! class_exists( 'wp_easycart_admin_reviews' ) ) :
 			global $wpdb;
 			$review_id = (int) $_GET['review_id'];
 			$query_vars = array();
-			do_action( 'wpeasycart_review_deleting', $review_id );
-			$wpdb->query( $wpdb->prepare( "DELETE FROM ec_review WHERE ec_review.review_id = %s", $review_id ) );
+			wp_easycart_review_writer::delete( $review_id, 'admin' ); /* 6.0.7: the review writer ( the rating summary forgotten, wpeasycart_review_deleted ) */
 			$query_vars['success'] = 'review-deleted';
 			return $query_vars;
 		}
@@ -179,8 +178,7 @@ if ( ! class_exists( 'wp_easycart_admin_reviews' ) ) :
 		public function approve_review() {
 			global $wpdb;
 			$review_id = (int) $_GET['review_id'];
-			$wpdb->query( $wpdb->prepare( "UPDATE ec_review SET approved = 1 WHERE review_id = %d", $review_id ) );
-			do_action( 'wpeasycart_review_approved', $review_id );
+			wp_easycart_review_writer::set_approved( $review_id, true, 'admin' ); /* 6.0.7: the review writer */
 			$query_vars = array( 'success' => 'review-approved' );
 			return $query_vars;
 		}
@@ -191,8 +189,7 @@ if ( ! class_exists( 'wp_easycart_admin_reviews' ) ) :
 			$bulk_ids = (array) $_GET['bulk']; // XSS OK. Forced array and each item sanitized.
 
 			foreach ( $bulk_ids as $bulk_id ) {
-				$wpdb->query( $wpdb->prepare( "UPDATE ec_review SET approved = 1 WHERE review_id = %d", (int) $bulk_id ) );
-				do_action( 'wpeasycart_review_approved', (int) $bulk_id );
+				wp_easycart_review_writer::set_approved( (int) $bulk_id, true, 'admin' );
 			}
 
 			$query_vars['success'] = 'review-approved';
@@ -202,8 +199,7 @@ if ( ! class_exists( 'wp_easycart_admin_reviews' ) ) :
 		public function unapprove_review() {
 			global $wpdb;
 			$review_id = (int) $_GET['review_id'];
-			$wpdb->query( $wpdb->prepare( "UPDATE ec_review SET approved = 0 WHERE review_id = %d", $review_id ) );
-			do_action( 'wpeasycart_review_unapproved', $review_id );
+			wp_easycart_review_writer::set_approved( $review_id, false, 'admin' ); /* 6.0.7: the review writer */
 			$query_vars = array( 'success' => 'review-unapproved' );
 			return $query_vars;
 		}
@@ -214,8 +210,7 @@ if ( ! class_exists( 'wp_easycart_admin_reviews' ) ) :
 			$bulk_ids = (array) $_GET['bulk']; // XSS OK. Forced array and each item sanitized.
 
 			foreach ( $bulk_ids as $bulk_id ) {
-				$wpdb->query( $wpdb->prepare( "UPDATE ec_review SET approved = 0 WHERE review_id = %d", (int) $bulk_id ) );
-				do_action( 'wpeasycart_review_unapproved', (int) $bulk_id );
+				wp_easycart_review_writer::set_approved( (int) $bulk_id, false, 'admin' );
 			}
 
 			$query_vars['success'] = 'review-unapproved';

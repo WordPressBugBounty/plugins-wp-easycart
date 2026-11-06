@@ -44,6 +44,7 @@ if ( ! class_exists( 'wp_easycart_admin_category' ) ) :
 			include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_category_table.php' );
 			include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_category_editor_v2.php' );
 			include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_catalog_v2.php' );
+			include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_category_ideas.php' ); /* 6.0.7: smart category ideas, the new category window */
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_v2_assets' ), 20 );
 		}
 
@@ -60,6 +61,9 @@ if ( ! class_exists( 'wp_easycart_admin_category' ) ) :
 				return;
 			}
 			wp_easycart_admin_catalog_v2_enqueue( $this->is_v2_editor() ? 'category-editor' : 'category-list' );
+			if ( class_exists( 'wp_easycart_admin_category_ideas' ) ) {
+				wp_easycart_admin_category_ideas::enqueue(); /* 6.0.7: the rule builder and ideas the new category window and the editor share */
+			}
 		}
 
 		public function process_deactivate_category() {

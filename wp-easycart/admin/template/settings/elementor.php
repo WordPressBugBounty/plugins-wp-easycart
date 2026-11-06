@@ -62,8 +62,6 @@ if ( ! function_exists( 'ecst_elementor_render_status' ) ) {
 	function ecst_elementor_render_status() {
 		$has_elementor = defined( 'ELEMENTOR_VERSION' );
 		$has_pro       = defined( 'ELEMENTOR_PRO_VERSION' );
-		$tested        = '4.3.2';
-		$tested_pro    = '4.3.1';
 		$settings_url  = admin_url( 'admin.php?page=elementor-settings' );
 		echo '<div class="ecst-elementor-status">';
 		if ( ! $has_elementor ) {
@@ -75,25 +73,25 @@ if ( ! function_exists( 'ecst_elementor_render_status' ) ) {
 		}
 		echo '<ul class="ecst-el-list">';
 
-		$newer = version_compare( ELEMENTOR_VERSION, $tested, '>' );
+		/* 6.0.7: the version is information ( WP EasyCart is tested on each Elementor as it comes out ); only one older than the 3.5 floor warns. */
+		$too_old = version_compare( ELEMENTOR_VERSION, '3.5.0', '<' );
 		ecst_elementor_status_row(
 			__( 'Elementor', 'wp-easycart' ),
 			/* translators: %s: version number. */
 			sprintf( __( 'Version %s', 'wp-easycart' ), ELEMENTOR_VERSION ),
-			$newer ? 'warn' : 'ok',
-			/* translators: %s: version number. */
-			$newer ? sprintf( __( 'Newer than WP EasyCart was tested with ( %s ). The widgets keep working; tell us if anything looks wrong.', 'wp-easycart' ), $tested ) : __( 'Every WP EasyCart widget and template works with the free Elementor.', 'wp-easycart' )
+			$too_old ? 'warn' : 'ok',
+			$too_old ? __( 'Older than Elementor 3.5, which the WP EasyCart widgets are built for. Update Elementor.', 'wp-easycart' ) : __( 'Every WP EasyCart widget and template works with the free Elementor.', 'wp-easycart' ),
+			$too_old ? admin_url( 'plugins.php' ) : '',
+			$too_old ? __( 'Plugins', 'wp-easycart' ) : ''
 		);
 
 		if ( $has_pro ) {
-			$newer_pro = version_compare( ELEMENTOR_PRO_VERSION, $tested_pro, '>' );
 			ecst_elementor_status_row(
 				__( 'Elementor Pro', 'wp-easycart' ),
 				/* translators: %s: version number. */
 				sprintf( __( 'Version %s', 'wp-easycart' ), ELEMENTOR_PRO_VERSION ),
-				$newer_pro ? 'warn' : 'ok',
-				/* translators: %s: version number. */
-				$newer_pro ? sprintf( __( 'Newer than WP EasyCart was tested with ( %s ).', 'wp-easycart' ), $tested_pro ) : __( 'The Theme Builder can show your EasyCart templates on product and category pages.', 'wp-easycart' )
+				'ok',
+				__( 'The Theme Builder can show your EasyCart templates on product and category pages.', 'wp-easycart' )
 			);
 			/* 6.0.2: WP EasyCart's element display conditions register only on the Elementor Pro versions they were written for. */
 			if ( class_exists( 'WP_EasyCart_Elementor_Dynamic' ) && method_exists( 'WP_EasyCart_Elementor_Dynamic', 'conditions_status' ) ) {

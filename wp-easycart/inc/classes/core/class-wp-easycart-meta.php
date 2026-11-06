@@ -1151,20 +1151,33 @@ JS;
 		/**
 		 * See wp_easycart_meta_view_content().
 		 *
+		 * @since 6.0.7 $args: value ( false: no value or currency, the Product Tracking widget's "Value sent" ), category ( a
+		 *              content_category ).
 		 * @param object $product ec_product.
+		 * @param array  $args    value ( bool ), category ( string ).
 		 * @return void
 		 */
-		public static function view_content( $product ) {
+		public static function view_content( $product, $args = array() ) {
 			if ( ! is_object( $product ) || empty( $product->product_id ) || '' === wp_easycart_meta_pixel_id() ) {
 				return;
 			}
+			$args       = wp_parse_args(
+				is_array( $args ) ? $args : array(),
+				array(
+					'value'    => true,
+					'category' => '',
+				)
+			);
 			$product_id = (int) $product->product_id;
 			$data       = array(
 				'content_name' => self::product_name( $product ),
 				'content_ids'  => array( wp_easycart_meta_content_id( $product_id ) ),
 				'content_type' => self::has_variants( $product_id ) ? 'product_group' : 'product',
 			);
-			if ( self::price_visible( $product ) && isset( $product->price ) ) {
+			if ( '' !== (string) $args['category'] ) {
+				$data['content_category'] = (string) $args['category'];
+			}
+			if ( $args['value'] && self::price_visible( $product ) && isset( $product->price ) ) {
 				$data['value']    = round( (float) $product->price, 2 );
 				$data['currency'] = wp_easycart_meta_currency();
 			}

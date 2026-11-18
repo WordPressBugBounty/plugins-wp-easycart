@@ -1110,14 +1110,18 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 			$rows = array(
 				'receipt'  => array( __( 'Order receipt', 'wp-easycart' ), __( 'When an order is placed', 'wp-easycart' ), array( 'order_receipt', 'order' ), '', '', $this->settings_url( 'documents' ), true ),
 				'shipped'  => array( __( 'Shipped', 'wp-easycart' ), __( 'When you mark an order shipped and choose to tell the customer', 'wp-easycart' ), array( 'order_shipped' ), '', '', $this->settings_url( 'documents' ), false ),
-				'refund'   => array( __( 'Refund', 'wp-easycart' ), __( 'When you refund an order', 'wp-easycart' ), array( 'order_refund' ), '', '', '', true ),
+				'refund'   => array( __( 'Refund', 'wp-easycart' ), __( 'After a refund, also one made in Stripe’s dashboard', 'wp-easycart' ), array( 'order_refund' ), 'ec_option_auto_send_refund_email', 'pro', $this->settings_url( 'documents' ), true ), /* 6.0.8: a document of its own; its switch lent from Settings › Admin ( D7 ) */
 				'account'  => array( __( 'Account emails', 'wp-easycart' ), __( 'New account, password reset', 'wp-easycart' ), array( 'account' ), '', '', '', false ),
 				'signup'   => array( __( 'New account alert to you', 'wp-easycart' ), __( 'When a shopper creates an account', 'wp-easycart' ), array( 'store' ), 'ec_option_send_signup_email', '', '', true ),
 				'lowstock' => array( __( 'Low stock alert to you', 'wp-easycart' ), __( 'When an item runs low', 'wp-easycart' ), array( 'store' ), 'ec_option_send_low_stock_emails', '', '', true ),
 				'soldout'  => array( __( 'Sold out alert to you', 'wp-easycart' ), __( 'When an item sells out', 'wp-easycart' ), array( 'store' ), 'ec_option_send_out_of_stock_emails', '', '', true ),
+				'pickup'   => array( __( 'Ready for pickup', 'wp-easycart' ), __( 'When an order is marked Ready for Pickup', 'wp-easycart' ), array( 'pickup_ready', 'pickup_accepted' ), 'ec_option_send_pickup_ready_email', '', $this->settings_url( 'documents' ), false ), /* 6.0.8 */
 				'reviews'  => array( __( 'Review requests', 'wp-easycart' ), __( 'A few days after delivery', 'wp-easycart' ), array( 'review_request', 'review_reminder' ), '', 'pro', admin_url( 'admin.php?page=wp-easycart-products&subpage=reviews&tab=requests' ), false ),
 				'carts'    => array( __( 'Cart reminders', 'wp-easycart' ), __( 'When a shopper leaves without buying', 'wp-easycart' ), array( 'abandoned_cart' ), '', 'pro', admin_url( 'admin.php?page=wp-easycart-rates&subpage=abandon-cart' ), false ),
 			);
+			if ( ! self::takes_pickups() ) {
+				unset( $rows['pickup'] ); /* 6.0.8: only for a store whose customers collect orders */
+			}
 			if ( $subs ) {
 				$rows['renewal'] = array( __( 'Renewal reminder', 'wp-easycart' ), __( 'Before a yearly subscription renews', 'wp-easycart' ), array( 'subscription_renewal_reminder' ), 'ec_option_subscription_renewal_reminder', '', '', false );
 				$rows['trial']   = array( __( 'Trial reminder', 'wp-easycart' ), __( 'Before a free trial ends', 'wp-easycart' ), array( 'subscription_trial_reminder' ), 'ec_option_subscription_trial_reminder', '', '', false );
@@ -1177,8 +1181,13 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 						$last = $sends[ $type ];
 					}
 				}
-				if ( '' !== $email['control'] ) {
-					$control = $this->switch_html( $email['control'], $email['label'] );
+				$locked = ( 'pro' === $email['plan'] && ! $pro );
+				/* 6.0.8: the refund email is Free ( Edit ); sending it after every refund is Pro ( refunding from the order screen is ). */
+				$edit = ( 'refund' === $key && '' !== $email['url'] ) ? ' <a class="ecv2-btn ecv2-btn-sm" href="' . esc_url( $email['url'] ) . '">' . esc_html__( 'Edit', 'wp-easycart' ) . '</a>' : '';
+				if ( '' !== $email['control'] && ! $locked ) {
+					$control = $this->switch_html( $email['control'], 'refund' === $key ? __( 'Email the customer after a refund', 'wp-easycart' ) : $email['label'] ) . $edit;
+				} elseif ( 'refund' === $key ) {
+					$control = '<span class="ecsu-plan">' . esc_html( $this->plan_words( 'pro' ) ) . '</span> ' . $this->pro_button( 'default', '' ) . $edit;
 				} elseif ( 'carts' === $key && $pro ) {
 					$control = $this->cart_delay_html() . ' <a class="ecv2-btn ecv2-btn-sm" href="' . esc_url( $email['url'] ) . '">' . esc_html__( 'Edit', 'wp-easycart' ) . '</a>';
 				} elseif ( 'pro' === $email['plan'] && ! $pro ) {
@@ -1190,7 +1199,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 				}
 				/* translators: %s: a date */
 				$sent  = '' !== $last ? sprintf( __( 'Last sent %s', 'wp-easycart' ), function_exists( 'wp_easycart_admin_date' ) ? wp_easycart_admin_date( strtotime( $last ), 'day' ) : $last ) : __( 'Not sent yet', 'wp-easycart' );
-				$rows .= '<tr data-email="' . esc_attr( $key ) . '"><td><b>' . esc_html( $email['label'] ) . '</b><small>' . esc_html( $email['when'] ) . '</small></td><td class="ecsu-mail-sent">' . esc_html( $sent ) . ( $email['copies'] ? '<small>' . esc_html__( 'You get a copy', 'wp-easycart' ) . '</small>' : '' ) . '</td><td>' . $control . '</td></tr>';
+				$rows .= '<tr data-email="' . esc_attr( $key ) . '"' . ( '' !== $email['control'] ? ' data-ecsu-key="' . esc_attr( $email['control'] ) . '"' : '' ) . '><td><b>' . esc_html( $email['label'] ) . '</b><small>' . esc_html( $email['when'] ) . '</small></td><td class="ecsu-mail-sent">' . esc_html( $sent ) . ( $email['copies'] ? '<small>' . esc_html__( 'You get a copy', 'wp-easycart' ) . '</small>' : '' ) . '</td><td>' . $control . '</td></tr>';
 			}
 			$html  = '<div class="ecsu-scroll"><table class="ecsu-table ecsu-mail-list"><thead><tr><th>' . esc_html__( 'Email', 'wp-easycart' ) . '</th><th>' . esc_html__( 'Last sent', 'wp-easycart' ) . '</th><th><span class="screen-reader-text">' . esc_html__( 'On or off', 'wp-easycart' ) . '</span></th></tr></thead><tbody>' . $rows . '</tbody></table></div>';
 			$html .= '<p class="ecsu-step-note">' . esc_html__( '“You get a copy” goes to the addresses in step 1. Receipts and shipped emails follow their profiles under Settings › Documents.', 'wp-easycart' ) . '</p>';
@@ -1255,6 +1264,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 			$types = array(
 				'receipt'      => __( 'Receipt', 'wp-easycart' ),
 				'shipping'     => __( 'Shipped', 'wp-easycart' ),
+				'refund'       => __( 'Refund', 'wp-easycart' ), /* 6.0.8 */
 				'packing_slip' => __( 'Packing slip', 'wp-easycart' ),
 			);
 			if ( $this->documents_pro() ) {
@@ -1273,7 +1283,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 			if ( ! class_exists( 'wp_easycart_admin_documents' ) || ! class_exists( 'wp_easycart_documents' ) || ! wp_easycart_documents::is_type( $type ) ) {
 				return '';
 			}
-			$order_id = wp_easycart_documents::preview_order_id();
+			$order_id = ( 'refund' === $type && class_exists( 'wp_easycart_refund_email' ) ) ? wp_easycart_refund_email::preview_order_id() : ( ( 'pickup_ready' === $type && class_exists( 'wp_easycart_pickup_ready' ) ) ? wp_easycart_pickup_ready::preview_order_id() : wp_easycart_documents::preview_order_id() ); /* 6.0.8: a refunded order when there is one */
 			if ( $order_id <= 0 ) {
 				return '';
 			}
@@ -1299,6 +1309,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 			$when = array(
 				'receipt'      => __( 'Sent when an order is placed', 'wp-easycart' ),
 				'shipping'     => __( 'Sent when you mark an order shipped', 'wp-easycart' ),
+				'refund'       => __( 'Sent when you refund an order', 'wp-easycart' ),
 				'packing_slip' => __( 'Printed from the order screen', 'wp-easycart' ),
 				'invoice'      => __( 'A PDF for the order', 'wp-easycart' ),
 			);
@@ -1354,6 +1365,9 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 					break;
 				case 'packing_slip':
 					$body = '<rect x="8" y="8" width="18" height="4" rx="1.5" class="is-accent"/><rect x="8" y="18" width="5" height="5" rx="1" class="is-line"/><rect x="16" y="19" width="22" height="3" rx="1.5"/><rect x="8" y="27" width="5" height="5" rx="1" class="is-line"/><rect x="16" y="28" width="18" height="3" rx="1.5"/><rect x="8" y="36" width="5" height="5" rx="1" class="is-line"/><rect x="16" y="37" width="20" height="3" rx="1.5"/>';
+					break;
+				case 'refund':
+					$body = '<rect x="8" y="8" width="12" height="6" rx="1.5" class="is-accent"/>' . $lines . '<path d="M30 40a7 7 0 1 0-7-7" class="is-line"/><path d="M21 31l2 3 3-2" class="is-line"/>';
 					break;
 				case 'invoice':
 					$body = '<rect x="8" y="8" width="14" height="5" rx="1.5" class="is-accent"/><rect x="26" y="8" width="12" height="3" rx="1.5"/>' . $lines . '<rect x="8" y="36" width="30" height="1.5"/><rect x="26" y="40" width="12" height="3" rx="1.5" class="is-accent"/>';
@@ -1512,6 +1526,20 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 		 *
 		 * @return array key => page.
 		 */
+		/**
+		 * Do the store's customers collect orders ( pickup locations, restaurant or preorder items, or an order Ready for Pickup )?
+		 *
+		 * @since 6.0.8
+		 * @return bool
+		 */
+		public static function takes_pickups() {
+			if ( class_exists( 'wp_easycart_admin_order_table' ) && method_exists( 'wp_easycart_admin_order_table', 'store_takes_pickups' ) ) {
+				return wp_easycart_admin_order_table::store_takes_pickups();
+			}
+			global $wpdb;
+			return (bool) get_option( 'ec_option_pickup_enable_locations' ) || (bool) $wpdb->get_var( 'SELECT product_id FROM ec_product WHERE is_restaurant_type = 1 OR is_preorder_type = 1 LIMIT 1' );
+		}
+
 		public static function keys() {
 			return array(
 				'ec_option_order_from_email'              => 'email-setup',
@@ -1531,6 +1559,8 @@ if ( ! class_exists( 'wp_easycart_admin_setup_emails' ) && class_exists( 'wp_eas
 				'ec_option_business_tax_id'               => 'initial-setup',
 				'ec_option_order_pay_links'               => 'documents',
 				'ec_option_pdf_attach_customer'           => '',
+				'ec_option_auto_send_refund_email'        => 'admin', /* 6.0.8 ( D7 ): the Refund row's switch */
+				'ec_option_send_pickup_ready_email'       => 'documents', /* 6.0.8: the Ready for pickup row's switch */
 			);
 		}
 

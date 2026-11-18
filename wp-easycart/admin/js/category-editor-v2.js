@@ -46,6 +46,16 @@ jQuery( function( $ ) {
 		$( '#eccat_redirect_row' ).toggle( changed && !! D.redirects );
 		$( '#eccat_slug_desc' ).text( changed ? ( L.slug_changed || '' ) : ( L.slug_same || '' ) ).toggleClass( 'is-warn', changed );
 	} );
+	/* 6.0.8: Store links gave the page another address ( a fix from the Page address line, store-links-v2.js ): it is saved, so it is
+	 * the address the editor started from now. */
+	$( document ).on( 'ecsl2:fixed', function( e, d ) {
+		if ( ! d || ! d.renamed || 'string' !== typeof d.slug ) { return; }
+		original_slug = d.slug;
+		$( '#eccat_slug' ).val( d.slug );
+		$( '#eccat_redirect_row' ).hide();
+		$( '#eccat_slug_desc' ).text( L.slug_same || '' ).removeClass( 'is-warn' );
+		serp();
+	} );
 	window.eccat = window.eccat || {};
 	eccat.slug_from_name = function() { $( '#eccat_slug' ).val( slugify( $( '#eccat_name' ).val() ) ).trigger( 'input' ); mark_dirty(); };
 

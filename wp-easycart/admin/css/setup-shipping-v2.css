@@ -61,6 +61,13 @@
 .ecsp-amount { display:flex; flex-direction:column; gap:4px; min-width:0; max-width:320px; font-size:13px; color:var(--ecv2-g700); }
 .ecsp-amount > span:first-child { font-weight:600; color:var(--ecv2-g900); }
 .ecsp-amount small { font-size:12px; line-height:1.4; color:var(--ecv2-g600); }
+/* 6.0.8: what checkout does when no carrier prices an address ( the At checkout card, live rates ) */
+.ecsp-fallback { margin-top:16px; padding-top:14px; border-top:1px solid var(--ecv2-g100); }
+.ecsp-fallback-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin:0 0 10px; font-size:13px; color:var(--ecv2-g600); }
+.ecsp-fallback-title b { font-size:13.5px; color:var(--ecv2-g900); }
+.ecsp-fallback .ecsp-fallback-backup { margin-top:12px; padding-top:0; border-top:0; }
+.ecsp-fallback .ecrt-rule-choices { grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
+.ecsu-wrap .ecsp-fallback input#ecsp_backup_label { width:240px; max-width:100%; }
 .ecsp-weights-line.is-warn { color:#92400e; }
 
 /* The test bench */
@@ -152,15 +159,13 @@
 .ecsu-wrap .ecsh-mark-royalmail { background:#da202a; }
 .ecsu-wrap .ecsh-mark-fraktjakt { background:#0b6e4f; }
 
-/* Side drawers: Rates' place, Carriers & labels' carrier details ( a <dialog> at the window's right ) */
-.ecsu-dialog.ecrt-drawer, .ecsu-dialog.ecst-embed-drawer { width:min(620px, calc(100vw - 32px)); max-width:none; height:100vh; max-height:100vh; margin:0 0 0 auto; border-radius:0; flex-direction:column; }
-.ecsu-dialog.ecrt-drawer[open], .ecsu-dialog.ecst-embed-drawer[open] { display:flex; }
-.ecsu-dialog.ecrt-drawer .ecsu-dialog-body, .ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body { flex:1 1 auto; overflow:auto; }
-.ecst-embed-drawer .ecst-embed-drawer-foot { padding:12px 18px; border-top:1px solid var(--ecv2-g200); background:#fff; }
-.ecst-embed-drawer .ecst-group-rows { border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); padding:4px 0; }
-.ecsu-fine.is-drawers .ecst-rows-fine { display:none; }
+/* Side drawers: Rates' place ( a <dialog> at the window's right ). Carriers & labels' carrier details are setup-v2.css's embedded
+   drawers ( 6.0.8: every setup page draws them ). */
+.ecsu-dialog.ecrt-drawer { width:min(620px, calc(100vw - 32px)); max-width:none; height:100vh; max-height:100vh; margin:0 0 0 auto; border-radius:0; flex-direction:column; }
+.ecsu-dialog.ecrt-drawer[open] { display:flex; }
+.ecsu-dialog.ecrt-drawer .ecsu-dialog-body { flex:1 1 auto; overflow:auto; }
 @media ( max-width: 600px ) {
-	.ecsu-dialog.ecrt-drawer, .ecsu-dialog.ecst-embed-drawer { width:100vw; }
+	.ecsu-dialog.ecrt-drawer { width:100vw; }
 }
 
 /* ---- Rates ---- */
@@ -313,8 +318,23 @@
 .ecsc-tracker-state { font-size:12.5px; color:var(--ecv2-g600); }
 .ecsc-tracker.is-active .ecsc-tracker-state { color:#067647; font-weight:600; }
 .ecsc-trackers-go { margin-top:10px !important; padding-left:28px; }
+/* 6.0.8: Use your boxes for live rates, and what it does for the store now. */
+.ecsc-livebox { margin:0 0 14px; }
+.ecsc-livebox-note { margin:8px 0 0; padding:12px 14px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); background:#fff; }
+.ecsc-livebox-note.is-on { border-color:#abefc6; background:#f6fef9; }
+.ecsc-livebox-note.is-tip { border-color:#b2ddff; background:#f5faff; }
+.ecsc-livebox-note.is-warn { border-color:#fedf89; background:#fffbeb; }
+.ecsc-livebox-note p { margin:0; }
+.ecsc-livebox-title { display:flex; align-items:flex-start; gap:8px; font-size:14px; line-height:1.4; color:var(--ecv2-g900); }
+.ecsc-livebox-mark { flex:0 0 auto; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; }
+.ecsc-livebox-note.is-on .ecsc-livebox-mark { background:#dcfce7; color:#166534; }
+.ecsc-livebox-note.is-tip .ecsc-livebox-mark { background:#d1e9ff; color:#175cd3; }
+.ecsc-livebox-note.is-warn .ecsc-livebox-mark { background:#fef0c7; color:#93370d; }
+.ecsc-livebox-text { margin-top:4px !important; padding-left:28px; font-size:13px; line-height:1.5; color:var(--ecv2-g800); }
+.ecsc-livebox-note.is-warn .ecsc-livebox-text { color:#7a2e0e; }
 @media ( max-width: 600px ) {
 	.ecsc-trackers-text, .ecsc-trackers-go { padding-left:0; }
+	.ecsc-livebox-text { padding-left:0; }
 	.ecsc-tracker-list { margin-left:0; }
 }
 .ecsc-origin-go { justify-content:space-between; }

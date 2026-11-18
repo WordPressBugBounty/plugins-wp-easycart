@@ -124,6 +124,37 @@ if ( $document->show( 'billing' ) ) {
 }
 $ed::address_cards( $ec_ps_cards, ( $document->show( 'email' ) && '' !== (string) $ec_ps_order->user_email ) ? esc_html( $ec_ps_order->user_email ) : '' );
 
+/* 6.0.8 ( the restaurant orders plan's 0b ): an order the customer collects says where and when, so it is packed for the right counter. */
+$ec_ps_pickup = class_exists( 'wp_easycart_order_pickup' ) ? wp_easycart_order_pickup::details( $ec_ps_order ) : null;
+if ( $ec_ps_pickup ) {
+	$ec_ps_when = '';
+	if ( 'restaurant' === $ec_ps_pickup['kind'] ) {
+		$ec_ps_when = wp_easycart_order_pickup::time_text( $ec_ps_order, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
+	} elseif ( 'preorder' === $ec_ps_pickup['kind'] && '' !== wp_easycart_pickup::text( $ec_ps_order->pickup_date, 'Y' ) ) {
+		$ec_ps_when = wp_easycart_pickup::text( $ec_ps_order->pickup_date, apply_filters( 'wp_easycart_pickup_date_placeholder_format', 'F d, Y g:i A' ) ) . ' - ' . wp_easycart_pickup::text( $ec_ps_order->pickup_date, apply_filters( 'wp_easycart_pickup_time_close_placeholder_format', 'g:i A' ), ' +1 hour' );
+	}
+	$ec_ps_rows = array();
+	if ( $ec_ps_pickup['location'] ) {
+		$ec_ps_rows[] = array(
+			'label' => esc_html__( 'Pickup at', 'wp-easycart' ),
+			'value' => esc_html( implode( ' · ', array_filter( array( $ec_ps_pickup['location']['name'], $ec_ps_pickup['location']['address'] ), 'strlen' ) ) ),
+		);
+	}
+	if ( '' !== $ec_ps_when ) {
+		$ec_ps_rows[] = array(
+			'label' => esc_html__( 'Pickup time', 'wp-easycart' ),
+			'value' => esc_html( $ec_ps_when ),
+		);
+	}
+	if ( $ec_ps_rows ) {
+		$ed::section_start( array( 'top' => 0 ) );
+		$ed::card_start( array( 'padding' => '10px 16px' ) );
+		$ed::key_values( $ec_ps_rows );
+		$ed::card_end();
+		$ed::section_end();
+	}
+}
+
 /* Shipping method, carrier, tracking */
 if ( $document->show( 'tracking' ) && ( '' !== trim( (string) $ec_ps_order->shipping_method ) || '' !== trim( (string) $ec_ps_order->tracking_number ) ) ) {
 	$ed::section_start( array( 'top' => 0 ) );

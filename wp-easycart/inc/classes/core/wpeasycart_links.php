@@ -309,6 +309,8 @@ class wpeasycart_links {
 			return $this->build_atts( apply_filters( 'wp_easycart_account_subscriptions_link', $this->account_page . $this->permalink_divider_account . 'ec_page=subscriptions' ), $atts );
 		} else if ( 'subscription_details' == $key ) {
 			return $this->build_atts( apply_filters( 'wp_easycart_account_subscription_details_link', $this->account_page . $this->permalink_divider_account . 'ec_page=subscription_details' ), $atts );
+		} else if ( 'bookings' == $key ) { // 6.0.8: My Account's Bookings page.
+			return $this->build_atts( apply_filters( 'wp_easycart_account_bookings_link', $this->account_page . $this->permalink_divider_account . 'ec_page=bookings' ), $atts );
 		} else if ( 'payment_methods' == $key ) {
 			return $this->build_atts( apply_filters( 'wp_easycart_account_payment_methods_link', $this->account_page . $this->permalink_divider_account . 'ec_page=payment_methods' ), $atts );
 		} else if ( 'logout' == $key ) {

@@ -1721,7 +1721,7 @@ if ( ! class_exists( 'wp_easycart_abilities_setup' ) ) :
 				$b['brand'] = (string) $in['brand'];
 			}
 			if ( ! empty( $in['modifiers'] ) ) {
-				$b['mods'] = array_map( 'intval', (array) $in['modifiers'] );
+				$b['mods'] = array_values( array_unique( array_map( 'intval', (array) $in['modifiers'] ) ) ); /* each once, as before 6.0.8 */
 			}
 			$picked_up   = ! empty( $kind['base'] ) && in_array( $kind['base'], array( 'preorder', 'restaurant' ), true );
 			$not_ships   = $picked_up ? __( 'is picked up', 'wp-easycart' ) : ( $b['ships'] ? '' : __( 'doesn’t ship', 'wp-easycart' ) );

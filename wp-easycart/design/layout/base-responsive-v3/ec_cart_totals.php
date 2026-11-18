@@ -114,8 +114,9 @@
 		</div>
 	<?php }?>
 <?php }?>
+<?php if ( class_exists( 'wp_easycart_booking_deposits' ) ) { wp_easycart_booking_deposits::print_totals_rows( $this ); /* 6.0.8: a booking's deposit, the rest paid later */ } ?>
 <div class="ec_cart_price_row ec_order_total">
-	<div class="ec_cart_price_row_label"><?php echo wp_easycart_language( )->get_text( 'cart_totals', 'cart_totals_grand_total' )?></div>
+	<div class="ec_cart_price_row_label"><?php echo ( class_exists( 'wp_easycart_booking_deposits' ) && ! empty( $this->order_totals->due_later_total ) ) ? wp_kses_post( wp_easycart_booking_cart::text( 'deposit_due_today' ) ) : wp_easycart_language( )->get_text( 'cart_totals', 'cart_totals_grand_total' ); ?></div>
 	<div class="ec_cart_price_row_total" id="ec_cart_total"><?php echo esc_attr( $this->get_grand_total( ) ); ?></div>
 	<div class="ec_cart_price_row_loader">
 		<div class="ec_cart_price_animate_pulse">

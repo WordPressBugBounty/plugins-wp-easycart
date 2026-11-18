@@ -232,7 +232,7 @@ if ( ! class_exists( 'wp_easycart_records' ) ) :
 			 * @param array  $record Record.
 			 * @param string $type   order, order_line, shipment, order_status, customer, customer_role, subscriber,
 			 *                       subscription, subscription_change, subscription_plan, product, variation, category,
-			 *                       manufacturer, option_set, abandoned_cart, review, withdrawal, download or stock_change.
+			 *                       manufacturer, option_set, abandoned_cart, review, withdrawal, download, stock_change or booking.
 			 * @param mixed  $row    The row it was built from.
 			 */
 			$record = apply_filters( 'wp_easycart_record', $record, $type, $row );
@@ -488,13 +488,26 @@ if ( ! class_exists( 'wp_easycart_records' ) ) :
 		}
 
 		/**
-		 * When and where the customer collects a restaurant or preorder order, or null for an order that ships ( Free Local
-		 * Pickup is the shipping method ). The time is the store's wall clock, written with its offset.
+		 * When and where the customer collects a restaurant, preorder or Free Local Pickup order, or null for an order that ships.
+		 * The time is the store's wall clock, written with its offset.
+		 *
+		 * 6.0.8 ( the restaurant orders plan's 0b ): Free Local Pickup orders are kind local ( they read as shipped before ), and
+		 * location names the pickup location ( id, name, address, phone, email ) or is null.
 		 *
 		 * @param object $row Order row.
-		 * @return array|null kind ( restaurant | preorder ), at ( ISO 8601 with the store's offset, or null ), asap, location_id.
+		 * @return array|null kind ( restaurant | preorder | local ), at ( ISO 8601 with the store's offset, or null ), asap, location_id,
+		 *                    location.
 		 */
 		public static function pickup( $row ) {
+			if ( class_exists( 'wp_easycart_order_pickup' ) ) {
+				$details = wp_easycart_order_pickup::details( $row );
+				if ( ! $details ) {
+					return null;
+				}
+				/* asap as it always read ( the column ), local pickup none. */
+				$details['asap'] = 'local' !== $details['kind'] && 1 === (int) self::col( $row, 'pickup_asap', 0 );
+				return $details;
+			}
 			if ( ! empty( $row->includes_restaurant_type ) ) {
 				$kind  = 'restaurant';
 				$value = (string) self::col( $row, 'pickup_time' );
@@ -653,8 +666,52 @@ if ( ! class_exists( 'wp_easycart_records' ) ) :
 					'provider' => sanitize_key( $provider ),
 					'status'   => sanitize_key( (string) self::col( $line, 'fulfillment_status' ) ),
 				) : null,
+				'form'              => self::order_line_form( $line ),
 			);
 			return self::done( $record, 'order_line', $line );
+		}
+
+		/**
+		 * An order line's product form ( 6.0.8 ): the form plugin, the form, its entry and the answers as the order keeps them
+		 * ( a file by its name, never where it is kept ), or null.
+		 *
+		 * @param object $line ec_orderdetail row.
+		 * @return array|null provider, form_id, title, entry_id, entry_state, price_each, price_once, answers ( label, value, type,
+		 *                    is_file, customer: shown to the customer ).
+		 */
+		public static function order_line_form( $line ) {
+			if ( ! class_exists( 'wp_easycart_product_forms' ) || ! method_exists( 'wp_easycart_product_forms', 'order_forms' ) || ! wp_easycart_product_forms::has_orders() ) {
+				return null;
+			}
+			$order_id       = (int) self::col( $line, 'order_id', 0 );
+			$orderdetail_id = (int) self::col( $line, 'orderdetail_id', 0 );
+			$forms          = wp_easycart_product_forms::order_forms( $order_id );
+			$rows           = wp_easycart_product_forms::order_rows( $order_id );
+			$form           = isset( $forms[ $orderdetail_id ] ) ? $forms[ $orderdetail_id ] : null;
+			$answers        = array();
+			foreach ( isset( $rows[ $orderdetail_id ] ) ? $rows[ $orderdetail_id ] : array() as $row ) {
+				$show_on   = array_filter( explode( ',', (string) $row->show_on ) );
+				$answers[] = array(
+					'label'    => self::text( $row->field_label ),
+					'value'    => self::text( $row->display_value ),
+					'type'     => sanitize_key( (string) $row->field_type ),
+					'is_file'  => 'file' === (string) $row->field_type,
+					'customer' => (bool) array_intersect( wp_easycart_product_forms::SURFACES['customer'], $show_on ),
+				);
+			}
+			if ( ! $form && ! $answers ) {
+				return null;
+			}
+			return array(
+				'provider'    => $form ? sanitize_key( (string) $form->provider ) : '',
+				'form_id'     => $form ? (string) $form->form_id : '',
+				'title'       => $form ? self::text( $form->form_title ) : '',
+				'entry_id'    => ( $form && '' !== (string) $form->entry_id ) ? (string) $form->entry_id : null,
+				'entry_state' => $form ? sanitize_key( (string) $form->entry_state ) : '',
+				'price_each'  => self::money( $form ? $form->price_each : 0 ),
+				'price_once'  => self::money( $form ? $form->price_once : 0 ),
+				'answers'     => $answers,
+			);
 		}
 
 		/**
@@ -1789,6 +1846,118 @@ if ( ! class_exists( 'wp_easycart_records' ) ) :
 				'handled_by'      => (int) $row->handled_by,
 			);
 			return self::done( $record, 'withdrawal', $row );
+		}
+
+		// Bookings.
+
+		/**
+		 * A booking as other systems read it ( 6.0.8, bookings PR 9d: the WP EasyCart API's /bookings and its booking events ). Times
+		 * in UTC ( ec_booking keeps them so ), the price in the store's base currency, the people by type, who or what it is with, the
+		 * guests named with their answers and check-in, a repeating appointment's place in its series, what paid for it ( a class pass,
+		 * a member's price ). Never the hold's cart or checkout session, the calendar's uid, the staff note or the details' internals.
+		 *
+		 * @param int|object $booking Booking id or ec_booking row.
+		 * @return array|null
+		 */
+		public static function booking( $booking ) {
+			global $wpdb;
+			if ( ! class_exists( 'wp_easycart_bookings' ) || ! wp_easycart_bookings::ready() ) {
+				return null;
+			}
+			$row = is_object( $booking ) ? $booking : wp_easycart_bookings::get( (int) $booking );
+			if ( ! $row || empty( $row->booking_id ) ) {
+				return null;
+			}
+			$product  = wp_easycart_bookings::product_row( (int) $row->product_id );
+			$settings = wp_easycart_bookings::settings( $product );
+			$names    = array();
+			foreach ( (array) $settings['people'] as $type ) {
+				$names[ $type['key'] ] = wp_strip_all_tags( wp_easycart_language()->convert_text( (string) $type['name'] ) );
+			}
+			$people = array();
+			foreach ( wp_easycart_bookings::people( $row ) as $key => $count ) {
+				$people[] = array(
+					'type'  => (string) $key,
+					'name'  => isset( $names[ $key ] ) ? $names[ $key ] : (string) $key,
+					'count' => (int) $count,
+				);
+			}
+			$resources = array();
+			$uses      = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT u.resource_id, r.name, r.kind FROM ec_booking_use u LEFT JOIN ec_booking_resource r ON r.resource_id = u.resource_id WHERE u.booking_id = %d AND u.resource_id > 0 ORDER BY u.use_id', (int) $row->booking_id ) );
+			if ( (int) $row->session_id ) {
+				/* A class's leader is the session's, not a use. */
+				$uses = array_merge( $uses, (array) $wpdb->get_results( $wpdb->prepare( 'SELECT s.resource_id, r.name, r.kind FROM ec_booking_session s INNER JOIN ec_booking_resource r ON r.resource_id = s.resource_id WHERE s.session_id = %d AND s.resource_id > 0', (int) $row->session_id ) ) );
+			}
+			foreach ( $uses as $use ) {
+				$resources[] = array(
+					'id'   => (int) $use->resource_id,
+					'name' => self::text( $use->name ),
+					'kind' => sanitize_key( (string) $use->kind ),
+				);
+			}
+			$checked = array();
+			$first   = null;
+			foreach ( wp_easycart_bookings::attendees( (int) $row->booking_id ) as $attendee ) {
+				$checked[ (int) $attendee->attendee_id ] = $attendee->checked_in_at ? (string) $attendee->checked_in_at : '';
+				if ( $attendee->checked_in_at && ( null === $first || (string) $attendee->checked_in_at < $first ) ) {
+					$first = (string) $attendee->checked_in_at;
+				}
+			}
+			$guests = array();
+			foreach ( wp_easycart_bookings::guests( $row ) as $guest ) {
+				$guests[] = array(
+					'name'          => self::text( $guest['name'] ),
+					'type'          => (string) $guest['type'],
+					'answers'       => $guest['answers'],
+					'waiver_signed' => '' !== (string) $guest['waiver_name'],
+					'checked_in_at' => ! empty( $checked[ (int) $guest['id'] ] ) ? self::iso( self::utc_time( $checked[ (int) $guest['id'] ] ) ) : null,
+				);
+			}
+			$details = json_decode( (string) $row->details, true );
+			$details = is_array( $details ) ? $details : array();
+			$series  = null;
+			if ( '' !== (string) $row->series_key ) {
+				$series = array(
+					'id'    => (string) $row->series_key,
+					'every' => isset( $details['repeat']['every'] ) ? (int) $details['repeat']['every'] : null,
+					'index' => isset( $details['repeat']['index'] ) ? (int) $details['repeat']['index'] : null,
+					'count' => isset( $details['repeat']['count'] ) ? (int) $details['repeat']['count'] : null,
+				);
+			}
+			$all_day = 'stay' === $settings['model'] || ( 'rental' === $settings['model'] && in_array( $settings['unit'], array( 'day', 'week' ), true ) );
+			$record  = array(
+				'id'              => (int) $row->booking_id,
+				'status'          => sanitize_key( (string) $row->status ),
+				'product_id'      => (int) $row->product_id,
+				'product_name'    => $product ? self::text( $product->title ) : '',
+				'kind'            => (string) $settings['model'],
+				'session_id'      => (int) $row->session_id > 0 ? (int) $row->session_id : null,
+				'location_id'     => (int) $row->location_id,
+				/* ec_booking keeps its times in UTC ( gmdate() ). */
+				'starts_at'       => self::iso( self::utc_time( $row->starts_at ) ),
+				'ends_at'         => self::iso( self::utc_time( $row->ends_at ) ),
+				'all_day'         => $all_day,
+				'when'            => wp_strip_all_tags( wp_easycart_bookings::when_text( $row, $settings ) ),
+				'places'          => (int) $row->places,
+				'people'          => $people,
+				'price'           => self::money( $row->price ),
+				'currency'        => self::base_currency(),
+				'order_id'        => (int) $row->order_id > 0 ? (int) $row->order_id : null,
+				'order_line_id'   => (int) $row->orderdetail_id > 0 ? (int) $row->orderdetail_id : null,
+				'customer_id'     => (int) $row->user_id,
+				'name'            => self::text( $row->name ),
+				'email'           => self::text( $row->email ),
+				'source'          => sanitize_key( (string) $row->source ),
+				'resources'       => $resources,
+				'guests'          => $guests,
+				'checked_in_at'   => null !== $first ? self::iso( self::utc_time( $first ) ) : null,
+				'series'          => $series,
+				'paid_with'       => isset( $details['pay']['kind'] ) ? sanitize_key( (string) $details['pay']['kind'] ) : null,
+				'hold_expires_at' => in_array( (string) $row->status, array( 'held', 'requested' ), true ) && $row->hold_expires_at ? self::iso( self::utc_time( $row->hold_expires_at ) ) : null,
+				'created_at'      => self::iso( self::utc_time( $row->created_at ) ),
+				'modified_at'     => self::iso( self::utc_time( $row->changed_at ? $row->changed_at : $row->created_at ) ),
+			);
+			return self::done( $record, 'booking', $row );
 		}
 
 		// Downloads.

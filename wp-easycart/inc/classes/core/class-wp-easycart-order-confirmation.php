@@ -286,7 +286,8 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 		}
 
 		/**
-		 * A line's picture ( the one the order saved ), or ''.
+		 * A line's picture ( the one the order saved ), or ''. 6.0.8: the copy of it a 60–64px line needs
+		 * ( wp_easycart_product_photos ), not the 1024px copy the order saved.
 		 *
 		 * @param object $detail ec_orderdetail.
 		 * @return string Address.
@@ -300,10 +301,10 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 				return '';
 			}
 			if ( 0 === strpos( $image, '//' ) ) {
-				return ( is_ssl() ? 'https:' : 'http:' ) . $image;
+				$image = ( is_ssl() ? 'https:' : 'http:' ) . $image;
 			}
 			if ( 0 === strpos( $image, 'http://' ) || 0 === strpos( $image, 'https://' ) ) {
-				return $image;
+				return class_exists( 'wp_easycart_product_photos' ) ? wp_easycart_product_photos::src( $image, 'line' ) : $image;
 			}
 			if ( false !== strpos( $image, '/' ) || false !== strpos( $image, '\\' ) || false !== strpos( $image, '..' ) ) {
 				return '';
@@ -592,6 +593,11 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 		 * @param object $order ec_orderdisplay.
 		 */
 		public static function print_payment( $order ) {
+			/* 6.0.8: a booking request is paid once the store accepts it ( D7 ): no bank details or pay link yet. */
+			if ( is_object( $order ) && class_exists( 'wp_easycart_booking_cart' ) && wp_easycart_booking_cart::order_waiting( (int) $order->order_id ) ) {
+				echo '<section class="ec_order_success_card ec_order_success_payment ec_order_success_request"><h3 class="ec_order_success_card_title">' . esc_html( self::text( 'elementor_checkout', 'confirmation_payment', 'How to pay' ) ) . '</h3><div class="ec_order_success_payment_text">' . wp_kses_post( wp_easycart_booking_cart::request_text() ) . '</div></section>';
+				return;
+			}
 			if ( ! is_object( $order ) || ! empty( $order->is_approved ) || 'manual_bill' !== (string) $order->payment_method || ! get_option( 'ec_option_use_direct_deposit' ) ) {
 				return;
 			}

@@ -123,6 +123,15 @@ if ( ! class_exists( 'wp_easycart_product_schema' ) ) :
 			}
 			self::$printed[ $id ] = true;
 			$data = self::build( $product );
+			/**
+			 * The product page's markup, after build() ( 6.0.8: a sessions product's upcoming sessions as Events,
+			 * wp_easycart_booking_schema ). The Google product feed reads build() and never this.
+			 *
+			 * @since 6.0.8
+			 * @param array|null $data    Markup ( null = none ).
+			 * @param object     $product ec_product.
+			 */
+			$data = apply_filters( 'wp_easycart_product_schema_page', $data, $product );
 			if ( ! $data ) {
 				return;
 			}

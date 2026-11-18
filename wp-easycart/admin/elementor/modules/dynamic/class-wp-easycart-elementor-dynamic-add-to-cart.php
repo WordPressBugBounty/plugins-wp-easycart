@@ -199,6 +199,10 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Dynamic_Add_To_Cart' ) ) :
 			if ( apply_filters( 'wp_easycart_catalog_display', get_option( 'ec_option_display_as_catalog' ) ) ) {
 				return false;
 			}
+			/* 6.0.8: sold out where the shopper picks up ( the product page says so ). */
+			if ( method_exists( $product, 'sold_out_here' ) && '' !== $product->sold_out_here() ) {
+				return false;
+			}
 			/* A product the shopper's chosen pickup location does not carry. */
 			if ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) && method_exists( $product, 'at_current_location' ) && ! $product->at_current_location() ) {
 				return false;

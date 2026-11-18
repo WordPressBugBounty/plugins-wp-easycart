@@ -1167,8 +1167,14 @@ class ec_square extends ec_gateway{
 		return true;
 	}
 
+	/**
+	 * Renew the access token of the account in use.
+	 *
+	 * @return bool Whether Square gave a new access token ( 6.0.8; nothing read the answer before ).
+	 */
 	function renew_token( ){
 
+		$renewed = false;
 		$access_token = ( get_option( 'ec_option_square_is_sandbox' ) ) ? get_option( 'ec_option_square_sandbox_access_token' ) : get_option( 'ec_option_square_access_token' );
 		$location_id = ( get_option( 'ec_option_square_is_sandbox' ) ) ? get_option( 'ec_option_square_sandbox_location_id' ) : get_option( 'ec_option_square_location_id' );
 		$refresh_token = ( get_option( 'ec_option_square_is_sandbox' ) ) ? get_option( 'ec_option_square_sandbox_refresh_token' ) : get_option( 'ec_option_square_refresh_token' );
@@ -1189,6 +1195,7 @@ class ec_square extends ec_gateway{
 			if( isset( $response_obj->access_token ) && $response_obj->access_token && strlen( $response_obj->access_token ) > 0 ){
 				$access_token = preg_replace( "/[^A-Za-z0-9 \-\._\~\+\/]/", '', $response_obj->access_token );
 				( get_option( 'ec_option_square_is_sandbox' ) ) ? update_option( 'ec_option_square_sandbox_access_token', $access_token ) : update_option( 'ec_option_square_access_token', $access_token );
+				$renewed = '' !== $access_token;
 			}
 
 			if( isset( $response_obj->expires_at ) && $response_obj->expires_at && strlen( $response_obj->expires_at ) > 0 ){
@@ -1201,6 +1208,7 @@ class ec_square extends ec_gateway{
 				( get_option( 'ec_option_square_is_sandbox' ) ) ? update_option( 'ec_option_square_sandbox_refresh_token', $refresh_token ) : update_option( 'ec_option_square_refresh_token', $refresh_token );
 			}
 		}
+		return $renewed;
 	}
 
 	function get_modifiers( $cursor = false, $depth = 0 ){
@@ -1554,7 +1562,7 @@ class ec_square extends ec_gateway{
 				$optionitem_name = $object->item_data->variations[$i]->item_variation_data->name;
 				$optionitem_square_id = $object->item_data->variations[$i]->id;
 				$initially_selected = false;
-				$sort_order = $object->item_data->variations[$i]->item_variation_data->ordinal;
+				$sort_order = isset( $object->item_data->variations[$i]->item_variation_data->ordinal ) ? (int) $object->item_data->variations[$i]->item_variation_data->ordinal : $i;
 				$wpdb->query( $wpdb->prepare( "INSERT INTO ec_optionitem( optionitem_name, optionitem_price, optionitem_initially_selected, optionitem_order, option_id, square_id ) VALUES( %s, 0, %d, %d, %d, %s )", $optionitem_name, $initially_selected, $sort_order, $option_id, $optionitem_square_id ) );
 			}
 
@@ -1637,7 +1645,7 @@ class ec_square extends ec_gateway{
 			$optionitem_name = $object->item_data->variations[$i]->item_variation_data->name;
 			$optionitem_square_id = $object->item_data->variations[$i]->id;
 			$initially_selected = false;
-			$sort_order = $object->item_data->variations[$i]->item_variation_data->ordinal;
+			$sort_order = isset( $object->item_data->variations[$i]->item_variation_data->ordinal ) ? (int) $object->item_data->variations[$i]->item_variation_data->ordinal : $i;
 			if( $optionitem ){
 				$wpdb->query( $wpdb->prepare( "UPDATE ec_optionitem SET optionitem_name = %s, optionitem_price = 0, optionitem_initially_selected = %d, optionitem_order = %d, option_id = %d WHERE square_id = %s", $optionitem_name, $initially_selected, $sort_order, $option->option_id, $optionitem_square_id ) );
 			} else {
@@ -1781,7 +1789,26 @@ class ec_square extends ec_gateway{
 		return array( 'success' => 'category-updated' );
 	}
 
-	function insert_product( $object, $sync = true, $sync_inventory = true, $skip_existing = false ){
+	/**
+	 * A Square item as a product: the product linked to the item updated, else ( 6.0.8, #907 ) a store product with the item's SKU
+	 * linked to it, else a new product. The importer and WP EasyCart PRO's hourly sync both come here.
+	 *
+	 * @param object $object         Square ITEM.
+	 * @param bool   $sync           Update a product already linked to the item.
+	 * @param bool   $sync_inventory Copy Square's stock.
+	 * @param bool   $skip_existing  Leave a product already linked to the item alone.
+	 * @param array  $args           6.0.8: link_sku ( bool, default link_by_sku_on() ), link_takes ( stock | all, default link_takes() ).
+	 * @return array|null success product-skipped | product-linked | product-inserted ( with note, sku, count ), or update_product()'s answer.
+	 */
+	function insert_product( $object, $sync = true, $sync_inventory = true, $skip_existing = false, $args = array() ){
+		$args = wp_parse_args(
+			(array) $args,
+			array(
+				'link_sku'   => self::link_by_sku_on(),
+				'link_takes' => self::link_takes(),
+			)
+		);
+		$takes = ( 'all' === $args['link_takes'] ) ? 'all' : 'stock';
 		if ( $this->allowed_at_location( $object ) && !$object->is_deleted ) {
 			global $wpdb;
 			$square_id = $object->id;
@@ -1793,7 +1820,29 @@ class ec_square extends ec_gateway{
 				if( $skip_existing || ! $sync ){
 					return array( 'success' => 'product-skipped' );
 				}
+				/* 6.0.8 ( #907 ): a store product linked by SKU while the store keeps its own listings takes Square's stock only, on every sync. */
+				if ( 'stock' === $takes && self::is_stock_only_link( $product->product_id ) ) {
+					return $this->update_stock_only( $object, $product, $sync_inventory );
+				}
 				return $this->update_product( $object, $product, $sync_inventory );
+			}
+
+			/* 6.0.8 ( #907, a store with 193 products added a Square Terminal: the import added B66P04-1 beside its own B66P04 ): no product
+			 * is linked to the item, so a store product with its SKU that is linked to no Square item is linked to it, once; from then on
+			 * the lookup above finds it. A SKU on two or more of the store's products, or an item with several variations, is never guessed:
+			 * the item comes in as a new product, as before, and the answer says why ( the importer's report ). */
+			$sku_note = '';
+			$sku_match = null;
+			if ( ! empty( $args['link_sku'] ) ) {
+				$sku_match = $this->sku_match( $object );
+				if ( 'link' === $sku_match['state'] ) {
+					$linked = $this->link_product( $object, $sku_match, $sync_inventory, $takes );
+					if ( $linked ) {
+						return $linked;
+					}
+				} elseif ( in_array( $sku_match['state'], array( 'conflict', 'several', 'variations' ), true ) ) {
+					$sku_note = $sku_match['state'];
+				}
 			}
 
 			$location_id = $this->payment_location_id();
@@ -1952,7 +2001,217 @@ class ec_square extends ec_gateway{
 					}
 				}
 			}
+			/* 6.0.8: what was made, and why no store product was linked by SKU ( conflict | several | variations ). */
+			return array(
+				'success'    => 'product-inserted',
+				'product_id' => (int) $product_id,
+				'note'       => $sku_note,
+				'sku'        => ( $sku_match && '' !== $sku_note ) ? $sku_match['sku'] : '',
+				'count'      => ( $sku_match && '' !== $sku_note ) ? (int) $sku_match['count'] : 0,
+			);
 		}
+		return null;
+	}
+
+	/**
+	 * Link store products to Square items with the same SKU ( 6.0.8, #907 ): ec_option_square_link_by_sku, on unless saved as 0
+	 * ( the import's choice saves it; WP EasyCart PRO's hourly product sync follows it ).
+	 *
+	 * @since 6.0.8
+	 * @return bool
+	 */
+	public static function link_by_sku_on() {
+		return '0' !== (string) get_option( 'ec_option_square_link_by_sku', '1' );
+	}
+
+	/**
+	 * What a store product linked by SKU takes from Square ( 6.0.8, #907 ): stock ( the link and the stock count only, so its title,
+	 * description, price, pictures and categories stay the store's; the default ) | all ( everything, as an imported product ).
+	 * ec_option_square_link_takes; filter wp_easycart_square_link_takes.
+	 *
+	 * @since 6.0.8
+	 * @return string stock | all
+	 */
+	public static function link_takes() {
+		$takes = (string) apply_filters( 'wp_easycart_square_link_takes', (string) get_option( 'ec_option_square_link_takes', 'stock' ) );
+		return ( 'all' === $takes ) ? 'all' : 'stock';
+	}
+
+	/**
+	 * The store products linked to Square items by SKU ( option wp_easycart_square_sku_links: product id => sku, item, at ).
+	 *
+	 * @since 6.0.8
+	 * @return array
+	 */
+	public static function sku_links() {
+		$links = get_option( 'wp_easycart_square_sku_links', array() );
+		return is_array( $links ) ? $links : array();
+	}
+
+	/**
+	 * A product linked by SKU that takes Square's stock only ( link_takes() stock ): every sync updates its stock alone, and the
+	 * product editor leaves its details to the store ( wp_easycart_product_lock::square_manages() ).
+	 *
+	 * @since 6.0.8
+	 * @param int $product_id Product.
+	 * @return bool
+	 */
+	public static function is_stock_only_link( $product_id ) {
+		if ( 'stock' !== self::link_takes() ) {
+			return false;
+		}
+		$links = self::sku_links();
+		return isset( $links[ (int) $product_id ] );
+	}
+
+	/**
+	 * The SKUs of an item's variations the location sells.
+	 *
+	 * @since 6.0.8
+	 * @param object $object Square ITEM.
+	 * @return array variations ( count ), skus ( unique, trimmed, never empty ).
+	 */
+	public function item_skus( $object ) {
+		$count = 0;
+		$skus  = array();
+		foreach ( ( isset( $object->item_data->variations ) && is_array( $object->item_data->variations ) ) ? $object->item_data->variations : array() as $variation ) {
+			if ( ! is_object( $variation ) || ! empty( $variation->is_deleted ) || ! $this->allowed_at_location( $variation ) ) {
+				continue;
+			}
+			++$count;
+			$sku = isset( $variation->item_variation_data->sku ) ? trim( (string) $variation->item_variation_data->sku ) : '';
+			if ( '' !== $sku ) {
+				$skus[ strtolower( $sku ) ] = $sku;
+			}
+		}
+		return array(
+			'variations' => $count,
+			'skus'       => array_values( $skus ),
+		);
+	}
+
+	/**
+	 * The store product a Square item no product is linked to should be linked to by SKU ( 6.0.8, #907 ).
+	 *
+	 * - link: one store product, linked to no Square item, has the SKU of the item's only variation, and has no variation rows
+	 * - none: no SKU, or no unlinked product has it ( a product of that SKU linked to another item counts as none )
+	 * - conflict: two or more unlinked products have it
+	 * - several: the item has several variations and an unlinked product has one of their SKUs ( not linked yet )
+	 * - variations: the store product has variation rows ( not linked: its stock is counted per variation )
+	 *
+	 * @since 6.0.8
+	 * @param object $object Square ITEM.
+	 * @return array state, product ( row for link ), sku, count ( products with the SKU ).
+	 */
+	public function sku_match( $object ) {
+		global $wpdb;
+		$out  = array( 'state' => 'none', 'product' => null, 'sku' => '', 'count' => 0 );
+		$item = $this->item_skus( $object );
+		if ( ! $item['skus'] ) {
+			return $out;
+		}
+		$holders = implode( ', ', array_fill( 0, count( $item['skus'] ), '%s' ) );
+		$rows    = (array) $wpdb->get_results( $wpdb->prepare( "SELECT product_id, post_id, option_id_1, model_number FROM ec_product WHERE model_number IN ( $holders ) AND ( square_id = '' OR square_id IS NULL )", $item['skus'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- one %s per SKU.
+		if ( ! $rows ) {
+			return $out;
+		}
+		$out['sku']   = (string) $rows[0]->model_number;
+		$out['count'] = count( $rows );
+		if ( $item['variations'] > 1 ) {
+			$out['state'] = 'several';
+			return $out;
+		}
+		if ( count( $rows ) > 1 ) {
+			$out['state'] = 'conflict';
+			return $out;
+		}
+		if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_optionitemquantity WHERE product_id = %d', (int) $rows[0]->product_id ) ) > 0 ) {
+			$out['state'] = 'variations';
+			return $out;
+		}
+		$out['state']   = 'link';
+		$out['product'] = $rows[0];
+		return $out;
+	}
+
+	/**
+	 * Link a store product to a Square item by SKU ( 6.0.8, #907 ), once: its square_id is set only while it has none ( two items
+	 * can never claim one product ), the link is remembered ( sku_links() ), then the product takes Square's stock only or
+	 * everything ( update_product() ), as the store chose. Action wp_easycart_square_product_linked( $product_id, $item_id, $sku, $takes ).
+	 *
+	 * @since 6.0.8
+	 * @param object $object         Square ITEM.
+	 * @param array  $match          sku_match()'s answer ( state link ).
+	 * @param bool   $sync_inventory Copy Square's stock.
+	 * @param string $takes          stock | all.
+	 * @return array|null product-linked, or null when another request linked the product first.
+	 */
+	private function link_product( $object, $match, $sync_inventory, $takes ) {
+		global $wpdb;
+		$product    = $match['product'];
+		$product_id = (int) $product->product_id;
+		$claimed    = $wpdb->query( $wpdb->prepare( "UPDATE ec_product SET square_id = %s WHERE product_id = %d AND ( square_id = '' OR square_id IS NULL )", (string) $object->id, $product_id ) );
+		if ( ! $claimed ) {
+			return null;
+		}
+		$links                = self::sku_links();
+		$links[ $product_id ] = array(
+			'sku'  => (string) $match['sku'],
+			'item' => (string) $object->id,
+			'at'   => time(),
+		);
+		update_option( 'wp_easycart_square_sku_links', $links, false );
+		if ( 'all' === $takes ) {
+			$this->update_product( $object, $product, $sync_inventory );
+		} else {
+			$this->update_stock_only( $object, $product, $sync_inventory );
+		}
+		ec_db::product_cache_changed();
+		do_action( 'wp_easycart_square_product_linked', $product_id, (string) $object->id, (string) $match['sku'], $takes );
+		return array(
+			'success'    => 'product-linked',
+			'product_id' => $product_id,
+			'sku'        => (string) $match['sku'],
+			'takes'      => $takes,
+		);
+	}
+
+	/**
+	 * A product linked by SKU that keeps its own listing ( 6.0.8, #907 ): only the variation id ( while Square counts its stock, so
+	 * stock updates and web sales reach it ) and, with $sync_inventory, the stock count. Title, description, price, pictures,
+	 * categories and options stay the store's. An item that has several variations by now leaves the stock alone.
+	 *
+	 * @since 6.0.8
+	 * @param object $object         Square ITEM.
+	 * @param object $product        Product row ( product_id ).
+	 * @param bool   $sync_inventory Copy Square's stock.
+	 * @return array
+	 */
+	private function update_stock_only( $object, $product, $sync_inventory ) {
+		global $wpdb;
+		$product_id  = (int) $product->product_id;
+		$location_id = $this->payment_location_id();
+		$usable      = array();
+		foreach ( ( isset( $object->item_data->variations ) && is_array( $object->item_data->variations ) ) ? $object->item_data->variations : array() as $variation ) {
+			if ( is_object( $variation ) && isset( $variation->id ) && empty( $variation->is_deleted ) && $this->allowed_at_location( $variation ) ) {
+				$usable[] = $variation;
+			}
+		}
+		if ( 1 === count( $usable ) && $this->variation_tracks_inventory( $usable[0], $location_id ) ) {
+			if ( $sync_inventory ) {
+				$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET square_variation_id = %s, use_optionitem_quantity_tracking = 0, show_stock_quantity = 1, stock_quantity = %d WHERE product_id = %d', (string) $usable[0]->id, (int) $this->get_variance_stock_quantity( $usable[0]->id ), $product_id ) );
+			} else {
+				$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET square_variation_id = %s WHERE product_id = %d', (string) $usable[0]->id, $product_id ) );
+			}
+		} elseif ( 1 === count( $usable ) ) {
+			$wpdb->query( $wpdb->prepare( "UPDATE ec_product SET square_variation_id = '' WHERE product_id = %d", $product_id ) );
+		}
+		ec_db::product_cache_changed();
+		return array(
+			'success'    => 'product-linked',
+			'product_id' => $product_id,
+			'takes'      => 'stock',
+		);
 	}
 
 	/**

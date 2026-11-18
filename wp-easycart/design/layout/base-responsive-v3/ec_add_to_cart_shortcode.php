@@ -666,7 +666,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $product->product_id ); ?>_<?ph
 			<div class="ec_details_option_row_error" id="ec_addtocart_quantity_maximum_error_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_maximum_quantity_text1' ); ?> <?php echo esc_attr( $product->max_purchase_quantity ); ?> <?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_maximum_quantity_text2' ); ?></div>
 
 			<?php
-			do_action( 'wp_easycart_product_details_pre_add_to_cart', $product->product_id );
+			do_action( 'wp_easycart_product_details_pre_add_to_cart', $product->product_id, $wpeasycart_addtocart_shortcode_rand ); /* 6.0.8: and the form's instance on the page ( product forms ) */
 
 			/* 6.0.2: the quantity box is also hidden when the shortcode asks for it ( enable_quantity="0", the Elementor widget's
 			 * Display Quantity switched off ); it stays in the form so the minimum quantity is still posted. */
@@ -692,6 +692,10 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $product->product_id ); ?>_<?ph
 
 				<?php } else if( $product->is_catalog_mode ) { ?>
 					<div class="ec_details_seasonal_mode"><?php echo esc_attr( $product->catalog_mode_phrase ); ?></div>	
+
+				<?php /* 6.0.8: BOOKING ( WP EasyCart PRO's picker inside this form, wp_easycart_booking_cart::print_product_area() ) */ ?>
+				<?php } else if ( ! empty( $product->is_booking_type ) && class_exists( 'wp_easycart_booking_cart' ) ) { ?>
+					<?php wp_easycart_booking_cart::print_product_area( $product, $wpeasycart_addtocart_shortcode_rand, 'shortcode' ); ?>
 
 				<?php /* INQUIRY BUTTON */ ?>
 				<?php } else if( $product->is_inquiry_mode ) { ?>

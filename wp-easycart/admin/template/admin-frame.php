@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 wp_easycart_shell_output_root_css();
 
+/* 6.0.8: an ended Pro trial sees only its window ( choose a plan, enter the key, or switch to the free edition ): no notices, no
+   trial strip ( wp_easycart_admin_trial_ended ). */
+$ecsh_trial_ended = class_exists( 'wp_easycart_admin_trial_ended' ) && wp_easycart_admin_trial_ended::active();
+if ( $ecsh_trial_ended ) {
+	wp_easycart_admin_trial_ended::take_over();
+}
+
 $ecsh_status = wp_easycart_shell_store_status();
 
 /**
@@ -132,7 +139,11 @@ document.addEventListener( 'DOMContentLoaded', function() {
 			<?php esc_attr_e( 'View my store', 'wp-easycart' ); ?>
 		</a>
 
-		<?php if ( get_option( 'ec_option_admin_display_sales_goal' ) == 1 ) { ?>
+		<?php
+		/* 6.0.8: the month's sales are the whole store's, so people kept to some locations and Kitchen staff don't see them. */
+		$ecsh_store_wide = ! class_exists( 'wp_easycart_staff_locations' ) || ( ! wp_easycart_staff_locations::limited() && ! wp_easycart_staff_locations::kitchen_only() );
+		if ( get_option( 'ec_option_admin_display_sales_goal' ) == 1 && $ecsh_store_wide ) {
+			?>
 		<div class="ecsh-sb-sales">
 			<div class="ecsh-sb-sales-row">
 				<div>
@@ -171,7 +182,8 @@ document.addEventListener( 'DOMContentLoaded', function() {
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
 				<span class="ecsh-sb-fold-text"><?php echo $ecsh_folded ? esc_html__( 'Show the full menu', 'wp-easycart' ) : esc_html__( 'Fold the menu to icons', 'wp-easycart' ); ?></span>
 			</button>
-			<?php if ( $ecsh_status['has_license'] && $ecsh_status['is_trial'] ) { ?>
+			<?php if ( $ecsh_trial_ended ) { ?>
+			<?php } else if ( $ecsh_status['has_license'] && $ecsh_status['is_trial'] ) { ?>
 			<div class="ecsh-sb-trial">
 				<strong><?php esc_attr_e( 'Pro trial', 'wp-easycart' ); ?> &middot; <?php echo esc_attr( $ecsh_status['days_left'] ); ?> <?php esc_attr_e( 'days left', 'wp-easycart' ); ?></strong>
 				<a href="admin.php?page=wp-easycart-license-status"><?php esc_attr_e( 'Upgrade now', 'wp-easycart' ); ?></a>

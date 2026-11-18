@@ -2091,7 +2091,16 @@ class ec_stripe_connect extends ec_gateway {
 			$data["setup_future_usage"] = 'off_session';
 		}
 
-		return $data;
+		/**
+		 * A checkout PaymentIntent's data as created or moved to a new total ( 6.0.8: a booking's deposit with the rest charged later
+		 * keeps the card for it: setup_future_usage ).
+		 *
+		 * @since 6.0.8
+		 * @param array  $data         Data.
+		 * @param object $order_totals Totals.
+		 * @param object $gateway      This gateway.
+		 */
+		return (array) apply_filters( 'wp_easycart_stripe_payment_intent_data', $data, $order_totals, $this );
 	}
 
 	private function get_confirm_payment_intent_data( $payment_intent_id, $return_url = '' ) {

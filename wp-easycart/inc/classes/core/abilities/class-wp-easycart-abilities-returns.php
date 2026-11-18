@@ -271,6 +271,8 @@ if ( ! class_exists( 'wp_easycart_abilities_returns' ) ) :
 					'lines'                => array_values( $lines ),
 					'open_withdrawals'     => $withdrawals,
 					'refund_window_filled' => $filled,
+					/* 6.0.8: the refund email, about that refund ( the window's Email the customer box; send-order-email refund later ). */
+					'refund_email'         => $pro ? ( get_option( 'ec_option_auto_send_refund_email' ) ? __( 'The refund window’s “Email the customer” box starts ticked: the customer gets the refund email about this refund, with a note the store owner can type there. send-order-email with kind refund sends it again later.', 'wp-easycart' ) : __( 'The refund window’s “Email the customer” box starts unticked: tick it to send the refund email about this refund, or use send-order-email with kind refund after.', 'wp-easycart' ) ) : '',
 				),
 				array( __( 'Open the refund', 'wp-easycart' ) => $url )
 			);

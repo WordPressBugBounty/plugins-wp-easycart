@@ -173,11 +173,17 @@ class ec_db_manager {
 			add_option( 'ec_option_shipping_zone_rule', 'only' );
 		}
 		/* 6.0.7 ( D2 ): the store takes the theme's colours and fonts ( Settings › Design › Match my theme ). */
+		/* Store cards at Automatic and Best fit ( 6.0.8, the product photos plan's D6 ). */
+		if ( class_exists( 'wp_easycart_product_photo_display' ) ) {
+			wp_easycart_product_photo_display::seed_new_store();
+		}
 		if ( class_exists( 'wp_easycart_classic_theme' ) ) {
 			wp_easycart_classic_theme::seed_new_store();
 		} else {
 			add_option( 'ec_option_match_theme', '1' );
 		}
+		/* 6.0.8: live carrier quotes pack the cart into the box library ( Settings › Shipping › Carriers & labels ). */
+		add_option( 'ec_option_live_rates_use_boxes', '1' );
 	}
 
 	public function install_recommended_defaults() {
@@ -865,6 +871,24 @@ class ec_db_manager {
 				'wpeasycart_sql_6_0_7_product_kind',
 				'wpeasycart_sql_6_0_7_collations',
 				'wpeasycart_sql_6_0_7_order_external_id'
+			),
+			'6.0.8' => array(
+				'wpeasycart_sql_6_0_8_location_active',
+				'wpeasycart_sql_6_0_8_fee_subtotal',
+				'wpeasycart_sql_6_0_8_product_photos',
+				'wpeasycart_sql_6_0_8_bookings',
+				'wpeasycart_sql_6_0_8_product_forms',
+				'wpeasycart_sql_6_0_8_order_location',
+				'wpeasycart_sql_6_0_8_location_restaurant',
+				'wpeasycart_sql_6_0_8_order_board',
+				'wpeasycart_sql_6_0_8_location_pace',
+				'wpeasycart_sql_6_0_8_slot_limits',
+				'wpeasycart_sql_6_0_8_sold_out',
+				'wpeasycart_sql_6_0_8_cloud_printers',
+				'wpeasycart_sql_6_0_8_pickup_arrival',
+				'wpeasycart_sql_6_0_8_booking_passes',
+				'wpeasycart_sql_6_0_8_booking_resource_groups',
+				'wpeasycart_sql_6_0_8_booking_waitlist'
 			),
 		);
 
@@ -2840,6 +2864,383 @@ class ec_db_manager {
 	}
 
 	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 140 ): ec_location.is_active, Store locations' "Open for pickups" switch. Every location starts open, as
+	 * before. A closed location keeps its products and schedules but no shopper can choose it ( wp_easycart_locations ), and checkout
+	 * refuses an order for it.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_location_active() {
+		global $wpdb;
+		if ( ! $this->add_column( 'ec_location', 'is_active', 'tinyint(1) NOT NULL DEFAULT 1' ) || ( $this->table_exists( 'ec_location' ) && ! $this->column_exists( 'ec_location', 'is_active' ) ) ) {
+			$this->record_update_failure( '6.0.8 locations: could not add ec_location.is_active: ' . $wpdb->last_error );
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 141, #811: a small order fee ): Flex-Fees by cart subtotal ( fee_subtotal_min at least, fee_subtotal_max
+	 * under; NULL = no limit ) and the top-up fee type ( fee_type 3 charges fee_top_up less the subtotal ). Every fee saved before keeps
+	 * NULL / 0, so it charges what it did.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_fee_subtotal() {
+		global $wpdb;
+		$columns = array(
+			'fee_subtotal_min' => 'float(15,3) DEFAULT NULL',
+			'fee_subtotal_max' => 'float(15,3) DEFAULT NULL',
+			'fee_top_up'       => "float(15,3) NOT NULL DEFAULT '0.000'",
+		);
+		foreach ( $columns as $column => $definition ) {
+			if ( ! $this->add_column( 'ec_fee', $column, $definition ) || ( $this->table_exists( 'ec_fee' ) && ! $this->column_exists( 'ec_fee', $column ) ) ) {
+				$this->record_update_failure( '6.0.8 flex fees: could not add ec_fee.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 142, the product photos plan ): ec_product_photo, one row per photo a product uses, with what
+	 * wp_easycart_product_photo_scan found ( size, bytes, copies, alt text, edge colour, how much of the frame the product fills, how sharp it is, a
+	 * hash for duplicates ) and its problems. Empty until the first scan ( Diagnostics › Product photos, WP-CLI, the nightly job ).
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_product_photos() {
+		global $wpdb;
+		if ( $this->table_exists( 'ec_product_photo' ) ) {
+			return;
+		}
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
+		$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_product_photo ( photo_id int(11) NOT NULL AUTO_INCREMENT, photo_key varchar(32) NOT NULL DEFAULT '', product_id int(11) NOT NULL DEFAULT '0', owner varchar(10) NOT NULL DEFAULT 'product', owner_id int(11) NOT NULL DEFAULT '0', field varchar(10) NOT NULL DEFAULT '', position int(11) NOT NULL DEFAULT '0', is_main tinyint(1) NOT NULL DEFAULT '0', value varchar(1000) NOT NULL DEFAULT '', source varchar(10) NOT NULL DEFAULT '', attachment_id bigint(20) NOT NULL DEFAULT '0', url varchar(1000) NOT NULL DEFAULT '', width int(11) NOT NULL DEFAULT '0', height int(11) NOT NULL DEFAULT '0', bytes bigint(20) NOT NULL DEFAULT '0', mime varchar(40) NOT NULL DEFAULT '', copies int(11) NOT NULL DEFAULT '0', alt tinyint(1) NOT NULL DEFAULT '0', missing tinyint(1) NOT NULL DEFAULT '0', edge varchar(7) NOT NULL DEFAULT '', edge_even tinyint(1) NOT NULL DEFAULT '0', fill smallint(6) NOT NULL DEFAULT '-1', hash varchar(32) NOT NULL DEFAULT '', sharp int(11) NOT NULL DEFAULT '-1', problems varchar(255) NOT NULL DEFAULT '', needs tinyint(1) NOT NULL DEFAULT '0', checked_at datetime DEFAULT NULL, PRIMARY KEY  (photo_id), KEY product_id (product_id), KEY photo_key (photo_key), KEY needs (needs), KEY attachment_id (attachment_id) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
+		$sql_error = $wpdb->last_error;
+		if ( ! $this->table_exists( 'ec_product_photo' ) ) {
+			$this->record_update_failure( '6.0.8 product photos: could not create ec_product_photo: ' . $sql_error );
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 143, the bookings plan: https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj ): the booking tables and
+	 * ec_product.is_booking_type / booking_settings. The tables live in WP EasyCart, so bookings already made never depend on WP EasyCart
+	 * PRO being active ( D1 ). Each table is made from its get_schema() entry, so the two never differ. Nothing is filled in.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_bookings() {
+		global $wpdb;
+		$columns = array(
+			'is_booking_type'  => "tinyint(1) NOT NULL DEFAULT '0'",
+			'booking_settings' => 'longtext',
+		);
+		foreach ( $columns as $column => $definition ) {
+			if ( ! $this->add_column( 'ec_product', $column, $definition ) || ( $this->table_exists( 'ec_product' ) && ! $this->column_exists( 'ec_product', $column ) ) ) {
+				$this->record_update_failure( '6.0.8 bookings: could not add ec_product.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+		$schema = $this->get_schema();
+		$tables = array( 'ec_booking', 'ec_booking_use', 'ec_booking_session', 'ec_booking_resource', 'ec_booking_product_resource', 'ec_booking_availability', 'ec_booking_attendee' );
+		foreach ( $tables as $table ) {
+			if ( $this->table_exists( $table ) ) {
+				continue;
+			}
+			if ( ! preg_match( '/CREATE TABLE ' . preg_quote( $table, '/' ) . ' \((.*?)\r?\n\) ([^;]*);/s', $schema, $match ) ) {
+				$this->record_update_failure( '6.0.8 bookings: no schema for ' . $table );
+				continue;
+			}
+			$wpdb->query( 'CREATE TABLE IF NOT EXISTS ' . $table . ' (' . $match[1] . ' ) ' . $match[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed DDL from get_schema().
+			$sql_error = $wpdb->last_error;
+			if ( ! $this->table_exists( $table ) ) {
+				$this->record_update_failure( '6.0.8 bookings: could not create ' . $table . ': ' . $sql_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 153, bookings PR 8 ): class passes. ec_product.is_booking_pass marks a product sold as a pass ( its credits,
+	 * how long they last and the bookings they pay for are in booking_settings ); ec_booking_credit is a customer's pass once paid, and
+	 * ec_booking_credit_use each booking it paid for. ec_booking gains an index on ( user_id, starts_at ) for counting a member's bookings
+	 * in a month. Every product keeps 0 and nothing is filled in, so nothing changes.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_booking_passes() {
+		global $wpdb;
+		if ( ! $this->add_column( 'ec_product', 'is_booking_pass', "tinyint(1) NOT NULL DEFAULT '0'" ) || ( $this->table_exists( 'ec_product' ) && ! $this->column_exists( 'ec_product', 'is_booking_pass' ) ) ) {
+			$this->record_update_failure( '6.0.8 booking passes: could not add ec_product.is_booking_pass: ' . $wpdb->last_error );
+		}
+		$schema = $this->get_schema();
+		foreach ( array( 'ec_booking_credit', 'ec_booking_credit_use' ) as $table ) {
+			if ( $this->table_exists( $table ) ) {
+				continue;
+			}
+			if ( ! preg_match( '/CREATE TABLE ' . preg_quote( $table, '/' ) . ' \((.*?)\r?\n\) ([^;]*);/s', $schema, $match ) ) {
+				$this->record_update_failure( '6.0.8 booking passes: no schema for ' . $table );
+				continue;
+			}
+			$wpdb->query( 'CREATE TABLE IF NOT EXISTS ' . $table . ' (' . $match[1] . ' ) ' . $match[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed DDL from get_schema().
+			$sql_error = $wpdb->last_error;
+			if ( ! $this->table_exists( $table ) ) {
+				$this->record_update_failure( '6.0.8 booking passes: could not create ' . $table . ': ' . $sql_error );
+			}
+		}
+		if ( $this->table_exists( 'ec_booking' ) && ! $this->index_exists( 'ec_booking', 'booking_user_starts' ) && ( ! $this->add_index( 'ec_booking', 'booking_user_starts', 'user_id,starts_at' ) || ! $this->index_exists( 'ec_booking', 'booking_user_starts' ) ) ) {
+			$this->record_update_failure( '6.0.8 booking passes: could not add the ec_booking index booking_user_starts: ' . $wpdb->last_error );
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 155, bookings PR 6b ): waitlists. ec_booking_waitlist keeps each shopper waiting for a full session or
+	 * time ( the product, the session or the time in UTC, the places, the email, a hash of the link's token ), and the place held for
+	 * them when one opens ( booking_id, offered_at, expires_at ). Nothing else changes.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_booking_waitlist() {
+		global $wpdb;
+		if ( $this->table_exists( 'ec_booking_waitlist' ) ) {
+			return;
+		}
+		if ( ! preg_match( '/CREATE TABLE ec_booking_waitlist \((.*?)\r?\n\) ([^;]*);/s', $this->get_schema(), $match ) ) {
+			$this->record_update_failure( '6.0.8 booking waitlist: no schema for ec_booking_waitlist' );
+			return;
+		}
+		$wpdb->query( 'CREATE TABLE IF NOT EXISTS ec_booking_waitlist (' . $match[1] . ' ) ' . $match[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed DDL from get_schema().
+		$sql_error = $wpdb->last_error;
+		if ( ! $this->table_exists( 'ec_booking_waitlist' ) ) {
+			$this->record_update_failure( '6.0.8 booking waitlist: could not create ec_booking_waitlist: ' . $sql_error );
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 154, bookings PR 9a ): a booking can take a resource from a second group as well ( a guide and a boat ).
+	 * ec_booking_product_resource.resource_group says which group a product's link is in; every link made before is group 1, so nothing
+	 * changes.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_booking_resource_groups() {
+		global $wpdb;
+		if ( ! $this->table_exists( 'ec_booking_product_resource' ) ) {
+			return;
+		}
+		if ( ! $this->add_column( 'ec_booking_product_resource', 'resource_group', "tinyint(1) NOT NULL DEFAULT '1'" ) || ! $this->column_exists( 'ec_booking_product_resource', 'resource_group' ) ) {
+			$this->record_update_failure( '6.0.8 booking resource groups: could not add ec_booking_product_resource.resource_group: ' . $wpdb->last_error );
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 144, the product forms plan ): a product can carry a form from a form plugin ( Gravity Forms first ).
+	 * ec_product.product_form names it ( '' none, else "<provider>:<form id>" ) and product_form_settings keeps how it is charged and
+	 * where each answer shows. A cart line's answers wait in ec_tempcart_form; an order line's form and entry are ec_order_form, its
+	 * answers rows of ec_order_field with orderdetail_id set. Every product keeps '' and every order nothing, so nothing changes.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_product_forms() {
+		global $wpdb;
+		$columns = array(
+			'product_form'          => "varchar(64) NOT NULL DEFAULT ''",
+			'product_form_settings' => 'text',
+		);
+		foreach ( $columns as $column => $definition ) {
+			if ( ! $this->add_column( 'ec_product', $column, $definition ) || ( $this->table_exists( 'ec_product' ) && ! $this->column_exists( 'ec_product', $column ) ) ) {
+				$this->record_update_failure( '6.0.8 product forms: could not add ec_product.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+		$collate = $wpdb->has_cap( 'collation' ) ? self::charset_clause() : '';
+		if ( ! $this->table_exists( 'ec_tempcart_form' ) ) {
+			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_tempcart_form ( tempcart_form_id int(11) NOT NULL AUTO_INCREMENT, tempcart_id int(11) NOT NULL DEFAULT '0', session_id varchar(100) NOT NULL DEFAULT '', product_id int(11) NOT NULL DEFAULT '0', provider varchar(32) NOT NULL DEFAULT '', form_id varchar(32) NOT NULL DEFAULT '', form_title varchar(255) NOT NULL DEFAULT '', input_values longtext, form_rows longtext, files text, price_each float(15,3) NOT NULL DEFAULT '0.000', price_once float(15,3) NOT NULL DEFAULT '0.000', signature varchar(32) NOT NULL DEFAULT '', form_hash varchar(32) NOT NULL DEFAULT '', created_at datetime DEFAULT NULL, PRIMARY KEY  (tempcart_form_id), UNIQUE KEY tempcart_form_tempcart_id (tempcart_id), KEY tempcart_form_session_id (session_id) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
+			$sql_error = $wpdb->last_error;
+			if ( ! $this->table_exists( 'ec_tempcart_form' ) ) {
+				$this->record_update_failure( '6.0.8 product forms: could not create ec_tempcart_form: ' . $sql_error );
+			}
+		}
+		if ( ! $this->table_exists( 'ec_order_form' ) ) {
+			$wpdb->query( "CREATE TABLE IF NOT EXISTS ec_order_form ( order_form_id int(11) NOT NULL AUTO_INCREMENT, order_id int(11) NOT NULL DEFAULT '0', orderdetail_id int(11) NOT NULL DEFAULT '0', product_id int(11) NOT NULL DEFAULT '0', provider varchar(32) NOT NULL DEFAULT '', form_id varchar(32) NOT NULL DEFAULT '', form_title varchar(255) NOT NULL DEFAULT '', entry_id varchar(64) NOT NULL DEFAULT '', entry_state varchar(20) NOT NULL DEFAULT 'none', input_values longtext, files text, price_each float(15,3) NOT NULL DEFAULT '0.000', price_once float(15,3) NOT NULL DEFAULT '0.000', created_at datetime DEFAULT NULL, modified_at datetime DEFAULT NULL, PRIMARY KEY  (order_form_id), UNIQUE KEY order_form_orderdetail_id (orderdetail_id), KEY order_form_order_id (order_id) ) $collate;" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed DDL; $collate is the charset clause.
+			$sql_error = $wpdb->last_error;
+			if ( ! $this->table_exists( 'ec_order_form' ) ) {
+				$this->record_update_failure( '6.0.8 product forms: could not create ec_order_form: ' . $sql_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 145, the restaurant orders plan's 0b ): the orders a pickup location collects, by pickup time ( the orders
+	 * list's Pickup column and Due in the next hour, the order board ), and every product's pickup_locations column written from its
+	 * links ( wp_easycart_locations::sync_product_text(): the CSV import wrote only the links ). Both are safe to run again.
+	 */
+	private function wpeasycart_sql_6_0_8_order_location() {
+		global $wpdb;
+		if ( ! $this->add_index( 'ec_order', 'order_location_pickup', 'location_id,pickup_time' ) ) {
+			$this->record_update_failure( '6.0.8 order location: could not add the index order_location_pickup: ' . $wpdb->last_error );
+		}
+		if ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'sync_product_text' ) && $this->table_exists( 'ec_location_to_product' ) && $this->column_exists( 'ec_product', 'pickup_locations' ) ) {
+			wp_easycart_locations::sync_product_text();
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 146, the restaurant orders plan's 1a and 1d ): what each pickup location sets for itself. prep_minutes
+	 * ( how soon an ASAP order is ready ) and slot_minutes ( the step between scheduled times ): NULL = the store's
+	 * ( ec_option_restaurant_pickup_asap_length, ec_option_restaurant_schedule_range ). alert_emails: who hears of the location's
+	 * new orders; alert_only 1 leaves the store's list ( ec_option_bcc_email_addresses ) out. Every location keeps the store's
+	 * values until it is given its own.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_location_restaurant() {
+		global $wpdb;
+		$columns = array(
+			'prep_minutes' => 'int(11) DEFAULT NULL',
+			'slot_minutes' => 'int(11) DEFAULT NULL',
+			'alert_emails' => 'text NULL',
+			'alert_only'   => 'tinyint(1) NOT NULL DEFAULT 0',
+		);
+		foreach ( $columns as $column => $definition ) {
+			if ( ! $this->add_column( 'ec_location', $column, $definition ) || ( $this->table_exists( 'ec_location' ) && ! $this->column_exists( 'ec_location', $column ) ) ) {
+				$this->record_update_failure( '6.0.8 location restaurant settings: could not add ec_location.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 147, the restaurant orders plan's 2a–2c ): where a pickup order stands in the kitchen, apart from its
+	 * status, so an order paid at pickup moves along the order board without being marked paid. accepted_at ( someone accepted it,
+	 * or the location accepts orders by itself ), ready_at ( marked ready ), board_alerted_at ( the "nobody accepted it" email went
+	 * out ): UTC, NULL until then. ec_location.auto_accept 1 = the location accepts its orders as they arrive.
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_order_board() {
+		global $wpdb;
+		$columns = array(
+			'ec_order'    => array(
+				'accepted_at'      => 'datetime DEFAULT NULL',
+				'ready_at'         => 'datetime DEFAULT NULL',
+				'board_alerted_at' => 'datetime DEFAULT NULL',
+			),
+			'ec_location' => array(
+				'auto_accept' => 'tinyint(1) NOT NULL DEFAULT 0',
+			),
+		);
+		foreach ( $columns as $table => $list ) {
+			foreach ( $list as $column => $definition ) {
+				if ( ! $this->add_column( $table, $column, $definition ) || ( $this->table_exists( $table ) && ! $this->column_exists( $table, $column ) ) ) {
+					$this->record_update_failure( '6.0.8 order board: could not add ' . $table . '.' . $column . ': ' . $wpdb->last_error );
+				}
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 148, the restaurant orders plan's 3a, D11 ): a location's busy and pause. busy_minutes ( added to every
+	 * ASAP time ) until busy_until; no ASAP orders until paused_until. UTC, NULL when off; both end by themselves
+	 * ( wp_easycart_kitchen_pace ).
+	 *
+	 * @since 6.0.8
+	 */
+	private function wpeasycart_sql_6_0_8_location_pace() {
+		global $wpdb;
+		$columns = array(
+			'busy_minutes' => 'int(11) DEFAULT NULL',
+			'busy_until'   => 'datetime DEFAULT NULL',
+			'paused_until' => 'datetime DEFAULT NULL',
+		);
+		foreach ( $columns as $column => $definition ) {
+			if ( ! $this->add_column( 'ec_location', $column, $definition ) || ( $this->table_exists( 'ec_location' ) && ! $this->column_exists( 'ec_location', $column ) ) ) {
+				$this->record_update_failure( '6.0.8 kitchen pace: could not add ec_location.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 149, the restaurant orders plan's 3b, D12 ): orders and items per pickup slot for each location ( NULL: the
+	 * store's ), and the places shoppers hold while they pay ( ec_pickup_slot_hold ).
+	 */
+	private function wpeasycart_sql_6_0_8_slot_limits() {
+		global $wpdb;
+		$columns = array(
+			'slot_orders' => 'int(11) DEFAULT NULL',
+			'slot_items'  => 'int(11) DEFAULT NULL',
+		);
+		foreach ( $columns as $column => $definition ) {
+			if ( ! $this->add_column( 'ec_location', $column, $definition ) || ( $this->table_exists( 'ec_location' ) && ! $this->column_exists( 'ec_location', $column ) ) ) {
+				$this->record_update_failure( '6.0.8 slot limits: could not add ec_location.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+		if ( $this->table_exists( 'ec_pickup_slot_hold' ) ) {
+			return;
+		}
+		if ( ! preg_match( '/CREATE TABLE ec_pickup_slot_hold \((.*?)\r?\n\) ([^;]*);/s', $this->get_schema(), $match ) ) {
+			$this->record_update_failure( '6.0.8 slot limits: no schema for ec_pickup_slot_hold' );
+			return;
+		}
+		$wpdb->query( 'CREATE TABLE IF NOT EXISTS ec_pickup_slot_hold (' . $match[1] . ' ) ' . $match[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed DDL from get_schema().
+		$sql_error = $wpdb->last_error;
+		if ( ! $this->table_exists( 'ec_pickup_slot_hold' ) ) {
+			$this->record_update_failure( '6.0.8 slot limits: could not create ec_pickup_slot_hold: ' . $sql_error );
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 151, the restaurant orders plan's 4a, D14 ): cloud printers ( ec_printer: a Star CloudPRNT or Epson Server
+	 * Direct Print printer at a location, which asks the store for tickets ) and their jobs ( ec_print_job ). WP EasyCart PRO uses them.
+	 */
+	private function wpeasycart_sql_6_0_8_cloud_printers() {
+		global $wpdb;
+		foreach ( array( 'ec_printer', 'ec_print_job' ) as $table ) {
+			if ( $this->table_exists( $table ) ) {
+				continue;
+			}
+			if ( ! preg_match( '/CREATE TABLE ' . $table . ' \((.*?)\r?\n\) ([^;]*);/s', $this->get_schema(), $match ) ) {
+				$this->record_update_failure( '6.0.8 cloud printers: no schema for ' . $table );
+				continue;
+			}
+			$wpdb->query( 'CREATE TABLE IF NOT EXISTS ' . $table . ' (' . $match[1] . ' ) ' . $match[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed DDL from get_schema().
+			$sql_error = $wpdb->last_error;
+			if ( ! $this->table_exists( $table ) ) {
+				$this->record_update_failure( '6.0.8 cloud printers: could not create ' . $table . ': ' . $sql_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 152, the restaurant orders plan's 4b ): I'm here. ec_order.arrived_at ( UTC, when the customer first said they
+	 * arrived ) and arrival_note ( where they said they are ), written by wp_easycart_pickup_arrival.
+	 */
+	private function wpeasycart_sql_6_0_8_pickup_arrival() {
+		global $wpdb;
+		$columns = array(
+			'arrived_at'   => 'datetime DEFAULT NULL',
+			'arrival_note' => "varchar(255) NOT NULL DEFAULT ''",
+		);
+		foreach ( $columns as $column => $definition ) {
+			if ( ! $this->add_column( 'ec_order', $column, $definition ) || ( $this->table_exists( 'ec_order' ) && ! $this->column_exists( 'ec_order', $column ) ) ) {
+				$this->record_update_failure( '6.0.8 pickup arrival: could not add ec_order.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.8 ( EC_UPGRADE_DB 150, the restaurant orders plan's 3c, D13 ): items marked sold out at a location ( ec_sold_out ), never
+	 * the product's stock count.
+	 */
+	private function wpeasycart_sql_6_0_8_sold_out() {
+		global $wpdb;
+		if ( $this->table_exists( 'ec_sold_out' ) ) {
+			return;
+		}
+		if ( ! preg_match( '/CREATE TABLE ec_sold_out \((.*?)\r?\n\) ([^;]*);/s', $this->get_schema(), $match ) ) {
+			$this->record_update_failure( '6.0.8 sold out: no schema for ec_sold_out' );
+			return;
+		}
+		$wpdb->query( 'CREATE TABLE IF NOT EXISTS ec_sold_out (' . $match[1] . ' ) ' . $match[2] ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed DDL from get_schema().
+		$sql_error = $wpdb->last_error;
+		if ( ! $this->table_exists( 'ec_sold_out' ) ) {
+			$this->record_update_failure( '6.0.8 sold out: could not create ec_sold_out: ' . $sql_error );
+		}
+	}
+
+	/**
 	 * 6.0.7 ( EC_UPGRADE_DB 139 ): the order number another system gave an order made through the WP EasyCart API ( a marketplace,
 	 * a point of sale ), so the same order is never made twice ( a unique index ) and the other system finds it again. NULL for every other order.
 	 */
@@ -3787,6 +4188,9 @@ CREATE TABLE ec_fee (
   fee_min float(15,3) NOT NULL DEFAULT '0.000',
   fee_max float(15,3) NOT NULL DEFAULT '-1.000',
   fee_basis varchar(32) NOT NULL DEFAULT 'subtotal',
+  fee_subtotal_min float(15,3) DEFAULT NULL,
+  fee_subtotal_max float(15,3) DEFAULT NULL,
+  fee_top_up float(15,3) NOT NULL DEFAULT '0.000',
   PRIMARY KEY  (fee_id)
 ) $collate;
 CREATE TABLE ec_giftcard (
@@ -3915,8 +4319,74 @@ CREATE TABLE ec_location (
   latitude decimal(9,6) DEFAULT NULL,
   longitude decimal(9,6) DEFAULT NULL,
   hours_note text NULL,
+  is_active tinyint(1) NOT NULL DEFAULT 1,
+  prep_minutes int(11) DEFAULT NULL,
+  slot_minutes int(11) DEFAULT NULL,
+  alert_emails text NULL,
+  alert_only tinyint(1) NOT NULL DEFAULT 0,
+  auto_accept tinyint(1) NOT NULL DEFAULT 0,
+  busy_minutes int(11) DEFAULT NULL,
+  busy_until datetime DEFAULT NULL,
+  paused_until datetime DEFAULT NULL,
+  slot_orders int(11) DEFAULT NULL,
+  slot_items int(11) DEFAULT NULL,
   PRIMARY KEY  (location_id),
   UNIQUE KEY location_id (location_id)
+) $collate;
+CREATE TABLE ec_pickup_slot_hold (
+  hold_id int(11) NOT NULL AUTO_INCREMENT,
+  location_id int(11) NOT NULL DEFAULT '0',
+  slot_at datetime NOT NULL,
+  session_key char(32) NOT NULL DEFAULT '',
+  items int(11) NOT NULL DEFAULT '0',
+  expires_at datetime NOT NULL,
+  PRIMARY KEY  (hold_id),
+  UNIQUE KEY pickup_slot_hold_session (session_key),
+  KEY pickup_slot_hold_slot (location_id,slot_at)
+) $collate;
+CREATE TABLE ec_sold_out (
+  sold_out_id int(11) NOT NULL AUTO_INCREMENT,
+  product_id int(11) NOT NULL DEFAULT '0',
+  location_id int(11) NOT NULL DEFAULT '0',
+  until_at datetime DEFAULT NULL,
+  set_by varchar(255) NOT NULL DEFAULT '',
+  set_at datetime DEFAULT NULL,
+  PRIMARY KEY  (sold_out_id),
+  UNIQUE KEY sold_out_product_location (product_id,location_id),
+  KEY sold_out_location (location_id)
+) $collate;
+CREATE TABLE ec_printer (
+  printer_id int(11) NOT NULL AUTO_INCREMENT,
+  location_id int(11) NOT NULL DEFAULT '0',
+  printer_label varchar(255) NOT NULL DEFAULT '',
+  printer_kind varchar(20) NOT NULL DEFAULT 'star',
+  printer_token char(32) NOT NULL DEFAULT '',
+  paper varchar(4) NOT NULL DEFAULT '80',
+  print_when varchar(20) NOT NULL DEFAULT 'accepted',
+  print_accepts tinyint(1) NOT NULL DEFAULT '0',
+  copies int(11) NOT NULL DEFAULT '1',
+  device_id varchar(64) NOT NULL DEFAULT '',
+  last_seen_at datetime DEFAULT NULL,
+  last_status varchar(255) NOT NULL DEFAULT '',
+  created_at datetime DEFAULT NULL,
+  PRIMARY KEY  (printer_id),
+  UNIQUE KEY printer_token (printer_token),
+  KEY printer_location (location_id)
+) $collate;
+CREATE TABLE ec_print_job (
+  job_id int(11) NOT NULL AUTO_INCREMENT,
+  printer_id int(11) NOT NULL DEFAULT '0',
+  order_id int(11) NOT NULL DEFAULT '0',
+  job_kind varchar(20) NOT NULL DEFAULT 'ticket',
+  job_status varchar(20) NOT NULL DEFAULT 'queued',
+  attempts int(11) NOT NULL DEFAULT '0',
+  created_at datetime DEFAULT NULL,
+  sent_at datetime DEFAULT NULL,
+  done_at datetime DEFAULT NULL,
+  job_error varchar(255) NOT NULL DEFAULT '',
+  PRIMARY KEY  (job_id),
+  KEY print_job_printer (printer_id,job_status),
+  KEY print_job_order (order_id)
 ) $collate;
 CREATE TABLE ec_location_to_product (
   location_product_id int(11) NOT NULL AUTO_INCREMENT,
@@ -4315,6 +4785,11 @@ CREATE TABLE ec_order (
   customer_key varchar(32) NOT NULL DEFAULT '',
   paid_at datetime DEFAULT NULL,
   fulfilled_at datetime DEFAULT NULL,
+  accepted_at datetime DEFAULT NULL,
+  ready_at datetime DEFAULT NULL,
+  board_alerted_at datetime DEFAULT NULL,
+  arrived_at datetime DEFAULT NULL,
+  arrival_note varchar(255) NOT NULL DEFAULT '',
   device varchar(10) NOT NULL DEFAULT '',
   shipping_receipt_number varchar(100) NOT NULL DEFAULT '',
   shipping_receipt_amount float(15,3) NOT NULL DEFAULT '0.000',
@@ -4339,6 +4814,7 @@ CREATE TABLE ec_order (
   KEY order_billing_country (billing_country($max_index_length)),
   KEY order_customer_key (customer_key),
   KEY order_paid_at (paid_at),
+  KEY order_location_pickup (location_id,pickup_time),
   UNIQUE KEY order_external_id (external_id)
 ) $collate;
 CREATE TABLE ec_order_transaction (
@@ -4450,6 +4926,26 @@ CREATE TABLE ec_order_field (
   KEY order_id (order_id),
   KEY field_key (field_key)
 ) $collate;
+CREATE TABLE ec_order_form (
+  order_form_id int(11) NOT NULL AUTO_INCREMENT,
+  order_id int(11) NOT NULL DEFAULT '0',
+  orderdetail_id int(11) NOT NULL DEFAULT '0',
+  product_id int(11) NOT NULL DEFAULT '0',
+  provider varchar(32) NOT NULL DEFAULT '',
+  form_id varchar(32) NOT NULL DEFAULT '',
+  form_title varchar(255) NOT NULL DEFAULT '',
+  entry_id varchar(64) NOT NULL DEFAULT '',
+  entry_state varchar(20) NOT NULL DEFAULT 'none',
+  input_values longtext,
+  files text,
+  price_each float(15,3) NOT NULL DEFAULT '0.000',
+  price_once float(15,3) NOT NULL DEFAULT '0.000',
+  created_at datetime DEFAULT NULL,
+  modified_at datetime DEFAULT NULL,
+  PRIMARY KEY  (order_form_id),
+  UNIQUE KEY order_form_orderdetail_id (orderdetail_id),
+  KEY order_form_order_id (order_id)
+) $collate;
 CREATE TABLE ec_order_log (
   order_log_id int(11) NOT NULL AUTO_INCREMENT,
   order_id int(11) NOT NULL DEFAULT '0',
@@ -4540,6 +5036,230 @@ CREATE TABLE ec_settings_history (
   PRIMARY KEY  (settings_history_id),
   KEY batch_id (batch_id),
   KEY changed_at (changed_at)
+) $collate;
+CREATE TABLE ec_product_photo (
+  photo_id int(11) NOT NULL AUTO_INCREMENT,
+  photo_key varchar(32) NOT NULL DEFAULT '',
+  product_id int(11) NOT NULL DEFAULT '0',
+  owner varchar(10) NOT NULL DEFAULT 'product',
+  owner_id int(11) NOT NULL DEFAULT '0',
+  field varchar(10) NOT NULL DEFAULT '',
+  position int(11) NOT NULL DEFAULT '0',
+  is_main tinyint(1) NOT NULL DEFAULT '0',
+  value varchar(1000) NOT NULL DEFAULT '',
+  source varchar(10) NOT NULL DEFAULT '',
+  attachment_id bigint(20) NOT NULL DEFAULT '0',
+  url varchar(1000) NOT NULL DEFAULT '',
+  width int(11) NOT NULL DEFAULT '0',
+  height int(11) NOT NULL DEFAULT '0',
+  bytes bigint(20) NOT NULL DEFAULT '0',
+  mime varchar(40) NOT NULL DEFAULT '',
+  copies int(11) NOT NULL DEFAULT '0',
+  alt tinyint(1) NOT NULL DEFAULT '0',
+  missing tinyint(1) NOT NULL DEFAULT '0',
+  edge varchar(7) NOT NULL DEFAULT '',
+  edge_even tinyint(1) NOT NULL DEFAULT '0',
+  fill smallint(6) NOT NULL DEFAULT '-1',
+  hash varchar(32) NOT NULL DEFAULT '',
+  sharp int(11) NOT NULL DEFAULT '-1',
+  problems varchar(255) NOT NULL DEFAULT '',
+  needs tinyint(1) NOT NULL DEFAULT '0',
+  checked_at datetime DEFAULT NULL,
+  PRIMARY KEY  (photo_id),
+  KEY product_id (product_id),
+  KEY photo_key (photo_key),
+  KEY needs (needs),
+  KEY attachment_id (attachment_id)
+) $collate;
+CREATE TABLE ec_booking (
+  booking_id int(11) NOT NULL AUTO_INCREMENT,
+  product_id int(11) NOT NULL DEFAULT '0',
+  session_id int(11) NOT NULL DEFAULT '0',
+  location_id int(11) NOT NULL DEFAULT '0',
+  starts_at datetime DEFAULT NULL,
+  ends_at datetime DEFAULT NULL,
+  places int(11) NOT NULL DEFAULT '1',
+  people text,
+  price float(15,3) NOT NULL DEFAULT '0.000',
+  status varchar(20) NOT NULL DEFAULT 'held',
+  order_id int(11) NOT NULL DEFAULT '0',
+  orderdetail_id int(11) NOT NULL DEFAULT '0',
+  tempcart_id int(11) NOT NULL DEFAULT '0',
+  session_key varchar(100) NOT NULL DEFAULT '',
+  hold_expires_at datetime DEFAULT NULL,
+  user_id int(11) NOT NULL DEFAULT '0',
+  email varchar(255) NOT NULL DEFAULT '',
+  name varchar(255) NOT NULL DEFAULT '',
+  source varchar(20) NOT NULL DEFAULT 'storefront',
+  series_key varchar(32) NOT NULL DEFAULT '',
+  details text,
+  ics_uid varchar(64) NOT NULL DEFAULT '',
+  ics_sequence int(11) NOT NULL DEFAULT '0',
+  reminded_at datetime DEFAULT NULL,
+  note text,
+  created_at datetime DEFAULT NULL,
+  changed_at datetime DEFAULT NULL,
+  PRIMARY KEY  (booking_id),
+  KEY booking_product_starts (product_id,starts_at),
+  KEY booking_session_id (session_id),
+  KEY booking_order_id (order_id),
+  KEY booking_tempcart_id (tempcart_id),
+  KEY booking_status_hold (status,hold_expires_at),
+  KEY booking_user_starts (user_id,starts_at)
+) $collate;
+CREATE TABLE ec_booking_use (
+  use_id int(11) NOT NULL AUTO_INCREMENT,
+  booking_id int(11) NOT NULL DEFAULT '0',
+  product_id int(11) NOT NULL DEFAULT '0',
+  resource_id int(11) NOT NULL DEFAULT '0',
+  units int(11) NOT NULL DEFAULT '1',
+  starts_at datetime DEFAULT NULL,
+  ends_at datetime DEFAULT NULL,
+  status varchar(20) NOT NULL DEFAULT 'held',
+  hold_expires_at datetime DEFAULT NULL,
+  PRIMARY KEY  (use_id),
+  KEY booking_use_resource_starts (resource_id,starts_at),
+  KEY booking_use_product_starts (product_id,starts_at),
+  KEY booking_use_booking_id (booking_id)
+) $collate;
+CREATE TABLE ec_booking_session (
+  session_id int(11) NOT NULL AUTO_INCREMENT,
+  product_id int(11) NOT NULL DEFAULT '0',
+  series_key varchar(32) NOT NULL DEFAULT '',
+  starts_at datetime DEFAULT NULL,
+  ends_at datetime DEFAULT NULL,
+  places int(11) NOT NULL DEFAULT '0',
+  resource_id int(11) NOT NULL DEFAULT '0',
+  location_id int(11) NOT NULL DEFAULT '0',
+  price float(15,3) DEFAULT NULL,
+  status varchar(20) NOT NULL DEFAULT 'on_sale',
+  note text,
+  created_at datetime DEFAULT NULL,
+  PRIMARY KEY  (session_id),
+  KEY booking_session_product_starts (product_id,starts_at),
+  KEY booking_session_resource_starts (resource_id,starts_at),
+  KEY booking_session_series (series_key)
+) $collate;
+CREATE TABLE ec_booking_resource (
+  resource_id int(11) NOT NULL AUTO_INCREMENT,
+  name varchar(255) NOT NULL DEFAULT '',
+  kind varchar(20) NOT NULL DEFAULT 'staff',
+  units int(11) NOT NULL DEFAULT '1',
+  places_per_unit int(11) NOT NULL DEFAULT '0',
+  turnaround int(11) NOT NULL DEFAULT '0',
+  location_id int(11) NOT NULL DEFAULT '0',
+  user_id bigint(20) NOT NULL DEFAULT '0',
+  colour varchar(7) NOT NULL DEFAULT '',
+  description text,
+  is_active tinyint(1) NOT NULL DEFAULT '1',
+  sort_order int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY  (resource_id)
+) $collate;
+CREATE TABLE ec_booking_product_resource (
+  product_resource_id int(11) NOT NULL AUTO_INCREMENT,
+  product_id int(11) NOT NULL DEFAULT '0',
+  resource_id int(11) NOT NULL DEFAULT '0',
+  price_adjust float(15,3) NOT NULL DEFAULT '0.000',
+  sort_order int(11) NOT NULL DEFAULT '0',
+  resource_group tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY  (product_resource_id),
+  KEY booking_pr_product_id (product_id),
+  KEY booking_pr_resource_id (resource_id)
+) $collate;
+CREATE TABLE ec_booking_availability (
+  rule_id int(11) NOT NULL AUTO_INCREMENT,
+  owner varchar(10) NOT NULL DEFAULT 'product',
+  owner_id int(11) NOT NULL DEFAULT '0',
+  kind varchar(10) NOT NULL DEFAULT 'weekly',
+  weekdays varchar(20) NOT NULL DEFAULT '',
+  date_from date DEFAULT NULL,
+  date_to date DEFAULT NULL,
+  time_from varchar(5) NOT NULL DEFAULT '',
+  time_to varchar(5) NOT NULL DEFAULT '',
+  is_open tinyint(1) NOT NULL DEFAULT '1',
+  places int(11) DEFAULT NULL,
+  note varchar(255) NOT NULL DEFAULT '',
+  sort_order int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY  (rule_id),
+  KEY booking_rule_owner (owner,owner_id)
+) $collate;
+CREATE TABLE ec_booking_attendee (
+  attendee_id int(11) NOT NULL AUTO_INCREMENT,
+  booking_id int(11) NOT NULL DEFAULT '0',
+  people_type varchar(40) NOT NULL DEFAULT '',
+  name varchar(255) NOT NULL DEFAULT '',
+  email varchar(255) NOT NULL DEFAULT '',
+  phone varchar(40) NOT NULL DEFAULT '',
+  answers text,
+  code varchar(24) DEFAULT NULL,
+  checked_in_at datetime DEFAULT NULL,
+  checked_in_by bigint(20) NOT NULL DEFAULT '0',
+  waiver_name varchar(255) NOT NULL DEFAULT '',
+  waiver_at datetime DEFAULT NULL,
+  PRIMARY KEY  (attendee_id),
+  UNIQUE KEY booking_attendee_code (code),
+  KEY booking_attendee_booking_id (booking_id)
+) $collate;
+CREATE TABLE ec_booking_credit (
+  credit_id int(11) NOT NULL AUTO_INCREMENT,
+  user_id int(11) NOT NULL DEFAULT '0',
+  email varchar(255) NOT NULL DEFAULT '',
+  order_id int(11) NOT NULL DEFAULT '0',
+  orderdetail_id int(11) NOT NULL DEFAULT '0',
+  product_id int(11) NOT NULL DEFAULT '0',
+  title varchar(255) NOT NULL DEFAULT '',
+  credits int(11) NOT NULL DEFAULT '0',
+  products text,
+  expires_at datetime DEFAULT NULL,
+  credit_status varchar(20) NOT NULL DEFAULT 'active',
+  source varchar(20) NOT NULL DEFAULT 'order',
+  note text,
+  created_at datetime DEFAULT NULL,
+  changed_at datetime DEFAULT NULL,
+  PRIMARY KEY  (credit_id),
+  KEY booking_credit_user_id (user_id),
+  KEY booking_credit_email (email(100)),
+  KEY booking_credit_order_id (order_id),
+  KEY booking_credit_orderdetail_id (orderdetail_id)
+) $collate;
+CREATE TABLE ec_booking_credit_use (
+  use_id int(11) NOT NULL AUTO_INCREMENT,
+  credit_id int(11) NOT NULL DEFAULT '0',
+  booking_id int(11) NOT NULL DEFAULT '0',
+  credits int(11) NOT NULL DEFAULT '1',
+  use_status varchar(20) NOT NULL DEFAULT 'live',
+  created_at datetime DEFAULT NULL,
+  changed_at datetime DEFAULT NULL,
+  PRIMARY KEY  (use_id),
+  KEY booking_credit_use_credit_id (credit_id),
+  KEY booking_credit_use_booking_id (booking_id)
+) $collate;
+CREATE TABLE ec_booking_waitlist (
+  waitlist_id int(11) NOT NULL AUTO_INCREMENT,
+  product_id int(11) NOT NULL DEFAULT '0',
+  session_id int(11) NOT NULL DEFAULT '0',
+  starts_at datetime DEFAULT NULL,
+  ends_at datetime DEFAULT NULL,
+  places int(11) NOT NULL DEFAULT '1',
+  people text,
+  request text,
+  user_id int(11) NOT NULL DEFAULT '0',
+  email varchar(255) NOT NULL DEFAULT '',
+  name varchar(255) NOT NULL DEFAULT '',
+  status varchar(20) NOT NULL DEFAULT 'waiting',
+  token_hash varchar(64) NOT NULL DEFAULT '',
+  booking_id int(11) NOT NULL DEFAULT '0',
+  offered_at datetime DEFAULT NULL,
+  expires_at datetime DEFAULT NULL,
+  created_at datetime DEFAULT NULL,
+  changed_at datetime DEFAULT NULL,
+  PRIMARY KEY  (waitlist_id),
+  KEY booking_waitlist_product_starts (product_id,starts_at),
+  KEY booking_waitlist_session_id (session_id),
+  KEY booking_waitlist_status (status,expires_at),
+  KEY booking_waitlist_email (email(100)),
+  KEY booking_waitlist_token (token_hash),
+  KEY booking_waitlist_booking_id (booking_id)
 ) $collate;
 CREATE TABLE ec_order_withdrawal (
   withdrawal_id int(11) NOT NULL AUTO_INCREMENT,
@@ -4719,6 +5439,8 @@ CREATE TABLE ec_product (
   safety_rep text,
   product_kind varchar(40) NOT NULL DEFAULT '',
   product_kind_label varchar(100) NOT NULL DEFAULT '',
+  product_form varchar(64) NOT NULL DEFAULT '',
+  product_form_settings text,
   handling_price float(15,3) NOT NULL DEFAULT '0.000',
   handling_price_each float(15,3) NOT NULL DEFAULT '0.000',
   stock_quantity int(7) NOT NULL DEFAULT '0',
@@ -4858,6 +5580,9 @@ CREATE TABLE ec_product (
   plan_tier_id int(11) NOT NULL DEFAULT '0',
   plan_interval varchar(10) NOT NULL DEFAULT '',
   no_withdrawal tinyint(1) NOT NULL DEFAULT '0',
+  is_booking_type tinyint(1) NOT NULL DEFAULT '0',
+  is_booking_pass tinyint(1) NOT NULL DEFAULT '0',
+  booking_settings longtext,
   PRIMARY KEY  (product_id),
   UNIQUE KEY product_product_id (product_id),
   KEY product_model_number (model_number($max_index_length)),
@@ -5504,6 +6229,26 @@ CREATE TABLE ec_tempcart_optionitem (
   KEY option_id (option_id),
   KEY optionitem_id (optionitem_id),
   KEY session_id (session_id)
+) $collate;
+CREATE TABLE ec_tempcart_form (
+  tempcart_form_id int(11) NOT NULL AUTO_INCREMENT,
+  tempcart_id int(11) NOT NULL DEFAULT '0',
+  session_id varchar(100) NOT NULL DEFAULT '',
+  product_id int(11) NOT NULL DEFAULT '0',
+  provider varchar(32) NOT NULL DEFAULT '',
+  form_id varchar(32) NOT NULL DEFAULT '',
+  form_title varchar(255) NOT NULL DEFAULT '',
+  input_values longtext,
+  form_rows longtext,
+  files text,
+  price_each float(15,3) NOT NULL DEFAULT '0.000',
+  price_once float(15,3) NOT NULL DEFAULT '0.000',
+  signature varchar(32) NOT NULL DEFAULT '',
+  form_hash varchar(32) NOT NULL DEFAULT '',
+  created_at datetime DEFAULT NULL,
+  PRIMARY KEY  (tempcart_form_id),
+  UNIQUE KEY tempcart_form_tempcart_id (tempcart_id),
+  KEY tempcart_form_session_id (session_id)
 ) $collate;
 CREATE TABLE ec_timezone (
   timezone_id int(11) NOT NULL AUTO_INCREMENT,

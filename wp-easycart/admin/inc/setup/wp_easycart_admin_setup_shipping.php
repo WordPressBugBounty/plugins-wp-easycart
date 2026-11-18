@@ -87,6 +87,9 @@ if ( ! class_exists( 'wp_easycart_admin_setup_shipping' ) && class_exists( 'wp_e
 			'ec_option_ship_to_billing_global',
 			'ec_option_collect_shipping_for_subscriptions',
 			'ec_option_show_delivery_days_live_shipping',
+			'ec_option_live_rate_missing',
+			'ec_option_live_rate_backup_rate',
+			'ec_option_live_rate_backup_label',
 			'ec_option_royalmail_enable',
 			'ecv2_shipping_ship_to_note',
 		);
@@ -99,7 +102,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_shipping' ) && class_exists( 'wp_e
 			'ec_option_free_shipping_covers_partners',
 		);
 
-		/** Settings the page's At checkout and Weights cards save ( do=set ): key => yes | money | weight. */
+		/** Settings the page's At checkout and Weights cards save ( do=set ): key => yes | money | choice ( one of LIVE_RATE_MISSING ) | text. */
 		const SET_KEYS = array(
 			'ec_option_add_local_pickup'                   => 'yes',
 			'ec_option_hide_shipping_rate_page1'           => 'yes',
@@ -109,7 +112,13 @@ if ( ! class_exists( 'wp_easycart_admin_setup_shipping' ) && class_exists( 'wp_e
 			'ec_option_royalmail_enable'                   => 'yes',
 			'shipping_handling_rate'                       => 'money',
 			'shipping_expedite_rate'                       => 'money',
+			'ec_option_live_rate_missing'                  => 'choice',
+			'ec_option_live_rate_backup_rate'              => 'money',
+			'ec_option_live_rate_backup_label'             => 'text',
 		);
+
+		/** 6.0.8 ( #841 ): what checkout does when no carrier prices an address ( ec_shipping::live_rate_fallback() ). */
+		const LIVE_RATE_MISSING = array( 'stop', 'backup', 'free' );
 
 		public function group() {
 			return '';
@@ -699,6 +708,18 @@ if ( ! class_exists( 'wp_easycart_admin_setup_shipping' ) && class_exists( 'wp_e
 					);
 				}
 			}
+			/* 6.0.8: live rates and the box library ( Carriers & labels › Boxes and packing ), and FedEx's older Web Services details. */
+			if ( class_exists( 'wp_easycart_admin_setup_carriers' ) ) {
+				$carriers = new wp_easycart_admin_setup_carriers();
+				$boxes    = $carriers->live_boxes_advice();
+				if ( $boxes ) {
+					$items[] = $boxes;
+				}
+				$fedex = $carriers->fedex_web_services_advice();
+				if ( $fedex ) {
+					$items[] = $fedex;
+				}
+			}
 			return $items;
 		}
 
@@ -1112,6 +1133,11 @@ if ( ! class_exists( 'wp_easycart_admin_setup_shipping' ) && class_exists( 'wp_e
 						<?php $this->switch_row( 'ec_option_show_delivery_days_live_shipping', __( 'Show estimated delivery days', 'wp-easycart' ), __( 'Beside each live rate, when the carrier gives them.', 'wp-easycart' ) ); ?>
 					<?php endif; ?>
 				</div>
+				<?php
+				if ( 'live' === $main ) {
+					$this->print_live_rate_missing();
+				}
+				?>
 				<div class="ecsp-amounts">
 					<label class="ecsp-amount" for="ecsp_handling" data-ecsu-key="shipping_handling_rate"><span><?php esc_html_e( 'Handling fee', 'wp-easycart' ); ?></span>
 						<?php echo $this->money_field( 'ecsp_handling', $state['handling'] > 0 ? $state['handling'] : '', __( 'Handling fee', 'wp-easycart' ), '0.00', '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in money_field(). ?>
@@ -1126,6 +1152,50 @@ if ( ! class_exists( 'wp_easycart_admin_setup_shipping' ) && class_exists( 'wp_e
 					<?php endif; ?>
 				</div>
 			</section>
+			<?php
+		}
+
+		/**
+		 * What checkout does when no carrier prices an address ( 6.0.8, #841 ): ask the shopper to check it, charge a backup rate, or let
+		 * the order through with free shipping ( what checkout did before 6.0.8 ). Saved through do=set ( SET_KEYS ).
+		 */
+		private function print_live_rate_missing() {
+			$mode    = (string) get_option( 'ec_option_live_rate_missing', 'stop' );
+			$mode    = in_array( $mode, self::LIVE_RATE_MISSING, true ) ? $mode : 'stop';
+			$amount  = max( 0, (float) get_option( 'ec_option_live_rate_backup_rate', 0 ) );
+			$label   = (string) get_option( 'ec_option_live_rate_backup_label', '' );
+			$choices = array(
+				'stop'   => array( __( 'Ask the shopper to check the address', 'wp-easycart' ), __( 'Checkout says something is wrong with the address and takes no order until a carrier prices it.', 'wp-easycart' ) ),
+				'backup' => array( __( 'Charge a backup rate', 'wp-easycart' ), __( 'Shoppers see one shipping choice at an amount you set, so orders keep coming in while a carrier is down.', 'wp-easycart' ) ),
+				'free'   => array( __( 'Let the order through with free shipping', 'wp-easycart' ), __( 'The order is placed with no shipping charge. You pay the postage.', 'wp-easycart' ) ),
+			);
+			?>
+			<div class="ecsp-fallback" id="ecsp_fallback" data-ecsu-key="ec_option_live_rate_missing ec_option_live_rate_backup_rate ec_option_live_rate_backup_label">
+				<p class="ecsp-fallback-title" id="ecsp_fallback_title"><b><?php esc_html_e( 'When no carrier can price an address', 'wp-easycart' ); ?></b>
+					<span id="ecsp_fallback_hint"><?php esc_html_e( 'For example a missing or wrong ZIP code, or a carrier that is down.', 'wp-easycart' ); ?></span>
+				</p>
+				<div class="ecrt-rule-choices" role="radiogroup" aria-labelledby="ecsp_fallback_title">
+					<?php foreach ( $choices as $value => $words ) : ?>
+						<button type="button" class="ecrt-rule-choice<?php echo $mode === $value ? ' is-on' : ''; ?>" role="radio" aria-checked="<?php echo $mode === $value ? 'true' : 'false'; ?>" tabindex="<?php echo $mode === $value ? '0' : '-1'; ?>" data-ecsu-set="ec_option_live_rate_missing" data-ecsu-value="<?php echo esc_attr( $value ); ?>">
+							<span class="ecrt-radio" aria-hidden="true"></span>
+							<span class="ecrt-rule-text">
+								<b><?php echo esc_html( $words[0] ); ?></b>
+								<span><?php echo esc_html( $words[1] ); ?></span>
+							</span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+				<div class="ecsp-amounts ecsp-fallback-backup" data-ecsu-when="ec_option_live_rate_missing=backup"<?php echo 'backup' === $mode ? '' : ' hidden'; ?>>
+					<label class="ecsp-amount" for="ecsp_backup_rate" data-ecsu-key="ec_option_live_rate_backup_rate"><span><?php esc_html_e( 'Backup rate', 'wp-easycart' ); ?></span>
+						<?php echo $this->money_field( 'ecsp_backup_rate', $amount, __( 'Backup rate', 'wp-easycart' ), '0.00', '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in money_field(). ?>
+						<small><?php esc_html_e( 'Your handling fee is added to it.', 'wp-easycart' ); ?></small>
+					</label>
+					<label class="ecsp-amount" for="ecsp_backup_label" data-ecsu-key="ec_option_live_rate_backup_label"><span><?php esc_html_e( 'Name at checkout', 'wp-easycart' ); ?></span>
+						<input type="text" class="ecsu-in" id="ecsp_backup_label" data-ecsu-set="ec_option_live_rate_backup_label" value="<?php echo esc_attr( $label ); ?>" placeholder="<?php echo esc_attr( wp_easycart_language()->get_text( 'cart_estimate_shipping', 'cart_estimate_shipping_standard' ) ); ?>" autocomplete="off">
+						<small><?php esc_html_e( 'Leave empty for your store’s Standard Shipping wording.', 'wp-easycart' ); ?></small>
+					</label>
+				</div>
+			</div>
 			<?php
 		}
 
@@ -2260,6 +2330,12 @@ if ( ! class_exists( 'wp_easycart_admin_setup_shipping' ) && class_exists( 'wp_e
 							wp_send_json_error( array( 'message' => __( 'Enter an amount, such as 5.00, or leave it empty.', 'wp-easycart' ) ) );
 						}
 						$raw = (string) $money;
+					} elseif ( 'choice' === self::SET_KEYS[ $key ] ) {
+						if ( ! in_array( $raw, self::LIVE_RATE_MISSING, true ) ) {
+							wp_send_json_error( array( 'message' => __( 'That choice isn’t one of these.', 'wp-easycart' ) ) );
+						}
+					} elseif ( 'text' === self::SET_KEYS[ $key ] ) {
+						$raw = trim( $raw );
 					} else {
 						$raw = '1' === $raw ? '1' : '0';
 					}

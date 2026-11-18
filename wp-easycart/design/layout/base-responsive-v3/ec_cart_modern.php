@@ -118,6 +118,7 @@ $wpec_cart_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exist
 
 			<div class="ec_cart_table_body">
 				<?php $user_zones = $cartpage->mysqli->get_zone_ids( $GLOBALS['ec_cart_data']->cart_data->shipping_country, $GLOBALS['ec_cart_data']->cart_data->shipping_state ); ?>
+				<?php wp_easycart_product_photos::prime_lines( $cartpage->cart->cart ); ?>
 				<?php for ( $cartitem_index = 0; $cartitem_index < count( $cartpage->cart->cart ); $cartitem_index++ ) { ?>
 				<?php $wpec_line = $cartpage->cart->cart[ $cartitem_index ]; ?>
 				<?php $wpec_unit_html = $wpec_line->get_unit_price(); ?>
@@ -136,7 +137,7 @@ $wpec_cart_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exist
 				<div class="ec_cart_table_row ec_cart_line_compact<?php echo esc_attr( $wpec_cart_line_state( $wpec_line, $wpec_unit_html ) ); ?>" id="ec_cartitem_row_<?php echo esc_attr( $wpec_line->cartitem_id ); ?>">
 					<div class="ec_cart_table_column_details ec_cart_table_details">
 						<div class="ec_cart_table_image">
-							<img src="<?php echo esc_attr( $wpec_line->get_image_url() ); ?>" alt="<?php echo esc_attr( str_replace( '"', '&quot;', $wpec_line->title ) ); ?>" />
+							<img src="<?php echo esc_attr( wp_easycart_product_photos::src( $wpec_line->get_image_url(), 'cart' ) ); ?>" alt="<?php echo esc_attr( str_replace( '"', '&quot;', $wpec_line->title ) ); ?>" />
 						</div>
 						<div class="ec_cart_table_details_content" id="ec_cartitem_details_<?php echo esc_attr( $wpec_line->cartitem_id ); ?>">
 							<div class="ec_cart_table_total ec_cart_table_mobile_total" id="ec_cartitem_total_mobile_<?php echo esc_attr( $wpec_line->cartitem_id ); ?>"><?php echo wp_easycart_escape_html( $wpec_line->get_total() ); ?></div>
@@ -389,7 +390,7 @@ $wpec_cart_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exist
 				   the store's terms box and the phone PayPal needs above the buttons, so they read as part of paying that way, never as a step before
 				   Checkout. What the wallets and the wp_easycart_cart_after_checkout_button hook ( Amazon Pay ) print is kept aside first: no group
 				   over nothing. */
-				$wpec_cart_open     = ( ! $cartpage->cart->has_restaurant_items() || $cartpage->cart->is_restaurant_open() );
+				$wpec_cart_open     = ( ! $cartpage->cart->has_restaurant_items() || wp_easycart_pickup::takes_restaurant_orders( $cartpage->cart ) ); /* 6.0.8: ordering ahead takes the order while closed */
 				$wpec_cart_checkout = ( $wpec_cart_open && apply_filters( 'wpeasycart_show_checkout_button', true ) );
 				$wpec_cart_wallets  = '';
 				if ( $wpec_cart_open ) {
@@ -408,6 +409,7 @@ $wpec_cart_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exist
 				$wpec_cart_strip = ( '' !== $wpec_cart_wallets || $wpec_cart_paypal );
 				?>
 
+				<?php if ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'print_cart_line' ) ) { wp_easycart_locations::print_cart_line( $cartpage->cart ); } /* 6.0.8: where the order is collected, with Change */ ?>
 				<?php if ( $wpec_cart_checkout ) { ?>
 				<div class="ec_cart_table_checkout_button_row">
 					<?php /* InitiateCheckout fires when checkout starts ( wp_easycart_meta_initiate_checkout() ), not on this button. */ ?>

@@ -388,7 +388,7 @@ if( $use_quickview ){ ?>
 						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_deconetwork_link( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_design_now' ); ?></a></div>
 
 						<?php }else if( ( $product->in_stock( ) || $product->allow_backorders ) && ( $product->has_options( ) || $product->is_giftcard || $product->is_inquiry_mode || $product->is_donation || apply_filters( 'wp_easycart_product_force_select_options', false, $product->product_id ) ) ){ ?>
-						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ); ?></a></div>
+						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>"><?php echo ( function_exists( 'wp_easycart_booking_button_text' ) ? wp_easycart_booking_button_text( $product, wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ); ?></a></div>
 
 						<?php }else if( $product->in_stock( ) && $product->is_subscription_item ){ // && !class_exists( "ec_stripe" ) ){ ?>
 						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_subscription_link( ) ); ?>"<?php do_action( 'wp_easycart_product_subscription_qv_button', $product ); ?>><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_sign_up_now' ); ?></a></div>
@@ -883,7 +883,7 @@ if( $use_quickview ){ ?>
 				} ?>" class="ec_image_auto_sizer skip-lazy" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" />
 					<?php }?>
 
-					<div class="ec_dynamic_image_height ec_product_image_1 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><img src="<?php if( count( $product->images->product_images ) > 0 ) { 
+					<div class="ec_dynamic_image_height ec_product_image_1 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><?php ob_start(); if( count( $product->images->product_images ) > 0 ) { 
 					if ( 'image1' == $product->images->product_images[0] ) {
 						echo esc_attr( $product->get_first_image_url( ) );
 					} else if( 'image2' == $product->images->product_images[0] ) {
@@ -944,10 +944,11 @@ if( $use_quickview ){ ?>
 					}
 				} else { 
 					echo esc_attr( $product->get_first_image_url( ) );
-				} ?>" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
+				}
+				$wpec_card_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_attributes( $wpec_card_photo, 'card', array( 'escaped' => true, 'loading' => 'lazy' ) ); ?> alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
 
 					<?php if( $product->image_hover_type == 1 || $product->image_hover_type == 2 || $product->image_hover_type == 9 ){ ?>
-					<div class="ec_dynamic_image_height ec_product_image_2 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><img src="<?php if( count( $product->images->product_images ) > 1 ) { 
+					<div class="ec_dynamic_image_height ec_product_image_2 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><?php ob_start(); if( count( $product->images->product_images ) > 1 ) { 
 						if ( 'image1' == $product->images->product_images[1] ) {
 							echo esc_attr( $product->get_first_image_url( ) );
 						} else if( 'image2' == $product->images->product_images[1] ) {
@@ -1008,7 +1009,8 @@ if( $use_quickview ){ ?>
 						}
 					} else { 
 						echo esc_attr( $product->get_second_image_url( ) );
-					} ?>" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
+					}
+					$wpec_card_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_attributes( $wpec_card_photo, 'card', array( 'escaped' => true, 'loading' => 'lazy' ) ); ?> alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
 					<?php }?>
 
 				</div>
@@ -1132,7 +1134,7 @@ if( $use_quickview ){ ?>
 			<?php }else if( ( $product->in_stock( ) || $product->allow_backorders ) && ( $product->has_options( ) || $product->is_giftcard || $product->is_inquiry_mode || $product->is_donation || $product->min_purchase_quantity > 1 || apply_filters( 'wp_easycart_product_force_select_options', false, $product->product_id ) ) ){ ?>
 			<?php if( in_array( 'cart', $visible_options ) ){ ?>
 			<div class="ec_product_addtocart_container_ele">
-				<a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" class="ec_add_to_cart_button" target="_self"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ); ?></a>
+				<a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" class="ec_add_to_cart_button" target="_self"><?php echo ( function_exists( 'wp_easycart_booking_button_text' ) ? wp_easycart_booking_button_text( $product, wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ); ?></a>
 			</div>
 			<?php }?>
 
@@ -1327,7 +1329,7 @@ if( $use_quickview ){ ?>
 		?>
 		<?php if( in_array( 'cart', $visible_options ) ){ ?>
 		<div class="ec_product_addtocart_container_ele">
-			<a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" class="ec_add_to_cart_button"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ); ?></a>
+			<a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" class="ec_add_to_cart_button"><?php echo ( function_exists( 'wp_easycart_booking_button_text' ) ? wp_easycart_booking_button_text( $product, wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ); ?></a>
 		</div>
 		<?php }?>
 		<?php }?>

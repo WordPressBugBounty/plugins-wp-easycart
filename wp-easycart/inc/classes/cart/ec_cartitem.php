@@ -66,6 +66,7 @@ class ec_cartitem {
 	public $is_giftcard;
 	public $is_download;
 	public $is_donation;
+	public $booking_id = 0; /* 6.0.8: the booking this line holds ( wp_easycart_booking_cart ) */
 	public $is_taxable;
 	public $is_shippable;
 	public $exclude_shippable_calculation;
@@ -696,6 +697,15 @@ class ec_cartitem {
 			}
 		}
 
+		/* 6.0.8: amounts another part of the store adds to this line, such as a product form's priced choices
+		   ( wp_easycart_product_forms ): each item, as a modifier's price is added, and once for the line, as a one-time
+		   modifier charge. The product page's "Your price" adds the same ( wpeasycart_details_adds() in ec-store.js ). */
+		$wpec_price_adds = apply_filters( 'wp_easycart_cart_item_price_adds', array( 'each' => 0, 'once' => 0 ), $this );
+		if ( is_array( $wpec_price_adds ) ) {
+			$options_price = $options_price + ( isset( $wpec_price_adds['each'] ) ? (float) $wpec_price_adds['each'] : 0 );
+			$this->options_price_onetime = $this->options_price_onetime + ( isset( $wpec_price_adds['once'] ) ? (float) $wpec_price_adds['once'] : 0 );
+		}
+
 		$this->weight = $this->weight + $options_weight; /* 6.0.2: per unit; the grid's change is the line's, added to total_weight below */
 		$roleprice = $GLOBALS['ec_roleprices']->get_roleprice( $this->product_id );
 
@@ -724,6 +734,15 @@ class ec_cartitem {
 			}
 		} else {
 			$this->unit_price = $cartitem_data->price + $options_price;
+		}
+
+		/* 6.0.8: a booking line is priced by its hold ( people, nights, blocks, the price rules ), its modifiers added. */
+		if ( class_exists( 'wp_easycart_booking_cart' ) && wp_easycart_bookings::is_booking( (int) $this->product_id ) ) {
+			$wpec_booking = wp_easycart_booking_cart::line( (int) $this->cartitem_id );
+			if ( $wpec_booking ) {
+				$this->booking_id = (int) $wpec_booking->booking_id;
+				$this->unit_price = (float) $wpec_booking->price + $options_price;
+			}
 		}
 
 		if ( $price_multiplier > 0 ) {

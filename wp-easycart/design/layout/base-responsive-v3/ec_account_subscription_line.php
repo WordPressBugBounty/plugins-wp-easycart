@@ -11,7 +11,7 @@ $ec_line_ended  = $subscription->is_canceled();
 $ec_line_next   = $subscription->get_next_payment_timestamp();
 $ec_line_last   = $subscription->get_last_payment_timestamp();
 $ec_line_price  = $subscription->get_price_parts();
-$ec_line_image  = $subscription->get_image_url();
+$ec_line_image  = wp_easycart_product_photos::src( $subscription->get_image_url(), 'subscription' );
 $ec_line_title  = wp_easycart_language()->convert_text( $subscription->title );
 $ec_line_url    = wpeasycart_links()->get_account_page( 'subscription_details', array( 'subscription_id' => (int) $subscription->subscription_id ) );
 ?>

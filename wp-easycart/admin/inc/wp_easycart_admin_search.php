@@ -250,6 +250,14 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 			$add( 'wpec_orders', $o, '', $a . 'wp-easycart-orders&subpage=orders', 'sales purchases invoices ship fulfill' );
 			$add( 'wpec_orders', __( 'Subscriptions', 'wp-easycart' ), $o, $a . 'wp-easycart-orders&subpage=subscriptions', 'recurring billing members', $lock );
 			$add( 'wpec_orders', __( 'Manage Downloads', 'wp-easycart' ), $o, $a . 'wp-easycart-orders&subpage=downloads', 'digital files', $lock );
+			/* 6.0.8: Bookings ( its own menu item ), while the store takes bookings ( the bookings switch; actions() offers Turn on bookings otherwise ). */
+			if ( class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::enabled() ) {
+				$bk = __( 'Bookings', 'wp-easycart' );
+				$add( 'wpec_orders', $bk, '', $a . 'wp-easycart-bookings&subpage=calendar', 'calendar appointments reservations schedule classes sessions tours rentals stays', $lock );
+				$add( 'wpec_orders', __( 'All bookings', 'wp-easycart' ), $bk, $a . 'wp-easycart-bookings&subpage=list', 'booking list export csv', $lock );
+				$add( 'wpec_orders', __( 'Check-in', 'wp-easycart' ), $bk, $a . 'wp-easycart-bookings&subpage=checkin', 'check in tickets scan qr code door guest list manifest attendees', $lock );
+				$add( 'wpec_orders', __( 'Staff and resources', 'wp-easycart' ), $bk, $a . 'wp-easycart-bookings&subpage=resources', 'staff rooms equipment resources', $lock );
+			}
 			$u = __( 'Users', 'wp-easycart' );
 			$add( 'wpec_users', __( 'Customers', 'wp-easycart' ), $u, $a . 'wp-easycart-users&subpage=accounts', 'customers accounts user accounts shoppers' );
 			$add( 'wpec_users', __( 'User Roles', 'wp-easycart' ), $u, $a . 'wp-easycart-users&subpage=user-roles', 'b2b wholesale pricing roles' );
@@ -266,7 +274,7 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 			if ( self::can( 'wpec_settings' ) ) {
 				$add( '', $s, '', $a . 'wp-easycart-settings&subpage=home', 'options configure setup' );
 				if ( class_exists( 'wp_easycart_admin_settings_home' ) ) {
-					foreach ( wp_easycart_admin_settings_home::navigation() as $group ) {
+					foreach ( ( class_exists( 'wp_easycart_admin_features' ) ? wp_easycart_admin_features::nav( wp_easycart_admin_settings_home::navigation(), '' ) : wp_easycart_admin_settings_home::navigation() ) as $group ) {
 						foreach ( (array) $group['pages'] as $slug => $entry ) {
 							$out[] = self::item(
 								'page',
@@ -298,6 +306,8 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 				}
 			}
 			$add( 'wpec_diagnostics', __( 'Diagnostics', 'wp-easycart' ), '', $a . 'wp-easycart-status&subpage=store-status', 'troubleshoot system status health logs' );
+			$add( 'wpec_diagnostics', __( 'Store links', 'wp-easycart' ), __( 'Diagnostics', 'wp-easycart' ), $a . 'wp-easycart-status&subpage=store-links', '404 page not found broken link permalinks product page address url slug redirect' ); /* 6.0.8 */
+			$add( 'wpec_diagnostics', __( 'Product photos', 'wp-easycart' ), __( 'Diagnostics', 'wp-easycart' ), $a . 'wp-easycart-status&subpage=product-photos', 'photos images pictures blurry thumbnails small large broken missing alt text image size shape media library' ); /* 6.0.8 */
 			$add( 'wpec_registration', __( 'Registration', 'wp-easycart' ), '', $a . 'wp-easycart-registration&subpage=registration', 'license key activate renew' );
 			/* Entries other plugins added to the old palette ( label, url, group, kw ). */
 			foreach ( (array) apply_filters( 'wp_easycart_shell_search_index', array() ) as $legacy ) {
@@ -342,11 +352,17 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 				$out[] = self::item( 'action', __( 'Add manufacturer', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-products&subpage=manufacturers' ) . '#wpec-add-new', array( 'k' => 'new brand create' ) );
 				$out[] = self::item( 'action', __( 'Import products', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-products&subpage=import' ), array( 'k' => 'import woocommerce square csv' ) );
 			}
+			/* 6.0.8: a store that takes no bookings finds Turn on bookings ( Settings › Bookings holds the switch; the index is kept, so no nonce ). */
+			if ( self::can( 'wpec_settings' ) && class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::ready() && ! wp_easycart_bookings::enabled() ) {
+				$out[] = self::item( 'action', __( 'Turn on bookings', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-settings&subpage=bookings' ), array( 'k' => 'bookings booking appointments reservations calendar schedule classes sessions rentals stays rooms tables tours tickets events' ) );
+			}
 			if ( self::can( 'wpec_users' ) ) {
 				$out[] = self::item( 'action', __( 'Add customer', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-users&subpage=accounts' ) . '#wpec-add-new', array( 'k' => 'new customer account user create' ) );
 			}
 			if ( self::can( 'wpec_diagnostics' ) ) {
 				$out[] = self::item( 'action', __( 'Run diagnostics', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-status&subpage=store-status' ), array( 'k' => 'check problems troubleshoot status' ) );
+				$out[] = self::item( 'action', __( 'Fix a page that says Page not found', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-status&subpage=store-links' ), array( 'k' => '404 broken link permalinks product category brand address store links' ) ); /* 6.0.8: Store links */
+				$out[] = self::item( 'action', __( 'Check product photos', 'wp-easycart' ), $where, admin_url( $a . 'wp-easycart-status&subpage=product-photos' ), array( 'k' => 'photos images pictures blurry thumbnails too small too large broken alt text image size shape' ) ); /* 6.0.8: Product photos */
 			}
 			/* 6.0.6: the Free plan's trial, where it can start; Registration holds Start free trial ( the index is kept, so no nonce here ). */
 			if ( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'menu_offers_trial' ) && wp_easycart_admin()->menu_offers_trial() ) {
@@ -385,8 +401,8 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 			}
 			$out = array();
 			foreach ( wp_easycart_admin_settings_registry::pages() as $slug => $page ) {
-				if ( empty( $page['sections'] ) ) {
-					continue;
+				if ( empty( $page['sections'] ) || ( class_exists( 'wp_easycart_admin_features' ) && wp_easycart_admin_features::page_off( (string) $slug ) ) ) {
+					continue; /* 6.0.8: a feature's settings wait until it is on */
 				}
 				$host  = isset( $page['host'] ) ? $page['host'] : 'settings';
 				$trail = ( 'extensions' === $host ? __( 'Extensions', 'wp-easycart' ) : __( 'Settings', 'wp-easycart' ) ) . ' › ' . $page['title'];
@@ -922,7 +938,7 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 		 */
 		public static function find_orders( $parse, $limit ) {
 			global $wpdb;
-			$select = 'SELECT ec_order.order_id, ec_order.order_date, ec_order.grand_total, ec_order.user_id, ec_order.user_email, ec_order.billing_first_name, ec_order.billing_last_name, ec_order.shipping_first_name, ec_order.shipping_last_name, ec_order.billing_company_name, ec_order.tracking_number, ec_orderstatus.order_status, ec_orderstatus.color_code, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id )';
+			$select = 'SELECT ec_order.order_id, ec_order.location_id, ec_order.order_date, ec_order.grand_total, ec_order.user_id, ec_order.user_email, ec_order.billing_first_name, ec_order.billing_last_name, ec_order.shipping_first_name, ec_order.shipping_last_name, ec_order.billing_company_name, ec_order.tracking_number, ec_orderstatus.order_status, ec_orderstatus.color_code, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id )';
 			$q      = $parse['q'];
 			$limit  = max( 1, (int) $limit );
 			$rows   = array();
@@ -952,6 +968,10 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 			foreach ( $rows as $row ) {
 				$id = (int) $row->order_id;
 				if ( isset( $seen[ $id ] ) ) {
+					continue;
+				}
+				/* 6.0.8: someone who works at some locations finds only their orders. */
+				if ( class_exists( 'wp_easycart_staff_locations' ) && ! wp_easycart_staff_locations::can_see_order( $row ) ) {
 					continue;
 				}
 				$seen[ $id ] = true;
@@ -1036,7 +1056,7 @@ if ( ! class_exists( 'wp_easycart_admin_search' ) ) :
 				return null;
 			}
 			$order = $wpdb->get_row( $wpdb->prepare( 'SELECT ec_order.*, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id ) WHERE ec_order.order_id = %d', (int) $id ) );
-			if ( ! $order ) {
+			if ( ! $order || ( class_exists( 'wp_easycart_staff_locations' ) && ! wp_easycart_staff_locations::can_see_order( $order ) ) ) {
 				return null;
 			}
 			$state = wp_easycart_admin_order_screen::fulfillment( $order );

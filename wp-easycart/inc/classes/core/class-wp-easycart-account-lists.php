@@ -24,7 +24,7 @@ if ( ! class_exists( 'wp_easycart_account_lists' ) ) :
 	class wp_easycart_account_lists {
 
 		/** Address arguments of the lists: a page each, a search for the orders, the subscriptions shown ( active | ended ). */
-		const ARGS = array( 'orders_page', 'orders_search', 'downloads_page', 'subscriptions_page', 'subscriptions_view' );
+		const ARGS = array( 'orders_page', 'orders_search', 'downloads_page', 'subscriptions_page', 'subscriptions_view', 'bookings_page', 'bookings_view' ); /* 6.0.8: bookings */
 
 		/** The saved answer to "does this store sell downloads" ( store_sells_downloads() ). */
 		const DOWNLOADS_OPTION = 'wp_easycart_store_downloads';

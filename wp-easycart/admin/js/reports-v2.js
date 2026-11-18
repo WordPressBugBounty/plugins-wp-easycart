@@ -781,7 +781,8 @@
 		state.range = $( this ).val();
 		load();
 	} );
-	$( '#country_filter, #billing_country_filter' ).on( 'change', function() {
+	/* 6.0.8: the pickup location filter ( #location_filter ) too: WP EasyCart PRO drew it on a hook this page never fired. */
+	$( '#country_filter, #billing_country_filter, #location_filter' ).on( 'change', function() {
 		load();
 	} );
 	$( '.wpeasycart_admin_chart_types' ).on( 'click', '[data-ecrp-chart]', function() {
@@ -824,7 +825,7 @@
 	} );
 
 	function viewState() {
-		return { tab: state.tab, preset: state.preset, start: state.start, end: state.end, compare: state.compare, range: state.range, country: state.country, billing: state.billing, product: state.product };
+		return { tab: state.tab, preset: state.preset, start: state.start, end: state.end, compare: state.compare, range: state.range, country: state.country, billing: state.billing, product: state.product, location: state.location };
 	}
 
 	function applyView( saved ) {
@@ -844,6 +845,7 @@
 		state.range = saved.range || autoRange();
 		$( '#country_filter' ).val( saved.country || '0' );
 		$( '#billing_country_filter' ).val( saved.billing || '0' );
+		$( '#location_filter' ).val( saved.location || '0' );
 		setCompare();
 		paintRange();
 		var picker = $( '#wpeasycart_admin_report_range1' ).data( 'daterangepicker' );

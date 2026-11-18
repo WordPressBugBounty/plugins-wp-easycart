@@ -684,7 +684,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $product->product_id ); ?>_<?ph
 
 			<?php
 
-			do_action( 'wp_easycart_product_details_pre_add_to_cart', $product->product_id );
+			do_action( 'wp_easycart_product_details_pre_add_to_cart', $product->product_id, $wpeasycart_addtocart_shortcode_rand ); /* 6.0.8: and the form's instance on the page ( product forms ) */
 	$show_add_to_cart_area = true;
 	$show_add_to_cart_area = apply_filters( 'wp_easycart_product_details_show_cart_area', $show_add_to_cart_area );
 	if ( $show_add_to_cart_area ) { ?>
@@ -700,6 +700,12 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $product->product_id ); ?>_<?ph
 			</div>
 		<?php } else if ( $product->is_catalog_mode ) { ?>
 			<div class="ec_details_seasonal_mode"><?php echo esc_attr( $product->catalog_mode_phrase ); ?></div>
+		<?php /* 6.0.8: SOLD OUT WHERE THE SHOPPER PICKS UP */ ?>
+		<?php } else if( '' !== $product->sold_out_here() ) { ?>
+			<div class="ec_out_of_stock ec_details_sold_out_here"><?php echo esc_html( $product->sold_out_here() ); ?></div>
+			<?php if ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) ) { ?>
+				<button class="ec_product_select_location ec_product_select_location_product" type="button" data-product-id="<?php echo esc_attr( $product->product_id ); ?>"><p><?php echo wp_easycart_language( )->get_text( 'product_details', 'find_this_product' ); ?></p></button>
+			<?php }?>
 		<?php /* NOT AT LOCATION */ ?>
 		<?php } else if( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) && ! $product->at_current_location() ) { ?>
 			<?php if ( '' == $product->pickup_locations ) { ?>
@@ -712,6 +718,8 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $product->product_id ); ?>_<?ph
 					<button class="ec_product_select_location ec_product_select_location_product" type="button" data-product-id="<?php echo esc_attr( $product->product_id ); ?>"><p><?php echo wp_easycart_language( )->get_text( 'product_details', 'find_this_product' ); ?></p></button>
 				<?php }?>
 			<?php }?>
+		<?php } else if ( ! empty( $product->is_booking_type ) && class_exists( 'wp_easycart_booking_cart' ) ) { /* 6.0.8: BOOKING ( WP EasyCart PRO's picker ) */ ?>
+			<?php wp_easycart_booking_cart::print_product_area( $product, $wpeasycart_addtocart_shortcode_rand, 'addtocart' ); ?>
 		<?php } else if ( $product->is_inquiry_mode ) { /* INQUIRY BUTTON */
 			if( get_option( 'ec_option_use_inquiry_form' ) || $product->inquiry_url == "" ){ ?>
 				<?php /* 6.0.0: why an inquiry was refused, and the sign-in hint when the store requires an account. */ ?>

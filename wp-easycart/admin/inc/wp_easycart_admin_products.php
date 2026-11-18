@@ -1387,11 +1387,24 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 								$i++;
 							}
 						}
+						/* 6.0.8: the guid check misses a store page whose guid kept an older address ( a renamed store page ), and two pages
+						 * with one name share one address, so one of them says Page not found. The name is made unique as WordPress does. */
+						if ( ! strstr( $store_page, '?' ) ) {
+							$unique_slug = wp_unique_post_slug( (string) $post_slug, (int) $own_post_id, $status, 'ec_store', 0 );
+							if ( $unique_slug !== (string) $post_slug ) {
+								$post_slug = $unique_slug;
+								$guid      = strtolower( ( '/' === substr( $store_page, -1 ) ? $store_page : $store_page . '/' ) . $post_slug ) . '/';
+							}
+						}
 
 						if ( $own_post_id ) {
 							/* Manually Update Post */
+							$previous_post = get_post( $own_post_id ); /* 6.0.8: its address before, so the old one keeps working */
 							$wpdb->query( $wpdb->prepare( 'UPDATE ' . $wpdb->prefix . 'posts SET post_content = %s, post_status = %s, post_title = %s, post_name = %s, guid = %s, post_modified = NOW(), post_modified_gmt = UTC_TIMESTAMP() WHERE ID = %d', '[ec_store modelnumber="' . $model_number . '"]', $status, wp_easycart_language()->convert_text( $title ), $post_slug, $guid, $own_post_id ) ); /* post_excerpt is the merchant's SEO field ( SEO & Marketing card ) and is never derived from the description */
 							clean_post_cache( $own_post_id );
+							if ( $previous_post && class_exists( 'wp_easycart_store_links' ) ) {
+								wp_easycart_store_links::remember_old_slug( $own_post_id, $previous_post->post_name, (string) $post_slug, $previous_post->post_status );
+							}
 						} else {
 							$wpdb->query( $wpdb->prepare( 'INSERT INTO ' . $wpdb->prefix . 'posts( post_content, post_status, post_title, post_name, guid, post_type, post_excerpt, post_date, post_date_gmt, post_modified, post_modified_gmt, comment_status ) VALUES( %s, %s, %s, %s, %s, %s, %s, NOW(), UTC_TIMESTAMP(), NOW(), UTC_TIMESTAMP(), "closed" )', '[ec_store modelnumber="' . $model_number . '"]', $status, wp_easycart_language()->convert_text( $title ), $post_slug, $guid, 'ec_store', '' ) ); /* excerpt left blank — many themes print it above the product */
 							$post_id = $wpdb->insert_id;
@@ -2175,6 +2188,16 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 				$role_id = (int) $_POST['role_id'];
 				$sort_position = (int) $_POST['sort_position'];
 				$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET show_on_startup = %d, is_special = %d, use_customer_reviews = %d, is_donation = %d, is_giftcard = %d, inquiry_mode = %d, inquiry_url = %s, catalog_mode = %d, catalog_mode_phrase = %s, is_preorder_type = %d, is_restaurant_type = %d, role_id = %s, sort_position = %d WHERE product_id = %d', $show_on_startup, $is_special, $use_customer_reviews, $is_donation, $is_giftcard, $inquiry_mode, $inquiry_url, $catalog_mode, $catalog_mode_phrase, $is_preorder_type, $is_restaurant_type, $role_id, $sort_position, $product_id ) );
+				/* 6.0.8: Booking, one of the Product type choices ( posted only by an editor that prints the switch ). */
+				// phpcs:disable WordPress.Security.NonceVerification.Missing -- the AJAX callback ran wp_easycart_admin_verification()->verify_access( 'wp-easycart-product-details' ) first.
+				if ( isset( $_POST['is_booking_type'] ) && class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::ready() ) {
+					$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET is_booking_type = %d WHERE product_id = %d', (int) $_POST['is_booking_type'] ? 1 : 0, $product_id ) );
+				}
+				if ( isset( $_POST['is_booking_pass'] ) && class_exists( 'wp_easycart_booking_passes' ) && wp_easycart_booking_passes::ready() ) {
+					$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET is_booking_pass = %d WHERE product_id = %d', (int) $_POST['is_booking_pass'] ? 1 : 0, $product_id ) ); /* 6.0.8 bookings PR 8: Class pass */
+					wp_easycart_booking_passes::forget();
+				}
+				// phpcs:enable WordPress.Security.NonceVerification.Missing
 				do_action( 'wpeasycart_admin_product_details_general_saved', $product_id );
 				$product = $wpdb->get_row( $wpdb->prepare( 'SELECT model_number FROM ec_product WHERE product_id = %d', $product_id ) );
 				if ( $product ) {
@@ -2899,6 +2922,9 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 										}
 										$wpdb->query( $sql );
 									}
+									if ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'sync_product_text' ) ) {
+										wp_easycart_locations::sync_product_text( array( $product_id ) ); /* 6.0.8: the product's pickup_locations column from its links */
+									}
 								}
 							}
 
@@ -3083,6 +3109,9 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 											$sql .= $wpdb->prepare( '(%d,%d)', $product_id, $pickup_locations_arr[ $j ] );
 										}
 										$wpdb->query( $sql );
+									}
+									if ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'sync_product_text' ) ) {
+										wp_easycart_locations::sync_product_text( array( $product_id ) ); /* 6.0.8: the product's pickup_locations column from its links */
 									}
 								}
 
@@ -3624,11 +3653,11 @@ function ec_admin_ajax_save_product_details_basic() {
 	} else {
 		$product_id = (int) $_POST['product_id'];
 	}
-	$guid = $wpdb->get_var( $wpdb->prepare( 'SELECT ' . $wpdb->prefix . 'posts.guid FROM ec_product LEFT JOIN ' . $wpdb->prefix . 'posts ON ' . $wpdb->prefix . 'posts.ID = ec_product.post_id WHERE product_id = %d', $product_id ) );
-	echo json_encode( array( 
-		'product_id' => (int) $product_id, 
+	$page_row = $wpdb->get_row( $wpdb->prepare( 'SELECT ' . $wpdb->prefix . 'posts.guid, ' . $wpdb->prefix . 'posts.post_name FROM ec_product LEFT JOIN ' . $wpdb->prefix . 'posts ON ' . $wpdb->prefix . 'posts.ID = ec_product.post_id WHERE product_id = %d', $product_id ) );
+	echo json_encode( array(
+		'product_id' => (int) $product_id,
 		'link' => wp_easycart_admin_products()->get_product_link( $product_id ),
-		'post_slug' => basename( $guid )
+		'post_slug' => ( $page_row && '' !== (string) $page_row->post_name ) ? $page_row->post_name : basename( $page_row ? (string) $page_row->guid : '' ) /* 6.0.8: the page's own name */
 	) );
 	die();
 }

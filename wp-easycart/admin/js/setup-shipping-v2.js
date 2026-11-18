@@ -82,14 +82,14 @@
 		} );
 	} );
 
-	/* The handling fee and the express surcharge save when they're left ( Enter too ). */
-	var MONEY = { ecsp_handling: 'shipping_handling_rate', ecsp_express: 'shipping_expedite_rate' };
-	$( document ).on( 'change', '#ecsp_handling, #ecsp_express', function() {
+	/* The handling fee, the express surcharge and the backup rate ( 6.0.8 ) save when they're left ( Enter too ). */
+	var MONEY = { ecsp_handling: 'shipping_handling_rate', ecsp_express: 'shipping_expedite_rate', ecsp_backup_rate: 'ec_option_live_rate_backup_rate' };
+	$( document ).on( 'change', '#ecsp_handling, #ecsp_express, #ecsp_backup_rate', function() {
 		var $in = $( this ), key = MONEY[ this.id ], value = String( $in.val() || '' );
 		if ( value === String( this.defaultValue ) ) { return; }
 		window.ecsu.quick( $in, 'set:' + key, function() { return send( { do: 'set', key: key, value: value } ); }, function() {}, { focus: this } );
 	} );
-	$( document ).on( 'keydown', '#ecsp_handling, #ecsp_express', function( e ) {
+	$( document ).on( 'keydown', '#ecsp_handling, #ecsp_express, #ecsp_backup_rate', function( e ) {
 		if ( 'Enter' === e.key ) { e.preventDefault(); $( this ).trigger( 'change' ); }
 	} );
 

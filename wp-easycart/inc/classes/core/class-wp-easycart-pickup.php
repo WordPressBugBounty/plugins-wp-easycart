@@ -98,20 +98,18 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		}
 
 		/**
-		 * The preorder rows of the schedule: weekly ( $holiday false ) or holidays.
+		 * The preorder rows of the schedule: weekly ( $holiday false ) or holidays, one a day ( 6.0.8: wp_easycart_store_hours::pool(),
+		 * which every hours reader shares: a location's own rows, else the store's ( a location with none of its own offered no day ) ).
 		 *
 		 * @param bool $holiday Holidays.
 		 * @return array
 		 */
 		public static function rows( $holiday ) {
-			global $wpdb;
-			$location = self::location_id();
-			if ( $location ) {
-				$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_schedule.* FROM ec_schedule INNER JOIN ec_location_to_schedule ON ec_location_to_schedule.schedule_id = ec_schedule.schedule_id WHERE ec_schedule.apply_to_preorder = 1 AND ec_schedule.is_holiday = %d AND ec_location_to_schedule.location_id = %d ORDER BY ec_schedule.schedule_id ASC', $holiday ? 1 : 0, $location ) );
-			} else {
-				$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_preorder = 1 AND is_holiday = %d ORDER BY schedule_id ASC', $holiday ? 1 : 0 ) );
+			if ( ! class_exists( 'wp_easycart_store_hours' ) ) {
+				return array();
 			}
-			return is_array( $rows ) ? $rows : array();
+			$pool = wp_easycart_store_hours::pool( 'preorder', self::location_id() );
+			return array_values( $holiday ? $pool['holidays'] : $pool['weekly'] );
 		}
 
 		/**
@@ -340,6 +338,9 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 */
 		public static function forget() {
 			self::$days = array();
+			if ( class_exists( 'wp_easycart_store_hours' ) && method_exists( 'wp_easycart_store_hours', 'forget' ) ) {
+				wp_easycart_store_hours::forget();
+			}
 		}
 
 		/**
@@ -416,27 +417,50 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		}
 
 		/**
-		 * What stops a cart's pickup: '' | preorder_pickup ( no day and hour, or one no longer offered ) | restaurant_closed.
+		 * What stops a cart's pickup: '' | a pickup location code of wp_easycart_locations::error() ( 6.0.8 ) | preorder_pickup ( no
+		 * day and hour, or one no longer offered ) | restaurant_closed.
 		 *
 		 * @param ec_cart $cart The cart.
 		 * @return string A code of ec_cartpage::cart_error_notes().
 		 */
 		public static function error( $cart ) {
 			$error = '';
-			if ( is_object( $cart ) && method_exists( $cart, 'has_preorder_items' ) && $cart->has_preorder_items() ) {
+			/* 6.0.8: first the pickup location ( open, and with every item it must have ); with schedules per location, its schedule
+			   decides which pickup days are offered. */
+			if ( class_exists( 'wp_easycart_locations' ) ) {
+				$error = wp_easycart_locations::error( $cart );
+			}
+			/* 6.0.8 ( the restaurant orders plan's 3c ): an item the kitchen marked sold out where the order is picked up. */
+			if ( '' === $error && class_exists( 'wp_easycart_sold_out' ) ) {
+				$error = wp_easycart_sold_out::check( $cart );
+			}
+			if ( '' === $error && is_object( $cart ) && method_exists( $cart, 'has_preorder_items' ) && $cart->has_preorder_items() ) {
 				$choice = self::choice();
 				if ( ! $choice || ! self::offered( $choice['day'], $choice['time'] ) ) {
 					$error = 'preorder_pickup';
 				}
 			}
-			if ( '' === $error && is_object( $cart ) && method_exists( $cart, 'has_restaurant_items' ) && $cart->has_restaurant_items() && ! $cart->is_restaurant_open() && ! self::ahead_choice_ok( $cart ) ) {
-				$error = 'restaurant_closed';
+			if ( '' === $error && is_object( $cart ) && method_exists( $cart, 'has_restaurant_items' ) && $cart->has_restaurant_items() ) {
+				if ( ! $cart->is_restaurant_open() ) {
+					if ( ! self::ahead_choice_ok( $cart ) ) {
+						/* 6.0.8 ( 3a ): paused with time left today: only a pickup time after the pause is taken. */
+						$error = self::paused_later() ? 'restaurant_paused' : 'restaurant_closed';
+					}
+				} elseif ( ! self::restaurant_choice_ok() ) {
+					/* 6.0.8: a time chosen earlier that has passed, or falls after closing, was taken as it was. */
+					$error = 'restaurant_time';
+				}
+				/* 6.0.8 ( the restaurant orders plan's 3b ): orders per pickup slot. The place is held for the shopper while they pay. */
+				if ( '' === $error && class_exists( 'wp_easycart_pickup_slots' ) ) {
+					$error = wp_easycart_pickup_slots::check( $cart );
+				}
 			}
 			/**
 			 * What stops this cart's pickup ( '' none ).
 			 *
 			 * @since 6.0.7
-			 * @param string  $error preorder_pickup | restaurant_closed | ''.
+			 * @param string  $error pickup_location* | preorder_pickup | restaurant_closed | restaurant_time ( 6.0.8 ) | restaurant_paused ( 6.0.8 ) |
+			 *                       restaurant_full / restaurant_slot_full ( 6.0.8, orders per slot ) | sold_out_here ( 6.0.8 ) | ''.
 			 * @param ec_cart $cart  The cart.
 			 */
 			return (string) apply_filters( 'wp_easycart_pickup_error', $error, $cart );
@@ -481,16 +505,171 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 			if ( ! is_object( $cart ) || ! $cart->has_restaurant_items() ) {
 				return null;
 			}
-			$data = $GLOBALS['ec_cart_data']->cart_data;
 			$now  = self::now();
-			$time = ( empty( $data->pickup_asap ) && isset( $data->pickup_time ) ) ? self::clean_restaurant_time( (string) $data->pickup_time ) : '';
+			$time = self::chosen_restaurant_time();
 			if ( '' !== $time ) {
 				return 5 === strlen( $time ) ? $now->format( 'Y-m-d' ) . ' ' . $time : $time;
 			}
 			/* 6.0.7 ( case study L37 ): an order taken while the restaurant is closed is ready as soon as it opens. */
 			$opens = ( method_exists( $cart, 'is_restaurant_open' ) && ! $cart->is_restaurant_open() && self::order_ahead() ) ? self::restaurant_next_open() : null;
 			$from  = $opens ? $opens : $now;
-			return $from->modify( '+' . (int) get_option( 'ec_option_restaurant_pickup_asap_length' ) . ' minutes' )->format( 'Y-m-d H:i' );
+			$ready = $from->modify( '+' . self::prep_minutes() . ' minutes' );
+			/* 6.0.8 ( the restaurant orders plan's 3b ): with orders per slot, the next slot with room ( none: error() refuses the order ). */
+			if ( class_exists( 'wp_easycart_pickup_slots' ) ) {
+				$moved = wp_easycart_pickup_slots::asap_at( $cart, $ready );
+				$ready = $moved ? $moved : $ready;
+			}
+			return $ready->format( 'Y-m-d H:i' );
+		}
+
+		/**
+		 * The restaurant pickup an order keeps ( order_time() ) as a moment in the store's time zone, or null.
+		 *
+		 * @since 6.0.8
+		 * @param ec_cart $cart The cart.
+		 * @return DateTimeImmutable|null
+		 */
+		public static function order_moment( $cart ) {
+			$value = self::order_time( $cart );
+			$at    = $value ? DateTimeImmutable::createFromFormat( '!Y-m-d H:i', (string) $value, self::timezone() ) : false;
+			return $at ? $at : null;
+		}
+
+		/**
+		 * Whether a pickup time of the lists is full ( orders per slot, 6.0.8 ): greyed there, and refused at Place order.
+		 *
+		 * @since 6.0.8
+		 * @param string       $value "HH:MM" or "Y-m-d HH:MM".
+		 * @param ec_cart|null $cart  The cart.
+		 * @return bool
+		 */
+		public static function time_full( $value, $cart = null ) {
+			return class_exists( 'wp_easycart_pickup_slots' ) && wp_easycart_pickup_slots::full( $value, $cart );
+		}
+
+		/**
+		 * A pickup time's words in the lists, with "full" while its slot has no room for this cart.
+		 *
+		 * @since 6.0.8
+		 * @param string       $value "HH:MM" or "Y-m-d HH:MM".
+		 * @param ec_cart|null $cart  The cart.
+		 * @return string Plain text.
+		 */
+		public static function time_option_label( $value, $cart = null ) {
+			$label = self::restaurant_time_label( $value );
+			return self::time_full( $value, $cart ) ? str_replace( '[time]', $label, self::words( 'pickup_time_full', '[time] ( full )' ) ) : $label;
+		}
+
+		/**
+		 * The ASAP choice's words at checkout ( 6.0.8 ): "As soon as possible", "As soon as possible ( about 7:00 pm )" while orders per slot
+		 * move it later, or "( full )" while no slot has room.
+		 *
+		 * @since 6.0.8
+		 * @param ec_cart $cart The cart.
+		 * @return string HTML.
+		 */
+		public static function asap_label( $cart ) {
+			$words = function_exists( 'wp_easycart_language' ) ? (string) wp_easycart_language()->get_text( 'cart_onepage', 'pickup_asap' ) : 'As soon as possible';
+			if ( ! class_exists( 'wp_easycart_pickup_slots' ) || ! wp_easycart_pickup_slots::on() || ! is_object( $cart ) ) {
+				return $words;
+			}
+			if ( self::asap_full( $cart ) ) {
+				return esc_html( str_replace( '[time]', wp_strip_all_tags( $words ), self::words( 'pickup_time_full', '[time] ( full )' ) ) );
+			}
+			$opens = ( method_exists( $cart, 'is_restaurant_open' ) && ! $cart->is_restaurant_open() && self::order_ahead() ) ? self::restaurant_next_open() : null;
+			$ready = ( $opens ? $opens : self::now() )->modify( '+' . self::prep_minutes() . ' minutes' );
+			$at    = wp_easycart_pickup_slots::asap_at( $cart, $ready ); /* ASAP's own time, whatever time the shopper chose */
+			if ( ! $at || $at->format( 'Y-m-d H:i' ) <= $ready->format( 'Y-m-d H:i' ) ) {
+				return $words;
+			}
+			$format = (string) get_option( 'time_format' );
+			$time   = wp_date( '' !== $format ? $format : 'g:i a', $at->getTimestamp(), self::timezone() );
+			return $words . ' <span class="ec_cart_pickup_asap_at">' . esc_html( str_replace( '[time]', $time, self::words( 'pickup_asap_about', '( about [time] )' ) ) ) . '</span>';
+		}
+
+		/**
+		 * "We can’t take any more pickup orders today." above the pickup choices while no slot has room ( orders per slot ).
+		 *
+		 * @since 6.0.8
+		 * @param ec_cart $cart The cart.
+		 */
+		public static function print_full_notice( $cart ) {
+			if ( self::asap_full( $cart ) ) {
+				echo '<div class="ec_cart_pickup_closed ec_cart_pickup_full" role="status">' . esc_html( self::words( 'restaurant_full', 'We can’t take any more pickup orders today.' ) ) . '</div>';
+			}
+		}
+
+		/**
+		 * Whether an ASAP order finds no slot with room before closing ( orders per slot ): the restaurant takes no more ASAP orders now.
+		 *
+		 * @since 6.0.8
+		 * @param ec_cart $cart The cart.
+		 * @return bool
+		 */
+		public static function asap_full( $cart ) {
+			if ( ! class_exists( 'wp_easycart_pickup_slots' ) || ! wp_easycart_pickup_slots::on() || ! is_object( $cart ) ) {
+				return false;
+			}
+			$opens = ( method_exists( $cart, 'is_restaurant_open' ) && ! $cart->is_restaurant_open() && self::order_ahead() ) ? self::restaurant_next_open() : null;
+			$from  = $opens ? $opens : self::now();
+			return null === wp_easycart_pickup_slots::asap_at( $cart, $from->modify( '+' . self::prep_minutes() . ' minutes' ) );
+		}
+
+		/**
+		 * How soon an ASAP restaurant order is ready, in minutes: the pickup location's own prep time, else the store's ( 6.0.8, the
+		 * restaurant orders plan's 1a ).
+		 *
+		 * @since 6.0.8
+		 * @return int
+		 */
+		public static function prep_minutes() {
+			return class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'prep_minutes' ) ? wp_easycart_locations::prep_minutes() : max( 0, (int) get_option( 'ec_option_restaurant_pickup_asap_length' ) );
+		}
+
+		/**
+		 * The step between scheduled restaurant pickup times: the pickup location's own, else the store's ( 6.0.8 ).
+		 *
+		 * @since 6.0.8
+		 * @return int At least 1.
+		 */
+		public static function slot_minutes() {
+			return class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'slot_minutes' ) ? wp_easycart_locations::slot_minutes() : max( 1, (int) get_option( 'ec_option_restaurant_schedule_range' ) );
+		}
+
+		/**
+		 * "Ready about 6:56 pm" for the checkout's pickup location ( 6.0.8, the restaurant orders plan's 1b ): when an ASAP restaurant
+		 * order is ready ( now and the prep time, or the opening and the prep time while closed and ordering ahead ); '' without
+		 * restaurant items, for a time the shopper chose, or while closed for orders.
+		 *
+		 * @since 6.0.8
+		 * @param ec_cart $cart The cart.
+		 * @return string Plain text.
+		 */
+		public static function ready_text( $cart ) {
+			if ( ! is_object( $cart ) || ! method_exists( $cart, 'has_restaurant_items' ) || ! $cart->has_restaurant_items() || '' !== self::chosen_restaurant_time() ) {
+				return '';
+			}
+			$open = method_exists( $cart, 'is_restaurant_open' ) ? $cart->is_restaurant_open() : self::restaurant_open_now();
+			if ( ( ! $open && ! self::order_ahead() ) || self::paused_later() || self::asap_full( $cart ) ) {
+				return '';
+			}
+			$at = DateTimeImmutable::createFromFormat( '!Y-m-d H:i', (string) self::order_time( $cart ), self::timezone() );
+			if ( ! $at ) {
+				return '';
+			}
+			$format = (string) get_option( 'time_format' );
+			$time   = wp_date( '' !== $format ? $format : 'g:i a', $at->getTimestamp(), self::timezone() );
+			$text   = wp_strip_all_tags( (string) wp_easycart_language()->get_text( 'cart_payment_information', 'pickup_ready_about' ) );
+			$text   = str_replace( '[time]', $at->format( 'Y-m-d' ) === self::now()->format( 'Y-m-d' ) ? $time : self::when_text( $at ), $text );
+			/**
+			 * "Ready about …" for the checkout's pickup location.
+			 *
+			 * @since 6.0.8
+			 * @param string            $text Plain text.
+			 * @param DateTimeImmutable $at   When the order is ready.
+			 * @param ec_cart           $cart The cart.
+			 */
+			return (string) apply_filters( 'wp_easycart_pickup_ready_text', $text, $at, $cart );
 		}
 
 		/**
@@ -499,8 +678,22 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 * @return int
 		 */
 		public static function order_asap() {
-			$data = $GLOBALS['ec_cart_data']->cart_data;
-			return ( empty( $data->pickup_asap ) && isset( $data->pickup_time ) && '' !== self::clean_restaurant_time( (string) $data->pickup_time ) ) ? 0 : 1;
+			return ( '' !== self::chosen_restaurant_time() ) ? 0 : 1;
+		}
+
+		/**
+		 * The restaurant pickup time the session holds ( "HH:MM" today, "Y-m-d HH:MM" another day ), or '' for ASAP. 6.0.8: a time
+		 * kept while the store no longer offers scheduling counts as ASAP ( the page shows no times to change it with ).
+		 *
+		 * @since 6.0.8
+		 * @return string
+		 */
+		public static function chosen_restaurant_time() {
+			$data = isset( $GLOBALS['ec_cart_data']->cart_data ) ? $GLOBALS['ec_cart_data']->cart_data : null;
+			if ( ! $data || ! empty( $data->pickup_asap ) || ! isset( $data->pickup_time ) || ! get_option( 'ec_option_restaurant_allow_scheduling' ) ) {
+				return '';
+			}
+			return self::clean_restaurant_time( (string) $data->pickup_time );
 		}
 
 		/**
@@ -560,26 +753,147 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		/**
 		 * The restaurant's scheduled pickup times for today ( "HH:MM" ): from now plus the ASAP minutes ( or the opening time, if later ),
 		 * rounded up to the store's step, to the closing time. Before 6.0.7 the rounding wrapped to the start of the hour ( at 12:52 the
-		 * list began 12:00 ) and the values were written "9:0".
+		 * list began 12:00 ) and the values were written "9:0". 6.0.8: hours that run past midnight offer the times after it as
+		 * "Y-m-d HH:MM" ( restaurant_time_label() writes them ).
 		 *
-		 * @param ec_cart $cart The cart.
+		 * @param ec_cart|null $cart The cart ( kept for older callers; the hours are the schedule's ).
 		 * @return string[]
 		 */
-		public static function restaurant_times( $cart ) {
-			$hours = $cart->get_restaurant_hours();
-			if ( ! empty( $hours->closed ) ) {
+		public static function restaurant_times( $cart = null ) {
+			if ( ! class_exists( 'wp_easycart_store_hours' ) ) {
 				return array();
 			}
-			$step  = max( 1, (int) get_option( 'ec_option_restaurant_schedule_range' ) );
-			$open  = (int) $hours->start_hour * 60 + (int) $hours->start_minute;
-			$close = (int) $hours->end_hour * 60 + (int) $hours->end_minute;
-			$now   = (int) $hours->now_hour * 60 + (int) $hours->now_minute;
-			$first = (int) ( ceil( ( max( $open, $now ) + (int) get_option( 'ec_option_restaurant_pickup_asap_length' ) ) / $step ) * $step );
-			$out   = array();
-			for ( $minute = $first; $minute <= $close && $minute < 1440; $minute += $step ) {
-				$out[] = sprintf( '%02d:%02d', intdiv( $minute, 60 ), $minute % 60 );
+			$now   = self::now();
+			$hours = wp_easycart_store_hours::covering( 'restaurant', $now );
+			if ( ! $hours ) {
+				$hours = wp_easycart_store_hours::day( 'restaurant', $now );
+				if ( ! $hours || $hours['closes'] <= $now ) {
+					return array();
+				}
 			}
-			return $out;
+			return self::times_in( $hours, max( $now, $hours['opens'] ), false );
+		}
+
+		/**
+		 * The pickup times an opening offers from a moment: the moment and the ASAP minutes, rounded up to the store's step ( counted from
+		 * the opening day's midnight ), up to its closing time.
+		 *
+		 * @param array             $hours wp_easycart_store_hours::day().
+		 * @param DateTimeImmutable $from  The moment.
+		 * @param bool              $dated Every value "Y-m-d HH:MM" ( else today's are "HH:MM" ).
+		 * @return string[]
+		 */
+		private static function times_in( $hours, $from, $dated ) {
+			$step  = self::slot_minutes(); /* 6.0.8: the pickup location's own step and prep time, else the store's */
+			$base  = $hours['opens']->setTime( 0, 0 );
+			$days  = (int) $base->diff( $from->setTime( 0, 0 ) )->format( '%a' );
+			$from  = $days * 1440 + (int) $from->format( 'G' ) * 60 + (int) $from->format( 'i' );
+			$first = (int) ( ceil( ( $from + self::prep_minutes() ) / $step ) * $step );
+			$today = self::now()->format( 'Y-m-d' );
+			$out   = array();
+			for ( $minute = $first; $minute <= $hours['close']; $minute += $step ) {
+				$at    = wp_easycart_store_hours::at( $base, $minute );
+				$out[] = ( ! $dated && $at->format( 'Y-m-d' ) === $today ) ? $at->format( 'H:i' ) : $at->format( 'Y-m-d H:i' );
+			}
+			return array_values( array_unique( $out ) );
+		}
+
+		/**
+		 * A restaurant pickup time ( "HH:MM" or "Y-m-d HH:MM" ) as the site writes times, for the time lists ( 6.0.8: the lists wrote
+		 * gmdate() of the minutes, which reads no date ).
+		 *
+		 * @since 6.0.8
+		 * @param string $value The time.
+		 * @return string
+		 */
+		public static function restaurant_time_label( $value ) {
+			$value  = self::clean_restaurant_time( (string) $value );
+			$format = (string) get_option( 'time_format' );
+			return '' === $value ? '' : gmdate( '' !== $format ? $format : 'g:i a', (int) self::minutes( substr( $value, -5 ) ) * 60 );
+		}
+
+		/**
+		 * A restaurant pickup time as a moment in the store's time zone ( "HH:MM" is today ), or null.
+		 *
+		 * @since 6.0.8 public ( restaurant_moment() is the older private name )
+		 * @param string $value "HH:MM" or "Y-m-d HH:MM".
+		 * @return DateTimeImmutable|null
+		 */
+		public static function time_moment( $value ) {
+			return self::restaurant_moment( $value );
+		}
+
+		/**
+		 * A restaurant pickup time as a moment ( time_moment() ).
+		 *
+		 * @param string $value "HH:MM" or "Y-m-d HH:MM".
+		 * @return DateTimeImmutable|null
+		 */
+		private static function restaurant_moment( $value ) {
+			$value = self::clean_restaurant_time( (string) $value );
+			if ( '' === $value ) {
+				return null;
+			}
+			if ( 5 === strlen( $value ) ) {
+				$value = self::now()->format( 'Y-m-d' ) . ' ' . $value;
+			}
+			$at = DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $value, self::timezone() );
+			return $at ? $at : null;
+		}
+
+		/**
+		 * Whether a pickup time chosen while the restaurant is open can still be met: after now, within the hours open now ( 6.0.8 ).
+		 *
+		 * @since 6.0.8
+		 * @param string $value "HH:MM" or "Y-m-d HH:MM".
+		 * @return bool
+		 */
+		public static function restaurant_time_ok( $value ) {
+			$at    = self::restaurant_moment( $value );
+			$now   = self::now();
+			$hours = ( $at && class_exists( 'wp_easycart_store_hours' ) ) ? wp_easycart_store_hours::covering( 'restaurant', $now ) : null;
+			return $hours && $at > $now && $at >= $hours['opens'] && $at <= $hours['closes'];
+		}
+
+		/**
+		 * Whether the session's restaurant pickup can be met while the restaurant is open: ASAP, or a time restaurant_time_ok() takes.
+		 *
+		 * @since 6.0.8
+		 * @return bool
+		 */
+		public static function restaurant_choice_ok() {
+			$time = self::chosen_restaurant_time();
+			return '' === $time || self::restaurant_time_ok( $time );
+		}
+
+		/**
+		 * The restaurant's hours now, as ec_cart::get_restaurant_hours() has always answered ( 6.0.8: from the shared reader, the hours
+		 * open now ( yesterday's, past midnight ), else today's; PHP's default time zone is no longer changed, which WordPress needs to
+		 * stay UTC ). opens_at / closes_at ( timestamps ) and open are new: read the closing time from closes_at, never strtotime() of
+		 * end_hour.
+		 *
+		 * @since 6.0.8
+		 * @return object start_hour, start_minute, end_hour, end_minute, now_hour, now_minute, closed, open, opens_at, closes_at.
+		 */
+		public static function restaurant_hours() {
+			$now   = self::now();
+			$hours = class_exists( 'wp_easycart_store_hours' ) ? wp_easycart_store_hours::covering( 'restaurant', $now ) : null;
+			$open  = (bool) $hours;
+			if ( ! $hours && class_exists( 'wp_easycart_store_hours' ) ) {
+				$hours = wp_easycart_store_hours::day( 'restaurant', $now );
+			}
+			return (object) array(
+				'start_hour'   => $hours ? (int) $hours['opens']->format( 'G' ) : 0,
+				'start_minute' => $hours ? (int) $hours['opens']->format( 'i' ) : 0,
+				'end_hour'     => $hours ? (int) $hours['closes']->format( 'G' ) : 0,
+				'end_minute'   => $hours ? (int) $hours['closes']->format( 'i' ) : 0,
+				'now_hour'     => (int) $now->format( 'G' ),
+				'now_minute'   => (int) $now->format( 'i' ),
+				'closed'       => ! $hours,
+				'open'         => $open,
+				'opens_at'     => $hours ? $hours['opens']->getTimestamp() : 0,
+				'closes_at'    => $hours ? $hours['closes']->getTimestamp() : 0,
+			);
 		}
 
 		/* ---- The restaurant while it is closed ( 6.0.7, the AI store makeover's Batch 3, case study L37: "The restaurant is currently
@@ -617,45 +931,137 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		}
 
 		/**
-		 * A day's restaurant hours ( its holiday row, else its weekday's ), as ec_cart::get_restaurant_hours() reads them, or null when the
-		 * restaurant is closed that day.
+		 * A day's restaurant hours ( its holiday row, else its weekday's: wp_easycart_store_hours::day() ), or null when the restaurant is
+		 * closed that day. 6.0.8: the location's own rows, else the store's; close is past 1440 when the hours run past midnight.
 		 *
 		 * @param DateTimeImmutable $day The day, in the store's time zone.
-		 * @return array|null open, close ( minutes after midnight ).
+		 * @return array|null open, close ( minutes after midnight ), opens, closes ( DateTimeImmutable ).
 		 */
 		public static function restaurant_day( $day ) {
-			global $wpdb;
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 AND is_holiday = 1 AND holiday_date = %s LIMIT 1', $day->format( 'Y-m-d' ) ) );
-			if ( ! $row ) {
-				$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 AND is_holiday = 0 AND day_of_week = %s LIMIT 1', strtoupper( substr( $day->format( 'D' ), 0, 3 ) ) ) );
-			}
-			if ( ! $row || ! empty( $row->restaurant_closed ) ) {
-				return null;
-			}
-			$open  = self::minutes( $row->restaurant_start );
-			$close = self::minutes( $row->restaurant_end );
-			if ( null === $open || null === $close || $close <= $open ) {
-				return null;
-			}
-			return array(
-				'open'  => $open,
-				'close' => $close,
-			);
+			return class_exists( 'wp_easycart_store_hours' ) ? wp_easycart_store_hours::day( 'restaurant', $day ) : null;
 		}
 
 		/**
-		 * Whether the restaurant is open now by its schedule ( today's holiday or weekday row ).
+		 * Whether the restaurant takes orders for now: open by its schedule ( today's hours, or yesterday's past midnight ) and, 6.0.8
+		 * ( the restaurant orders plan's 3a ), not paused. A paused kitchen reads as closed until the pause ends: restaurant_next_open()
+		 * answers the pause's end, and shoppers choose a later pickup time ( paused_times() ).
 		 *
 		 * @return bool
 		 */
 		public static function restaurant_open_now() {
-			$now   = self::now();
-			$hours = self::restaurant_day( $now );
-			if ( ! $hours ) {
+			return class_exists( 'wp_easycart_store_hours' ) && null !== wp_easycart_store_hours::covering( 'restaurant', self::now() ) && null === self::paused_until();
+		}
+
+		/* ---- A paused kitchen ( 6.0.8, the restaurant orders plan's 3a, D11: no ASAP orders until the pause ends; shoppers can still
+		   choose a pickup time after it when the store takes scheduled orders ) ---- */
+
+		/**
+		 * The location whose busy and pause apply: the session's open pickup location, else the store's own ( 0 ).
+		 *
+		 * @return int
+		 */
+		private static function pace_location() {
+			return ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'settings_location_id' ) ) ? wp_easycart_locations::settings_location_id() : 0;
+		}
+
+		/**
+		 * When the kitchen's pause ends, while its restaurant hours are open now, or null ( not paused, or closed anyway ).
+		 *
+		 * @since 6.0.8
+		 * @return DateTimeImmutable|null
+		 */
+		public static function paused_until() {
+			if ( ! class_exists( 'wp_easycart_kitchen_pace' ) || ! class_exists( 'wp_easycart_store_hours' ) ) {
+				return null;
+			}
+			$ts = wp_easycart_kitchen_pace::paused_until( self::pace_location() );
+			if ( $ts <= 0 || ! wp_easycart_store_hours::covering( 'restaurant', self::now() ) ) {
+				return null;
+			}
+			return ( new DateTimeImmutable( '@' . $ts ) )->setTimezone( self::timezone() );
+		}
+
+		/**
+		 * Paused with time left before closing: no ASAP orders, a pickup time after the pause instead. A pause that runs to closing
+		 * time is closed until the next opening ( ordering ahead, as any closed restaurant ).
+		 *
+		 * @since 6.0.8
+		 * @return bool
+		 */
+		public static function paused_later() {
+			$until = self::paused_until();
+			if ( ! $until ) {
 				return false;
 			}
-			$minute = (int) $now->format( 'G' ) * 60 + (int) $now->format( 'i' );
-			return $minute >= $hours['open'] && $minute < $hours['close'];
+			$hours = wp_easycart_store_hours::covering( 'restaurant', self::now() );
+			return $hours && $until < $hours['closes'];
+		}
+
+		/**
+		 * The pickup times a paused kitchen offers: from the pause's end and the prep time, rounded up to the step, to closing
+		 * ( "Y-m-d HH:MM" ); none while not paused_later() or when the store takes no scheduled orders.
+		 *
+		 * @since 6.0.8
+		 * @return string[]
+		 */
+		public static function paused_times() {
+			if ( ! self::paused_later() || ! get_option( 'ec_option_restaurant_allow_scheduling' ) ) {
+				return array();
+			}
+			$hours = wp_easycart_store_hours::covering( 'restaurant', self::now() );
+			return $hours ? self::times_in( $hours, self::paused_until(), true ) : array();
+		}
+
+		/**
+		 * The session's restaurant pickup time with its day ( "Y-m-d HH:MM" ), '' for ASAP.
+		 *
+		 * @return string
+		 */
+		private static function chosen_dated() {
+			$time = self::chosen_restaurant_time();
+			return ( '' !== $time && 5 === strlen( $time ) ) ? self::now()->format( 'Y-m-d' ) . ' ' . $time : $time;
+		}
+
+		/**
+		 * "Ordering is paused until 7:15 pm." and, when later pickup times are offered, that the shopper can choose one.
+		 *
+		 * @since 6.0.8
+		 * @return string Plain text; '' while not paused.
+		 */
+		public static function paused_text() {
+			$until = self::paused_until();
+			if ( ! $until ) {
+				return '';
+			}
+			$format = (string) get_option( 'time_format' );
+			$text   = str_replace( '[time]', wp_date( '' !== $format ? $format : 'g:i a', $until->getTimestamp(), self::timezone() ), self::words( 'restaurant_paused', 'Ordering is paused until [time].' ) );
+			if ( self::paused_times() ) {
+				$text .= ' ' . self::words( 'restaurant_paused_later', 'You can still order for a later pickup time.' );
+			}
+			/**
+			 * The words while the kitchen is paused.
+			 *
+			 * @since 6.0.8
+			 * @param string            $text  Plain text.
+			 * @param DateTimeImmutable $until When the pause ends.
+			 */
+			return (string) apply_filters( 'wp_easycart_restaurant_paused_text', $text, $until );
+		}
+
+		/**
+		 * The first opening after a moment ( two weeks ahead at most ), or null.
+		 *
+		 * @param DateTimeImmutable $after The moment.
+		 * @return DateTimeImmutable|null
+		 */
+		private static function opening_after( $after ) {
+			for ( $i = 0; $i < 15; $i++ ) {
+				$hours = wp_easycart_store_hours::day( 'restaurant', $after->setTime( 0, 0 )->modify( '+' . $i . ' days' ) );
+				if ( $hours && $hours['opens'] > $after ) {
+					return $hours['opens'];
+				}
+			}
+			return null;
 		}
 
 		/**
@@ -664,25 +1070,17 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 * @return DateTimeImmutable|null
 		 */
 		public static function restaurant_next_open() {
-			$now    = self::now();
-			$minute = (int) $now->format( 'G' ) * 60 + (int) $now->format( 'i' );
-			for ( $i = 0; $i < 14; $i++ ) {
-				$day   = $now->setTime( 0, 0 )->modify( '+' . $i . ' days' );
-				$hours = self::restaurant_day( $day );
-				if ( ! $hours ) {
-					continue;
-				}
-				if ( 0 === $i ) {
-					if ( $minute >= $hours['open'] && $minute < $hours['close'] ) {
-						return null;
-					}
-					if ( $minute >= $hours['close'] ) {
-						continue;
-					}
-				}
-				return $day->setTime( intdiv( $hours['open'], 60 ), $hours['open'] % 60 );
+			if ( ! class_exists( 'wp_easycart_store_hours' ) ) {
+				return null;
 			}
-			return null;
+			/* 6.0.8 ( 3a ): paused, the pause's end; paused until closing, the next opening after it. */
+			$until = self::paused_until();
+			if ( $until ) {
+				$hours = wp_easycart_store_hours::covering( 'restaurant', self::now() );
+				return ( $hours && $until < $hours['closes'] ) ? $until : self::opening_after( $hours ? $hours['closes'] : $until );
+			}
+			$status = wp_easycart_store_hours::status( 'restaurant' );
+			return ( empty( $status['open'] ) && ! empty( $status['next'] ) ) ? $status['next'] : null;
 		}
 
 		/**
@@ -733,6 +1131,11 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 			}
 			$data         = wp_easycart_store_hours::calendar( 'restaurant' );
 			$data['mode'] = $mode;
+			/* 6.0.8 ( 3a ): while paused the notice says so until the pause ends ( UTC seconds ), then the schedule decides again. */
+			if ( self::paused_later() ) {
+				$data['paused'] = self::paused_until()->getTimestamp();
+				$data['pt']     = self::paused_text();
+			}
 			$data['t']    = array_merge(
 				self::when_words(),
 				array(
@@ -775,6 +1178,9 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 * @return string HTML.
 		 */
 		public static function opens_text() {
+			if ( self::paused_later() ) {
+				return esc_html( self::paused_text() );
+			}
 			$at = self::restaurant_next_open();
 			return $at ? self::when_html( 'restaurant_opens', 'Ordering opens [when]', $at ) : '';
 		}
@@ -786,6 +1192,9 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 * @return string HTML.
 		 */
 		public static function closed_text() {
+			if ( self::paused_later() ) {
+				return esc_html( self::paused_text() );
+			}
 			$at = self::restaurant_next_open();
 			if ( ! $at ) {
 				return function_exists( 'wp_easycart_language' ) ? (string) wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_closed' ) : '';
@@ -812,13 +1221,17 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 			if ( ! $at ) {
 				return $out;
 			}
-			$hours      = self::restaurant_day( $at );
-			$step       = max( 1, (int) get_option( 'ec_option_restaurant_schedule_range' ) );
-			$first      = (int) ( ceil( ( $hours['open'] + (int) get_option( 'ec_option_restaurant_pickup_asap_length' ) ) / $step ) * $step );
-			$out['day'] = $at->format( 'Y-m-d' );
-			for ( $minute = $first; $minute <= $hours['close'] && $minute < 1440; $minute += $step ) {
-				$out['times'][] = $out['day'] . ' ' . sprintf( '%02d:%02d', intdiv( $minute, 60 ), $minute % 60 );
+			if ( self::paused_later() ) {
+				$out['day']   = $at->format( 'Y-m-d' );
+				$out['times'] = self::paused_times();
+				return $out;
 			}
+			$hours = self::restaurant_day( $at );
+			if ( ! $hours ) {
+				return $out;
+			}
+			$out['day']   = $at->format( 'Y-m-d' );
+			$out['times'] = self::times_in( $hours, $hours['opens'], true );
 			return $out;
 		}
 
@@ -830,15 +1243,19 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 * @return bool
 		 */
 		public static function ahead_choice_ok( $cart ) {
+			if ( self::paused_later() ) {
+				$time = self::chosen_dated();
+				return '' !== $time && in_array( $time, self::paused_times(), true );
+			}
 			if ( ! self::order_ahead() || ! self::restaurant_next_open() ) {
 				return false;
 			}
-			$data = $GLOBALS['ec_cart_data']->cart_data;
-			if ( ! empty( $data->pickup_asap ) || ! isset( $data->pickup_time ) || '' === (string) $data->pickup_time ) {
+			$time = self::chosen_restaurant_time();
+			if ( '' === $time ) {
 				return true;
 			}
 			$ahead = self::ahead_times();
-			return in_array( self::clean_restaurant_time( (string) $data->pickup_time ), $ahead['times'], true );
+			return in_array( $time, $ahead['times'], true );
 		}
 
 		/**
@@ -848,7 +1265,32 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 * @return bool
 		 */
 		public static function takes_restaurant_orders( $cart ) {
-			return $cart->is_restaurant_open() || ( self::order_ahead() && null !== self::restaurant_next_open() );
+			if ( $cart->is_restaurant_open() ) {
+				return true;
+			}
+			if ( self::paused_later() ) {
+				return (bool) self::paused_times(); /* 6.0.8 ( 3a ): paused, a later pickup time today */
+			}
+			return self::order_ahead() && null !== self::restaurant_next_open();
+		}
+
+		/**
+		 * The shopper's cart while the payment step draws its time lists ( for full slots ), made once.
+		 *
+		 * @var ec_cart|null
+		 */
+		private static $page_cart = null;
+
+		/**
+		 * The shopper's cart, for the lists' full slots ( only while slots are limited ).
+		 *
+		 * @return ec_cart|null
+		 */
+		private static function page_cart() {
+			if ( null === self::$page_cart && isset( $GLOBALS['ec_cart_data'] ) && class_exists( 'ec_cart' ) && class_exists( 'wp_easycart_pickup_slots' ) && wp_easycart_pickup_slots::on() ) {
+				self::$page_cart = new ec_cart( $GLOBALS['ec_cart_data']->ec_cart_id );
+			}
+			return self::$page_cart;
 		}
 
 		/**
@@ -856,24 +1298,41 @@ if ( ! class_exists( 'wp_easycart_pickup' ) ) :
 		 * open ( Tuesday at 5:00 am )" and that day's times. The ids are the ones ec-store.js saves.
 		 */
 		public static function print_restaurant_closed() {
+			self::$page_cart = null;
 			echo '<div class="ec_cart_pickup_closed">' . wp_kses_post( self::closed_text() ) . '</div>';
+			if ( self::paused_later() ) {
+				/* 6.0.8 ( 3a ): paused, no ASAP choice; a time after the pause ( the saver reads the schedule radio and the list ). */
+				$times = self::paused_times();
+				if ( ! $times ) {
+					return;
+				}
+				$chosen = self::chosen_dated();
+				echo '<ul class="ec_cart_pickup_ahead ec_cart_pickup_paused"><li><input type="radio" value="schedule" name="restaurant_pickup_time" id="restaurant_pickup_time_schedule" checked="checked" /> ';
+				echo '<label for="restaurant_pickup_time_schedule">' . wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'pickup_schedule' ) ) . '</label>';
+				echo '<select name="restaurant_pickup_time" id="restaurant_pickup_time" aria-label="' . esc_attr( wp_strip_all_tags( wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_time' ) ) ) . '">';
+				$cart = self::page_cart();
+				foreach ( $times as $value ) {
+					echo '<option value="' . esc_attr( $value ) . '"' . selected( $value, $chosen, false ) . disabled( self::time_full( $value, $cart ), true, false ) . '>' . esc_html( self::time_option_label( $value, $cart ) ) . '</option>';
+				}
+				echo '</select></li></ul>';
+				return;
+			}
 			$at = self::order_ahead() ? self::restaurant_next_open() : null;
 			if ( ! $at ) {
 				return;
 			}
-			$data   = $GLOBALS['ec_cart_data']->cart_data;
-			$chosen = isset( $data->pickup_time ) ? self::clean_restaurant_time( (string) $data->pickup_time ) : '';
+			$chosen = self::chosen_restaurant_time();
 			$ahead  = self::ahead_times();
-			$asap   = ! empty( $data->pickup_asap ) || '' === $chosen || ! in_array( $chosen, $ahead['times'], true );
-			$format = (string) get_option( 'time_format' );
+			$asap   = '' === $chosen || ! in_array( $chosen, $ahead['times'], true );
 			echo '<ul class="ec_cart_pickup_ahead">';
 			echo '<li><input type="radio" value="ASAP" name="restaurant_pickup_time" id="restaurant_pickup_time_asap"' . ( $asap ? ' checked="checked"' : '' ) . ' /> <label for="restaurant_pickup_time_asap">' . self::when_html( 'restaurant_pickup_opening', 'As soon as we open ( [when] )', $at ) . '</label></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- when_html() escapes.
 			if ( get_option( 'ec_option_restaurant_allow_scheduling' ) && $ahead['times'] ) {
 				echo '<li><input type="radio" value="schedule" name="restaurant_pickup_time" id="restaurant_pickup_time_schedule"' . ( $asap ? '' : ' checked="checked"' ) . ' /> ';
 				echo '<label for="restaurant_pickup_time_schedule">' . wp_kses_post( wp_easycart_language()->get_text( 'cart_onepage', 'pickup_schedule' ) ) . '</label>';
 				echo '<select name="restaurant_pickup_time" id="restaurant_pickup_time" aria-label="' . esc_attr( wp_strip_all_tags( wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_time' ) ) ) . '">';
+				$cart = self::page_cart();
 				foreach ( $ahead['times'] as $value ) {
-					echo '<option value="' . esc_attr( $value ) . '"' . selected( $value, $chosen, false ) . '>' . esc_html( gmdate( '' !== $format ? $format : 'g:i a', (int) self::minutes( substr( $value, 11 ) ) * 60 ) ) . '</option>';
+					echo '<option value="' . esc_attr( $value ) . '"' . selected( $value, $chosen, false ) . disabled( self::time_full( $value, $cart ), true, false ) . '>' . esc_html( self::time_option_label( $value, $cart ) ) . '</option>';
 				}
 				echo '</select></li>';
 			}

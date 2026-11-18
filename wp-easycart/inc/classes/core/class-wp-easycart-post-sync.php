@@ -175,9 +175,14 @@ class WP_EasyCart_Post_Sync {
 		}
 
 		if ( $this->use_direct_writes() ) {
+			$before = get_post( $resolved );
 			if ( ! $this->direct_update( $resolved, $postarr ) ) {
 				$this->log( 'update_failed', $type, $entity_id, $resolved, 'direct update failed' );
 				return 0;
+			}
+			/* 6.0.8: keep the earlier address, as wp_update_post() does through wp_check_for_changed_slugs(). */
+			if ( $before && isset( $postarr['post_name'] ) && class_exists( 'wp_easycart_store_links' ) ) {
+				wp_easycart_store_links::remember_old_slug( $resolved, $before->post_name, (string) get_post_field( 'post_name', $resolved ), $before->post_status );
 			}
 			return (int) $resolved;
 		}

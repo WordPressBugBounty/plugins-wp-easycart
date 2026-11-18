@@ -654,11 +654,24 @@
 		app.innerHTML = '';
 		return;
 	}
-	if ( D.connected && 'square' === D.open ) {
+	/* 6.0.8 ( #805 ): wp_localize_script() hands the flags over as the strings "1" / "0", and "0" reads as true: every visit said
+	   Square did not finish connecting ( and, with the Square card open, that it connected ). */
+	var connected = ( '1' === String( D.connected ) );
+	var failed = ( '1' === String( D.failed ) );
+	if ( connected && 'square' === D.open ) {
 		state.notice = T.connectedOk;
 	}
-	if ( D.failed ) {
+	if ( failed ) {
 		state.error = T.connectFailed;
+	}
+	/* The result is said once: the address loses it, so a reload doesn't say it again. */
+	if ( ( failed || connected ) && window.history && window.history.replaceState ) {
+		try {
+			var back = new URL( window.location.href );
+			back.searchParams.delete( 'error' );
+			back.searchParams.delete( 'connected' );
+			window.history.replaceState( window.history.state, '', back.toString() );
+		} catch ( e ) {}
 	}
 	if ( isOpen( state.job ) ) {
 		afterStep();
@@ -668,7 +681,7 @@
 		state.source = D.open;
 		state.view = 'setup';
 		render();
-		detect( D.open, !! D.connected );
+		detect( D.open, connected ); /* fresh only right after connecting ( "0" was read as true: every open asked the source again ) */
 	} else {
 		render();
 	}

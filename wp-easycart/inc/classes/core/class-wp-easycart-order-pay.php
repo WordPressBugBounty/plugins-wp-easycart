@@ -374,7 +374,8 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 		 * Can the order be paid now?
 		 *
 		 * @param object $order Order row ( with is_approved ).
-		 * @return string payable | paid | pending | closed | missing ( a draft is not there for the customer yet ).
+		 * @return string payable | paid | pending | closed | missing ( a draft is not there for the customer yet ) | waiting ( 6.0.8: a booking
+		 *                request the store hasn't answered ).
 		 */
 		public static function state( $order ) {
 			$draft = (int) get_option( 'ec_option_orderstatus_draft', 0 );
@@ -404,6 +405,10 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			}
 			if ( get_transient( self::pending_key( $order->order_id ) ) ) {
 				return 'pending';
+			}
+			/* 6.0.8: a booking request the store hasn't answered yet is paid once the store accepts it ( D7 ). */
+			if ( class_exists( 'wp_easycart_booking_cart' ) && wp_easycart_booking_cart::order_waiting( (int) $order->order_id ) ) {
+				return 'waiting';
 			}
 			return 'payable';
 		}
@@ -730,6 +735,9 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			}
 			if ( 'pending' === $state ) {
 				return self::text( 'pay_pending', __( 'Your payment is being processed. We will email you when it is confirmed.', 'wp-easycart' ) );
+			}
+			if ( 'waiting' === $state && class_exists( 'wp_easycart_booking_cart' ) ) {
+				return wp_easycart_booking_cart::text( 'pay_waiting' ); /* 6.0.8 */
 			}
 			if ( 'closed' === $state ) {
 				return self::text( 'pay_closed', __( 'This order can no longer be paid online. Please contact us if you have a question.', 'wp-easycart' ) );
@@ -1309,6 +1317,12 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 		 * and logged ( order-marked-paid with meta deposit ), the order's status, stock and paid hooks left until the rest is
 		 * paid; the receipt goes out unless asked not to. A payment that covers the rest marks it paid as above.
 		 *
+		 * 6.0.8 ( #810 ): $args['deposit_status'] makes a deposit also set $args['status'] ( the order screen's dialog, opened by
+		 * picking that status: the order then counts as paid with a balance due, and the status and paid hooks fire ), and
+		 * $args['take_stock'] says whether its stock is taken ( null: taken when the order is marked paid in full, not for a
+		 * deposit, as before ). A Bill later pre-order store set its orders to a paid status to take their stock; 6.0.7's
+		 * deposit kept both, and the store oversold.
+		 *
 		 * @since 6.0.2
 		 * @param int   $order_id Order.
 		 * @param array $args {
@@ -1323,6 +1337,8 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 		 *                                on an unpaid order, a deposit when below the amount due, else what it was paid.
 		 *     @type string $date         The date it was paid ( Y-m-d ), for the timeline.
 		 *     @type bool   $receipt      Email the customer their receipt. Default true.
+		 *     @type bool   $deposit_status 6.0.8: a deposit also sets $status. Default false ( the status stays ).
+		 *     @type bool|null $take_stock 6.0.8: take the order's stock. Default null ( yes when marked paid, not for a deposit ).
 		 * }
 		 * @return bool|WP_Error True when this call marked it paid ( or took a payment toward its balance, or a deposit ), false
 		 *                       when it was paid already, or why it can't be.
@@ -1341,6 +1357,8 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 					'payment'      => '',
 					'date'         => '',
 					'receipt'      => true,
+					'deposit_status' => false,
+					'take_stock'   => null,
 				)
 			);
 			$status   = (int) $args['status'];
@@ -1385,6 +1403,9 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				return new WP_Error( 'wpec_mark_paid_amount', __( 'Enter the amount that was paid.', 'wp-easycart' ) );
 			}
 			$from_status = $now ? (int) $now->orderstatus_id : 0;
+			/* 6.0.8: the status picked, also for a deposit when asked; the stock as asked ( default: with a payment in full ). */
+			$set_status  = ! $balance && ( ! $deposit || ! empty( $args['deposit_status'] ) );
+			$take        = ( null === $args['take_stock'] ) ? ( ! $balance && ! $deposit ) : ( ! $balance && (bool) $args['take_stock'] );
 			$record_args = array(
 				'source'       => sanitize_key( (string) $args['source'] ),
 				'source_label' => (string) $args['source_label'],
@@ -1392,10 +1413,12 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				'balance'      => $balance,
 				'deposit'      => $deposit,
 				/* 6.0.7: where a correction of this payment puts the order back ( wp_easycart_order_payments::correct() ). */
-				'from_status'  => ( ! $balance && ! $deposit ) ? $from_status : 0,
+				'from_status'  => $set_status ? $from_status : 0,
 			);
-			if ( ! $balance && ! $deposit ) {
+			if ( $take ) {
 				self::take_stock( $order_id );
+			}
+			if ( $set_status ) {
 				$db = new ec_db();
 				$db->update_order_status( $order_id, $status, false ); /* announced after the lock, as in complete() */
 			}
@@ -1429,14 +1452,26 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			if ( $recorded && $paid >= 0.005 ) {
 				wp_easycart_order_payments::announce( $order_id, $paid, $record_args );
 			}
-			if ( ! $balance && ! $deposit ) {
+			if ( $set_status ) {
+				/* A deposit stays a deposit: stamp() would read the paid status as the rest paid. */
+				$hold = $deposit && class_exists( 'wp_easycart_order_payments' ) && method_exists( 'wp_easycart_order_payments', 'hold_deposit' );
+				if ( $hold ) {
+					wp_easycart_order_payments::hold_deposit( $order_id, true );
+				}
 				do_action( 'wpeasycart_order_status_update', $order_id, $status, $from_status );
-				do_action( 'wpeasycart_order_paid', $order_id );
+				do_action( 'wpeasycart_order_paid', $order_id ); /* once: the order was not paid ( mark_paid() answered false above ) */
+				if ( $hold ) {
+					wp_easycart_order_payments::hold_deposit( $order_id, false );
+				}
+			}
+			if ( ! $balance && ! $deposit ) {
 				do_action( 'wp_easycart_invoice_paid', $order_id );
 			}
-			$args['payment'] = $paid;
-			$args['balance'] = $balance;
-			$args['deposit'] = $deposit;
+			$args['payment']     = $paid;
+			$args['balance']     = $balance;
+			$args['deposit']     = $deposit;
+			$args['status_set']  = $set_status; /* 6.0.8 */
+			$args['stock_taken'] = $take; /* 6.0.8 */
 			/**
 			 * An order was marked paid outside the checkout ( wp_easycart_order_pay::mark_paid() ).
 			 *
@@ -1444,7 +1479,8 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 			 * @param int   $order_id Order.
 			 * @param array $args     source, source_label, status, reference, amount, payment ( what was recorded as paid ), date,
 			 *                        receipt, balance ( true: a payment toward the balance of an order already paid ), deposit
-			 *                        ( 6.0.7, true: a deposit on an order not paid yet; its status did not change ).
+			 *                        ( 6.0.7, true: a deposit on an order not paid yet ), status_set ( 6.0.8: its status was set,
+			 *                        also for a deposit with deposit_status ), stock_taken ( 6.0.8 ).
 			 */
 			do_action( 'wp_easycart_order_marked_paid', $order_id, $args );
 			if ( $deposit ) {

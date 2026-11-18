@@ -233,6 +233,41 @@ if ( ! class_exists( 'wp_easycart_product_image' ) ) :
 		}
 
 		/**
+		 * The choices whose image sets the product page offers ( ec_product_details_page.php ), besides the Default set: while galleries
+		 * follow the first modifier ( use_advanced_optionset ), the choices of the first modifier that is a dropdown, swatches or radio
+		 * buttons; else the choices of the product's first variation set ( option_id_1 ). A set saved for another option's choices
+		 * ( the switch turned since ) never shows ( 6.0.8, Matt: the products list counted those sets' photos ). Filter
+		 * wp_easycart_product_image_shown_choices.
+		 *
+		 * @param object|array $row ec_product row: product_id, use_advanced_optionset, option_id_1.
+		 * @return int[] Option item ids.
+		 */
+		public static function shown_choices( $row ) {
+			global $wpdb;
+			$row = (object) $row;
+			$ids = array();
+			if ( is_object( $wpdb ) && ! empty( $row->product_id ) ) {
+				if ( ! empty( $row->use_advanced_optionset ) ) {
+					$option_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ec_option.option_id FROM ec_option_to_product INNER JOIN ec_option ON ec_option.option_id = ec_option_to_product.option_id WHERE ec_option_to_product.product_id = %d AND ec_option.option_type IN ( 'combo', 'swatch', 'radio' ) ORDER BY ec_option_to_product.option_order ASC, ec_option_to_product.option_to_product_id ASC LIMIT 1", (int) $row->product_id ) );
+				} else {
+					$option_id = isset( $row->option_id_1 ) ? (int) $row->option_id_1 : 0;
+				}
+				if ( $option_id > 0 ) {
+					$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT optionitem_id FROM ec_optionitem WHERE option_id = %d', $option_id ) ) );
+				}
+			}
+			/**
+			 * The choices whose image sets the product page offers ( besides the Default set ).
+			 *
+			 * @since 6.0.8
+			 *
+			 * @param int[]  $ids Option item ids.
+			 * @param object $row The product.
+			 */
+			return array_values( array_map( 'intval', (array) apply_filters( 'wp_easycart_product_image_shown_choices', $ids, $row ) ) );
+		}
+
+		/**
 		 * The product's per-option picture rows in the storefront's order ( ec_options::get_optionitem_images() ): its Default
 		 * set first, then each option choice's by the choice's order. Choices a cart or order line has ( $chosen ) come
 		 * before all of them, in the order given ( 6.0.3 ).

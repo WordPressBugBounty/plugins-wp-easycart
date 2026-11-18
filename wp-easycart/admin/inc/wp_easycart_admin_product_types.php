@@ -45,6 +45,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_types' ) ) :
 				'seasonal'     => array( 'label' => __( 'Seasonal ( not for sale now )', 'wp-easycart' ), 'flag' => 'catalog_mode', 'ships' => null, 'pro' => true, 'help' => __( 'Shows your seasonal phrase in place of the buy button.', 'wp-easycart' ), 'icon' => 'palmtree' ),
 				'preorder'     => array( 'label' => __( 'Preorder for pickup', 'wp-easycart' ), 'flag' => 'is_preorder_type', 'ships' => null, 'pro' => true, 'help' => __( 'Ordered ahead and picked up at your store.', 'wp-easycart' ), 'icon' => 'clock' ),
 				'restaurant'   => array( 'label' => __( 'Restaurant item', 'wp-easycart' ), 'flag' => 'is_restaurant_type', 'ships' => null, 'pro' => true, 'help' => __( 'Ordered for pickup while the restaurant is open.', 'wp-easycart' ), 'icon' => 'food' ),
+				'booking'      => array( 'label' => __( 'Booking', 'wp-easycart' ), 'flag' => 'is_booking_type', 'ships' => 0, 'pro' => true, 'help' => __( 'Customers book a time, a place or a stay: appointments, rentals, rooms, classes, tours and tickets.', 'wp-easycart' ), 'icon' => 'calendar', 'gate' => 'wp_easycart_admin_bookings_enabled', 'feature' => 'bookings' ), /* 6.0.8; feature: offered only while the store takes bookings */
+				'booking_pass' => array( 'label' => __( 'Class pass', 'wp-easycart' ), 'flag' => 'is_booking_pass', 'ships' => 0, 'pro' => true, 'help' => __( 'Sells credits for bookings: 10 classes to use within 6 months. Each credit pays for one place.', 'wp-easycart' ), 'icon' => 'tickets-alt', 'gate' => 'wp_easycart_admin_bookings_enabled', 'feature' => 'bookings' ), /* 6.0.8 bookings PR 8 */
 				'deconetwork'  => array( 'label' => __( 'Deconetwork', 'wp-easycart' ), 'flag' => 'is_deconetwork', 'ships' => null, 'pro' => true, 'help' => __( 'Designed and made through Deconetwork.', 'wp-easycart' ), 'icon' => 'art' ),
 			);
 			/**
@@ -55,8 +57,29 @@ if ( ! class_exists( 'wp_easycart_admin_product_types' ) ) :
 			 * @since 6.0.4
 			 * @param array $types key => label, flag, ships, pro, help, icon.
 			 */
+			if ( ! class_exists( 'wp_easycart_booking_passes' ) || ! wp_easycart_booking_passes::ready() ) {
+				unset( $types['booking_pass'] ); /* 6.0.8: the column comes with its database step */
+			}
 			$types = apply_filters( 'wp_easycart_admin_product_types', $types );
 			return is_array( $types ) ? $types : array();
+		}
+
+		/**
+		 * Whether the editor offers a type to a product that is not that type yet ( 6.0.8 ): a type with a feature waits until the store
+		 * uses that feature ( bookings: wp_easycart_bookings::enabled() ). A product that already is the type always shows it.
+		 *
+		 * @since 6.0.8
+		 * @param array $type A types() entry.
+		 * @return bool
+		 */
+		public static function offered( $type ) {
+			if ( empty( $type['feature'] ) ) {
+				return true;
+			}
+			if ( 'bookings' === $type['feature'] ) {
+				return class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::enabled();
+			}
+			return true;
 		}
 
 		/**

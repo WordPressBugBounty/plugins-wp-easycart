@@ -715,10 +715,11 @@
 		} );
 	}
 
-	/* Why a set cannot be added here ( '' when it can ). */
+	/* Why a set cannot be added here ( '' when it can ). 6.0.8 ( PRO #301 ): a modifier already on the product can be added again
+	   ( a second copy, as before 6.0 ); a variation set only once. */
 	function pick_block( it ) {
 		var p = state.product;
-		if ( it.on_product ) { return T( 'on_product', 'On this product' ); }
+		if ( it.on_product && 'variation' === it.kind ) { return T( 'on_product', 'On this product' ); }
 		if ( it.locked ) { return T( 'needs_pro', 'Needs Pro' ); }
 		if ( 'variation' === it.kind && p && p.sets.length >= p.limit ) { return T( 'sets_full', 'Variation sets full' ); }
 		return '';
@@ -736,10 +737,10 @@
 			$list.append( $( '<div class="ecosv2-empty">' ).append( document.createTextNode( p.q ? T( 'pick_none_q', 'Nothing matches. ' ) : T( 'pick_none', 'No option sets yet. ' ) ) ).append( $( '<button type="button" class="ecosv2-link" data-go="new">' ).text( T( 'make_new', 'Make a new one' ) ) ) );
 		}
 		$.each( p.items, function( i, it ) {
-			var block = pick_block( it ), on = !! ( p.sel && p.sel.id === it.id );
+			var block = pick_block( it ), again = ! block && !! it.on_product, on = !! ( p.sel && p.sel.id === it.id );
 			var $b = $( '<button type="button" class="ecosv2-set">' ).attr( { 'data-id': it.id, 'aria-pressed': on ? 'true' : 'false' } ).prop( 'disabled', !! block && ! it.locked );
 			var $top = $( '<span class="ecosv2-set-top">' ).append( $( '<b>' ).text( it.name ) ).append( tag( kind_text( it.kind, it.type_label ), 'variation' === it.kind ? 'is-var' : 'is-mod' ) );
-			$top.append( block ? tag( block, 'is-on' ) : ( it.own ? tag( T( 'only_this', 'Only this product' ), 'is-own' ) : tag( used_text( it.used_by ), 'is-shared' ) ) );
+			$top.append( block ? tag( block, 'is-on' ) : ( again ? tag( T( 'on_product_again', 'On this product, add it again' ), 'is-on' ) : ( it.own ? tag( T( 'only_this', 'Only this product' ), 'is-own' ) : tag( used_text( it.used_by ), 'is-shared' ) ) ) );
 			var $chips = $( '<span class="ecosv2-chips">' );
 			$.each( it.choices, function( j, c ) {
 				var $c = $( '<span class="ecosv2-chip">' );
@@ -806,7 +807,8 @@
 				state.match = m;
 				if ( ! m ) { $f( 'ecosv2_match' ).prop( 'hidden', true ); return; }
 				$f( 'ecosv2_match_text' ).html( F( T( 'match', 'You already have %1$s ( %2$s, %3$s ). Use it, so a change to it reaches every product.' ), '<b>' + esc( m.name ) + '</b>', esc( kind_text( m.kind, m.type_label ) ), esc( used_text( m.used_by ).toLowerCase() ) ) );
-				$f( 'ecosv2_match_use' ).text( state.product_id ? ( m.on_product ? T( 'match_on', 'It’s on this product' ) : F( T( 'match_use', 'Use %s' ), m.name ) ) : F( T( 'match_open', 'Open %s' ), m.name ) ).prop( 'disabled', !! ( state.product_id && m.on_product ) );
+				var on_twice = !! ( state.product_id && m.on_product && 'variation' === m.kind ); /* 6.0.8: a modifier can be added again */
+				$f( 'ecosv2_match_use' ).text( state.product_id ? ( on_twice ? T( 'match_on', 'It’s on this product' ) : ( m.on_product ? F( T( 'match_again', 'Add %s again' ), m.name ) : F( T( 'match_use', 'Use %s' ), m.name ) ) ) : F( T( 'match_open', 'Open %s' ), m.name ) ).prop( 'disabled', on_twice );
 				$f( 'ecosv2_match' ).prop( 'hidden', false );
 			} );
 		}, 350 );

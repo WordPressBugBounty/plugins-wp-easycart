@@ -1429,11 +1429,19 @@
 			var msg_tpl = ids.length === 1
 				? ( ecv2_lang.bulk_confirm_delete_one  || 'Permanently delete this product? This action cannot be undone.' )
 				: ( ecv2_lang.bulk_confirm_delete_many || 'Permanently delete %d products? This action cannot be undone.' );
+			/* 6.0.8: Send the old address to ( Store links' template, when the store can send addresses on ) */
+			var send_tpl = document.getElementById( 'ecsl2_send_tpl' );
+			$( '#ecv2-confirm-extra' ).remove();
+			if ( send_tpl && send_tpl.content ) {
+				$( '#ecv2-confirm-body' ).append( $( '<div id="ecv2-confirm-extra"></div>' ).append( document.importNode( send_tpl.content, true ) ) ).show();
+			}
 			ecv2_show_confirm(
 				ecv2_lang.bulk_confirm_delete_title || 'Delete products?',
 				msg_tpl.replace( '%d', ids.length )
 			).then( function( ok ) {
-				if ( ok ) ecv2_bulk_run_delete( ids );
+				var send = $( '#ecv2-confirm-extra [name="wpec_send_to"]' ).val() || '';
+				$( '#ecv2-confirm-extra' ).remove();
+				if ( ok ) ecv2_bulk_run_delete( ids, send );
 			});
 			return;
 		}
@@ -1470,7 +1478,7 @@
 		}
 	};
 
-	function ecv2_bulk_run_delete( ids ) {
+	function ecv2_bulk_run_delete( ids, send ) {
 		ecv2_bulk_set_busy( true );
 
 		$.ajax({
@@ -1480,7 +1488,8 @@
 			data: {
 				action:            'ecv2_product_bulk_delete',
 				wp_easycart_nonce: ecv2_nonces.bulk_delete,
-				product_ids:       ids
+				product_ids:       ids,
+				wpec_send_to:      send || ''
 			}
 		}).done( function( response ) {
 			if ( response && response.success ) {
@@ -1758,6 +1767,13 @@
 			changes.stock_quantity_mode = stock_mode;
 			changes.stock_quantity_value = $( '#ecv2-be-stock_quantity-value' ).val();
 		}
+		/* 6.0.8: fields another plugin added ( wp_easycart_admin_product_list_bulk_edit_fields, 'extra' ), by their name. */
+		$( '#ecv2-bulk-edit-modal [data-ecv2-be-extra]' ).each( function() {
+			var extra_val = $( this ).val();
+			if ( extra_val !== '' && extra_val !== null ) {
+				changes[ String( $( this ).attr( 'data-ecv2-be-extra' ) ) ] = extra_val;
+			}
+		} );
 
 		if ( Object.keys( changes ).length === 0 ) {
 			ecv2_toast( ecv2_lang.no_changes, 'info' );
@@ -3256,6 +3272,18 @@
 
 			$item.append( '<button type="button" class="ecv2-imgmgr-remove" data-img-index="' + i + '" title="' + ecv2_lang.img_remove + '"><span class="dashicons dashicons-no-alt"></span></button>' );
 			$gallery.append( $item );
+
+			/* 6.0.8 ( product photos PR 4 ): each photo's size and mark, from the photo check ( product-photo-check-v2.js ) */
+			if ( window.wpecPhotoCheck && 'function' === typeof window.wpecPhotoCheck.check && 'video' !== img.type && 'youtube' !== img.type && 'vimeo' !== img.type ) {
+				( function( $it, source, main ) {
+					window.wpecPhotoCheck.check( source, { main: main } ).done( function( d ) {
+						if ( $.contains( document, $it[ 0 ] ) ) {
+							$it.find( '.ecpc-mark' ).remove();
+							$it.append( window.wpecPhotoCheck.markHtml( d ) );
+						}
+					} );
+				}( $item, 'media' === img.type ? String( img.id ) : String( img.url || '' ), 0 === i && 'basic' === String( set.id ) ) );
+			}
 		}
 
 		$( '#ecv2-imgmgr-count' ).text( set.images.length + ' ' + ecv2_lang.img_images );

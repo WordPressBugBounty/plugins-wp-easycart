@@ -54,7 +54,7 @@ if ( $ecwz_ways && ! $ships_nothing && $wizard->completed_through() >= wp_easyca
 		<h3 class="ecwz-way-title"><?php echo esc_html( $ecwz_ways['own']['title'] ); ?></h3>
 		<?php else : ?>
 		<h2><?php esc_html_e( 'How do you want to charge for shipping?', 'wp-easycart' ); ?></h2>
-		<p class="ecwz-lede"><?php echo sprintf( esc_html__( 'Pick a starting point and we\'ll install these rates for you. Edit amounts, add free-shipping rules or switch methods later under %s.', 'wp-easycart' ), '<a href="admin.php?page=wp-easycart-settings&subpage=shipping-rates">' . esc_html__( 'Settings › Shipping Rates', 'wp-easycart' ) . '</a>' ); ?></p>
+		<p class="ecwz-lede"><?php echo sprintf( esc_html__( 'Pick a starting point and we\'ll install these rates for you. Edit amounts, add free-shipping rules or switch methods later under %s.', 'wp-easycart' ), '<a href="admin.php?page=wp-easycart-settings&subpage=shipping-rates">' . esc_html__( 'Settings › Shipping › Rates', 'wp-easycart' ) . '</a>' ); ?></p>
 		<?php endif; ?>
 
 		<div class="ecwz-cards" id="ecwz_ship_cards">
@@ -140,7 +140,7 @@ if ( $ecwz_ways && ! $ships_nothing && $wizard->completed_through() >= wp_easyca
 				<div class="ecwz-ccard-top"><span class="ecwz-dot" aria-hidden="true"></span><div><h4><?php esc_html_e( 'I don\'t ship anything', 'wp-easycart' ); ?></h4><span class="ecwz-sub"><?php esc_html_e( 'Downloads, services or collection only', 'wp-easycart' ); ?></span></div></div>
 				<p><?php esc_html_e( 'No rates are installed and checkout asks for no delivery charge. Your store counts as set up for shipping, so nothing keeps warning you about it.', 'wp-easycart' ); ?></p>
 				<?php endif; ?>
-				<div class="ecwz-rates-note"><?php echo sprintf( esc_html__( 'Change your mind later under %s.', 'wp-easycart' ), '<strong>' . esc_html( $ecwz_ways ? $ecwz_area->nav_title() : __( 'Settings › Shipping Rates', 'wp-easycart' ) ) . '</strong>' ); ?></div>
+				<div class="ecwz-rates-note"><?php echo sprintf( esc_html__( 'Change your mind later under %s.', 'wp-easycart' ), '<strong>' . esc_html( $ecwz_ways ? __( 'Settings › Shipping', 'wp-easycart' ) : __( 'Settings › Shipping › Rates', 'wp-easycart' ) ) . '</strong>' ); ?></div>
 			</label>
 
 			<?php if ( $upsell && ! $ecwz_ways ) { ?>

@@ -216,6 +216,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup' ) ) :
 				'analytics'  => 'wp_easycart_admin_setup_analytics', /* 6.0.7: Settings › Analytics & ads, a part of Marketing */
 				'search'     => 'wp_easycart_admin_setup_search', /* 6.0.7: Settings › Search & AI, a part of Marketing */
 				'documents'  => 'wp_easycart_admin_setup_documents', /* 6.0.7: Settings › Documents, a part of Emails and documents */
+				'bookings'   => 'wp_easycart_admin_setup_bookings', /* 6.0.8: Settings › Bookings ( not on the overview; Store Status once the store takes bookings ) */
 			);
 			$areas    = array();
 			foreach ( $built_in as $slug => $class ) {
@@ -560,6 +561,15 @@ if ( ! class_exists( 'wp_easycart_admin_setup' ) ) :
 				if ( $page && isset( $page['enqueue'] ) && is_callable( $page['enqueue'] ) ) {
 					call_user_func( $page['enqueue'], $page );
 				}
+				/* 6.0.8 ( #805 ): and its sections' own, as the page itself loads them ( WP EasyCart PRO's Royal Mail editor on Carriers &
+				   labels had no styles or script: its section declares them ). */
+				if ( $page && ! empty( $page['sections'] ) && is_array( $page['sections'] ) ) {
+					foreach ( $page['sections'] as $section ) {
+						if ( is_array( $section ) && isset( $section['enqueue'] ) && is_callable( $section['enqueue'] ) ) {
+							call_user_func( $section['enqueue'], $page, $section );
+						}
+					}
+				}
 			}
 			$area->enqueue();
 		}
@@ -600,6 +610,9 @@ if ( ! class_exists( 'wp_easycart_admin_setup' ) ) :
 			<?php
 			if ( class_exists( 'wp_easycart_admin_setup_grow' ) ) {
 				wp_easycart_admin_setup_grow::print_section(); /* 6.0.7 Part 3: marketing and search ideas, not setup */
+			}
+			if ( class_exists( 'wp_easycart_admin_features' ) ) {
+				wp_easycart_admin_features::print_section(); /* 6.0.8: More features ( bookings ), each with its switch */
 			}
 			self::print_history_card( array(), __( 'Recent changes', 'wp-easycart' ) );
 			?>
@@ -843,6 +856,9 @@ if ( ! class_exists( 'wp_easycart_admin_setup' ) ) :
 			}
 			if ( 'option-sets' === $source ) {
 				return __( 'Option sets', 'wp-easycart' ); /* 6.0.7: Merge copies ( wp_easycart_admin_option_builder::merge() ) */
+			}
+			if ( 'product-photos' === $source ) {
+				return __( 'Product photos', 'wp-easycart' ); /* 6.0.8: Diagnostics › Product photos' fixes ( wp_easycart_product_photo_fixes ) */
 			}
 			$page = isset( $rows[0]['page'] ) ? (string) $rows[0]['page'] : '';
 			if ( '' !== $page && class_exists( 'wp_easycart_admin_settings_registry' ) && wp_easycart_admin_settings_registry::has( $page ) ) {
@@ -1272,7 +1288,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup' ) ) :
 	/* The built-in areas load with the frame, so their own AJAX handlers and history undo filters are there on every admin request
 	   ( areas() only makes the instances ). */
 	require_once EC_PLUGIN_DIRECTORY . '/admin/inc/setup/wp_easycart_admin_setup_area.php';
-	foreach ( array( 'store', 'products', 'accounts', 'protection', 'shipping', 'rates', 'carriers', 'tax', 'payments', 'checkout', 'emails', 'storefront', 'marketing', 'newsletter', 'analytics', 'search', 'documents' ) as $wpec_setup_area ) {
+	foreach ( array( 'store', 'products', 'accounts', 'protection', 'shipping', 'rates', 'carriers', 'tax', 'payments', 'checkout', 'emails', 'storefront', 'marketing', 'newsletter', 'analytics', 'search', 'documents', 'bookings' ) as $wpec_setup_area ) {
 		require_once EC_PLUGIN_DIRECTORY . '/admin/inc/setup/wp_easycart_admin_setup_' . $wpec_setup_area . '.php';
 	}
 	require_once EC_PLUGIN_DIRECTORY . '/admin/inc/setup/wp_easycart_admin_setup_grow.php'; /* 6.0.7: Grow, the Settings home's recommendations */

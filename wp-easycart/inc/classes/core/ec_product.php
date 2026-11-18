@@ -33,6 +33,10 @@ class ec_product {
 	public $unit_measure = 0; /* 6.0.5: what one item holds, its unit and the base its unit price is shown per ( wp_easycart_unit_price ) */
 	public $unit_measure_unit = '';
 	public $usage_levels = ''; /* 6.0.5: usage levels ( wp_easycart_subscription_levels ); the level sold, set by its apply() */
+	public $product_form = ''; /* 6.0.8: the product's form ( "<provider>:<form id>", wp_easycart_product_forms ) and its settings JSON */
+	public $product_form_settings = '';
+	public $is_booking_type = 0; /* 6.0.8: a booking product ( wp_easycart_bookings ) */
+	public $booking_settings = ''; /* 6.0.8: its booking settings, JSON ( wp_easycart_bookings::settings() ) */
 	public $usage_level = '';
 	public $usage_label = '';
 	public $usage_value = 0;
@@ -236,6 +240,13 @@ class ec_product {
 		$this->unit_measure = isset( $product_data['unit_measure'] ) ? (float) $product_data['unit_measure'] : 0;
 		$this->unit_measure_unit = isset( $product_data['unit_measure_unit'] ) ? (string) $product_data['unit_measure_unit'] : '';
 		$this->usage_levels = isset( $product_data['usage_levels'] ) ? (string) $product_data['usage_levels'] : '';
+		$this->product_form = isset( $product_data['product_form'] ) ? (string) $product_data['product_form'] : '';
+		$this->product_form_settings = isset( $product_data['product_form_settings'] ) ? (string) $product_data['product_form_settings'] : '';
+		$this->is_booking_type = isset( $product_data['is_booking_type'] ) ? (int) $product_data['is_booking_type'] : 0;
+		$this->booking_settings = isset( $product_data['booking_settings'] ) ? (string) $product_data['booking_settings'] : '';
+		if ( $this->is_booking_type && class_exists( 'wp_easycart_booking_cart' ) ) {
+			wp_easycart_booking_cart::remember_product( $this->product_id, $this->booking_settings ); /* 6.0.8: its card says Book and "From $40 / person" */
+		}
 		$this->usage_level = isset( $product_data['usage_level'] ) ? (string) $product_data['usage_level'] : '';
 		$this->usage_label = isset( $product_data['usage_label'] ) ? (string) $product_data['usage_label'] : '';
 		$this->usage_value = isset( $product_data['usage_value'] ) ? (float) $product_data['usage_value'] : 0;
@@ -2635,11 +2646,27 @@ class ec_product {
 		return $is_visible;
 	}
 
+	/**
+	 * What the store says for this product while it is sold out where the shopper picks up ( 6.0.8, the restaurant orders plan's 3c ):
+	 * "Sold out at Easton", "Sold out today"; '' when it is not. Never the stock count.
+	 *
+	 * @since 6.0.8
+	 * @return string Plain text.
+	 */
+	public function sold_out_here() {
+		return class_exists( 'wp_easycart_sold_out' ) ? wp_easycart_sold_out::label( $this ) : '';
+	}
+
 	public function at_current_location() {
 		if ( ! get_option( 'ec_option_pickup_enable_locations' ) || ! isset( $GLOBALS['ec_cart_data']->cart_data->pickup_location ) || ! $GLOBALS['ec_cart_data']->cart_data->pickup_location ) {
 			return true;
 		}
+		/* 6.0.8: a location that takes no pickups now reads as none chosen ( the store's location picker asks again ). */
+		$location_id = class_exists( 'wp_easycart_locations' ) ? wp_easycart_locations::chosen_open_id() : (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location;
+		if ( ! $location_id ) {
+			return true;
+		}
 		$selected_locations = explode( ',', ( ( isset( $this->pickup_locations ) && is_string( $this->pickup_locations ) ) ? $this->pickup_locations : '' ) );
-		return in_array( $GLOBALS['ec_cart_data']->cart_data->pickup_location, $selected_locations );
+		return in_array( (int) $location_id, array_map( 'intval', $selected_locations ), true );
 	}
 }

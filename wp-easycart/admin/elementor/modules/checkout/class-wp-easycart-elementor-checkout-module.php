@@ -1049,7 +1049,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Checkout_Module' ) ) :
 				$total    = ( ! empty( $item->is_deconetwork ) ) ? $item->deconetwork_total : $item->total_price;
 				$options  = self::item_options( $item );
 				$html    .= '<li class="wpec-summary__item" data-cartitem="' . esc_attr( (string) (int) $item->cartitem_id ) . '">';
-				$html    .= '<span class="wpec-summary__image"><img src="' . esc_url( $item->get_image_url() ) . '" alt="" loading="lazy" /></span>';
+				$html    .= '<span class="wpec-summary__image"><img src="' . esc_url( class_exists( 'wp_easycart_product_photos' ) ? wp_easycart_product_photos::src( $item->get_image_url(), 'summary' ) : $item->get_image_url() ) . '" alt="" loading="lazy" /></span>';
 				$html    .= '<span class="wpec-summary__details"><span class="wpec-summary__title">' . esc_html( $text( $title ) ) . '</span>';
 				if ( '' !== $options ) {
 					$html .= '<span class="wpec-summary__options">' . esc_html( $options ) . '</span>';
@@ -1382,7 +1382,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Checkout_Module' ) ) :
 				return '';
 			}
 			if ( 0 === strpos( $image, 'http://' ) || 0 === strpos( $image, 'https://' ) ) {
-				return $image;
+				return class_exists( 'wp_easycart_product_photos' ) ? wp_easycart_product_photos::src( $image, 'line' ) : $image;
 			}
 			if ( defined( 'EC_PLUGIN_DATA_DIRECTORY' ) && is_file( EC_PLUGIN_DATA_DIRECTORY . '/products/pics1/' . $image ) ) {
 				return plugins_url( 'products/pics1/' . $image, EC_PLUGIN_DATA_DIRECTORY . '/wpeasycart.php' );

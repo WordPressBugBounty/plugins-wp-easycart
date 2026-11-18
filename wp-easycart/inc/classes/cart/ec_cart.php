@@ -277,97 +277,25 @@ class ec_cart{
 		return $rules;
 	}
 
+	/**
+	 * The restaurant's hours now ( 6.0.8: wp_easycart_pickup::restaurant_hours(), the one reader of the schedule: a pickup location's
+	 * own rows, else the store's, oldest first; hours past midnight; no change to PHP's time zone, which this used to set for the
+	 * whole request ). Read the closing moment from closes_at.
+	 *
+	 * @return object start_hour, start_minute, end_hour, end_minute, now_hour, now_minute, closed, open, opens_at, closes_at.
+	 */
 	public function get_restaurant_hours() {
-		global $wpdb;
-		$timezone_string = get_option( 'timezone_string' );
-		if ( $timezone_string ) {
-			date_default_timezone_set( $timezone_string );
-		} else {
-			$gmt_offset = get_option('gmt_offset');
-			if ( $gmt_offset !== false ) {
-				@date_default_timezone_set( 'Etc/GMT' . ( $gmt_offset < 0 ? '+' : '-' ) . abs( $gmt_offset ) );
-			}
-		}
-		/* 6.0.7: now in the store's time zone ( wp_timezone() ). A store set to a UTC offset ( "UTC-6" ) added the offset to time() and
-		   printed it in that offset's zone too, so its restaurant read the clock twice the offset away. */
-		$now = wp_easycart_pickup::now();
-		$start_hour = $start_minute = $end_hour = $end_minute = 0;
-		$closed = true; /* 6.0.7: a day marked Closed on the Restaurant card ( or with no restaurant hours ) takes no order, whatever hours it keeps */
-		$holiday = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 && is_holiday = 1 AND holiday_date = %s', $now->format( 'Y-m-d' ) ) );
-		if ( $holiday ) {
-			$closed = ! empty( $holiday->restaurant_closed );
-			$start_time = explode( ':', $holiday->restaurant_start );
-			if ( is_array( $start_time ) && count( $start_time ) == 2 ) {
-				$start_hour = $start_time[0];
-				$start_minute = $start_time[1];
-			}
-			$end_time = explode( ':', $holiday->restaurant_end );
-			if ( is_array( $end_time ) && count( $end_time ) == 2 ) {
-				$end_hour = $end_time[0];
-				$end_minute = $end_time[1];
-			}
-		} else {
-			$day_of_weeks = array(
-				'sunday' => 'SUN',
-				'monday' => 'MON',
-				'tuesday' => 'TUE',
-				'wednesday' => 'WED',
-				'thursday' => 'THU',
-				'friday' => 'FRI',
-				'saturday' => 'SAT',
-			);
-			$day = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_schedule WHERE apply_to_restaurant = 1 && is_holiday = 0 AND day_of_week = %s', $day_of_weeks[ strtolower( $now->format( 'l' ) ) ] ) );
-			if ( $day ) {
-				$closed = ! empty( $day->restaurant_closed );
-				$start_time = explode( ':', $day->restaurant_start );
-				if ( is_array( $start_time ) && count( $start_time ) == 2 ) {
-					$start_hour = $start_time[0];
-					$start_minute = $start_time[1];
-				}
-				$end_time = explode( ':', $day->restaurant_end );
-				if ( is_array( $end_time ) && count( $end_time ) == 2 ) {
-					$end_hour = $end_time[0];
-					$end_minute = $end_time[1];
-				}
-			}
-		}
-		$now_hour = (int) $now->format( 'G' );
-		$now_minute = (int) $now->format( 'i' );
-		if ( $closed ) {
-			$start_hour   = 0;
-			$start_minute = 0;
-			$end_hour     = 0;
-			$end_minute   = 0;
-		}
-		return (object) array(
-			'start_hour' => (int) $start_hour,
-			'start_minute' => (int) $start_minute,
-			'end_hour' => (int) $end_hour,
-			'end_minute' => (int) $end_minute,
-			'now_hour' => (int) $now_hour,
-			'now_minute' => (int) $now_minute,
-			'closed' => (bool) $closed,
-		);
+		return wp_easycart_pickup::restaurant_hours();
 	}
 
+	/**
+	 * Whether the restaurant is open now: from its opening time up to, not including, its closing time ( 6.0.8: it took orders in the
+	 * closing minute, while the store hours said closed ).
+	 *
+	 * @return bool
+	 */
 	public function is_restaurant_open() {
-		$today_hours = $this->get_restaurant_hours();
-		if ( ! empty( $today_hours->closed ) ) {
-			return false;
-		}
-		if ( $today_hours->start_hour > $today_hours->now_hour ) {
-			return false;
-		}
-		if ( $today_hours->end_hour < $today_hours->now_hour ) {
-			return false;
-		}
-		if ( $today_hours->start_hour == $today_hours->now_hour && $today_hours->start_minute > $today_hours->now_minute ) {
-			return false;
-		}
-		if ( $today_hours->end_hour == $today_hours->now_hour && $today_hours->end_minute < $today_hours->now_minute ) {
-			return false;
-		}
-		return true;
+		return wp_easycart_pickup::restaurant_open_now();
 	}
 	
 	// Process Adding Item to cart

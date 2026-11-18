@@ -989,7 +989,9 @@ class ec_tax{
 	}
 
 	public function calculate_fees() {
-		if ( 0 == count( $this->fee_rules ) ) {
+		/* 6.0.8: with no rules, the cart's lines can still bring a fee of their own ( a booking's refundable deposit, through
+		   wp_easycart_fee_lines ). */
+		if ( 0 == count( $this->fee_rules ) && ! has_filter( 'wp_easycart_fee_lines' ) ) {
 			return array();
 		}
 		$cart_data = isset( $GLOBALS['ec_cart_data']->cart_data ) ? $GLOBALS['ec_cart_data']->cart_data : null;
@@ -1032,13 +1034,61 @@ class ec_tax{
 	 *     @type string   $payment_type The payment type ( fee_type_for() ); '' = not known ( payment type rules stay off ).
 	 *     @type string   $user_level   The customer's role ( '' for a guest ).
 	 *     @type array    $items        Lines, each with product_id and total_price ( category rules ).
-	 *     @type float    $subtotal     What a percentage fee is worked out on ( basis 'subtotal' ).
+	 *     @type float    $subtotal     What a percentage fee is worked out on ( basis 'subtotal' ), what the cart subtotal rule
+	 *                                  reads and what a top-up fee tops up ( 6.0.8; a category's own subtotal when the rule has
+	 *                                  categories ).
 	 *     @type callable $basis        Given the subtotal ( or a category's ), what a basis 'order_total' percentage is
 	 *                                  worked out on; none = the subtotal.
 	 * }
 	 * @return array Fees: fee_id, label, rate, amount.
 	 */
 	public static function fee_lines( $rules, $context ) {
+		$lines = self::fee_lines_matched( $rules, $context );
+		/**
+		 * The flex fees a shopper is charged ( the cart's, or an order paid from its pay link ): add, change or take out lines.
+		 *
+		 * @since 6.0.8
+		 * @param array $lines   Fees: fee_id, label, rate, amount ( objects ).
+		 * @param array $rules   The ec_fee rows checked.
+		 * @param array $context The shopper ( see fee_lines() ).
+		 */
+		return (array) apply_filters( 'wp_easycart_fee_lines', $lines, (array) $rules, (array) $context );
+	}
+
+	/**
+	 * The fee type that tops the subtotal up to an amount ( 6.0.8, #811: a small order fee ): it charges ec_fee.fee_top_up less the
+	 * subtotal ( the categories' products' subtotal when the fee has categories ), nothing at or above it.
+	 */
+	const FEE_TOP_UP = 3;
+
+	/**
+	 * Whether a subtotal passes a fee's cart subtotal rule ( 6.0.8 ): at least fee_subtotal_min, under fee_subtotal_max; NULL / '' =
+	 * no limit. In whole cents.
+	 *
+	 * @since 6.0.8
+	 * @param object $fee_rule ec_fee row.
+	 * @param float  $subtotal The subtotal the rule reads.
+	 * @return bool
+	 */
+	public static function fee_subtotal_fits( $fee_rule, $subtotal ) {
+		$cents = (int) round( (float) $subtotal * 100 );
+		if ( isset( $fee_rule->fee_subtotal_min ) && null !== $fee_rule->fee_subtotal_min && '' !== $fee_rule->fee_subtotal_min && $cents < (int) round( (float) $fee_rule->fee_subtotal_min * 100 ) ) {
+			return false;
+		}
+		if ( isset( $fee_rule->fee_subtotal_max ) && null !== $fee_rule->fee_subtotal_max && '' !== $fee_rule->fee_subtotal_max && $cents >= (int) round( (float) $fee_rule->fee_subtotal_max * 100 ) ) {
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * fee_lines() before its filter.
+	 *
+	 * @param array $rules   ec_fee rows.
+	 * @param array $context The shopper.
+	 * @return array
+	 */
+	private static function fee_lines_matched( $rules, $context ) {
 		$rules = (array) $rules;
 		if ( 0 == count( $rules ) || ! class_exists( 'ec_db' ) ) {
 			return array();
@@ -1185,8 +1235,16 @@ class ec_tax{
 					}
 				}
 			}
+			/* 6.0.8: the cart subtotal rule reads the subtotal, or the products of the fee's categories ( as a percentage does ). */
+			$fee_rule_subtotal = $is_cat_fee_based ? $cat_based_subtotal : (float) $context['subtotal'];
+			if ( $is_applicable && ! self::fee_subtotal_fits( $fee_rule, $fee_rule_subtotal ) ) {
+				$is_applicable = false;
+			}
 			if ( $is_applicable ) {
-				if ( 1 == $fee_rule->fee_type ) {
+				if ( self::FEE_TOP_UP == $fee_rule->fee_type ) {
+					/* 6.0.8: tops the subtotal up to fee_top_up ( $35.00 less a $33.00 cart is $2.00 ); nothing at or above it. */
+					$fee_total = round( max( 0, round( isset( $fee_rule->fee_top_up ) ? (float) $fee_rule->fee_top_up : 0, 2 ) - round( $fee_rule_subtotal, 2 ) ), 2 );
+				} elseif ( 1 == $fee_rule->fee_type ) {
 					$fee_basis_subtotal = ( $is_cat_fee_based ) ? $cat_based_subtotal : $context['subtotal'];
 					// fee_basis 'order_total' ( 6.0.0 ) widens the basis to subtotal + shipping + tax - discounts;
 					// rows saved before the column existed have no fee_basis and keep the subtotal basis.

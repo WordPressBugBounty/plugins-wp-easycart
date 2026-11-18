@@ -123,6 +123,10 @@ $order_id_filter_sql = '';
 if ( count( $order_id_array ) > 0 ) {
 	$order_id_filter_sql = ' AND ec_order.order_id IN ( ' . implode( ', ', array_fill( 0, count( $order_id_array ), '%d' ) ) . ' )';
 }
+/* 6.0.8: a person who works at some locations exports only their orders. */
+if ( class_exists( 'wp_easycart_staff_locations' ) ) {
+	$order_id_filter_sql .= wp_easycart_staff_locations::sql( 'ec_order' );
+}
 
 if ( function_exists( 'set_time_limit' ) ) {
 	@set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a large export legitimately outlives max_execution_time; set_time_limit() warns where it is disabled.

@@ -64,6 +64,40 @@ function ecodv2_order_current_email( link, attr, input_id ) {
 window.ecodv2_send_kinds = window.ecodv2_send_kinds || {};
 window.ecodv2_send_extensions = window.ecodv2_send_extensions || [];
 
+/* 6.0.8: Send Email › Refund's own part, first in the dialog: which refund ( a list when the order has several ) and a note
+   to the customer, posted with the other sections' choices ( refund, note in 'documents' ). own: it does not widen the
+   dialog as WP EasyCart PRO's sections do. */
+window.ecodv2_send_extensions.unshift( {
+	own: true,
+	render: function( ctx ) {
+		if ( 'refund' !== ctx.kind ) {
+			return;
+		}
+		var T = ctx.T || {}, list = jQuery.isArray( T.refunds ) ? T.refunds : [], html = '<div class="ecodv2-send-refund">', i;
+		if ( list.length > 1 ) {
+			html += '<div class="ecodv2-send-field"><label class="ecodv2-send-label" for="ecodv2_send_refund">' + ecodv2_esc( T.refund_which || 'Which refund' ) + '</label><select class="ecv2-select" id="ecodv2_send_refund">';
+			for ( i = 0; i < list.length; i++ ) {
+				html += '<option value="' + ecodv2_esc( list[ i ].id ) + '">' + ecodv2_esc( list[ i ].label ) + '</option>';
+			}
+			html += '</select></div>';
+		} else if ( list.length ) {
+			html += '<input type="hidden" id="ecodv2_send_refund" value="' + ecodv2_esc( list[0].id ) + '"><p class="ecodv2-send-refund-one"><span class="dashicons dashicons-undo" aria-hidden="true"></span><span>' + ecodv2_esc( list[0].label ) + '</span></p>';
+		}
+		html += '<div class="ecodv2-send-field"><label class="ecodv2-send-label" for="ecodv2_send_refund_note">' + ecodv2_esc( T.refund_note || 'Note to the customer' ) + '</label>' +
+			'<textarea class="ecv2-input" id="ecodv2_send_refund_note" rows="3" maxlength="2000" placeholder="' + ecodv2_esc( T.refund_note_ph || '' ) + '"></textarea></div></div>';
+		ctx.$root.append( html );
+	},
+	collect: function( ctx ) {
+		if ( 'refund' !== ctx.kind ) {
+			return null;
+		}
+		return {
+			refund: parseInt( ctx.$root.find( '#ecodv2_send_refund' ).val(), 10 ) || 0,
+			note: jQuery.trim( ctx.$root.find( '#ecodv2_send_refund_note' ).val() || '' )
+		};
+	}
+} );
+
 /* Post one of the dialog's sends; reports through the V2 toast and refreshes the order history on success. */
 function ecodv2_send_post( action, payload, done, fallback_message ) {
 	var T = ecodv2_email_i18n();
@@ -111,6 +145,15 @@ function ecodv2_send_kind_list() {
 		button: T.shipped_button || 'Send shipped email',
 		send: function( payload, done ) { ec_admin_send_order_shipped_email( true, payload, done ); }
 	} );
+	/* 6.0.8: the refund email, once the order has a refund ( Free, as the receipt and shipped email are ). */
+	if ( T.refunds && T.refunds.length ) {
+		list.push( {
+			key: 'refund',
+			label: T.kind_refund || 'Refund',
+			button: T.refund_button || 'Send refund email',
+			send: function( payload, done ) { ecodv2_send_post( 'ecv2_order_send_refund', payload, done, T.refund_sent || 'Refund email sent.' ); }
+		} );
+	}
 	for ( var key in extra ) {
 		if ( Object.prototype.hasOwnProperty.call( extra, key ) && extra[ key ] && 'function' === typeof extra[ key ].send ) {
 			list.push( jQuery.extend( { key: key }, extra[ key ] ) );
@@ -118,6 +161,10 @@ function ecodv2_send_kind_list() {
 	}
 	if ( ! extra.packing_slip && ! T.pro ) {
 		list.push( { key: 'packing_slip', label: T.kind_packing_slip || 'Packing slip', locked: true } );
+	}
+	/* 6.0.8: return instructions are WP EasyCart PRO's ( the upgrade opens on them ). */
+	if ( ! extra.return_instructions && ! T.pro ) {
+		list.push( { key: 'return_instructions', label: T.kind_return_instructions || 'Return instructions', locked: true, lock_feature: 'returns' } );
 	}
 	return list;
 }
@@ -134,13 +181,13 @@ function ecodv2_email_dialog( opts ) {
 	$( '#ecodv2_email_dialog' ).remove();
 	/* 6.0.2: the email to send is one clear choice ( a picker with an icon and a line on each email ) rather than a row of
 	   pills that did not read as choices ( owner bug round 4, item 3 ). An email type may bring its own icon and desc. */
-	var icons = { receipt: 'media-text', shipped: 'car', packing_slip: 'clipboard', invoice: 'media-spreadsheet', gift_receipt: 'heart', message: 'edit' };
+	var icons = { receipt: 'media-text', shipped: 'car', refund: 'undo', return_instructions: 'migrate', packing_slip: 'clipboard', invoice: 'media-spreadsheet', gift_receipt: 'heart', message: 'edit' };
 	var kind_icon = function( k ) { return 'dashicons-' + ( k.icon || icons[ k.key ] || 'email-alt' ); };
 	var kind_desc = function( k ) { return k.desc || T[ 'desc_' + k.key ] || ''; };
 	var options = '';
 	for ( i = 0; i < kinds.length; i++ ) {
 		options += '<li class="ecodv2-send-choice' + ( kinds[ i ].locked ? ' is-locked' : '' ) + '" role="option" id="ecodv2_send_choice_' + ecodv2_esc( kinds[ i ].key ) + '" aria-selected="false" ' +
-			( kinds[ i ].locked ? 'aria-disabled="true" data-locked="attachments"' : 'data-kind="' + ecodv2_esc( kinds[ i ].key ) + '"' ) + '>' +
+			( kinds[ i ].locked ? 'aria-disabled="true" data-locked="' + ecodv2_esc( kinds[ i ].lock_feature || 'attachments' ) + '"' : 'data-kind="' + ecodv2_esc( kinds[ i ].key ) + '"' ) + '>' +
 			'<span class="ecodv2-send-choice-icon dashicons ' + ecodv2_esc( kind_icon( kinds[ i ] ) ) + '" aria-hidden="true"></span>' +
 			'<span class="ecodv2-send-choice-text"><b>' + ecodv2_esc( kinds[ i ].label ) + '</b>' + ( kind_desc( kinds[ i ] ) ? '<small>' + ecodv2_esc( kind_desc( kinds[ i ] ) ) + '</small>' : '' ) + '</span>' +
 			( kinds[ i ].locked ? '<span class="ecodv2-send-pro' + ( T.pro_update ? ' is-update' : '' ) + '">' + ecodv2_esc( text( 'pro_badge', 'Pro' ) ) + '</span>' : '<span class="ecodv2-send-choice-check dashicons dashicons-yes" aria-hidden="true"></span>' ) +
@@ -161,7 +208,7 @@ function ecodv2_email_dialog( opts ) {
 		'<button type="button" class="ecodv2-send-more is-locked" data-locked="send"><span class="ecodv2-send-more-icon dashicons dashicons-paperclip" aria-hidden="true"></span><span class="ecodv2-send-more-text"><b>' + ecodv2_esc( text( 'more_title', 'Attachments, content and items' ) ) + '</b><span>' + ecodv2_esc( text( 'more_desc', '' ) ) + '</span></span><span class="ecodv2-send-pro' + ( T.pro_update ? ' is-update' : '' ) + '">' + ecodv2_esc( text( 'pro_badge', 'Pro' ) ) + '</span></button>' : '';
 	var $m = $(
 		'<div class="ecv2-modal-overlay ecodv2-send-overlay" id="ecodv2_email_dialog" role="dialog" aria-modal="true" aria-labelledby="ecodv2_send_title">' +
-			'<div class="ecv2-modal ecodv2-send-modal' + ( exts.length ? ' has-ext' : '' ) + '">' +
+			'<div class="ecv2-modal ecodv2-send-modal' + ( exts.filter( function( ext ) { return ! ext.own; } ).length ? ' has-ext' : '' ) + '">' +
 				'<div class="ecv2-modal-header"><h2 id="ecodv2_send_title">' + ecodv2_esc( text( 'send_title', 'Send email' ) ) + ( T.order_id ? ' <span class="ecodv2-send-order">#' + ecodv2_esc( T.order_id ) + '</span>' : '' ) + '</h2><button type="button" class="ecv2-modal-close" data-close aria-label="' + ecodv2_esc( text( 'close', 'Close' ) ) + '">&times;</button></div>' +
 				'<div class="ecv2-modal-body">' +
 					'<div class="ecodv2-send-field"><span class="ecodv2-send-label" id="ecodv2_send_kind_label">' + ecodv2_esc( text( 'kind_label', 'Email' ) ) + '</span>' +
@@ -1841,6 +1888,7 @@ function ecodv2_pay_dialog( o ) {
 	$( '#ecodv2_pay_note' ).val( '' );
 	$( '#ecodv2_pay_receipt_field' ).prop( 'hidden', ! o.receipt );
 	$( '#ecodv2_pay_receipt' ).prop( 'checked', false );
+	$( '#ecodv2_pay_stock' ).prop( 'checked', true ); /* 6.0.8: a deposit asks; taken unless unticked */
 	if ( o.status ) {
 		$( '#ecodv2_pay_status' ).val( String( o.status ) );
 	}
@@ -1852,6 +1900,8 @@ function ecodv2_pay_dialog( o ) {
 			amount: isNaN( n ) ? NaN : Math.round( n * 100 ) / 100,
 			note: String( $( '#ecodv2_pay_note' ).val() || '' ),
 			receipt: $( '#ecodv2_pay_receipt' ).is( ':checked' ) ? 1 : 0,
+			stock: $( '#ecodv2_pay_stock' ).is( ':checked' ) ? 1 : 0,
+			stock_asked: ! $( '#ecodv2_pay_stock_field' ).prop( 'hidden' ),
 			status: String( $( '#ecodv2_pay_status' ).val() || '' )
 		};
 	};
@@ -1860,6 +1910,7 @@ function ecodv2_pay_dialog( o ) {
 		$yes.text( out.yes || '' ).prop( 'hidden', ! out.yes );
 		$( '#ecodv2_pay_says' ).text( out.says || '' );
 		$( '#ecodv2_pay_status_field' ).prop( 'hidden', ! out.status );
+		$( '#ecodv2_pay_stock_field' ).prop( 'hidden', ! out.stock );
 	};
 	var close = function() {
 		box.hidden = true;
@@ -1955,7 +2006,7 @@ function ecodv2_pay_post( action, data, ui, failed ) {
 /* A status that counts as paid, chosen on an order that still owes ( ecv2_order_screen_mark_paid ): the amount due marks it
    paid with that status; less is a deposit ( WP EasyCart PRO's Record payment ) and the order keeps its status. */
 function ecodv2_paid_dialog( value, label ) {
-	var pay = ecodv2_screen().pay || {}, due = parseFloat( pay.due ) || 0, part = !! parseInt( pay.part, 10 );
+	var pay = ecodv2_screen().pay || {}, due = parseFloat( pay.due ) || 0, part = !! parseInt( pay.part, 10 ), stock_open = ( parseInt( pay.stock, 10 ) || 0 ) > 0;
 	var deposit = ( parseFloat( pay.paid ) || 0 ) >= 0.005 && !! parseInt( pay.deposit, 10 );
 	var fmt = function( s, a, b ) {
 		return String( s ).replace( '%1$s', a ).replace( '%2$s', b ).replace( '%s', a );
@@ -1975,7 +2026,8 @@ function ecodv2_paid_dialog( value, label ) {
 				return { yes: fmt( ecodv2_t( 'pay_yes_full', 'Record %s and mark paid' ), ecodv2_money( 0 ) ), says: ecodv2_t( 'pay_need_amount', 'Enter the amount received.' ) };
 			}
 			if ( amount < due - 0.005 ) {
-				return { yes: fmt( ecodv2_t( 'pay_yes_deposit', 'Record a %s deposit' ), ecodv2_money( amount ) ), says: fmt( ecodv2_t( 'pay_says_deposit', 'A deposit: the order keeps its status and still owes %s.' ), ecodv2_money( due - amount ) ) };
+				/* 6.0.8 ( #810 ): the deposit sets the status picked and asks about the stock. */
+				return { yes: fmt( ecodv2_t( 'pay_yes_deposit', 'Record a %s deposit' ), ecodv2_money( amount ) ), says: fmt( ecodv2_t( 'pay_says_deposit_status', 'A deposit: the order becomes %1$s and still owes %2$s.' ), label, ecodv2_money( due - amount ) ), stock: stock_open };
 			}
 			var says = fmt( ecodv2_t( 'pay_says_full', 'The order is paid in full and becomes %s.' ), label );
 			if ( amount > due + 0.005 ) {
@@ -1989,7 +2041,11 @@ function ecodv2_paid_dialog( value, label ) {
 				ui.fail( ecodv2_t( 'pay_need_amount', 'Enter the amount received.' ) );
 				return;
 			}
-			ecodv2_pay_post( 'ecv2_order_screen_mark_paid', { status: value, amount: amount.toFixed( 2 ), note: v.note, receipt: v.receipt }, ui, ecodv2_t( 'pay_failed', 'The payment could not be recorded. Reload the page and try again.' ) );
+			var sent = { status: value, amount: amount.toFixed( 2 ), note: v.note, receipt: v.receipt };
+			if ( v.stock_asked ) {
+				sent.stock = v.stock; /* 6.0.8: only when the dialog asked ( a deposit ) */
+			}
+			ecodv2_pay_post( 'ecv2_order_screen_mark_paid', sent, ui, ecodv2_t( 'pay_failed', 'The payment could not be recorded. Reload the page and try again.' ) );
 		}
 	} );
 	return false;
@@ -4670,6 +4726,56 @@ function ecodv2_withdrawal_refund() {
 	return false;
 }
 
+/* 6.0.8 bookings PR 4c: a cancelled booking's refund that waits for the store ( wp_easycart_admin_bookings::order_flags() ).
+   Open the refund: WP EasyCart PRO's refund window with the booking's line and the amount its policy gives back filled in ( spec
+   lines: orderdetail id => units, amount ). Refunded another way: the notice goes, nothing else changes. */
+function ecodv2_booking_refund( spec ) {
+	var pro = window.ecodv2_pro || {};
+	if ( 'function' === typeof pro.open_refund && document.getElementById( 'ec_admin_refund_button' ) ) {
+		pro.open_refund();
+		if ( 'function' === typeof pro.prefill_refund ) {
+			pro.prefill_refund( spec || {} );
+		}
+	}
+	return false;
+}
+
+function ecodv2_booking_refund_handled( btn ) {
+	var $ = jQuery;
+	if ( btn && btn.disabled ) {
+		return false;
+	}
+	var buttons = $( btn ).closest( '.ecodv2-callout' ).find( 'button' ).get();
+	buttons.forEach( function( b ) {
+		b.disabled = true;
+	} );
+	ecodv2_btn_busy( btn, true );
+	var failed = function( answer ) {
+		ecodv2_btn_busy( btn, false );
+		buttons.forEach( function( b ) {
+			b.disabled = false;
+		} );
+		ecodv2_save_toast( ( answer && answer.data && answer.data.message ) ? answer.data.message : ecodv2_t( 'saved_failed', 'That could not be saved. Reload the page and try again.' ), true );
+	};
+	$.ajax( {
+		url: wpeasycart_admin_ajax_object.ajax_url,
+		type: 'post',
+		dataType: 'json',
+		data: { action: 'ecv2_order_booking_refund_handled', order_id: $( '#order_id' ).val(), wp_easycart_nonce: $( '#wp_easycart_order_details_nonce' ).val() }
+	} ).done( function( r ) {
+		if ( ! r || ! r.success || ! r.data ) {
+			failed( r );
+			return;
+		}
+		ecodv2_refresh_apply( r.data );
+		ecodv2_save_toast( r.data.message || ecodv2_t( 'saved', 'Saved' ) );
+		ecodv2_history_refresh();
+	} ).fail( function( xhr ) {
+		failed( ecodv2_json( xhr ) );
+	} );
+	return false;
+}
+
 /* Local pickup collected ( the next step, free from 6.0.2 ): Order Picked Up through the status change. */
 function ecodv2_mark_picked_up() {
 	ecodv2_confirm( {
@@ -4712,13 +4818,17 @@ jQuery( function( $ ) {
 					spec.restock = '1' === r[1];
 				}
 				spec.shipping = /[?&]ecodv2_refund_shipping=1/.test( search );
+				var a = /[?&]ecodv2_refund_amount=([0-9.]+)/.exec( search ); /* 6.0.8: a cancelled booking's share ( WP EasyCart PRO 6.0.8+ ) */
+				if ( a ) {
+					spec.amount = a[1];
+				}
 				pro.prefill_refund( spec );
 			}
 		}
 		if ( window.history && window.history.replaceState ) {
 			/* Every parameter of the hand-off goes ( a reload does not open or fill the window again ); a global regex that ate each
 			   match's & skipped the parameter after it. */
-			window.history.replaceState( window.history.state, '', window.location.href.replace( /([?&])ecodv2_(?:open|refund(?:_restock|_shipping)?)=[^&#]*/g, '$1' ).replace( /([?&])&+/g, '$1' ).replace( /[?&]+(#|$)/, '$1' ) );
+			window.history.replaceState( window.history.state, '', window.location.href.replace( /([?&])ecodv2_(?:open|refund(?:_restock|_shipping|_amount)?)=[^&#]*/g, '$1' ).replace( /([?&])&+/g, '$1' ).replace( /[?&]+(#|$)/, '$1' ) );
 		}
 	}, 0 );
 } );
@@ -5405,4 +5515,46 @@ jQuery( function( $ ) {
 			el.click();
 		}
 	} );
+} );
+
+/* 6.0.8 ( the restaurant orders plan's 0b ): the pickup location of an order the customer collects ( a restaurant, preorder or Local
+   Pickup order ), saved as it is chosen ( ecv2_order_screen_location: an activity log entry ). A save that fails puts the choice back. */
+function ecodv2_pickup_location_save( select ) {
+	var $ = jQuery;
+	var saved = String( select.getAttribute( 'data-saved' ) || '0' );
+	var value = String( select.value || '0' );
+	if ( value === saved ) {
+		return;
+	}
+	var fail = function( answer ) {
+		select.disabled = false;
+		select.value = saved;
+		ecodv2_save_toast( ( answer && answer.data && answer.data.message ) ? answer.data.message : ecodv2_t( 'location_failed', 'The pickup location could not be saved. Reload the order and try again.' ), true );
+	};
+	select.disabled = true;
+	$.ajax( {
+		url: wpeasycart_admin_ajax_object.ajax_url,
+		type: 'post',
+		dataType: 'json',
+		data: {
+			action: 'ecv2_order_screen_location',
+			order_id: $( '#order_id' ).val(),
+			location_id: value,
+			wp_easycart_nonce: $( '#wp_easycart_order_details_nonce' ).val()
+		}
+	} ).done( function( r ) {
+		if ( ! r || ! r.success ) {
+			fail( r );
+			return;
+		}
+		select.disabled = false;
+		select.setAttribute( 'data-saved', String( r.data.location_id ) );
+		$( '#ecodv2_pickup_location_address' ).text( r.data.address || '' );
+		ecodv2_save_toast( r.data.message || '' );
+	} ).fail( function( xhr ) {
+		fail( ecodv2_json( xhr ) );
+	} );
+}
+jQuery( document ).on( 'change', '#ecodv2_pickup_location', function() {
+	ecodv2_pickup_location_save( this );
 } );

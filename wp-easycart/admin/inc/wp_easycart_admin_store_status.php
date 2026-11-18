@@ -171,6 +171,16 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 		}
 
 		public function load_status() {
+			/* 6.0.8: Diagnostics' second tab, Store links ( admin/inc/wp_easycart_admin_store_links.php ). */
+			if ( class_exists( 'wp_easycart_admin_store_links' ) && wp_easycart_admin_store_links::is_page() ) {
+				wp_easycart_admin_store_links::render();
+				return;
+			}
+			/* 6.0.8: the third tab, Product photos ( admin/inc/wp_easycart_admin_product_photos.php ). */
+			if ( class_exists( 'wp_easycart_admin_product_photos' ) && wp_easycart_admin_product_photos::is_page() ) {
+				wp_easycart_admin_product_photos::render();
+				return;
+			}
 			include( $this->settings );
 		}
 
@@ -1053,7 +1063,8 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 				'total'     => $total,
 			);
 			if ( $done ) {
-				$args = array( 'page' => 'wp-easycart-status', 'subpage' => 'store-status', 'success' => $jobs[ $job ]['success'] );
+				$back = ( isset( $_POST['back'] ) && 'store-links' === sanitize_key( wp_unslash( $_POST['back'] ) ) ) ? 'store-links' : 'store-status'; /* 6.0.8: a repair started on Store links goes back there */
+				$args = array( 'page' => 'wp-easycart-status', 'subpage' => $back, 'success' => $jobs[ $job ]['success'] );
 				foreach ( $tally_keys as $tally_key ) {
 					$tally_transient = 'wpec_status_' . $tally_key . '_' . get_current_user_id();
 					$tally_value     = (int) get_transient( $tally_transient );
@@ -1262,6 +1273,25 @@ if ( ! class_exists( 'wp_easycart_admin_store_status' ) ) :
 		 * the page that import made for it ( find_imported_product_post() ); the stored page when it is a product page only
 		 * this product links to; else a new page. Then the page's shortcode names the product's model number, its status
 		 * follows the product and its stored link follows the store page.
+		 *
+		 * 6.0.8: public for one product ( Diagnostics › Store links ).
+		 *
+		 * @since 6.0.8
+		 * @param int $product_id Product.
+		 * @return array|false repair_product_post()'s answer; false when the product is gone or no page could be made.
+		 */
+		public function repair_product_page( $product_id ) {
+			global $wpdb;
+			$product = $wpdb->get_row( $wpdb->prepare( 'SELECT product_id, post_id, title, model_number, activate_in_store FROM ec_product WHERE product_id = %d', (int) $product_id ) );
+			if ( ! $product ) {
+				return false;
+			}
+			$done = $this->repair_product_post( $product );
+			return ! empty( $done['post_id'] ) ? $done : false;
+		}
+
+		/**
+		 * One product's repair ( the job's step for a row ).
 		 *
 		 * @param object $product product_id, post_id, title, model_number, activate_in_store.
 		 * @return array { post_id, how: own | relinked | mended | created | '', link: the stored link was updated }

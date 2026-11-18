@@ -114,8 +114,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Info_Tracking_Widget' ) && c
 				)
 			);
 			$this->pi_note( 'tracking_note', esc_html__( 'Shoppers see nothing. While this widget is on a page it decides what the product’s view sends: the other WP EasyCart widgets and the product template stop sending their own.', 'wp-easycart' ) );
-			$this->toggle( 'send_meta', __( 'Meta Pixel: ViewContent', 'wp-easycart' ), true, __( 'Uses the Pixel ID in WP EasyCart › Settings › Integrations, and the Conversions API when WP EasyCart PRO sends it.', 'wp-easycart' ) );
-			$this->toggle( 'send_ga4', __( 'Google Analytics: view_item', 'wp-easycart' ), true, __( 'Uses the Measurement ID in WP EasyCart › Settings › Integrations ( through gtag or Tag Manager, as set there ).', 'wp-easycart' ) );
+			$this->toggle( 'send_meta', __( 'Meta Pixel: ViewContent', 'wp-easycart' ), true, __( 'Uses the Pixel ID in WP EasyCart › Settings › Marketing › Analytics & ads, and the Conversions API when WP EasyCart PRO sends it.', 'wp-easycart' ) );
+			$this->toggle( 'send_ga4', __( 'Google Analytics: view_item', 'wp-easycart' ), true, __( 'Uses the Measurement ID in WP EasyCart › Settings › Marketing › Analytics & ads ( through gtag or Tag Manager, as set there ).', 'wp-easycart' ) );
 			$this->toggle( 'ga4_categories', __( 'Send the product’s categories', 'wp-easycart' ), true, __( 'Adds item_category … item_category5.', 'wp-easycart' ), array( 'condition' => array( 'send_ga4' => 'yes' ) ) );
 			$this->toggle( 'send_reports', __( 'Count the view in Reports', 'wp-easycart' ), true );
 			$this->toggle( 'send_schema', __( 'Product data for search engines', 'wp-easycart' ), true, __( 'The product’s structured data ( price, stock, reviews ) for Google and AI assistants.', 'wp-easycart' ) );

@@ -48,6 +48,7 @@ class wp_easycart_admin_upsell {
 		'wp_easycart_admin_schedule_details'           => 'schedules',
 		'wp_easycart_admin_location_list'              => 'locations',
 		'wp_easycart_admin_location_details'           => 'locations',
+		'wp_easycart_admin_order_board'                => 'order_board', /* 6.0.8 */
 	);
 
 	private static $stats = null;
@@ -482,6 +483,9 @@ class wp_easycart_admin_upsell {
 					'downloads'   => self::f( 'dashicons-download', __( 'Downloads in My Account', 'wp-easycart' ), __( 'Receipt, invoice, packing slip and gift receipt PDFs from the account page, or as links in emails.', 'wp-easycart' ) ),
 					'new_order'   => self::f( 'dashicons-cart', __( 'Create orders in the admin', 'wp-easycart' ), __( 'Build an order for a phone or quote customer and send the invoice with a link to pay.', 'wp-easycart' ) ),
 					'invoice_email' => self::f( 'dashicons-email-alt', __( 'Invoice emails with a Pay button', 'wp-easycart' ), __( 'Email an invoice from any order, with or without the PDF, and a button that lets the customer pay it online.', 'wp-easycart' ) ),
+					/* 6.0.8 */
+					'returns'     => array_merge( self::f( 'dashicons-undo', __( 'Return instructions', 'wp-easycart' ), __( 'Email a customer how to send items back, by when and where to, built from your return policy, with a note of your own.', 'wp-easycart' ) ), array( 'min_version' => '6.0.8' ) ),
+					'bookings'    => array_merge( self::f( 'dashicons-calendar-alt', __( 'Booking emails', 'wp-easycart' ), __( 'Reminders before each booking, and an email when you accept, decline, move or cancel one, with a pay link for requests you accept.', 'wp-easycart' ) ), array( 'min_version' => '6.0.8' ) ),
 				),
 			),
 			/* 6.0.2: Settings › Checkout fields. */
@@ -540,6 +544,50 @@ class wp_easycart_admin_upsell {
 					'schedule'  => self::f( 'dashicons-calendar-alt', __( 'Per-location scheduling', 'wp-easycart' ), __( 'Pickup slots specific to each store.', 'wp-easycart' ) ),
 				),
 			),
+			/* 6.0.8: the kitchen display ( the order board, the restaurant orders plan's Phase 2 ): Orders › Kitchen display. */
+			'order_board' => array(
+				'title'       => __( 'Kitchen display', 'wp-easycart' ),
+				'headline'    => __( 'Never miss a pickup order', 'wp-easycart' ),
+				'lede'        => __( 'A kitchen display for each location that chimes until someone accepts the order, then follows it to ready and picked up.', 'wp-easycart' ),
+				'plan'        => 'pro',
+				'min_version' => '6.0.8',
+				'icon'        => 'dashicons-food',
+				'new_label'   => __( 'Open the kitchen display', 'wp-easycart' ),
+				'features'    => array(
+					'board'   => self::f( 'dashicons-columns', __( 'One screen per kitchen', 'wp-easycart' ), __( 'New, preparing and ready orders for one location, several or all, on any tablet.', 'wp-easycart' ) ),
+					'ring'    => self::f( 'dashicons-megaphone', __( 'Rings until accepted', 'wp-easycart' ), __( 'A chime that keeps going until someone taps Accept, and an email when nobody does.', 'wp-easycart' ) ),
+					'accept'  => self::f( 'dashicons-clock', __( 'Accept with a ready time', 'wp-easycart' ), __( 'The customer hears when it will be ready, and again when it is.', 'wp-easycart' ) ),
+					'later'   => self::f( 'dashicons-calendar-alt', __( 'Scheduled orders on time', 'wp-easycart' ), __( 'Orders for later wait aside and come up when it is time to start them.', 'wp-easycart' ) ),
+					'auto'    => self::f( 'dashicons-controls-play', __( 'Accept automatically', 'wp-easycart' ), __( 'A location can take every order as it arrives, using its prep time.', 'wp-easycart' ) ),
+					'kitchen' => self::f( 'dashicons-printer', __( 'Kitchen mode and tickets', 'wp-easycart' ), __( 'Full screen with the screen kept awake, and a kitchen ticket printed for each order.', 'wp-easycart' ) ),
+					/* 6.0.8 ( 4a ): Star CloudPRNT and Epson Server Direct Print printers ask the store for tickets. */
+					'printers' => self::f( 'dashicons-printer', __( 'Cloud kitchen printers', 'wp-easycart' ), __( 'A Star or Epson receipt printer at each location prints tickets by itself, with no computer beside it.', 'wp-easycart' ) ),
+					/* 6.0.8 ( 3c ): from the kitchen display's Menu and the product editor. */
+					'sold_out' => self::f( 'dashicons-dismiss', __( 'Sold out here', 'wp-easycart' ), __( 'Ran out at one location? Mark it sold out today: shoppers there can’t order it, and the stock count stays as it is.', 'wp-easycart' ) ),
+					/* 6.0.8 ( 4b ): I'm here ( wp_easycart_pickup_arrival ). */
+					'here'     => self::f( 'dashicons-location', __( 'I’m here', 'wp-easycart' ), __( 'Customers tap I’m here and say where they parked. The kitchen display shows who is waiting, so staff can bring the order out.', 'wp-easycart' ) ),
+				),
+			),
+			/* 6.0.8: bookings ( WP EasyCart PRO's booking engine ): the product editor's Booking settings, the Bookings menu, the builder's kinds. */
+			'bookings' => array(
+				'title'       => __( 'Bookings', 'wp-easycart' ),
+				'headline'    => __( 'Take bookings on your own site', 'wp-easycart' ),
+				'lede'        => __( 'Appointments, rentals, rooms, classes, tours and tickets, with places held while shoppers check out and never sold twice.', 'wp-easycart' ),
+				'plan'        => 'pro',
+				'min_version' => '6.0.8',
+				'icon'        => 'dashicons-calendar-alt',
+				'new_label'   => __( 'New booking', 'wp-easycart' ),
+				'features'    => array(
+					'models'   => self::f( 'dashicons-calendar-alt', __( 'Four ways to book', 'wp-easycart' ), __( 'Appointments, rentals by the hour or day, stays by the night and dated sessions.', 'wp-easycart' ) ),
+					'places'   => self::f( 'dashicons-groups', __( 'Places, people and staff', 'wp-easycart' ), __( 'Places for each time, adult and child prices, staff and equipment shared between products.', 'wp-easycart' ) ),
+					'holds'    => self::f( 'dashicons-shield', __( 'Never sold twice', 'wp-easycart' ), __( 'Places are held while shoppers check out and checked again before they pay.', 'wp-easycart' ) ),
+					'prices'   => self::f( 'dashicons-tag', __( 'Prices that follow the calendar', 'wp-easycart' ), __( 'Weekend and season rates, longer-stay discounts, early booking and group prices.', 'wp-easycart' ) ),
+					'changes'  => self::f( 'dashicons-update', __( 'Changes and cancellations', 'wp-easycart' ), __( 'Customers move or cancel inside your policy from their account.', 'wp-easycart' ) ),
+					'calendar' => self::f( 'dashicons-schedule', __( 'A calendar for the day', 'wp-easycart' ), __( 'Day, week and month views, staff timelines, and phone and walk-in bookings.', 'wp-easycart' ) ),
+					'passes'   => self::f( 'dashicons-tickets-alt', __( 'Class passes', 'wp-easycart' ), __( 'Sell 10 classes to use within 6 months; a credit comes back when a booking is cancelled in time.', 'wp-easycart' ) ), /* PR 8 */
+					'members'  => self::f( 'dashicons-id-alt', __( 'Members book for less', 'wp-easycart' ), __( 'Subscribers to the plans you choose book free or at their own price, with a monthly limit if you like.', 'wp-easycart' ) ), /* PR 8 */
+				),
+			),
 			/* 6.0.7: categories that fill themselves ( WP EasyCart PRO's smart categories ), from the New category window and the editor. */
 			'smart_categories' => array(
 				'title'    => __( 'Smart categories', 'wp-easycart' ),
@@ -552,6 +600,34 @@ class wp_easycart_admin_upsell {
 					'ideas' => self::f( 'dashicons-lightbulb', __( 'Ideas from your store', 'wp-easycart' ), __( 'New arrivals, gifts under a price, on sale and your brands, with today’s counts.', 'wp-easycart' ) ),
 					'sales' => array_merge( self::f( 'dashicons-chart-bar', __( 'Best sellers and favourites', 'wp-easycart' ), __( 'Rules on units sold and customer ratings.', 'wp-easycart' ) ), array( 'min_version' => '6.0.7' ) ),
 					'stock' => array_merge( self::f( 'dashicons-clock', __( 'Almost gone', 'wp-easycart' ), __( 'Products with only a few left, in a category of their own.', 'wp-easycart' ) ), array( 'min_version' => '6.0.7' ) ),
+				),
+			),
+			/* 6.0.8: Diagnostics › Product photos ( WP EasyCart PRO's Make the grid even and Fit new photos as they're added ). */
+			'product_photos' => array(
+				'title'       => __( 'Product photos', 'wp-easycart' ),
+				'headline'    => __( 'An even store page, every photo at once', 'wp-easycart' ),
+				'lede'        => __( 'Fit every photo to your cards’ shape in one go, and new photos as you add them. The originals stay in your media library.', 'wp-easycart' ),
+				'plan'        => 'pro',
+				'min_version' => '6.0.8',
+				'icon'        => 'dashicons-format-image',
+				'features'    => array(
+					'grid_even'    => self::f( 'dashicons-grid-view', __( 'Make the grid even', 'wp-easycart' ), __( 'Fits every photo that isn’t your cards’ shape at once, with your store page before and after first.', 'wp-easycart' ) ),
+					'frame_upload' => self::f( 'dashicons-upload', __( 'Fit new photos as they’re added', 'wp-easycart' ), __( 'A photo added to a product in another shape gets a fitted copy as you save it.', 'wp-easycart' ) ),
+				),
+			),
+			/* 6.0.8: a form from a form plugin on a product ( Gravity Forms first; wp_easycart_product_forms ). */
+			'product_forms' => array(
+				'title'       => __( 'Product forms', 'wp-easycart' ),
+				'headline'    => __( 'Your own form on any product', 'wp-easycart' ),
+				'lede'        => __( 'Pick one of your forms on a product: shoppers fill it in with the product, and its answers and price go with the order.', 'wp-easycart' ),
+				'plan'        => 'pro',
+				'min_version' => '6.0.8',
+				'icon'        => 'dashicons-feedback',
+				'features'    => array(
+					'pick'    => self::f( 'dashicons-forms', __( 'Any form on any product', 'wp-easycart' ), __( 'Conditional logic, calculations and uploads work as your form plugin draws them, beside the product’s own options.', 'wp-easycart' ) ),
+					'price'   => self::f( 'dashicons-money-alt', __( 'Prices from the form', 'wp-easycart' ), __( 'Priced choices add to each item or once per line, in one price on the product page.', 'wp-easycart' ) ),
+					'orders'  => self::f( 'dashicons-clipboard', __( 'Answers on every order', 'wp-easycart' ), __( 'In the cart, emails, My Account, the order screen and the packing slip, each field where you choose.', 'wp-easycart' ) ),
+					'entries' => self::f( 'dashicons-database', __( 'Entries linked to orders', 'wp-easycart' ), __( 'One form entry per order line, with its payment status kept in step.', 'wp-easycart' ) ),
 				),
 			),
 			'cart_links' => array(
@@ -606,6 +682,7 @@ class wp_easycart_admin_upsell {
 					'fulfillment'   => self::f( 'dashicons-car', __( 'Fulfillment', 'wp-easycart' ), __( 'How long orders take from payment to shipping, week by week, and what is waiting now.', 'wp-easycart' ) ),
 					'searches'      => self::f( 'dashicons-search', __( 'Searches', 'wp-easycart' ), __( 'What shoppers search your store for, and the searches that find nothing.', 'wp-easycart' ) ),
 					'subscriptions' => self::f( 'dashicons-update', __( 'Subscriptions', 'wp-easycart' ), __( 'Monthly recurring revenue, new subscriptions, cancellations and churn.', 'wp-easycart' ) ),
+					'bookings'      => array_merge( self::f( 'dashicons-calendar-alt', __( 'Bookings', 'wp-easycart' ), __( 'How much of your time and places was booked, no-shows, cancellations and how far ahead customers book, by product and resource.', 'wp-easycart' ) ), array( 'min_version' => '6.0.8' ) ),
 					'digest'        => self::f( 'dashicons-email-alt', __( 'Daily, weekly or monthly summaries', 'wp-easycart' ), __( 'Your numbers by email, with top products, codes, recovered carts and low stock.', 'wp-easycart' ) ),
 					'views'         => self::f( 'dashicons-star-filled', __( 'Saved views', 'wp-easycart' ), __( 'Keep the reports you open every week, with their dates and filters, one click away.', 'wp-easycart' ) ),
 					'export'        => self::f( 'dashicons-download', __( 'CSV for every report and a research export', 'wp-easycart' ), __( 'Download any table, or every order, line, payment, refund, customer and daily count at once.', 'wp-easycart' ) ),
@@ -1041,6 +1118,67 @@ class wp_easycart_admin_upsell {
 		echo '</div>';
 	}
 
+	/**
+	 * Mock of the kitchen display ( the order board ) with sample orders ( 6.0.8 ): the same markup and styles as WP EasyCart PRO's board
+	 * ( admin/css/order-board-v2.css ), nothing live.
+	 *
+	 * @param array $e Catalog entry.
+	 */
+	private static function preview_order_board( $e ) {
+		$lanes = array(
+			'later'     => array(
+				'title'   => __( 'Later today', 'wp-easycart' ),
+				'tickets' => array(
+					array( '1047', __( 'Pickup 7:30 pm', 'wp-easycart' ), __( 'Starts 7:05 pm', 'wp-easycart' ), 'Maria L.', array( array( 2, __( 'Garden salad', 'wp-easycart' ), '' ), array( 1, __( 'Lemonade', 'wp-easycart' ), '' ) ), '' ),
+				),
+			),
+			'new'       => array(
+				'title'   => __( 'New', 'wp-easycart' ),
+				'tickets' => array(
+					array( '1046', __( 'As soon as possible', 'wp-easycart' ), __( '1 min ago', 'wp-easycart' ), 'Jordan P.', array( array( 2, __( 'Smash burger', 'wp-easycart' ), __( 'No onion · add bacon', 'wp-easycart' ) ), array( 1, __( 'Fries', 'wp-easycart' ), __( 'Large', 'wp-easycart' ) ), array( 1, __( 'Oat latte', 'wp-easycart' ), '' ) ), 'accept' ),
+				),
+			),
+			'preparing' => array(
+				'title'   => __( 'Preparing', 'wp-easycart' ),
+				'tickets' => array(
+					array( '1043', __( 'Ready 6:38 pm', 'wp-easycart' ), __( 'Late 2 min', 'wp-easycart' ), 'Priya N.', array( array( 3, __( 'Tacos', 'wp-easycart' ), '' ) ), 'ready' ),
+					array( '1044', __( 'Ready 6:44 pm', 'wp-easycart' ), __( '9 min in', 'wp-easycart' ), 'Sam K.', array( array( 1, __( 'Veggie bowl', 'wp-easycart' ), '' ) ), 'ready' ),
+				),
+			),
+			'ready'     => array(
+				'title'   => __( 'Ready', 'wp-easycart' ),
+				'tickets' => array(
+					array( '1041', __( 'Ready since 6:22 pm', 'wp-easycart' ), __( 'Waiting 9 min', 'wp-easycart' ), 'Alex R.', array( array( 1, __( 'Family meal', 'wp-easycart' ), '' ) ), 'picked' ),
+				),
+			),
+		);
+		$buttons = array(
+			'accept' => __( 'Accept · ready 6:56 pm', 'wp-easycart' ),
+			'ready'  => __( 'Ready', 'wp-easycart' ),
+			'picked' => __( 'Picked up', 'wp-easycart' ),
+		);
+		echo '<div class="ecob ecob-sample" aria-hidden="true">';
+		echo '<div class="ecob-top"><span class="ecob-loc">' . esc_html__( 'Easton', 'wp-easycart' ) . '</span><span class="ecob-pill"><span class="ecob-dot"></span>' . esc_html__( 'Taking orders · display online', 'wp-easycart' ) . '</span><span class="ecob-pill">' . esc_html__( 'ASAP orders ready in 25 min', 'wp-easycart' ) . '</span><span class="ecob-spacer"></span><span class="ecob-clock">6:31 pm</span></div>';
+		echo '<div class="ecob-lanes">';
+		foreach ( $lanes as $key => $lane ) {
+			echo '<section class="ecob-lane ecob-lane-' . esc_attr( $key ) . '"><h3 class="ecob-lane-h"><span>' . esc_html( $lane['title'] ) . '</span><span class="ecob-n">' . count( $lane['tickets'] ) . '</span></h3>';
+			foreach ( $lane['tickets'] as $t ) {
+				echo '<article class="ecob-tk is-' . esc_attr( $key ) . ( '1043' === $t[0] ? ' is-late' : '' ) . '"><div class="ecob-tk-head"><span class="ecob-tk-no">#' . esc_html( $t[0] ) . '</span><span class="ecob-tk-when"><b>' . esc_html( $t[1] ) . '</b><br />' . esc_html( $t[2] ) . '</span></div>';
+				echo '<div class="ecob-tk-name">' . esc_html( $t[3] ) . '</div><ul class="ecob-items">';
+				foreach ( $t[4] as $item ) {
+					echo '<li><span class="ecob-q">' . (int) $item[0] . '</span> ' . esc_html( $item[1] ) . ( '' !== $item[2] ? '<span class="ecob-opt">' . esc_html( $item[2] ) . '</span>' : '' ) . '</li>';
+				}
+				echo '</ul>';
+				if ( '' !== $t[5] ) {
+					echo '<div class="ecob-acts"><span class="ecob-go is-' . esc_attr( $t[5] ) . '">' . esc_html( $buttons[ $t[5] ] ) . '</span></div>';
+				}
+				echo '</article>';
+			}
+			echo '</section>';
+		}
+		echo '</div></div>';
+	}
+
 	/** Mock of the Offers hub with sample offers. Add preview_<ctx> for others. */
 	private static function preview_offers( $e ) {
 		$rows = array(
@@ -1084,6 +1222,66 @@ class wp_easycart_admin_upsell {
 			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';
+	}
+
+	/**
+	 * Mock of WP EasyCart PRO's Bookings calendar ( a week ) with sample bookings. Never reads ec_booking: the preview is made up.
+	 *
+	 * @since 6.0.8
+	 *
+	 * @param array $e Catalog entry ( unused; every preview_*() shares print_locked_page()'s signature ).
+	 */
+	private static function preview_bookings( $e ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- called through call_user_func() with the catalog entry.
+		$start = strtotime( 'monday this week', current_time( 'timestamp' ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- a made-up week, in the store's days.
+		$days  = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			$days[] = $start + $i * DAY_IN_SECONDS;
+		}
+		/* day index, start hour, length in hours, title, who, colour */
+		$events = array(
+			array( 0, 9, 1, __( 'Cut and style', 'wp-easycart' ), __( 'Ana · Sam Ortiz', 'wp-easycart' ), 'is-a' ),
+			array( 0, 11, 1.5, __( 'Kayak rental', 'wp-easycart' ), __( '2 kayaks', 'wp-easycart' ), 'is-b' ),
+			array( 1, 10, 2, __( 'Pottery class', 'wp-easycart' ), __( '8 of 10 places', 'wp-easycart' ), 'is-c' ),
+			array( 2, 9, 1, __( 'Cut and style', 'wp-easycart' ), __( 'Leah · Priya N.', 'wp-easycart' ), 'is-a' ),
+			array( 2, 14, 1.5, __( 'Harbour tour', 'wp-easycart' ), __( '10 of 12 places', 'wp-easycart' ), 'is-d' ),
+			array( 3, 12, 1, __( 'Consultation', 'wp-easycart' ), __( 'Requested', 'wp-easycart' ), 'is-e' ),
+			array( 4, 10, 2, __( 'Pottery class', 'wp-easycart' ), __( 'Full', 'wp-easycart' ), 'is-c' ),
+			array( 4, 15, 1.5, __( 'Harbour tour', 'wp-easycart' ), __( '6 of 12 places', 'wp-easycart' ), 'is-d' ),
+			array( 5, 9, 3, __( 'Kayak rental', 'wp-easycart' ), __( '4 kayaks', 'wp-easycart' ), 'is-b' ),
+			array( 5, 13, 1, __( 'Cut and style', 'wp-easycart' ), __( 'Ana · Jo B.', 'wp-easycart' ), 'is-a' ),
+		);
+		echo '<div class="ecv2-locked-kpis">';
+		foreach ( array(
+			array( __( 'Bookings today', 'wp-easycart' ), '12' ),
+			array( __( 'People today', 'wp-easycart' ), '34' ),
+			array( __( 'Requests waiting', 'wp-easycart' ), '2' ),
+			array( __( 'Places booked this week', 'wp-easycart' ), '78%' ),
+		) as $kpi ) {
+			echo '<div class="ecv2-locked-kpi"><span>' . esc_html( $kpi[0] ) . '</span><strong>' . esc_html( $kpi[1] ) . '</strong></div>';
+		}
+		echo '</div>';
+		echo '<div class="ecv2-table-card ecv2-locked-cal" aria-hidden="true">';
+		echo '<div class="ecv2-locked-cal-bar"><span class="ecv2-locked-cal-views"><b>' . esc_html__( 'Week', 'wp-easycart' ) . '</b> <span>' . esc_html__( 'Day', 'wp-easycart' ) . '</span> <span>' . esc_html__( 'Month', 'wp-easycart' ) . '</span> <span>' . esc_html__( 'List', 'wp-easycart' ) . '</span> <span>' . esc_html__( 'Timeline', 'wp-easycart' ) . '</span></span><span class="ecv2-locked-chip">' . esc_html__( 'Block time', 'wp-easycart' ) . '</span></div>';
+		echo '<div class="ecv2-locked-cal-grid">';
+		$clock = preg_match( '/[GH]/', (string) get_option( 'time_format', 'g:i a' ) ) ? 'H:i' : 'g a';
+		echo '<div class="ecv2-locked-cal-times">';
+		for ( $h = 9; $h <= 16; $h++ ) {
+			echo '<span>' . esc_html( wp_date( $clock, gmmktime( $h, 0, 0, 1, 5, 2026 ), new DateTimeZone( 'UTC' ) ) ) . '</span>';
+		}
+		echo '</div>';
+		foreach ( $days as $i => $day ) {
+			echo '<div class="ecv2-locked-cal-day"><div class="ecv2-locked-cal-head">' . esc_html( wp_date( 'D j', $day, new DateTimeZone( 'UTC' ) ) ) . '</div><div class="ecv2-locked-cal-body">';
+			foreach ( $events as $ev ) {
+				if ( $ev[0] !== $i ) {
+					continue;
+				}
+				$top    = ( $ev[1] - 9 ) * 44;
+				$height = $ev[2] * 44 - 4;
+				echo '<div class="ecv2-locked-cal-ev ' . esc_attr( $ev[5] ) . '" style="top:' . (int) $top . 'px;height:' . (int) $height . 'px;"><strong>' . esc_html( $ev[3] ) . '</strong><span>' . esc_html( $ev[4] ) . '</span></div>';
+			}
+			echo '</div></div>';
+		}
+		echo '</div></div>';
 	}
 
 	/**

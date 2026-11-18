@@ -114,7 +114,8 @@
 				phase: state.phase || '',
 				last_id: state.last_id || '',
 				processed: state.processed || 0,
-				total: state.total || 0
+				total: state.total || 0,
+				back: state.back || ''
 			}
 		} ).done( function( response ) {
 			if ( ! response || ! response.success || ! response.data ) {
@@ -161,7 +162,7 @@
 		);
 	}
 
-	function start( job ) {
+	function start( job, back ) {
 		if ( ! labels[ job ] ) {
 			return;
 		}
@@ -172,7 +173,7 @@
 		if ( 'reset-store-permalinks' === job && i18n.confirm_reset && ! window.confirm( i18n.confirm_reset ) ) {
 			return;
 		}
-		state = { job: job, phase: '', last_id: '', processed: 0, total: 0, phase_no: 0, phases: 0 };
+		state = { job: job, phase: '', last_id: '', processed: 0, total: 0, phase_no: 0, phases: 0, back: back || '' };
 		save();
 		show();
 		step();
@@ -208,7 +209,7 @@
 
 	$( document ).on( 'click', 'a.ecds-job', function( e ) {
 		e.preventDefault();
-		start( $( this ).data( 'job' ) );
+		start( $( this ).data( 'job' ), $( this ).data( 'back' ) ); /* 6.0.8: Store links' repairs come back to Store links */
 	} );
 
 	$( document ).on( 'click', '#ecds_job_resume', function( e ) {

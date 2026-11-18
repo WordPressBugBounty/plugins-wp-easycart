@@ -526,9 +526,49 @@ input.ecsu-in { width:110px; }
 .ecst-embed-group .ecst-group-rows:not(:has(.ecst-row)) { display:none; }
 .ecst-embed-group .ecst-group-rows:not(:has(.ecst-row)) + .ecst-custom { border-top:0; }
 .ecst-embed-group .ecst-custom:empty { display:none; } /* a panel with nothing to show ( WP EasyCart PRO's status while it is not licensed ) */
+
+/* Side drawers: a Fine-tune group drawn as a <dialog> at the window's right ( render_embedded_drawer(): Carriers & labels' carriers,
+   Taxes' TaxCloud, TaxJar, duty, flat rate and VAT, Email's words ). 6.0.8: on every setup page ( only the shipping pages loaded
+   these rules, so the Taxes and Email drawers opened as a centred window with Done and Save changes against its edges ), padded, the
+   rows in one framed box with one rule between rows, an action ( Test connection ) a card of its own. */
+.ecsu-dialog.ecst-embed-drawer { width:min(620px, calc(100vw - 32px)); max-width:none; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0 0 0 auto; border-radius:0; flex-direction:column; overflow:hidden; }
+.ecsu-dialog.ecst-embed-drawer[open] { display:flex; }
+.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-head { flex:0 0 auto; padding:16px 24px; }
+.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body { flex:1 1 auto; min-height:0; overflow:auto; padding:20px 24px 24px; gap:16px; }
+.ecsu-dialog.ecst-embed-drawer .ecst-embed-drawer-foot { flex:0 0 auto; padding:14px 24px; padding-bottom:max(14px, env(safe-area-inset-bottom)); border-top:1px solid var(--ecv2-g200); background:#fff; }
+.ecsu-dialog.ecst-embed-drawer .ecst-embed-drawer-foot .ecv2-btn { min-height:36px; }
+.ecsu-dialog.ecst-embed-drawer .ecst-group-rows { margin:0; padding:0; background:#fff; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); }
+.ecsu-dialog.ecst-embed-drawer .ecst-group-rows > .ecst-row { --ecst-control-w:min(300px, 50%); border-top:0; border-bottom:0; }
+.ecsu-dialog.ecst-embed-drawer .ecst-group-rows > .ecst-row:not([hidden]) ~ .ecst-row:not([hidden]) { border-top:1px solid var(--ecv2-g100); }
+.ecsu-dialog.ecst-embed-drawer .ecst-group-rows > .ecst-row:first-child { border-radius:var(--ecv2-r) var(--ecv2-r) 0 0; }
+.ecsu-dialog.ecst-embed-drawer .ecst-group-rows > .ecst-row:last-child { border-radius:0 0 var(--ecv2-r) var(--ecv2-r); }
+.ecsu-dialog.ecst-embed-drawer .ecst-group-rows:not(:has(> .ecst-row:not([hidden]))) { display:none; }
+.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body > .ecst-action { flex-wrap:wrap; margin:0; padding:14px 16px; background:#fff; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); }
+.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body > .ecst-action.is-danger { background:#fff7f7; border-color:#fee2e2; }
+.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body > .ecst-action .ecst-action-text { flex:1 1 240px; min-width:0; }
+.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body > .ecst-action:has( > .ecst-action-input ) .ecst-action-text { flex-basis:100%; } /* Check a VAT number: its box and button share the line under the words */
+.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body > .ecst-action > .ecst-action-input { flex:1 1 200px; margin-left:0; }
+@media (max-width: 600px) {
+	.ecsu-dialog.ecst-embed-drawer { width:100vw; }
+	.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-head { padding:14px 16px; }
+	.ecsu-dialog.ecst-embed-drawer .ecsu-dialog-body { padding:16px; }
+	.ecsu-dialog.ecst-embed-drawer .ecst-embed-drawer-foot { padding-left:16px; padding-right:16px; }
+}
 .ecsu-section-head .ecsu-section-link { font-size:12.5px; font-weight:600; color:var(--ecsu-accent); text-decoration:underline; }
 
 /* 6.0.7: a setting reached from the admin search ( setup-v2.js point() ), on every setup page. */
 .ecsu-wrap .is-ecsu-flash { animation:ecsu-flash 2.2s ease-out 1; border-radius:8px; }
 @keyframes ecsu-flash { 0%, 30% { box-shadow:0 0 0 3px var(--ecsu-accent-soft), 0 0 0 5px var(--ecsu-accent); } 100% { box-shadow:0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .ecsu-wrap .is-ecsu-flash { animation:none; box-shadow:0 0 0 3px var(--ecsu-accent); } }
+
+/* 6.0.8: More features on the Settings home ( wp_easycart_admin_features ): bookings, each with its switch */
+.ecsu-features { display:flex; flex-direction:column; gap:8px; }
+.ecsu-worth-item.ecsu-feature { grid-template-columns:36px minmax(0,1fr) auto; }
+.ecsu-feature-ico { display:inline-flex; width:36px; height:36px; align-items:center; justify-content:center; border-radius:9px; background:#eef2ff; color:#3730a3; }
+.ecsu-feature.is-on .ecsu-feature-ico { background:#dcfce7; color:#166534; }
+.ecsu-feature .ecsu-worth-text b { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ecsu-feature-state { display:inline-flex; align-items:center; padding:1px 8px; border-radius:999px; background:#dcfce7; color:#166534; font-size:11px; font-weight:600; }
+.ecsu-feature-why { display:block; margin-top:2px; font-size:12px; color:var(--ecv2-g600); }
+@media (max-width: 782px) {
+	.ecsu-worth-item.ecsu-feature { grid-template-columns:36px minmax(0,1fr); }
+}

@@ -39,8 +39,13 @@ class ec_cartpage {
 	private $is_affirm;
 	/** option_to_product_id values whose text input rules rejected the last submission ( see get_advanced_option_vals() ). @since 6.0.0 */
 	private $option_input_errors = array();
-	/** 6.0.0: why each rejected option failed ( option_to_product_id => 'empty' | 'min_length' | 'file_type' | 'file_size' | 'file_upload' ). */
+	/** 6.0.0: why each rejected option failed ( option_to_product_id => 'empty' | 'min_length' | 'file_type' | 'file_size' | 'file_upload' | 'size' | 'required' ( 6.0.8 ) ). */
 	private $option_input_error_reasons = array();
+	/** 6.0.8: the WP_Error wp_easycart_add_to_cart_check refused this request's product page add with, or null. */
+	public static $add_to_cart_refusal = null;
+
+	/** 6.0.8: the cart line a product page save changed in place ( wp_easycart_add_to_cart_handled: a product form's answers ), or 0. */
+	public static $add_to_cart_updated = 0;
 	public $shipping_address_allowed;
 	public $offer_result;
 	/**
@@ -381,6 +386,9 @@ class ec_cartpage {
 		if ( ! $this->has_downloads && class_exists( 'wp_easycart_page_access' ) && wp_easycart_page_access::cart_unlocks_page( $this->cart->cart ) ) {
 			$this->has_downloads = true;
 		}
+		if ( ! $this->has_downloads && class_exists( 'wp_easycart_booking_passes' ) && wp_easycart_booking_passes::cart_has_pass( $this->cart->cart ) ) {
+			$this->has_downloads = true; /* 6.0.8: a class pass's credits belong to an account */
+		}
 
 		add_filter( 'wp_easycart_shipping_price_display', array( $this, 'apply_promotions_to_shipping' ) );
 
@@ -420,8 +428,11 @@ class ec_cartpage {
 
 	public function display_cart_success( $success_code = '' ) {
 		$success_notes = array(	"account_created" => wp_easycart_language()->get_text( "ec_success", "cart_account_created" ) );
+		if ( class_exists( 'wp_easycart_product_forms' ) ) {
+			$success_notes['form_updated'] = wp_easycart_product_forms::text( 'answers_updated' ); /* 6.0.8: a cart line's product form answers changed */
+		}
 
-		if ( isset( $_GET['ec_cart_success'] ) ) {
+		if ( isset( $_GET['ec_cart_success'] ) && isset( $success_notes[ sanitize_key( $_GET['ec_cart_success'] ) ] ) ) {
 			echo "<div class=\"ec_cart_success\"><div>" . esc_attr( $success_notes[ sanitize_key( $_GET['ec_cart_success'] ) ] ) . "</div></div>";
 		} else if ( $success_code != '' ) {
 			echo "<div class=\"ec_cart_success\"><div>" . esc_attr( $success_notes[ sanitize_key( $success_code ) ] ) . "</div></div>";
@@ -436,6 +447,7 @@ class ec_cartpage {
 	 */
 	public function cart_error_notes() {
 		$minimum = (float) apply_filters( 'wpeasycart_minimum_order_total', get_option( 'ec_option_minimum_order_total' ) );
+		$wpec_location_notes = class_exists( 'wp_easycart_locations' ) ? wp_easycart_locations::notes( isset( $this->cart ) ? $this->cart : null ) : array_fill_keys( array( 'pickup_location', 'pickup_location_missing', 'pickup_location_closed', 'pickup_location_none' ), '' );
 		return apply_filters( 'wpeasycart_cart_errors', array( 
 			"email_exists"              => wp_easycart_language()->get_text( "ec_errors", "email_exists_error" ),
 			"login_failed"              => wp_easycart_language()->get_text( "ec_errors", "login_failed" ),
@@ -453,6 +465,7 @@ class ec_cartpage {
 			"subscription_added_failed" => wp_easycart_language()->get_text( "ec_errors", "subscription_added_failed" ),
 			"subscription_failed"       => wp_easycart_language()->get_text( "ec_errors", "subscription_failed" ),
 			"invalid_address"           => wp_easycart_language()->get_text( "ec_errors", "invalid_address" ),
+			'live_rate_missing'         => wp_easycart_language()->get_text( 'ec_errors', 'invalid_address' ), /* 6.0.8: no carrier priced this address ( the phrase is "Cart, Invalid Live Shipping Address" ) */
 			"session_expired"           => wp_easycart_language()->get_text( "ec_errors", "session_expired" ),
 			"invalid_nonce"             => wp_easycart_language()->get_text( "ec_errors", "session_expired" ), /* 6.0.2: a form whose nonce no longer matches the cart session ( it redirects with cart_error ) */
 			"invalid_vat_number"        => wp_easycart_language()->get_text( "ec_errors", "invalid_vat_number" ),
@@ -462,6 +475,17 @@ class ec_cartpage {
 			"invalid_checkout"          => wp_easycart_language()->get_text( "cart_form_notices", "cart_notice_checkout_details_errors" ),
 			"preorder_pickup"           => wp_easycart_language()->get_text( "ec_errors", "missing_preorder_pickup" ),
 			"restaurant_closed"         => wp_easycart_language()->get_text( "cart_payment_information", "restaurant_closed" ),
+			'restaurant_time'           => wp_easycart_language()->get_text( 'ec_errors', 'missing_preorder_pickup' ), /* 6.0.8: the pickup time chosen has passed, or falls after closing */
+			/* 6.0.8 ( the restaurant orders plan's 3a ): the kitchen is paused; only a later pickup time is taken */
+			'restaurant_full'           => wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_full' ), /* 6.0.8: no pickup slot has room before closing */
+			'restaurant_slot_full'      => wp_easycart_language()->get_text( 'cart_payment_information', 'restaurant_slot_full' ), /* 6.0.8: the pickup time chosen filled up */
+			'sold_out_here'             => class_exists( 'wp_easycart_sold_out' ) ? wp_easycart_sold_out::notice( isset( $this->cart ) ? $this->cart : null ) : '', /* 6.0.8: an item sold out where the order is picked up */
+			'restaurant_paused'         => ( class_exists( 'wp_easycart_pickup' ) && method_exists( 'wp_easycart_pickup', 'paused_text' ) && '' !== wp_easycart_pickup::paused_text() ) ? esc_html( wp_easycart_pickup::paused_text() ) : wp_easycart_language()->get_text( 'ec_errors', 'missing_preorder_pickup' ),
+			/* 6.0.8: the pickup location: none chosen, one without every item ( named ), one that is closed, or no location with every item */
+			'pickup_location'           => $wpec_location_notes['pickup_location'],
+			'pickup_location_missing'   => $wpec_location_notes['pickup_location_missing'],
+			'pickup_location_closed'    => $wpec_location_notes['pickup_location_closed'],
+			'pickup_location_none'      => $wpec_location_notes['pickup_location_none'],
 			"minimum_order"             => wp_easycart_language()->get_text( "cart", "cart_minimum_purchase_amount1" ) . ' ' . $GLOBALS['currency']->get_currency_display( $minimum ) . ' ' . wp_easycart_language()->get_text( "cart", "cart_minimum_purchase_amount2" ),
 		) );
 	}
@@ -2267,33 +2291,43 @@ class ec_cartpage {
 		echo esc_attr( $this->shipping->get_shipping_promotion_text() );
 	}
 
+	/**
+	 * The country a checkout form starts on: the one the shopper chose, else the account's, else the store's only country, else
+	 * Settings › Checkout › Preselected country. 6.0.8 ( #840 ): a blank account country no longer counts as chosen ( PHP 8 reads
+	 * 0 != '' as true, so guests never got the preselected country ), and the countries are read ( count( null ) was a fatal ).
+	 *
+	 * @param string $type billing | shipping.
+	 * @return string Two-letter code, or '' / '0' for none.
+	 */
 	public function get_selected_country( $type = 'billing' ) {
-		if ( 'billing' == $type ) {
-			if ( '' != $GLOBALS['ec_cart_data']->cart_data->billing_country && '0' != $GLOBALS['ec_cart_data']->cart_data->billing_country ) {
-				$selected_country = $GLOBALS['ec_cart_data']->cart_data->billing_country;
-			} else if ( 0 != $GLOBALS['ec_user']->billing->get_value( 'country2' ) ) {
-				$selected_country = $GLOBALS['ec_user']->billing->get_value( 'country2' );
-			} else if ( 1 == count( $countries ) ) {
-				$selected_country = $countries[0]->iso2_cnt;
-			} else if ( get_option( 'ec_option_default_country' ) ) {
-				$selected_country = get_option( 'ec_option_default_country' );
-			} else {
-				$selected_country = $GLOBALS['ec_user']->billing->get_value( 'country2' );
-			}
-		} else {
-			if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_country && '0' != $GLOBALS['ec_cart_data']->cart_data->shipping_country ) {
-				$selected_country = $GLOBALS['ec_cart_data']->cart_data->shipping_country;
-			} else if ( 0 != $GLOBALS['ec_user']->shipping->get_value( 'country2' ) ) {
-				$selected_country = $GLOBALS['ec_user']->shipping->get_value( 'country2' );
-			} else if ( 1 == count( $countries ) ) {
-				$selected_country = $countries[0]->iso2_cnt;
-			} else if ( get_option( 'ec_option_default_country' ) ) {
-				$selected_country = get_option( 'ec_option_default_country' );
-			} else {
-				$selected_country = $GLOBALS['ec_user']->shipping->get_value( 'country2' );
-			}
+		$side      = ( 'billing' == $type ) ? 'billing' : 'shipping';
+		$session   = isset( $GLOBALS['ec_cart_data']->cart_data->{ $side . '_country' } ) ? $GLOBALS['ec_cart_data']->cart_data->{ $side . '_country' } : '';
+		$account   = ( isset( $GLOBALS['ec_user'] ) && is_object( $GLOBALS['ec_user'] ) && isset( $GLOBALS['ec_user']->{ $side } ) && is_object( $GLOBALS['ec_user']->{ $side } ) ) ? $GLOBALS['ec_user']->{ $side }->get_value( 'country2' ) : '';
+		$countries = ( isset( $GLOBALS['ec_countries'] ) && is_object( $GLOBALS['ec_countries'] ) && is_array( $GLOBALS['ec_countries']->countries ) ) ? $GLOBALS['ec_countries']->countries : array();
+		if ( self::country_chosen( $session ) ) {
+			return $session;
 		}
-		return $selected_country;
+		if ( self::country_chosen( $account ) ) {
+			return $account;
+		}
+		if ( 1 == count( $countries ) ) {
+			return $countries[0]->iso2_cnt;
+		}
+		if ( get_option( 'ec_option_default_country' ) ) {
+			return get_option( 'ec_option_default_country' );
+		}
+		return (string) $account;
+	}
+
+	/**
+	 * Whether a saved country ( or region ) value names one: '' and '0' ( the lists' "Select a Country" ) don't. Never compare with
+	 * the number 0: PHP 8 reads 0 != '' as true and PHP 7 reads 0 != 'US' as false.
+	 *
+	 * @param mixed $value The saved value.
+	 * @return bool
+	 */
+	public static function country_chosen( $value ) {
+		return is_scalar( $value ) && '' !== trim( (string) $value ) && '0' !== trim( (string) $value );
 	}
 
 	public function display_shipping_costs_input( $label, $button_text, $label2 = 'Country:', $select_label = 'Select One' ) {
@@ -2882,18 +2916,8 @@ class ec_cartpage {
 		$auto_validate_css = ( wp_easycart_onepage_active() ) ? ' ec_cart_auto_validate_v2' : '';
 		if ( 'country' == $name ) {
 			if ( get_option( 'ec_option_use_country_dropdown' ) || 'square' == get_option( 'ec_option_payment_process_method' ) || 'stripe' == get_option( 'ec_option_payment_process_method' ) || 'stripe_connect' == get_option( 'ec_option_payment_process_method' ) || 'intuit' == get_option( 'ec_option_payment_process_method' ) || 'live' == $GLOBALS['ec_setting']->get_shipping_method() ) {
-				$countries = $GLOBALS['ec_countries']->countries;
-				if ( '' != $GLOBALS['ec_cart_data']->cart_data->billing_country && '0' != $GLOBALS['ec_cart_data']->cart_data->billing_country ) {
-					$selected_country = $GLOBALS['ec_cart_data']->cart_data->billing_country;
-				} else if ( 0 != $GLOBALS['ec_user']->billing->get_value( 'country2' ) ) {
-					$selected_country = $GLOBALS['ec_user']->billing->get_value( 'country2' );
-				} else if ( 1 == count( $countries ) ) {
-					$selected_country = $countries[0]->iso2_cnt;
-				} else if ( get_option( 'ec_option_default_country' ) ) {
-					$selected_country = get_option( 'ec_option_default_country' );
-				} else {
-					$selected_country = $GLOBALS['ec_user']->billing->get_value( 'country2' );
-				}
+				$countries        = $GLOBALS['ec_countries']->countries;
+				$selected_country = $this->get_selected_country( 'billing' );
 
 				echo '<select name="ec_cart_billing_country" id="ec_cart_billing_country" class="ec_cart_billing_input_text no_wrap' . esc_attr( $auto_validate_css ) . '" onchange="wpeasycart_cart_billing_country_update();">';
 				echo '<option value="0">' . wp_easycart_language()->get_text( 'cart_billing_information', 'cart_billing_information_select_country' ) . '</option>';
@@ -3093,18 +3117,8 @@ class ec_cartpage {
 		$auto_validate_css = ( wp_easycart_onepage_active() ) ? ' ec_cart_auto_validate_v2' : '';
 		if ( 'country' == $name ) {
 			if ( get_option( 'ec_option_use_country_dropdown' ) || 'square' == get_option( 'ec_option_payment_process_method' ) || 'stripe' == get_option( 'ec_option_payment_process_method' ) || 'stripe_connect' == get_option( 'ec_option_payment_process_method' ) || 'intuit' == get_option( 'ec_option_payment_process_method' ) || 'live' == $GLOBALS['ec_setting']->get_shipping_method() ) {
-				$countries = $GLOBALS['ec_countries']->countries;
-				if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_country && '0' != $GLOBALS['ec_cart_data']->cart_data->shipping_country ) {
-					$selected_country = $GLOBALS['ec_cart_data']->cart_data->shipping_country;
-				} else if ( 0 != $GLOBALS['ec_user']->shipping->get_value( 'country2' ) ) {
-					$selected_country = $GLOBALS['ec_user']->shipping->get_value( 'country2' );
-				} else if ( 1 == count( $countries ) ) {
-					$selected_country = $countries[0]->iso2_cnt;
-				} else if ( get_option( 'ec_option_default_country' ) ) {
-					$selected_country = get_option( 'ec_option_default_country' );
-				} else {
-					$selected_country = $GLOBALS['ec_user']->shipping->get_value( 'country2' );
-				}
+				$countries        = $GLOBALS['ec_countries']->countries;
+				$selected_country = $this->get_selected_country( 'shipping' );
 				echo '<select name="ec_cart_shipping_country" id="ec_cart_shipping_country" class="ec_cart_shipping_input_text no_wrap' . esc_attr( $auto_validate_css ) . '">';
 				echo '<option value="0">' . wp_easycart_language()->get_text( 'cart_shipping_information', 'cart_shipping_information_select_country' ) . '</option>';
 				foreach ( $countries as $country ) {
@@ -3117,7 +3131,7 @@ class ec_cartpage {
 				echo '</select>';
 
 			} else {
-				if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_country && 0 != $GLOBALS['ec_cart_data']->cart_data->shipping_country ) {
+				if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_country && '0' != $GLOBALS['ec_cart_data']->cart_data->shipping_country ) {
 					$selected_country = $GLOBALS['ec_cart_data']->cart_data->shipping_country;
 				} else {
 					$selected_country = $GLOBALS['ec_user']->shipping->get_value( 'country' );
@@ -3128,12 +3142,12 @@ class ec_cartpage {
 		} else if ( 'state' == $name ) {
 			if ( get_option( 'ec_option_use_country_dropdown' ) || 'square' == get_option( 'ec_option_payment_process_method' ) || 'stripe' == get_option( 'ec_option_payment_process_method' ) || 'stripe_connect' == get_option( 'ec_option_payment_process_method' ) || 'intuit' == get_option( 'ec_option_payment_process_method' ) || 'live' == $GLOBALS['ec_setting']->get_shipping_method() ) {
 				$states = $this->mysqli->get_states();
-				if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_state && 0 != $GLOBALS['ec_cart_data']->cart_data->shipping_state ) {
+				if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_state && '0' != $GLOBALS['ec_cart_data']->cart_data->shipping_state ) {
 					$selected_state = $GLOBALS['ec_cart_data']->cart_data->shipping_state;
 				} else {
 					$selected_state = $GLOBALS['ec_user']->shipping->get_value( 'state' );
 				}
-				if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_country && 0 != $GLOBALS['ec_cart_data']->cart_data->shipping_country ) {
+				if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_country && '0' != $GLOBALS['ec_cart_data']->cart_data->shipping_country ) {
 					$selected_country = $GLOBALS['ec_cart_data']->cart_data->shipping_country;
 				} else {
 					$selected_country = $GLOBALS['ec_user']->shipping->get_value( 'country2' );
@@ -3205,7 +3219,7 @@ class ec_cartpage {
 			} else {
 				if ( get_option( 'ec_option_use_state_dropdown' ) ) {
 					$states = $this->mysqli->get_states();
-					if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_state && 0 != $GLOBALS['ec_cart_data']->cart_data->shipping_state ) {
+					if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_state && '0' != $GLOBALS['ec_cart_data']->cart_data->shipping_state ) {
 						$selected_state = $GLOBALS['ec_cart_data']->cart_data->shipping_state;
 					} else {
 						$selected_state = $GLOBALS['ec_user']->shipping->get_value( 'state' );
@@ -3222,7 +3236,7 @@ class ec_cartpage {
 					echo '</select>';
 
 				} else {
-					if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_state && 0 != $GLOBALS['ec_cart_data']->cart_data->shipping_state ) {
+					if ( '' != $GLOBALS['ec_cart_data']->cart_data->shipping_state && '0' != $GLOBALS['ec_cart_data']->cart_data->shipping_state ) {
 						$selected_state = $GLOBALS['ec_cart_data']->cart_data->shipping_state;
 					} else {
 						$selected_state = $GLOBALS['ec_user']->shipping->get_value( 'state' );
@@ -5827,7 +5841,12 @@ class ec_cartpage {
 				}
 				$pkey = apply_filters( 'wp_easycart_stripe_connect_publishable_key', $pkey );
 				echo '<script type="text/javascript">
-					jQuery( document.getElementById( \'stripe-success-cover\' ) ).appendTo( document.body );';
+					jQuery( document.getElementById( \'stripe-success-cover\' ) ).appendTo( document.body );
+					/* 6.0.8 ( #911 ): no Stripe.js on the page ( blocked, or a cart drawn where the scripts were not loaded ): no wallet button, never "Stripe is not defined" */
+					if ( \'undefined\' === typeof Stripe ) {
+						jQuery( document.getElementById( \'ec-stripe-wallet-button\' ) ).hide();
+						jQuery( document.getElementById( \'ec_apple_pay_row\' ) ).hide();
+					} else {';
 				if ( ! wp_easycart_onepage_active() ) {
 				echo '
 					var stripe = Stripe( \'' . esc_attr( $pkey ) . '\' );';
@@ -6148,6 +6167,7 @@ class ec_cartpage {
 							}
 						} );
 					} )( paymentRequest, prButton, document.getElementById( \'payment-request-button\' ) );
+					}
 				</script>';
 				if ( !$is_payment ) {
 					echo '</div>';
@@ -6428,6 +6448,10 @@ class ec_cartpage {
 	 * @return bool
 	 */
 	public function use_manual_payment() {
+		/* 6.0.8: a booking the store confirms itself is placed unpaid ( Request to book, D7 ), whatever Bill later's own switch says. */
+		if ( class_exists( 'wp_easycart_booking_cart' ) && wp_easycart_booking_cart::request_checkout() ) {
+			return true;
+		}
 		if ( ! get_option( 'ec_option_use_direct_deposit' ) ) {
 			return false;
 		}
@@ -6477,6 +6501,11 @@ class ec_cartpage {
 	}
 
 	public function display_manual_payment_text() {
+		/* 6.0.8: a booking request says how it will be paid, never the store's bank details. */
+		if ( class_exists( 'wp_easycart_booking_cart' ) && wp_easycart_booking_cart::request_checkout() ) {
+			echo wp_kses_post( wp_easycart_booking_cart::request_text() );
+			return;
+		}
 		echo nl2br( esc_attr( wp_easycart_language()->convert_text( get_option( 'ec_option_direct_deposit_message' ) ) ) );
 		/* 6.0.5: the store's bank details, in the fields its country uses ( wp_easycart_bank_details ). */
 		if ( class_exists( 'wp_easycart_bank_details' ) ) {
@@ -6573,7 +6602,7 @@ class ec_cartpage {
 
 	public function use_payment_gateway() {
 		if ( get_option( 'ec_option_payment_process_method' ) )
-			return true;
+			return $this->payment_method_allowed( 'credit_card' ); /* 6.0.8: not for a booking request ( wp_easycart_booking_cart ) */
 		else
 			return false;
 	}
@@ -7179,6 +7208,7 @@ class ec_cartpage {
 
 		foreach( $optionsets as $optionset ) {
 
+			$vals_before = count( $option_vals ); /* 6.0.8: whether this modifier was answered ( required_option_missing() ) */
 			$optionitems = apply_filters( 'wp_easycart_advanced_option_items_add_to_cart', (array) $optionset->option_items, $optionset->option_id );
 			if ( $optionset->option_type == "checkbox" ) {
 				foreach( $optionitems as $optionitem ) {
@@ -7383,9 +7413,96 @@ class ec_cartpage {
 					$this->option_input_error_reasons[ (int) $optionset->option_to_product_id ] = 'file_' . ( 'storage' === $upload_problem ? 'upload' : $upload_problem );
 				}
 			}
+
+			/* 6.0.8: a required modifier left unanswered stops the add here too. Only the browser checked before, so a post made
+			   without the product page's script ( or a store's copy of the template ) added the item without it. */
+			$answered = ( 'file' === $optionset->option_type ) ? self::posted_file_chosen( $optionset ) : ( count( $option_vals ) > $vals_before );
+			if ( empty( $optionitems ) ) {
+				$answered = true; /* no choice to make: the page draws nothing for it */
+			}
+			if ( ! in_array( (int) $optionset->option_to_product_id, $this->option_input_errors, true ) && $this->required_option_missing( $optionset, $answered, $product_id ) ) {
+				$this->option_input_errors[] = (int) $optionset->option_to_product_id;
+				$this->option_input_error_reasons[ (int) $optionset->option_to_product_id ] = 'required';
+			}
 		}
 		$option_vals = apply_filters( 'wp_easycart_advanced_options_add_to_cart', $option_vals, $product_id, $tempcart_id );
 		return $option_vals;
+	}
+
+	/**
+	 * Modifier types the product page asks to be answered when they are required ( ec_details_add_to_cart() in ec-store.js ).
+	 *
+	 * @since 6.0.8
+	 */
+	const REQUIRED_OPTION_TYPES = array( 'combo', 'swatch', 'radio', 'checkbox', 'grid', 'text', 'textarea', 'number', 'date', 'file', 'dimensions1', 'dimensions2' );
+
+	/**
+	 * Whether a required modifier was left unanswered, as the product page's own check reads it. A modifier that conditional
+	 * logic can hide is left to the page ( the page skips rows it hides, and the server does not work the rules out ).
+	 *
+	 * @since 6.0.8
+	 *
+	 * @param object $optionset  Row from get_advanced_optionsets() ( option_required, option_type, conditional_logic ).
+	 * @param bool   $answered   Whether the post answered it.
+	 * @param int    $product_id Product.
+	 * @return bool
+	 */
+	private function required_option_missing( $optionset, $answered, $product_id ) {
+		if ( $answered || empty( $optionset->option_required ) || ! in_array( (string) $optionset->option_type, self::REQUIRED_OPTION_TYPES, true ) ) {
+			return false;
+		}
+		if ( self::option_has_rules( $optionset ) ) {
+			return false;
+		}
+		/**
+		 * Whether add to cart stops for a required modifier the post left unanswered.
+		 *
+		 * @since 6.0.8
+		 *
+		 * @param bool   $missing    True.
+		 * @param object $optionset  The modifier on this product.
+		 * @param int    $product_id Product.
+		 */
+		return (bool) apply_filters( 'wp_easycart_add_to_cart_required_option_missing', true, $optionset, (int) $product_id );
+	}
+
+	/**
+	 * Whether conditional logic can show or hide this modifier ( an enabled rule set with at least one rule, as the product
+	 * page reads it ).
+	 *
+	 * @since 6.0.8
+	 *
+	 * @param object $optionset Row from get_advanced_optionsets().
+	 * @return bool
+	 */
+	private static function option_has_rules( $optionset ) {
+		if ( empty( $optionset->conditional_logic ) ) {
+			return false;
+		}
+		$logic = json_decode( (string) $optionset->conditional_logic );
+		return is_object( $logic ) && ! empty( $logic->enabled ) && isset( $logic->rules ) && is_array( $logic->rules ) && count( $logic->rules ) > 0;
+	}
+
+	/**
+	 * Whether the post carries a file for a file modifier ( a chosen file, not an empty file box ).
+	 *
+	 * @since 6.0.8
+	 *
+	 * @param object $optionset Row from get_advanced_optionsets().
+	 * @return bool
+	 */
+	private static function posted_file_chosen( $optionset ) {
+		foreach ( array( 'ec_option_' . (int) $optionset->option_id, 'ec_option_adv_' . (int) $optionset->option_to_product_id ) as $field ) {
+			// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every caller verifies its form nonce first; only the name and error code are read.
+			if ( isset( $_FILES[ $field ] ) && is_array( $_FILES[ $field ] ) && isset( $_FILES[ $field ]['name'] ) && is_string( $_FILES[ $field ]['name'] ) && '' !== $_FILES[ $field ]['name'] ) {
+				$error = isset( $_FILES[ $field ]['error'] ) ? (int) $_FILES[ $field ]['error'] : UPLOAD_ERR_OK;
+				// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				if ( UPLOAD_ERR_NO_FILE !== $error ) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -7413,6 +7530,27 @@ class ec_cartpage {
 			$args['ec_option_error_reason'] = $this->option_input_error_reasons[ $option_ids[0] ];
 		}
 		wp_safe_redirect( add_query_arg( $args, $return_url ) );
+		exit;
+	}
+
+	/**
+	 * A page post refused by wp_easycart_add_to_cart_check goes back to the product with ?ec_add_refused=<product id>; the reason
+	 * waits ten minutes for this shopper ( wp_easycart_product_forms::print_add_refusal() shows it above Add to cart ).
+	 *
+	 * @since 6.0.8
+	 *
+	 * @param object   $product Product.
+	 * @param WP_Error $refusal Why.
+	 * @param string   $cart_id The shopper's cart session.
+	 */
+	private function return_with_add_refusal( $product, $refusal, $cart_id ) {
+		$product_id = ( is_object( $product ) && isset( $product->product_id ) ) ? (int) $product->product_id : 0;
+		set_transient( 'wpec_add_refused_' . md5( $cart_id . '|' . $product_id ), array( 'code' => $refusal->get_error_code(), 'message' => $refusal->get_error_message() ), 10 * MINUTE_IN_SECONDS );
+		$fallback   = class_exists( 'wp_easycart_storefront_access' ) ? wp_easycart_storefront_access::product_url( $product_id ) : $this->store_page;
+		$return_url = wp_get_referer();
+		$return_url = $return_url ? wp_validate_redirect( $return_url, $fallback ) : $fallback;
+		$return_url = remove_query_arg( array( 'ec_add_refused', 'ec_option_error', 'ec_option_error_reason', 'ec_store_success', 'model' ), $return_url );
+		wp_safe_redirect( add_query_arg( 'ec_add_refused', $product_id, $return_url ) );
 		exit;
 	}
 
@@ -7498,6 +7636,28 @@ class ec_cartpage {
 				}
 				return;
 			}
+			/*
+			 * 6.0.8: a save another part of the store handles in place of an add, before the store's options are read, such as a cart
+			 * line's product form answers changed on the product page ( wp_easycart_product_forms::handle_edit() ): the line keeps its
+			 * options and quantity. A refusal says why as an add check's does; done, the shopper goes back to the cart.
+			 */
+			$handled = apply_filters( 'wp_easycart_add_to_cart_handled', false, $product, $cart_id );
+			if ( is_wp_error( $handled ) ) {
+				self::$add_to_cart_refusal = $handled;
+				if ( ! $no_redirect ) {
+					$this->return_with_add_refusal( $product, self::$add_to_cart_refusal, $cart_id );
+				}
+				return;
+			}
+			if ( false !== $handled ) {
+				self::$add_to_cart_updated = (int) $handled;
+				do_action( 'wpeasycart_cart_updated' );
+				if ( ! $no_redirect ) {
+					header( 'location: ' . esc_url_raw( add_query_arg( 'ec_cart_success', 'form_updated', $this->cart_page ) ) );
+				}
+				return;
+			}
+
 			$use_advanced_optionset = (int) $product->use_advanced_optionset;
 			$use_both_option_types = (int) $product->use_both_option_types;
 
@@ -7525,9 +7685,30 @@ class ec_cartpage {
 				return;
 			}
 
+			/*
+			 * 6.0.8: other parts of the store check the add before the line is made, such as a product form's answers
+			 * ( wp_easycart_product_forms ). A refusal says why: the background add answers it ( refused, ec_ajax_add_to_cart_complete ),
+			 * the page post returns to the product, which shows it.
+			 */
+			$add_check = apply_filters( 'wp_easycart_add_to_cart_check', true, $product, $cart_id );
+			if ( true !== $add_check ) {
+				self::$add_to_cart_refusal = is_wp_error( $add_check ) ? $add_check : new WP_Error( 'add_refused', wp_easycart_language()->get_text( 'ec_errors', 'add_to_cart_refused' ) );
+				if ( ! $no_redirect ) {
+					$this->return_with_add_refusal( $product, self::$add_to_cart_refusal, $cart_id );
+				}
+				return;
+			}
+
 			$was_merged = false;
 			$before_add = function_exists( 'wp_easycart_cart_add_snapshot' ) ? wp_easycart_cart_add_snapshot( $product_id, $cart_id ) : 0;
 			$tempcart_id = $this->mysqli->add_to_cart( $product_id, $cart_id, $quantity, $option1, $option2, $option3, $option4, $option5, $gift_card_message, $gift_card_to_name, $gift_card_from_name, $donation_price, count( $option_vals ), false, $gift_card_email, $option_vals, $was_merged );
+			if ( ! $tempcart_id && 'booking' === ec_db::$add_to_cart_refused ) {
+				/* 6.0.8: nothing held the time ( taken meanwhile, booking closed ): the product page says why. A background add answers it. */
+				if ( ! $no_redirect && class_exists( 'wp_easycart_booking_cart' ) ) {
+					header( 'location: ' . esc_url_raw( wp_easycart_booking_cart::refusal_url( $product_id ) ) );
+				}
+				return;
+			}
 
 			// Now insert the advanced option set tempcart table if needed. When
 			// the request matched an existing cart row ( $was_merged ), the
@@ -7543,6 +7724,17 @@ class ec_cartpage {
 					$this->mysqli->update_tempcart_grid_quantity( $tempcart_id, $grid_quantity );
 				}
 			}
+
+			/**
+			 * A product page add made or added to a cart line ( 6.0.8: a product form keeps the line's answers here ).
+			 *
+			 * @since 6.0.8
+			 *
+			 * @param int  $tempcart_id The line, or 0 when the add made none ( not enough stock, the product can't be added ).
+			 * @param int  $product_id  Product.
+			 * @param bool $was_merged  True when the add went into a line that was already in the cart.
+			 */
+			do_action( 'wp_easycart_cart_line_saved', (int) $tempcart_id, (int) $product_id, (bool) $was_merged );
 
 			if ( $tempcart_id && function_exists( 'wp_easycart_announce_cart_item_added' ) ) {
 				wp_easycart_announce_cart_item_added( $tempcart_id, $product_id, $before_add, 'details', $cart_id ); /* 6.0.2 */
@@ -7650,10 +7842,18 @@ class ec_cartpage {
 			if ( $minimum > 0 && $minimum > $this->cart->subtotal ) {
 				$errors[] = 'minimum_order';
 			}
-			if ( '0' == $cd->billing_country || '' == $cd->billing_country || '' == $cd->billing_first_name || '' == $cd->billing_last_name || '' == $cd->billing_address_line_1 || '' == $cd->billing_city ) {
+			/* 6.0.8: a name, not a first and a last one. Stripe's address box asks for one "Full name" and a one-word name ( Matt ) leaves
+			   the last name empty, so the order was refused as "Something is wrong with the address you have entered". The checkout's own
+			   form still asks for both. */
+			$wpec_billing_named = '' !== trim( (string) $cd->billing_first_name ) || '' !== trim( (string) $cd->billing_last_name );
+			/* 6.0.8 ( #841 ): the region and postcode too, and the shipping address when the order ships to another one
+			   ( address_problems() ). */
+			if ( ! $wpec_billing_named || ! empty( $this->address_problems() ) ) {
 				$errors[] = 'invalid_address';
 			} else if ( ! apply_filters( 'wpeasycart_validate_submit_order_data', true, $GLOBALS['ec_user'] ) ) {
 				$errors[] = 'invalid_checkout'; /* an extension's own check; it can name it through wpeasycart_checkout_order_errors */
+			} else if ( $this->live_rate_missing() ) {
+				$errors[] = 'live_rate_missing'; /* 6.0.8: no carrier priced the address, which was charged $0.00 shipping */
 			}
 			if ( ! $this->validate_cart_shipping() ) {
 				$errors[] = 'invalid_cart_shipping';
@@ -7907,6 +8107,41 @@ class ec_cartpage {
 		);
 	}
 
+	/**
+	 * What is missing from the session's address before the order is placed ( 6.0.8, #841 ): the billing address, and the shipping
+	 * address when the order ships to another one ( wp_easycart_checkout_address ). Only the browser checked them before.
+	 *
+	 * @since 6.0.8
+	 * @return array side => field keys ( country, address, city, state, zip ); empty when the address can be used.
+	 */
+	public function address_problems() {
+		if ( ! class_exists( 'wp_easycart_checkout_address' ) ) {
+			return array();
+		}
+		$cd          = $GLOBALS['ec_cart_data']->cart_data;
+		$ships_apart = get_option( 'ec_option_use_shipping' ) && isset( $this->cart->shippable_total_items ) && $this->cart->shippable_total_items > 0 && wp_easycart_checkout_address::ships_apart( $cd );
+		return wp_easycart_checkout_address::session_problems( $cd, $ships_apart );
+	}
+
+	/**
+	 * Stop this order: the store charges live rates, no carrier priced any service for its address, and Settings › Shipping › At
+	 * checkout says to stop then ( ec_shipping::live_rate_fallback() 'stop', the default; 'backup' charges the store's backup rate,
+	 * 'free' lets the order through with no shipping charge, as before 6.0.8 ). Local pickup is never stopped.
+	 *
+	 * @since 6.0.8
+	 * @return bool
+	 */
+	public function live_rate_missing() {
+		if ( ! get_option( 'ec_option_use_shipping' ) || ! isset( $this->shipping ) || ! is_object( $this->shipping ) || ! method_exists( $this->shipping, 'live_rate_missing' ) || ! $this->shipping->live_rate_missing() ) {
+			return false;
+		}
+		if ( 'free' === (string) $GLOBALS['ec_cart_data']->cart_data->shipping_method ) {
+			return false; /* local pickup */
+		}
+		$fallback = ec_shipping::live_rate_fallback();
+		return 'stop' === $fallback['mode'];
+	}
+
 	private function validate_submit_order_data() {
 
 		$data_validated = true;
@@ -7915,6 +8150,8 @@ class ec_cartpage {
 		if ( $GLOBALS['ec_cart_data']->cart_data->billing_country == "0" || $GLOBALS['ec_cart_data']->cart_data->billing_first_name == "" || $GLOBALS['ec_cart_data']->cart_data->billing_last_name == "" || $GLOBALS['ec_cart_data']->cart_data->billing_address_line_1 == "" || $GLOBALS['ec_cart_data']->cart_data->billing_city == "" || $GLOBALS['ec_cart_data']->cart_data->email == "" ) {
 			$data_validated =  false;
 
+		} else if ( ! empty( $this->address_problems() ) ) {
+			$data_validated = false; /* 6.0.8 ( #841 ): the region and postcode, and the shipping address when it is another one */
 		}
 
 		$data_validated = apply_filters( 'wpeasycart_validate_submit_order_data', $data_validated, $GLOBALS['ec_user'] );
@@ -7931,6 +8168,8 @@ class ec_cartpage {
 		if ( $GLOBALS['ec_cart_data']->cart_data->billing_country == "0" || $GLOBALS['ec_cart_data']->cart_data->billing_first_name == "" || $GLOBALS['ec_cart_data']->cart_data->billing_last_name == "" || $GLOBALS['ec_cart_data']->cart_data->billing_address_line_1 == "" || $GLOBALS['ec_cart_data']->cart_data->billing_city == "" || $GLOBALS['ec_cart_data']->cart_data->email == "" ) {
 			$data_validated =  false;
 
+		} else if ( ! empty( $this->address_problems() ) ) {
+			$data_validated = false; /* 6.0.8 ( #841 ): the region and postcode, and the shipping address when it is another one */
 		}
 
 		$data_validated = apply_filters( 'wpeasycart_validate_checkout_data', $data_validated, $GLOBALS['ec_user'] );
@@ -9982,6 +10221,10 @@ class ec_cartpage {
 		} else if ( !$this->validate_submit_order_data() ) {
 			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_info', array( 'ec_cart_error' => 'invalid_address' ) ) ) );
 			die();
+		} else if ( $this->live_rate_missing() ) {
+			/* 6.0.8 ( #841 ): no carrier priced the address; the order would be charged $0.00 shipping. */
+			header( 'location: ' . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_info', array( 'ec_cart_error' => 'live_rate_missing' ) ) ) );
+			die();
 		} else if ( class_exists( 'wp_easycart_tax_providers' ) && wp_easycart_tax_providers::blocks_checkout() ) {
 			/* 6.0.2: the tax service could not work out the tax and asked for checkout to stop ( e.g. Avalara unreachable, no backup rate ). */
 			header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'tax_unavailable' ) ) ) );
@@ -10096,7 +10339,7 @@ class ec_cartpage {
 			$wpec_code = (string) $wpec_errors[0];
 			if ( in_array( $wpec_code, array( 'minimum_order', 'invalid_cart_shipping' ), true ) ) {
 				$wpec_page = '';
-			} else if ( in_array( $wpec_code, array( 'session_expired', 'invalid_address', 'invalid_checkout', 'stock_invalid', 'preorder_pickup', 'restaurant_closed', 'account_required', 'phone_required' ), true ) ) {
+			} else if ( in_array( $wpec_code, array( 'session_expired', 'invalid_address', 'live_rate_missing', 'invalid_checkout', 'stock_invalid', 'preorder_pickup', 'restaurant_closed', 'account_required', 'phone_required' ), true ) ) {
 				$wpec_page = 'checkout_info';
 			} else {
 				$wpec_page = 'checkout_payment';

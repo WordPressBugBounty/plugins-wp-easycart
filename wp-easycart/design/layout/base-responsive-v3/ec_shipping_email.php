@@ -292,6 +292,10 @@ foreach ( $ec_ship_items as $ec_ship_item ) {
 			}
 		}
 	}
+	/* 6.0.8: the answers a product form gave this line ( wp_easycart_product_forms ). */
+	if ( $ec_ship_show( 'options' ) && class_exists( 'wp_easycart_product_forms' ) ) {
+		wp_easycart_product_forms::print_email_rows( $ec_ship_item, 'shipped' );
+	}
 	if ( '' !== $ec_ship_order_link && ( ! empty( $ec_ship_item->is_giftcard ) || ( ! empty( $ec_ship_item->is_download ) && $ec_ship_allow_download ) ) ) {
 		$ed::detail( '<a href="' . esc_url( $ec_ship_order_link ) . '" target="_blank" style="' . esc_attr( $ed::css( 'link' ) ) . '">' . wp_kses_post( ! empty( $ec_ship_item->is_giftcard ) ? $ec_ship_lang->get_text( 'account_order_details', 'account_orders_details_print_online' ) : $ec_ship_lang->get_text( 'account_order_details', 'account_orders_details_download' ) ) . '</a>', array( 'style' => 'padding-top:4px;' ) );
 	}

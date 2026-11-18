@@ -106,11 +106,14 @@
 		this.$el.on( 'click', '[data-edit-link]', function( e ) { e.stopPropagation(); self.flush(); } );
 		this.$el.on( 'click', '.ecdoc-actions [data-op]', function() { self.op( $( this ).attr( 'data-op' ) ); } );
 		this.$el.on( 'change', '.ecdoc-order-id', function() { self.preview( true ); } );
+		this.$el.on( 'change', '.ecdoc-kind-select', function() { self.preview( true ); } ); /* 6.0.8: which booking email */
 		this.$el.on( 'click', '[data-wording]', function() { wording( self.type, $( this ).attr( 'data-title' ) || '', self ); } );
 		this.$el.on( 'click', '[data-branding]', function() { self.flush(); branding( self, $( this ).attr( 'data-title' ) || '', $( this ) ); } );
+		/* 6.0.8: Send me a test, with the switches on screen and the order in the box. */
+		this.$el.on( 'click', '[data-test]', function() { self.test( $( this ) ); } );
 		this.$frame.on( 'load', function() { self.fit(); } );
 		/* 6.0.1: every visit starts on the newest order; a number typed last time ( restored by the browser ) is not kept. */
-		this.$el.find( '.ecdoc-order-id' ).val( parseInt( CFG.preview_order, 10 ) > 0 ? parseInt( CFG.preview_order, 10 ) : '' );
+		this.$el.find( '.ecdoc-order-id' ).val( this.startOrder() > 0 ? this.startOrder() : '' );
 
 		this.show();
 		this.watch();
@@ -281,9 +284,35 @@
 		this.previewTimer = setTimeout( function() { self.load(); }, now ? 0 : 450 );
 	};
 
+	/* 6.0.8: the order a document's preview starts on ( the refund email: the newest refunded order ). */
+	Editor.prototype.startOrder = function() {
+		var by = CFG.preview_orders || {};
+		return parseInt( by[ this.type ], 10 ) || parseInt( CFG.preview_order, 10 ) || 0;
+	};
+
+	/* 6.0.8: Send me a test ( ecv2_documents_test ), to the signed-in person's own address. */
+	Editor.prototype.test = function( $btn ) {
+		var p = this.profile();
+		var order = parseInt( this.$el.find( '.ecdoc-order-id' ).val(), 10 ) || this.startOrder();
+		if ( $btn.prop( 'disabled' ) ) { return; }
+		$btn.prop( 'disabled', true ).attr( 'aria-busy', 'true' );
+		toast( t( 'test_sending', 'Sending the test…' ), 'info' );
+		post( { action: 'ecv2_documents_test', type: this.type, profile: p ? p.id : '', fields: JSON.stringify( this.fields() ), order_id: order, kind: this.$el.find( '.ecdoc-kind-select' ).val() || '' } ).done( function( r ) {
+			if ( r && r.success ) {
+				toast( r.data && r.data.message ? r.data.message : '', 'success' );
+				return;
+			}
+			toast( ( r && r.data && r.data.message ) ? r.data.message : t( 'test_failed', 'The test could not be sent.' ), 'error' );
+		} ).fail( function() {
+			toast( t( 'test_failed', 'The test could not be sent.' ), 'error' );
+		} ).always( function() {
+			$btn.prop( 'disabled', false ).removeAttr( 'aria-busy' );
+		} );
+	};
+
 	Editor.prototype.load = function() {
 		var self = this, p = this.profile();
-		var order = parseInt( this.$el.find( '.ecdoc-order-id' ).val(), 10 ) || parseInt( CFG.preview_order, 10 ) || 0;
+		var order = parseInt( this.$el.find( '.ecdoc-order-id' ).val(), 10 ) || this.startOrder();
 		this.previewLoaded = true;
 		if ( ! order ) {
 			this.message( t( 'no_order', 'The preview appears once the store has an order.' ) );
@@ -291,7 +320,7 @@
 		}
 		if ( this.previewXhr ) { this.previewXhr.abort(); }
 		this.$el.find( '.ecdoc-frame-wrap' ).addClass( 'is-loading' );
-		this.previewXhr = post( { action: 'ecv2_documents_preview', type: this.type, profile: p ? p.id : '', fields: JSON.stringify( this.fields() ), order_id: order } ).done( function( r ) {
+		this.previewXhr = post( { action: 'ecv2_documents_preview', type: this.type, profile: p ? p.id : '', fields: JSON.stringify( this.fields() ), order_id: order, kind: this.$el.find( '.ecdoc-kind-select' ).val() || '' } ).done( function( r ) {
 			if ( r && r.success && r.data && r.data.html ) {
 				self.$msg.prop( 'hidden', true );
 				self.$frame.prop( 'hidden', false );

@@ -260,6 +260,12 @@
 					}
 				}
 				if ( json && json[0] && false === json[0].added ) {
+					/* 6.0.8: refused for a reason the page can show ( a product form's answers ): said here, never posted again. */
+					if ( json[0].refused && 'function' === typeof window.wpeasycart_add_to_cart_refused ) {
+						stopLoading();
+						window.wpeasycart_add_to_cart_refused( form, json[0].refused );
+						return;
+					}
 					postNormally();
 					return;
 				}

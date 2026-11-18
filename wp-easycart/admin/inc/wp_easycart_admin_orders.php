@@ -701,6 +701,7 @@ if ( ! class_exists( 'wp_easycart_admin_orders' ) ) :
 					'shipments'    => 'ec_order_shipment',
 					'fees'         => 'ec_order_fee',
 					'fields'       => 'ec_order_field',
+					'forms'        => 'ec_order_form', /* 6.0.8: each line's product form and entry ( its answers are fields ) */
 					'tags'         => 'ec_order_tag_item',
 					'transactions' => 'ec_order_transaction', /* 6.0.2: payments and refunds ( Reports ) */
 				) as $part => $table ) {
@@ -1039,6 +1040,7 @@ if ( ! class_exists( 'wp_easycart_admin_orders' ) ) :
 		 * @param string $log_key    order-receipt-email | order-shipping-email | order-packing-slip-email.
 		 * @param array  $recipients array( 'to' => [], 'cc' => [], 'bcc' => [] ).
 		 * @param array  $args       Per-send choices ( wp_easycart_order_send_args ).
+		 * @return int The timeline entry ( 6.0.8 ).
 		 */
 		public static function log_email_sent( $order_id, $log_key, $recipients, $args = array() ) {
 			global $wpdb;
@@ -1050,6 +1052,7 @@ if ( ! class_exists( 'wp_easycart_admin_orders' ) ) :
 				$wpdb->insert( 'ec_order_log_meta', array( 'order_log_id' => $order_log_id, 'order_id' => (int) $order_id, 'order_log_meta_key' => 'email_other', 'order_log_meta_value' => implode( ', ', $others ) ), array( '%d', '%d', '%s', '%s' ) );
 			}
 			self::log_email_extras( $order_log_id, $order_id, $log_key, $args );
+			return $order_log_id; /* 6.0.8 */
 		}
 
 		/**
@@ -1080,6 +1083,58 @@ if ( ! class_exists( 'wp_easycart_admin_orders' ) ) :
 				}
 				$wpdb->insert( 'ec_order_log_meta', array( 'order_log_id' => (int) $order_log_id, 'order_id' => (int) $order_id, 'order_log_meta_key' => $key, 'order_log_meta_value' => (string) $value ), array( '%d', '%d', '%s', '%s' ) );
 			}
+		}
+
+		/**
+		 * What a refund email's timeline entry ( order-refund-email, the newest one for the order ) adds: which refund it was
+		 * about ( refund_log, its amount ) and the note to the customer.
+		 *
+		 * @since 6.0.8
+		 * @param int        $order_id Order.
+		 * @param array|null $entry    wp_easycart_refund_email::resolve().
+		 * @param string     $note     Note to the customer.
+		 * @param int        $log_id   The email's timeline entry ( 0 = the order's newest order-refund-email ).
+		 */
+		public static function log_refund_email_meta( $order_id, $entry, $note, $log_id = 0 ) {
+			global $wpdb;
+			$log_id = (int) $log_id;
+			if ( $log_id <= 0 ) {
+				$log_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT order_log_id FROM ec_order_log WHERE order_id = %d AND order_log_key = 'order-refund-email' ORDER BY order_log_id DESC LIMIT 1", (int) $order_id ) );
+			}
+			if ( $log_id <= 0 ) {
+				return;
+			}
+			$meta = array(
+				'refund_log'    => ( is_array( $entry ) && ! empty( $entry['id'] ) ) ? (string) (int) $entry['id'] : '',
+				'refund_amount' => is_array( $entry ) ? (string) round( (float) $entry['amount'], 2 ) : '',
+				'note'          => (string) $note,
+			);
+			foreach ( $meta as $key => $value ) {
+				if ( '' === $value ) {
+					continue;
+				}
+				$wpdb->insert( 'ec_order_log_meta', array( 'order_log_id' => $log_id, 'order_id' => (int) $order_id, 'order_log_meta_key' => $key, 'order_log_meta_value' => $value ), array( '%d', '%d', '%s', '%s' ) );
+			}
+		}
+
+		/**
+		 * The refund email for one of an order's refunds ( wp_easycart_refund_email ): its timeline entry, a note to the
+		 * customer, a profile, the send dialog's recipients and choices.
+		 *
+		 * @since 6.0.8
+		 * @param int   $order_id Order.
+		 * @param array $args     refund ( timeline entry; 0 = the newest ), note, profile, document_fields, recipients, attachments.
+		 * @return bool
+		 */
+		public function send_refund_email( $order_id, $args = array() ) {
+			$mysqli    = new ec_db_admin();
+			$order_row = $mysqli->get_order_row_admin( $order_id );
+			if ( ! $order_row ) {
+				return false;
+			}
+			$order_display = new ec_orderdisplay( $order_row, true, true );
+			$sent          = $order_display->send_refund_email( false, is_array( $args ) ? $args : array() );
+			return ( false !== $sent );
 		}
 
 		/**
@@ -1468,130 +1523,9 @@ function ec_admin_ajax_get_order_users() {
 	die();
 }
 
-if ( ! function_exists( 'wp_easycart_local_pickup_labels' ) ) {
-	/**
-	 * The shipping method text an order carries when the shopper chose Free Local Pickup.
-	 *
-	 * Checkout stores only the label ( cart_estimate_shipping_free, "Free Local Pickup" by default ) in
-	 * ec_order.shipping_method, in whatever language the shopper was using, so every installed language's
-	 * wording counts, plus the English default. Stores that renamed the label after taking orders can add the
-	 * old wording through the filter. Keys are lower case, tags stripped, entities decoded.
-	 *
-	 * @since 6.0.1
-	 * @return array label => true
-	 */
-	function wp_easycart_local_pickup_labels() {
-		static $labels = null;
-		if ( null !== $labels ) {
-			return $labels;
-		}
-		$texts = array( 'Free Local Pickup' );
-		if ( function_exists( 'wp_easycart_language' ) ) {
-			$data = wp_easycart_language()->get_language_data();
-			if ( is_object( $data ) ) {
-				foreach ( get_object_vars( $data ) as $language ) {
-					if ( isset( $language->options->cart_estimate_shipping->options->cart_estimate_shipping_free->value ) ) {
-						$texts[] = (string) $language->options->cart_estimate_shipping->options->cart_estimate_shipping_free->value;
-					}
-				}
-			}
-		}
-		$texts  = (array) apply_filters( 'wp_easycart_local_pickup_labels', $texts );
-		$labels = array();
-		foreach ( $texts as $text ) {
-			$key = wp_easycart_local_pickup_key( $text );
-			if ( '' !== $key ) {
-				$labels[ $key ] = true;
-			}
-		}
-		return $labels;
-	}
-}
-
-if ( ! function_exists( 'wp_easycart_local_pickup_key' ) ) {
-	/**
-	 * A shipping method label reduced to what wp_easycart_local_pickup_labels() compares.
-	 *
-	 * @since 6.0.1
-	 * @param string $text Label as stored or as written in a language file.
-	 * @return string
-	 */
-	function wp_easycart_local_pickup_key( $text ) {
-		$text = html_entity_decode( wp_strip_all_tags( wp_unslash( (string) $text ) ), ENT_QUOTES, 'UTF-8' );
-		$text = trim( preg_replace( '/\s+/u', ' ', $text ) );
-		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
-	}
-}
-
-if ( ! function_exists( 'wp_easycart_order_is_local_pickup' ) ) {
-	/**
-	 * Did the shopper choose Free Local Pickup for this order? Such an order is collected, not shipped: it is
-	 * fulfilled by marking it Order Picked Up, with no carrier, tracking number or shipped email.
-	 *
-	 * @since 6.0.1
-	 * @param object|array $order An ec_order row, or anything with a shipping_method.
-	 * @return bool
-	 */
-	function wp_easycart_order_is_local_pickup( $order ) {
-		$method = '';
-		if ( is_object( $order ) && isset( $order->shipping_method ) ) {
-			$method = $order->shipping_method;
-		} else if ( is_array( $order ) && isset( $order['shipping_method'] ) ) {
-			$method = $order['shipping_method'];
-		}
-		$key     = wp_easycart_local_pickup_key( $method );
-		$labels  = wp_easycart_local_pickup_labels();
-		$is_pick = '' !== $key && isset( $labels[ $key ] );
-		return (bool) apply_filters( 'wp_easycart_order_is_local_pickup', $is_pick, $order );
-	}
-}
-
-if ( ! function_exists( 'wp_easycart_order_pickup_kind' ) ) {
-	/**
-	 * How the customer gets this order when they collect it: a restaurant order, preorder items ( picked up on the date
-	 * chosen at checkout ) or Free Local Pickup; '' when it ships. The order screen and the orders list offer Mark picked up
-	 * for all three, never the shipping flow. wp_easycart_order_is_local_pickup() still answers Free Local Pickup alone
-	 * ( packages and document rules read it ).
-	 *
-	 * @since 6.0.2 bug round 14
-	 * @param object|array $order An ec_order row ( includes_restaurant_type, includes_preorder_items, shipping_method ).
-	 * @return string restaurant | preorder | local | ''.
-	 */
-	function wp_easycart_order_pickup_kind( $order ) {
-		$row  = is_array( $order ) ? (object) $order : $order;
-		$kind = '';
-		if ( is_object( $row ) && ! empty( $row->includes_restaurant_type ) ) {
-			$kind = 'restaurant';
-		} elseif ( is_object( $row ) && ! empty( $row->includes_preorder_items ) ) {
-			$kind = 'preorder';
-		} elseif ( wp_easycart_order_is_local_pickup( $order ) ) {
-			$kind = 'local';
-		}
-		/**
-		 * How the customer gets an order they collect.
-		 *
-		 * @since 6.0.2
-		 * @param string       $kind  restaurant | preorder | local | '' ( shipped ).
-		 * @param object|array $order The order.
-		 */
-		$kind = (string) apply_filters( 'wp_easycart_order_pickup_kind', $kind, $order );
-		return in_array( $kind, array( 'restaurant', 'preorder', 'local' ), true ) ? $kind : '';
-	}
-}
-
-if ( ! function_exists( 'wp_easycart_order_is_pickup' ) ) {
-	/**
-	 * Is this order collected by the customer ( a restaurant order, preorder items or Free Local Pickup ) rather than
-	 * shipped? See wp_easycart_order_pickup_kind().
-	 *
-	 * @since 6.0.2 bug round 14
-	 * @param object|array $order An ec_order row.
-	 * @return bool
-	 */
-	function wp_easycart_order_is_pickup( $order ) {
-		return '' !== wp_easycart_order_pickup_kind( $order );
-	}
-}
+/* 6.0.8 ( the restaurant orders plan's 0b ): wp_easycart_local_pickup_labels(), wp_easycart_local_pickup_key(), wp_easycart_order_is_local_pickup(),
+   wp_easycart_order_pickup_kind() and wp_easycart_order_is_pickup() moved to inc/classes/core/class-wp-easycart-order-pickup.php, so emails,
+   the storefront and the records ( the WP EasyCart API, the AI assistants ) read an order's pickup as the admin does. */
 
 if ( ! function_exists( 'wp_easycart_admin_order_account_badge_html' ) ) {
 	/**
@@ -1816,6 +1750,22 @@ function ecv2_order_email_preview() {
 		if ( $order ) {
 			$html = wp_easycart_admin_orders()->render_shipping_email( $order_id, $order->tracking_number, $order->shipping_carrier, $args );
 		}
+	} elseif ( 'refund' === $email ) {
+		/* 6.0.8: the refund picked in the dialog, with the note typed there. */
+		$pick = ecv2_order_refund_pick( $order_id );
+		$db   = new ec_db_admin();
+		$row  = $db->get_order_row_admin( $order_id );
+		if ( $row && method_exists( 'ec_orderdisplay', 'render_refund_email' ) ) {
+			$display = new ec_orderdisplay( $row, true, true );
+			$html    = $display->render_refund_email(
+				false,
+				isset( $args['document_fields'] ) ? $args['document_fields'] : null,
+				array(
+					'refund' => $pick['refund'],
+					'note'   => $pick['note'],
+				)
+			);
+		}
 	} elseif ( 'packing_slip' === $email && class_exists( 'wp_easycart_documents' ) ) {
 		$html = wp_easycart_documents::render(
 			'packing_slip',
@@ -1844,6 +1794,96 @@ function ecv2_order_email_preview() {
 	wp_send_json_success( array( 'html' => $html ) );
 }
 
+/**
+ * The refund the send dialog picked and its note to the customer ( from its 'documents' JSON: refund, note ). Callers
+ * verify the nonce first.
+ *
+ * @since 6.0.8
+ * @param int $order_id Order ( the refund must be one of its own ).
+ * @return array refund ( its timeline entry; 0 = the newest ), note.
+ */
+function ecv2_order_refund_pick( $order_id ) {
+	$out = array(
+		'refund' => 0,
+		'note'   => '',
+	);
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- every caller verifies its nonce before calling.
+	if ( ! isset( $_POST['documents'] ) || ! is_string( $_POST['documents'] ) ) {
+		return $out;
+	}
+	$raw = json_decode( wp_unslash( $_POST['documents'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON; the refund id is checked against the order's refunds and the note sanitized below.
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+	if ( ! is_array( $raw ) ) {
+		return $out;
+	}
+	if ( ! empty( $raw['refund'] ) && class_exists( 'wp_easycart_refund_email' ) && wp_easycart_refund_email::entry( (int) $order_id, (int) $raw['refund'] ) ) {
+		$out['refund'] = (int) $raw['refund'];
+	}
+	if ( isset( $raw['note'] ) && is_scalar( $raw['note'] ) ) {
+		$out['note'] = trim( sanitize_textarea_field( (string) $raw['note'] ) );
+		if ( function_exists( 'mb_substr' ) ) {
+			$out['note'] = mb_substr( $out['note'], 0, 2000 );
+		}
+	}
+	return $out;
+}
+
+add_action( 'wp_ajax_ecv2_order_send_refund', 'ecv2_order_send_refund' );
+/**
+ * Send Email › Refund ( 6.0.8 ): the refund email for the refund picked, with the note typed, to the dialog's addresses.
+ * Free, as the receipt and shipped email are. Written to the order timeline ( order-refund-email: the refund, the note ).
+ *
+ * @since 6.0.8
+ */
+function ecv2_order_send_refund() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- order_id only builds the nonce action; check_ajax_referer() verifies it on the next line.
+	$order_id = ( isset( $_POST['order_id'] ) ) ? (int) $_POST['order_id'] : 0;
+	check_ajax_referer( 'wp-easycart-ecv2-order-email-' . $order_id, 'wp_easycart_nonce' );
+	if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_orders' ) ) {
+		wp_send_json_error( array( 'message' => __( 'You do not have permission to send order emails.', 'wp-easycart' ) ), 403 );
+	}
+	global $wpdb;
+	$order = ( $order_id ) ? $wpdb->get_row( $wpdb->prepare( 'SELECT order_id, user_email, email_other, refund_total FROM ec_order WHERE order_id = %d', $order_id ) ) : null;
+	if ( ! $order ) {
+		wp_send_json_error( array( 'message' => __( 'The order could not be found.', 'wp-easycart' ) ) );
+	}
+	if ( ! class_exists( 'wp_easycart_refund_email' ) || ( ! wp_easycart_refund_email::entries( $order_id ) && (float) $order->refund_total < 0.005 ) ) {
+		wp_send_json_error( array( 'message' => __( 'This order has no refund to tell the customer about.', 'wp-easycart' ) ) );
+	}
+	$recipients = ecv2_order_email_recipients();
+	if ( null === $recipients ) {
+		if ( '' === trim( (string) $order->user_email ) ) {
+			wp_send_json_error( array( 'message' => __( 'This order has no email address to send to. Add one in the Edit Order drawer first.', 'wp-easycart' ) ) );
+		}
+		$recipients = array(
+			'to'  => ec_orderdisplay::clean_email_list( (string) $order->user_email ),
+			'cc'  => ec_orderdisplay::clean_email_list( (string) $order->email_other ),
+			'bcc' => array(),
+		);
+	}
+	$pick = ecv2_order_refund_pick( $order_id );
+	$args = array_merge(
+		ecv2_order_send_args( $order_id, 'refund' ),
+		array(
+			'refund'     => $pick['refund'],
+			'note'       => $pick['note'],
+			'recipients' => $recipients,
+		)
+	);
+	if ( ! wp_easycart_admin_orders()->send_refund_email( $order_id, $args ) ) {
+		wp_send_json_error( array( 'message' => __( 'The refund email could not be sent. Check Settings > Logs for the mail error.', 'wp-easycart' ) ) );
+	}
+	$entry  = wp_easycart_refund_email::resolve( $order_id, $pick['refund'] );
+	$log_id = wp_easycart_admin_orders::log_email_sent( $order_id, 'order-refund-email', $recipients, $args );
+	wp_easycart_admin_orders::log_refund_email_meta( $order_id, $entry, $pick['note'], (int) $log_id );
+	wp_send_json_success(
+		array(
+			'email'   => implode( ', ', $recipients['to'] ),
+			/* translators: %s: email addresses the refund email was sent to. */
+			'message' => sprintf( __( 'Refund email sent to %s.', 'wp-easycart' ), implode( ', ', $recipients['to'] ) ),
+		)
+	);
+}
 /* 6.0.1: 15-minute undo for a deleted order ( wp_easycart_admin_undo ). */
 add_filter( 'wp_easycart_admin_undo_restore_order', array( 'wp_easycart_admin_orders', 'restore_orders' ), 10, 2 );
 

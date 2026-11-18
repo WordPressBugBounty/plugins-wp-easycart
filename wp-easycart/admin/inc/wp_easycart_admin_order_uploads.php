@@ -560,6 +560,10 @@ class wp_easycart_admin_order_uploads {
 
 		/* The requested value must be a real file option on this line item; the stored value is what gets resolved on disk. */
 		$stored_value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM ec_order_option WHERE orderdetail_id = %d AND option_type = 'file' AND option_value = %s LIMIT 1", $orderdetail_id, $option_value ) );
+		/* 6.0.8: or a file a product form took with the line ( wp_easycart_product_forms: an ec_order_field row of the line ). */
+		if ( ( null === $stored_value || '' === $stored_value ) && class_exists( 'wp_easycart_product_forms' ) ) {
+			$stored_value = wp_easycart_product_forms::line_file( (int) $orderdetail_id, (string) $option_value );
+		}
 		if ( null === $stored_value || '' === $stored_value ) {
 			self::fail( __( 'Uploaded file not found for this order item.', 'wp-easycart' ), 404 );
 		}

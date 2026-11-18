@@ -96,7 +96,9 @@ if ( ! class_exists( 'wp_easycart_order_fields' ) ) :
 		}
 
 		/**
-		 * Every answer kept on an order, in the order the checkout asked them.
+		 * Every checkout answer kept on an order, in the order the checkout asked them. 6.0.8: only the order's own answers
+		 * ( orderdetail_id 0 ): the answers a product form gave an order line are rows of this table too, read and shown by
+		 * wp_easycart_product_forms with their line.
 		 *
 		 * @param int  $order_id Order.
 		 * @param bool $refresh  Read again ( after a change in this request ).
@@ -109,7 +111,7 @@ if ( ! class_exists( 'wp_easycart_order_fields' ) ) :
 				return array();
 			}
 			if ( $refresh || ! isset( self::$cache[ $order_id ] ) ) {
-				self::$cache[ $order_id ] = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_order_field WHERE order_id = %d ORDER BY sort_order ASC, order_field_id ASC', $order_id ) );
+				self::$cache[ $order_id ] = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_order_field WHERE order_id = %d AND orderdetail_id = 0 ORDER BY sort_order ASC, order_field_id ASC', $order_id ) );
 			}
 			return self::$cache[ $order_id ];
 		}
@@ -666,7 +668,7 @@ if ( ! class_exists( 'wp_easycart_order_fields' ) ) :
 					'done' => true,
 				);
 			}
-			$orders = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT ec_order_field.order_id FROM ec_order_field INNER JOIN ec_order ON ec_order.order_id = ec_order_field.order_id WHERE ec_order.user_email = %s ORDER BY ec_order_field.order_id ASC LIMIT %d OFFSET %d', $email, $per, ( $page - 1 ) * $per ) );
+			$orders = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT ec_order_field.order_id FROM ec_order_field INNER JOIN ec_order ON ec_order.order_id = ec_order_field.order_id WHERE ec_order.user_email = %s AND ec_order_field.orderdetail_id = 0 ORDER BY ec_order_field.order_id ASC LIMIT %d OFFSET %d', $email, $per, ( $page - 1 ) * $per ) );
 			foreach ( $orders as $order_id ) {
 				$items = array(
 					array(

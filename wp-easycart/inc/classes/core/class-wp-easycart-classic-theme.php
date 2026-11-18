@@ -104,9 +104,12 @@ if ( ! class_exists( 'wp_easycart_classic_theme' ) ) :
 		/**
 		 * The card photo shape.
 		 *
-		 * @return string original | square | portrait | landscape
+		 * @return string original | auto | square | portrait | landscape
 		 */
 		public static function shape() {
+			if ( class_exists( 'wp_easycart_product_photo_display' ) ) {
+				return wp_easycart_product_photo_display::shape(); /* 6.0.8: Automatic too */
+			}
 			$shape = sanitize_key( (string) get_option( self::SHAPE_OPTION, 'original' ) );
 			return in_array( $shape, array( 'square', 'portrait', 'landscape' ), true ) ? $shape : 'original';
 		}

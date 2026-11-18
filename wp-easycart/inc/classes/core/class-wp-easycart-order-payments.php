@@ -124,6 +124,21 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 			return self::$ready;
 		}
 
+		/**
+		 * Can a payment be recorded on this order ( staff marking it paid, a deposit )? Its payments are recorded, or it is not paid
+		 * and nothing is recorded yet ( amount_paid NULL: an order not paid before 6.0.2, or one made outside checkout ), which
+		 * record() starts from 0. The order screen reads such an order as recorded with nothing paid ( its row has NULL columns as
+		 * '', wp_easycart_admin_details::load_record() ) and offers to record a payment, so the saves behind it take it too: 6.0.7
+		 * answered "This order no longer owes anything" ( mark paid ) and "no balance due" ( Record payment ).
+		 *
+		 * @since 6.0.8
+		 * @param array $summary summary().
+		 * @return bool
+		 */
+		public static function takes_payment( $summary ) {
+			return is_array( $summary ) && ( ! empty( $summary['recorded'] ) || ( 'unpaid' === $summary['state'] && self::ready() ) );
+		}
+
 		/** Forget what ready() found ( the upgrade step adds the columns during a request ). */
 		public static function reset() {
 			self::$ready    = null;
@@ -253,6 +268,28 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 		}
 
 		/**
+		 * Orders whose deposit stays a deposit while their status is set ( 6.0.8, hold_deposit() ). @var array order_id => true
+		 */
+		private static $held = array();
+
+		/**
+		 * Keep an order's deposit a deposit while its status is set to one that counts as paid ( 6.0.8, #810 ): the order screen's
+		 * dialog records a deposit and sets the status picked ( wp_easycart_order_pay::mark_paid() deposit_status ). Without it,
+		 * stamp() reads a paid status set on a deposit order as the rest paid ( 6.0.7 ) and records it.
+		 *
+		 * @since 6.0.8
+		 * @param int  $order_id Order.
+		 * @param bool $on       Hold it ( true ) or let it go.
+		 */
+		public static function hold_deposit( $order_id, $on = true ) {
+			if ( $on ) {
+				self::$held[ (int) $order_id ] = true;
+			} else {
+				unset( self::$held[ (int) $order_id ] );
+			}
+		}
+
+		/**
 		 * Record what the order has been paid when nothing is recorded yet, and the payment of an order whose status now counts
 		 * as paid while nothing was recorded ( its total, what the checkout charged ). Call it before an order's lines or totals
 		 * change. Safe to call any number of times.
@@ -264,6 +301,7 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 		 * @return bool Whether the order's payments are recorded now.
 		 */
 		public static function stamp( $order_id, $became_paid = false, $from_status = 0 ) {
+			/* 6.0.8 ( #810 ): see hold_deposit(). */
 			global $wpdb;
 			$order_id = (int) $order_id;
 			if ( $order_id <= 0 || ! self::ready() ) {
@@ -297,7 +335,7 @@ if ( ! class_exists( 'wp_easycart_order_payments' ) ) :
 						)
 					);
 				}
-			} elseif ( $became_paid && self::status_approved( (int) $row->orderstatus_id ) && self::paid_by_deposits( $order_id, $row->amount_paid ) ) {
+			} elseif ( $became_paid && empty( self::$held[ $order_id ] ) && self::status_approved( (int) $row->orderstatus_id ) && self::paid_by_deposits( $order_id, $row->amount_paid ) ) {
 				// 6.0.7: staff set a paid status on a deposit order: the customer paid the rest, as a paid status set on an unpaid
 				// order means it was paid its total. A pay link or Record payment records the rest before the status changes.
 				$before = round( (float) $row->amount_paid, 3 );

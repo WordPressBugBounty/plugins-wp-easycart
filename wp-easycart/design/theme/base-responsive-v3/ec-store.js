@@ -1,67 +1,240 @@
 // JavaScript Document
+/* Pickup locations. 6.0.8: one list on the page ( a cart drawn again by AJAX brings its own, which takes the place of the one
+   before ), its buttons bound once, and every list kept to what it was opened for: the cart ( the checkout's location: only
+   the open locations with every item it needs ), a product, or the store. Choosing a location that lacks items in the cart
+   asks first ( it took them out without a word ). wpeasycart_ajax_object.location_id is the session's open location ( 0: none ). */
+var wpeasycart_location_ctx = { product_id: false, type: false };
+var wpeasycart_location_bound = false;
+var wpeasycart_location_auto_opened = false;
 function wp_easycart_init_location_buttons() {
-	if ( jQuery( '.wpeasycart-location-popup' ).length ) {
-		jQuery( '.wpeasycart-location-popup' ).appendTo( 'body' );
-		if ( 0 == Number( wpeasycart_ajax_object.location_id ) ) {
-			jQuery( '.wpeasycart-location-popup' ).fadeIn();
-			wpeasycart_trigger_location_geo();
+	if ( 'function' === typeof wpeasycart_location_confirm_paint ) {
+		wpeasycart_location_confirm_paint(); /* 6.0.8: a checkout drawn again by AJAX brings its location row again */
+	}
+	var pops = jQuery( '.wpeasycart-location-popup' );
+	if ( ! pops.length ) {
+		return;
+	}
+	var fresh = pops.filter( function() { return this.parentNode !== document.body; } );
+	if ( fresh.length ) {
+		pops.not( fresh.first() ).remove();
+		fresh.first().appendTo( 'body' );
+	}
+	wpeasycart_location_bind();
+	if ( wpeasycart_location_auto_opened ) {
+		return;
+	}
+	/* The checkout's location row says whether a choice is needed ( several locations fit, none chosen ); a store copy of an
+	   older checkout template has only its cart button; elsewhere the store asks for a location until one is chosen. */
+	var group = jQuery( '.ec_cart_location_group[data-wpec-location-state]' ).first();
+	if ( group.length ) {
+		if ( 'choose' === group.attr( 'data-wpec-location-state' ) ) {
+			wpeasycart_location_auto_opened = true;
+			wpeasycart_location_open( { type: 'cart' } );
 		}
-		jQuery( '.wpeasycart-location-popup-find-btn' ).on( 'click', function() {
-			jQuery( '.wpeasycart-location-list-loader' ).show();
-			jQuery( '.wpeasycart-location-list' ).html( '' );
-			var data = {
-				action: 'ec_ajax_location_search',
-				search: jQuery( '#wpeasycart_location_input' ).val(),
-				nonce: jQuery( '#wpeasycart_location_nonce' ).val()
-			};
-			jQuery.ajax( {
-				url: wpeasycart_ajax_object.ajax_url,
-				type: 'post',
-				data: data,
-				cache: false,
-				success: function( response ){
-					jQuery( '.wpeasycart-location-list-loader' ).hide();
-					if ( response.data.locations ) {
-						wpeasycart_load_locations( response.data.locations );
-					}
-				}
-			} );
-		} );
-		jQuery( '.wpeasycart-location-popup-use-location-btn' ).on( 'click', function() {
-			wpeasycart_trigger_location_geo();
-		} );
-		jQuery( document ).on( 'click', '.wpeasycart-location-popup-select-store-btn', function() {
-			jQuery( '.wpeasycart-location-list-loader' ).show();
-			jQuery( '.wpeasycart-location-list' ).html( '' );
-			var data = {
-				action: 'ec_ajax_location_set_selected',
-				location_id: jQuery( this ).attr( 'data-location-id' ),
-				nonce: jQuery( '#wpeasycart_location_nonce' ).val()
-			};
-			jQuery.ajax( {
-				url: wpeasycart_ajax_object.ajax_url,
-				type: 'post',
-				data: data,
-				cache: false,
-				success: function( response ){
-					location.reload();
-				}
-			} );
-		} );
-		jQuery( '.wpeasycart-location-popup-modal-close-btn' ).on( 'click', function() {
-			jQuery( '.wpeasycart-location-popup' ).fadeOut();
-		} );
-		jQuery( '.ec_product_select_location' ).on( 'click', function() {
-			jQuery( '.wpeasycart-location-popup' ).fadeIn();
-			if ( jQuery( this ).attr( 'data-product-id' ) ) {
-				wpeasycart_trigger_location_geo( Number( jQuery( this ).attr( 'data-product-id' ) ) );
-			} else if ( jQuery( this ).attr( 'data-type' ) && 'cart' == jQuery( this ).attr( 'data-type' ) ) {
-				wpeasycart_trigger_location_geo( false, 'cart' );
-			} else {
-				wpeasycart_trigger_location_geo();
+	} else if ( 0 == Number( wpeasycart_ajax_object.location_id ) ) {
+		wpeasycart_location_auto_opened = true;
+		wpeasycart_location_open( jQuery( '.ec_product_select_location[data-type="cart"]' ).length ? { type: 'cart' } : {} );
+	}
+}
+function wpeasycart_location_open( ctx ) {
+	ctx = ctx || {};
+	jQuery( '.wpeasycart-location-confirm, .wpeasycart-location-note' ).remove();
+	jQuery( '.wpeasycart-location-popup-store-results' ).show();
+	jQuery( '.wpeasycart-location-popup' ).fadeIn();
+	wpeasycart_trigger_location_geo( ctx.product_id || false, ctx.type || false );
+}
+function wpeasycart_location_post( data, done ) {
+	data.nonce = jQuery( '#wpeasycart_location_nonce' ).val();
+	if ( wpeasycart_location_ctx.type ) {
+		data.type = wpeasycart_location_ctx.type;
+	} else if ( wpeasycart_location_ctx.product_id ) {
+		data.product_id = wpeasycart_location_ctx.product_id;
+	}
+	jQuery( '.wpeasycart-location-list-loader' ).show();
+	jQuery( '.wpeasycart-location-list' ).html( '' );
+	jQuery.ajax( {
+		url: wpeasycart_ajax_object.ajax_url,
+		type: 'post',
+		data: data,
+		cache: false,
+		success: function( response ) {
+			jQuery( '.wpeasycart-location-list-loader' ).hide();
+			done( response );
+		},
+		error: function() {
+			jQuery( '.wpeasycart-location-list-loader' ).hide();
+		}
+	} );
+}
+function wpeasycart_location_choose( location_id, confirm ) {
+	var data = { action: 'ec_ajax_location_set_selected', location_id: location_id };
+	if ( confirm ) {
+		data.confirm = 1;
+	}
+	wpeasycart_location_post( data, function( response ) {
+		if ( response && response.success && response.data && response.data.confirm ) {
+			wpeasycart_location_confirm( location_id, response.data );
+		} else if ( response && response.success ) {
+			wpeasycart_location_mark_chosen( location_id ); /* 6.0.8: the shopper's own choice: checkout asks no "Picking up at …?" */
+			location.reload();
+		} else {
+			var text = ( response && response.data && response.data.text ) ? response.data.text : '';
+			wpeasycart_location_open( wpeasycart_location_ctx );
+			if ( text ) {
+				jQuery( '.wpeasycart-location-popup-store-results' ).prepend( jQuery( '<div class="wpeasycart-location-note wp-easycart-location-popup-error" role="alert"></div>' ).text( text ) );
+			}
+		}
+	} );
+}
+/* The location lacks items in the cart: say which, and let the shopper keep their cart ( back to the list ) or take them out. */
+function wpeasycart_location_confirm( location_id, data ) {
+	jQuery( '.wpeasycart-location-confirm' ).remove();
+	var box = jQuery( '<div class="wpeasycart-location-confirm" role="alert"><p class="wpeasycart-location-confirm-text"></p><div class="wpeasycart-location-confirm-buttons"><button type="button" class="wpeasycart-location-confirm-remove"></button><button type="button" class="wpeasycart-location-confirm-keep"></button></div></div>' );
+	box.find( '.wpeasycart-location-confirm-text' ).text( data.message );
+	box.find( '.wpeasycart-location-confirm-remove' ).text( data.remove ).attr( 'data-location-id', location_id );
+	box.find( '.wpeasycart-location-confirm-keep' ).text( data.keep );
+	jQuery( '.wpeasycart-location-popup-store-results' ).hide().before( box );
+	box.find( '.wpeasycart-location-confirm-keep' ).trigger( 'focus' );
+}
+function wpeasycart_location_bind() {
+	if ( wpeasycart_location_bound ) {
+		return;
+	}
+	wpeasycart_location_bound = true;
+	var find = function() {
+		jQuery( '.wpeasycart-location-confirm' ).remove();
+		jQuery( '.wpeasycart-location-popup-store-results' ).show();
+		wpeasycart_location_post( { action: 'ec_ajax_location_search', search: jQuery( '#wpeasycart_location_input' ).val() }, function( response ) {
+			if ( response && response.data && response.data.locations ) {
+				wpeasycart_load_locations( response.data.locations, response.data.empty );
 			}
 		} );
+	};
+	jQuery( document ).on( 'click', '.wpeasycart-location-popup-find-btn', function( e ) {
+		e.preventDefault();
+		find();
+	} );
+	jQuery( document ).on( 'keydown', '#wpeasycart_location_input', function( e ) {
+		if ( 'Enter' === e.key ) {
+			e.preventDefault();
+			find();
+		}
+	} );
+	jQuery( document ).on( 'click', '.wpeasycart-location-popup-use-location-btn', function( e ) {
+		e.preventDefault();
+		wpeasycart_location_open( wpeasycart_location_ctx );
+	} );
+	jQuery( document ).on( 'click', '.wpeasycart-location-popup-select-store-btn', function( e ) {
+		e.preventDefault();
+		wpeasycart_location_choose( jQuery( this ).attr( 'data-location-id' ), false );
+	} );
+	jQuery( document ).on( 'click', '.wpeasycart-location-confirm-remove', function( e ) {
+		e.preventDefault();
+		jQuery( '.wpeasycart-location-confirm' ).remove();
+		jQuery( '.wpeasycart-location-popup-store-results' ).show();
+		wpeasycart_location_choose( jQuery( this ).attr( 'data-location-id' ), true );
+	} );
+	jQuery( document ).on( 'click', '.wpeasycart-location-confirm-keep', function( e ) {
+		e.preventDefault();
+		jQuery( '.wpeasycart-location-confirm' ).remove();
+		jQuery( '.wpeasycart-location-popup-store-results' ).show();
+	} );
+	jQuery( document ).on( 'click', '.wpeasycart-location-popup-modal-close-btn', function( e ) {
+		e.preventDefault();
+		jQuery( '.wpeasycart-location-popup' ).fadeOut();
+	} );
+	jQuery( document ).on( 'keydown', function( e ) {
+		if ( 'Escape' === e.key && jQuery( '.wpeasycart-location-popup:visible' ).length ) {
+			jQuery( '.wpeasycart-location-popup' ).fadeOut();
+		}
+	} );
+	jQuery( document ).on( 'click', '.ec_product_select_location', function( e ) {
+		e.preventDefault();
+		if ( jQuery( this ).attr( 'data-product-id' ) ) {
+			wpeasycart_location_open( { product_id: Number( jQuery( this ).attr( 'data-product-id' ) ) } );
+		} else if ( 'cart' == jQuery( this ).attr( 'data-type' ) ) {
+			wpeasycart_location_open( { type: 'cart' } );
+		} else {
+			wpeasycart_location_open( {} );
+		}
+	} );
+}
+/* 6.0.8: whether the checkout's pickup location lets the order go on ( null: the page has no location row ). Unless quiet, a
+   missing one shows the row's message, takes the focus there and opens the list when a choice is all it needs: Place order,
+   PayPal's button and the Apple Pay / Google Pay buttons ask through wpeasycart_pickup_ready(). */
+/* 6.0.8 ( D4 of the restaurant orders plan ): a location the shopper chose this visit ( in the list, or a location card's Order here
+   link ) is kept in sessionStorage; a location chosen for them ( the only one that fits, the nearest, an earlier visit's ) is
+   confirmed with one tap at checkout ( .ec_cart_location_confirm ) before the order can go on. */
+function wpeasycart_location_mark_chosen( location_id ) {
+	try {
+		window.sessionStorage.setItem( 'wpec_location_ok', String( Number( location_id ) ) );
+	} catch ( e ) {}
+}
+function wpeasycart_location_confirmed( location_id ) {
+	try {
+		return String( Number( location_id ) ) === window.sessionStorage.getItem( 'wpec_location_ok' );
+	} catch ( e ) {
+		return true; /* no storage ( a private window ): never stop the order for it */
 	}
+}
+function wpeasycart_location_confirm_paint() {
+	jQuery( '.ec_cart_location_group[data-wpec-location-confirm="1"]' ).each( function() {
+		var id = jQuery( this ).attr( 'data-wpec-location-id' );
+		jQuery( this ).find( '.ec_cart_location_confirm' ).prop( 'hidden', wpeasycart_location_confirmed( id ) );
+	} );
+}
+jQuery( function() {
+	try {
+		var linked = new URLSearchParams( window.location.search ).get( 'wpec_location' );
+		if ( linked && Number( linked ) > 0 && Number( linked ) === Number( wpeasycart_ajax_object.location_id ) ) {
+			wpeasycart_location_mark_chosen( linked );
+		}
+	} catch ( e ) {}
+	wpeasycart_location_confirm_paint();
+	jQuery( document ).on( 'click', '.ec_cart_location_confirm_yes', function( e ) {
+		e.preventDefault();
+		wpeasycart_location_mark_chosen( jQuery( this ).attr( 'data-location-id' ) );
+		wpeasycart_location_confirm_paint();
+		jQuery( '#ec_pickup_location_error' ).hide();
+		jQuery( document ).trigger( 'wpeasycart_express_needs' ); /* PayPal's buttons and the wallets ask again */
+	} );
+} );
+function wpeasycart_location_ready( quiet ) {
+	var group = jQuery( '.ec_cart_location_group[data-wpec-location-state]' ).first();
+	if ( ! group.length ) {
+		return null;
+	}
+	var state = group.attr( 'data-wpec-location-state' );
+	var ready = ( 'only' === state || 'chosen' === state || 'free' === state );
+	if ( ready && '1' === group.attr( 'data-wpec-location-confirm' ) && ! wpeasycart_location_confirmed( group.attr( 'data-wpec-location-id' ) ) ) {
+		/* 6.0.8: chosen for the shopper and not yet confirmed: "Picking up at …?" first. */
+		wpeasycart_location_confirm_paint();
+		if ( ! quiet ) {
+			try {
+				group[0].scrollIntoView( { block: 'center', behavior: 'smooth' } );
+			} catch ( e ) {}
+			group.find( '.ec_cart_location_confirm_yes' ).first().trigger( 'focus' );
+		}
+		return false;
+	}
+	if ( ready ) {
+		jQuery( '#ec_pickup_location_error' ).hide();
+	} else if ( ! quiet ) {
+		if ( 'choose' === state ) {
+			jQuery( '#ec_pickup_location_error' ).show();
+		}
+		try {
+			group[0].scrollIntoView( { block: 'center', behavior: 'smooth' } );
+		} catch ( e ) {}
+		var button = group.find( '.ec_product_select_location' ).first();
+		if ( button.length ) {
+			button.trigger( 'focus' );
+			if ( 'choose' === state ) {
+				wpeasycart_location_open( { type: 'cart' } );
+			}
+		}
+	}
+	return ready;
 }
 /* 6.0.2: the elements matching selector inside container, and container itself when it matches. */
 function wpeasycart_init_find( container, selector ) {
@@ -170,6 +343,59 @@ var wpeasycart_state_quiet = 0;
  *
  * @param {Element|jQuery|Document} container Where to look ( default: the page ).
  */
+/* 6.0.8 ( product photos ): Best fit for a store card's photo whose size the store didn't know ( an address on another site ): once it
+   loads, a photo far from the frame's shape is shown whole ( 6.1's LEEWAY, 26% ), the rest fill the frame. The server marks every
+   photo it knows ( wp_easycart_product_photo_display::card_attributes() ). */
+function wpeasycart_card_fit( container ) {
+	if ( ! document.body || ! /\bwpec-card-fit-best\b/.test( document.body.className ) ) {
+		return;
+	}
+	wpeasycart_init_elements( container, '.ec_product_li img:not([data-wpec-fit])', 'cardFit' ).each( function() {
+		var img = this;
+		var decide = function() {
+			var box = jQuery( img ).closest( '.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow' ).get( 0 );
+			if ( ! box || ! img.naturalWidth || ! img.naturalHeight || ! box.clientWidth || ! box.clientHeight ) {
+				return;
+			}
+			var off = Math.abs( Math.log( ( img.naturalHeight / img.naturalWidth ) / ( box.clientHeight / box.clientWidth ) ) );
+			img.setAttribute( 'data-wpec-fit', off > Math.log( 1.26 ) ? 'whole' : 'fill' );
+		};
+		if ( img.complete && img.naturalWidth ) {
+			decide();
+		} else {
+			img.addEventListener( 'load', decide );
+		}
+	} );
+}
+/* 6.0.8: the product page holds one frame, the first photo's shape, for every photo and option photo ( the thumbnails swap the photo
+   inside it ), so the page no longer jumps as shoppers look through them. wpeasycart_ajax_object.photo_frame '0' leaves it ( filter
+   wp_easycart_product_page_one_frame ). */
+function wpeasycart_photo_frame( container ) {
+	if ( window.wpeasycart_ajax_object && '0' === String( window.wpeasycart_ajax_object.photo_frame ) ) {
+		return;
+	}
+	wpeasycart_init_elements( container, '.ec_details_main_image', 'photoFrame' ).each( function() {
+		var holder = this;
+		var img = jQuery( holder ).children( 'img' ).filter( function() {
+			return 'none' !== this.style.display;
+		} ).get( 0 );
+		if ( ! img ) {
+			return; /* a video first: its own size */
+		}
+		var lock = function() {
+			if ( ! img.naturalWidth || ! img.naturalHeight || jQuery( holder ).hasClass( 'wpec-photo-frame' ) ) {
+				return;
+			}
+			holder.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+			jQuery( holder ).addClass( 'wpec-photo-frame' );
+		};
+		if ( img.complete && img.naturalWidth ) {
+			lock();
+		} else {
+			img.addEventListener( 'load', lock );
+		}
+	} );
+}
 function wpeasycart_init( container ) {
 	var ctx = container || document;
 	/* 6.0.2: a tab area an extension draws ( WP EasyCart Tabs 3, wpeasycart_product_details_tabs_area ) is set up with the rest. */
@@ -189,6 +415,9 @@ function wpeasycart_init( container ) {
 	}
 	wpeasycart_account_nav_scroll( ctx );
 	wpeasycart_title_look( ctx );
+	wpeasycart_card_fit( ctx );
+	wpeasycart_photo_frame( ctx );
+	wpeasycart_product_form_edit( ctx );
 	if ( wpeasycart_init_find( ctx, '.ec_add_to_cart_form, input[type="number"].ec_quantity' ).length ) {
 		wpeasycart_init_elements( ctx, '.ec_add_to_cart_form, input[type="number"].ec_quantity', 'keypress' ).on( 'keypress', function( e ) {
 			if ( ! jQuery( e.target ).is( 'textarea' ) && e.which == 13 ) {
@@ -321,7 +550,17 @@ function wpeasycart_init( container ) {
 						json_data = null;
 					}
 				}
+				if ( json_data && json_data[0] && json_data[0].updated && json_data[0].redirect ) {
+					window.location.href = String( json_data[0].redirect ); /* 6.0.8: a cart line's product form answers changed in place */
+					return;
+				}
 				if ( json_data && json_data[0] && false === json_data[0].added ) {
+					/* 6.0.8: refused for a reason the page can show ( a product form's answers ): said here, never posted again. */
+					if ( json_data[0].refused ) {
+						stop_loading( );
+						wpeasycart_add_to_cart_refused( form, json_data[0].refused );
+						return;
+					}
 					post_normally( );
 					return;
 				}
@@ -330,6 +569,7 @@ function wpeasycart_init( container ) {
 					return;
 				}
 				stop_loading( );
+				wpeasycart_add_to_cart_refused( form, null );
 				try {
 					wpeasycart_update_cart_widgets( json_data );
 				} catch ( err3 ) {}
@@ -375,6 +615,8 @@ function wpeasycart_init( container ) {
 			} else {
 				src = jQuery( this ).find( 'img' ).attr( 'src' );
 			}
+			/* 6.0.8: zoom and the large view show the largest copy ( data-zoom-src ), the page the thumbnail's large copy */
+			var zoom = jQuery( this ).find( 'img' ).attr( 'data-zoom-src' ) || jQuery( this ).find( 'img' ).parent().attr( 'data-zoom-src' ) || src;
 			jQuery( '.ec_details_thumbnails_' + product_id + '_' + rand_id + ' > .ec_details_thumbnail' ).removeClass( 'ec_active' );
 			jQuery( this ).addClass( 'ec_active' );
 			if( jQuery( this ).hasClass( 'ec_details_thumbnail_video' ) ) {
@@ -399,11 +641,11 @@ function wpeasycart_init( container ) {
 				if ( jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).find( 'picture > source[type="image/webp"]' ).length ) {
 					jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).find( 'picture > source[type="image/webp"]' ).remove();
 				}
-				jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', src ).attr( 'src', src ).show();
+				jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', src ).attr( 'src', src ).attr( 'data-zoom-src', zoom ).removeAttr( 'width' ).removeAttr( 'height' ).show();
 				jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).find( '.wp-easycart-video-box' ).remove();
-				jQuery( '.ec_details_large_popup_main_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', src ).attr( 'src', src );
+				jQuery( '.ec_details_large_popup_main_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', zoom ).attr( 'src', zoom );
 				jQuery( '.ec_details_magbox_' + product_id + '_' + rand_id ).removeClass( 'inactive' );
-				jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).css( 'background', 'url( "' + src + '" ) no-repeat' ).attr( 'data-bg', 'url( "' + src + '" ) no-repeat' );
+				jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).css( 'background', 'url( "' + zoom + '" ) no-repeat' ).attr( 'data-bg', 'url( "' + zoom + '" ) no-repeat' );
 			}
 			return false;
 		} );
@@ -424,6 +666,7 @@ function wpeasycart_init( container ) {
 			} else {
 				src = jQuery( this ).find( 'img' ).attr( 'src' );
 			}
+			var zoom = jQuery( this ).find( 'img' ).attr( 'data-zoom-src' ) || jQuery( this ).find( 'img' ).parent().attr( 'data-zoom-src' ) || src; /* 6.0.8 */
 			jQuery( '.ec_details_large_popup_thumbnails_' + product_id + '_' + rand_id + ' > .ec_details_large_popup_thumbnail' ).removeClass( 'ec_active' );
 			jQuery( this ).addClass( 'ec_active' );
 			if ( jQuery( this ).hasClass( 'ec_details_thumbnail_video' ) ) {
@@ -455,11 +698,11 @@ function wpeasycart_init( container ) {
 					jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).find( 'picture > source[type="image/webp"]' ).remove();
 				}
 				jQuery( '.ec_details_thumbnails_' + product_id + '_' + rand_id + ' > .ec_details_thumbnail' ).removeClass( 'ec_active' );
-				jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', src ).attr( 'src', src ).show();
-				jQuery( '.ec_details_large_popup_main_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', src ).attr( 'src', src ).show();
+				jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', src ).attr( 'src', src ).attr( 'data-zoom-src', zoom ).removeAttr( 'width' ).removeAttr( 'height' ).show();
+				jQuery( '.ec_details_large_popup_main_' + product_id + '_' + rand_id ).find( 'img' ).attr( 'data-src', zoom ).attr( 'src', zoom ).show();
 				jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).find( '.wp-easycart-video-box' ).remove();
 				jQuery( '.ec_details_large_popup_main_' + product_id + '_' + rand_id ).find( '.wp-easycart-video-box' ).remove();
-				jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).css( 'background', 'url( "' + src + '" ) no-repeat' );
+				jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).css( 'background', 'url( "' + zoom + '" ) no-repeat' );
 			}
 			return false;
 		});
@@ -504,7 +747,7 @@ function wpeasycart_init( container ) {
 					jQuery( '.ec_details_magbox_image_' + product_id + '_' + rand_id ).css( 'width', shown + 'px' ).css( 'height', jQuery( '.ec_details_main_image_' + product_id + '_' + rand_id ).height( ) + 'px' );
 					jQuery( '.ec_details_magbox_' + product_id + '_' + rand_id ).fadeIn( 'fast' );
 				}
-				img.src = jQuery( this ).find( 'img' ).attr( 'src' );
+				img.src = jQuery( this ).find( 'img' ).attr( 'data-zoom-src' ) || jQuery( this ).find( 'img' ).attr( 'src' ); /* 6.0.8: the largest copy */
 			}, 
 			function() {
 				var product_id = jQuery( this ).attr( 'data-product-id' );
@@ -1562,6 +1805,10 @@ function wpeasycart_pickup_choice() {
 /* 6.0.7: whether the pickup day and hour are chosen ( null: the page has none ). Unless quiet, a missing one shows the page's message
    and takes the focus: Place order, PayPal's button and the Apple Pay / Google Pay buttons all ask before anything is paid. */
 function wpeasycart_pickup_ready( quiet ) {
+	/* 6.0.8: first the pickup location ( wpeasycart_location_ready() ), as the server asks it first. */
+	if ( false === wpeasycart_location_ready( quiet ) ) {
+		return false;
+	}
 	var choice = wpeasycart_pickup_choice();
 	if ( null === choice ) {
 		return null;
@@ -4686,6 +4933,12 @@ function ec_update_cart( response_obj ){
 		}
 		jQuery( document.getElementById( 'ec_cart_total' ) ).html( response_obj.order_totals.grand_total );
 		jQuery( document.getElementById( 'ec_cart_mobile_total' ) ).html( response_obj.order_totals.grand_total );
+		if ( 'undefined' !== typeof response_obj.order_totals.due_later_amt ) {
+			/* 6.0.8: a booking's deposit ( the rest of its price is paid later ) */
+			jQuery( document.getElementById( 'ec_cart_due_later' ) ).html( response_obj.order_totals.due_later );
+			jQuery( document.getElementById( 'ec_cart_order_whole' ) ).html( response_obj.order_totals.order_whole );
+			jQuery( '.ec_cart_due_later_row' ).toggle( Number( response_obj.order_totals.due_later_amt ) > 0 );
+		}
 		
 		if ( jQuery( '.wp-easycart-widget-cart-quantity' ).length ) {
 			jQuery( '.wp-easycart-widget-cart-quantity' ).html( response_obj.items_total );
@@ -5910,16 +6163,48 @@ function ec_update_billing_address_display( billing_address_type, nonce ) {
 		ec_billing_name: ( ( jQuery( document.getElementById( 'ec_billing_name' ) ).length ) ? jQuery( document.getElementById( 'ec_billing_name' ) ).val() : jQuery( document.getElementById( 'ec_cart_billing_first_name' ) ).val() ),
 		ec_billing_last_name: ( ( jQuery( document.getElementById( 'ec_billing_last_name' ) ).length ) ? jQuery( document.getElementById( 'ec_billing_last_name' ) ).val() : jQuery( document.getElementById( 'ec_cart_billing_last_name' ) ).val() ),
 		ec_billing_company_name: ( ( jQuery( document.getElementById( 'ec_billing_company_name' ) ).length ) ? jQuery( document.getElementById( 'ec_billing_company_name' ) ).val() : jQuery( document.getElementById( 'ec_cart_billing_company_name' ) ).val() ),
-		nonce: nonce
+		nonce: nonce,
+		totals: 1,
+		/* 6.0.8: a checkout with no shipping address ( no shipping fields and no "same as shipping / different" choice, which the payment
+		   step prints only for a cart that ships, the tabbed step too, where the shipping fields are gone ): the store copies this address
+		   to the session's shipping address, as the save at Place order does, since tax, fees and rates are worked out from that one. */
+		billing_only: ( jQuery( document.getElementById( 'billing_address_type_different' ) ).length || jQuery( document.getElementById( 'ec_shipping_complete' ) ).length || jQuery( document.getElementById( 'ec_cart_shipping_first_name' ) ).length ) ? 0 : 1
 	};
 
+	/* 6.0.8 ( Matt: a booking store's one-page checkout added Washington's tax only at Place order, which then stopped with "Your order
+	   total has changed" ): the save answers the cart's totals for the address it saved, and the summary follows them when they moved
+	   ( a cart that ships nothing has only this address; its tax, VAT and Flex-Fees are worked out from it ). Only the newest save draws:
+	   answers come back in any order while the shopper types. ec_update_cart() fires wpeasycart_cart_updated, so a Stripe Payment
+	   Element's amount follows too ( ec-checkout-busy.js wpeasycart_stripe_amount() ). */
+	var wpec_seq = ++wpeasycart_billing_save_seq;
 	return jQuery.ajax({
 		url: wpeasycart_ajax_object.ajax_url,
 		type: 'post',
 		data: data,
-		cache: false
+		cache: false,
+		success: function( response ) {
+			if ( wpec_seq !== wpeasycart_billing_save_seq || 'function' !== typeof ec_update_cart ) {
+				return;
+			}
+			var response_obj = null;
+			try {
+				response_obj = ( 'string' === typeof response && '' !== response ) ? JSON.parse( response ) : response;
+			} catch ( e ) {
+				response_obj = null;
+			}
+			var cart_data = ( response_obj && 'object' === typeof response_obj ) ? response_obj.cart_data : null;
+			if ( ! cart_data || ! cart_data.order_totals || ! cart_data.cart ) {
+				return;
+			}
+			var shown = jQuery( document.getElementById( 'ec_cart_total' ) ).first().text().trim();
+			var tax = jQuery( document.getElementById( 'ec_cart_tax' ) ).first().text().trim();
+			if ( cart_data.order_totals.grand_total !== shown || ( jQuery( document.getElementById( 'ec_cart_tax' ) ).length && cart_data.order_totals.tax_total !== tax ) ) {
+				ec_update_cart( cart_data );
+			}
+		}
 	} );
 }
+var wpeasycart_billing_save_seq = 0;
 
 function ec_show_cc_type( type ){
 	
@@ -6216,7 +6501,9 @@ function ec_validate_submit_order( validate_only ){ /* 6.0.2: validate_only answ
 
 	/* 6.0.7: one answer for the pickup ( wpeasycart_pickup_ready() ): it never throws when the datepicker is not loaded ( the check threw,
 	   and the form posted without a day ), and a time list whose chosen hour is no longer offered reads as no hour. */
-	if ( false === wpeasycart_pickup_ready( true ) ) {
+	if ( false === wpeasycart_location_ready( false ) ) {
+		pickup_info_complete = false; /* 6.0.8: the pickup location row says what it needs */
+	} else if ( false === wpeasycart_pickup_ready( true ) ) {
 		pickup_info_complete = false;
 		jQuery( '#ec_preorder_pickup_error' ).show();
 	}
@@ -8193,11 +8480,51 @@ function wpeasycart_load_cart( cart_page, success_code, error_code, language = '
 		data: data,
 		cache: false,
 		success: function( data ){ 
-			jQuery( document.getElementById( 'wpeasycart_cart_holder' ) ).replaceWith( data );
-			wp_easycart_init_location_buttons();
-			wpeasycart_address_fields(); /* 6.0.5 */
+			/* 6.0.8 ( #911 ): the cart's Stripe wallet button runs as it is put in; Stripe.js first when the page has none yet. */
+			wpeasycart_cart_scripts_ready( data, function() {
+				jQuery( document.getElementById( 'wpeasycart_cart_holder' ) ).replaceWith( data );
+				wp_easycart_init_location_buttons();
+				wpeasycart_address_fields(); /* 6.0.5 */
+			} );
 		}
 	} );
+}
+
+/**
+ * 6.0.8 ( #911, a store's mini cart on every product page: "Uncaught ReferenceError: Stripe is not defined" ): a cart drawn where
+ * WordPress did not load the cart's scripts ( a widget, a popup, a theme template ) carries the Stripe wallet button's inline
+ * script, which calls Stripe() as it is put in the page. The cart shortcode now asks for its scripts itself
+ * ( wp_easycart_load_cart_js_late() ); this covers a cart drawn after the footer printed them: Stripe.js is loaded once ( or a
+ * Stripe.js tag still loading is waited for ), then the cart is put in. Goes on after five seconds whatever happened ( the wallet button then hides itself ).
+ *
+ * @param {string}   html The cart's markup.
+ * @param {Function} done Puts it in the page; called once.
+ */
+function wpeasycart_cart_scripts_ready( html, done ) {
+	if ( 'string' !== typeof html || -1 === html.indexOf( 'Stripe(' ) || 'undefined' !== typeof window.Stripe ) {
+		done();
+		return;
+	}
+	var called = false;
+	var go = function() {
+		if ( ! called ) {
+			called = true;
+			done();
+		}
+	};
+	var tag = document.querySelector( 'script[src^="https://js.stripe.com/v3"]' );
+	if ( tag && 'complete' === document.readyState ) {
+		go(); /* the page's own Stripe.js tag finished and left no Stripe ( blocked ): the wallet button hides itself */
+		return;
+	}
+	if ( ! tag ) {
+		tag = document.createElement( 'script' );
+		tag.src = 'https://js.stripe.com/v3/';
+		document.head.appendChild( tag );
+	}
+	tag.addEventListener( 'load', go );
+	tag.addEventListener( 'error', go );
+	setTimeout( go, 5000 );
 }
 
 function wpeasycart_load_account( account_page, page_id, success_code, error_code, language = 'NONE', nonce = '', form_only = false ){
@@ -8459,6 +8786,14 @@ function wpeasycart_details_line( product_id, rand_id, area_one ) {
 	} );
 	if ( grid_quantity > 0 ) {
 		quantity = grid_quantity;
+	}
+
+	/* 6.0.8: amounts another part of the page adds, such as a product form's priced choices ( wpeasycart_details_adds() ): each
+	 * item with the modifiers' prices, once with their one-time charges, as the cart adds them ( wp_easycart_cart_item_price_adds ). */
+	var adds = ( window.wpeasycart_details_extra && window.wpeasycart_details_extra[ key ] ) ? window.wpeasycart_details_extra[ key ] : null;
+	if ( adds ) {
+		options_price += num( adds.each );
+		onetime += num( adds.once );
 	}
 
 	/* The unit price. */
@@ -8781,6 +9116,94 @@ function ec_details_advanced_adjust_price( product_id, rand_id ) {
 		return;
 	}
 	wpeasycart_details_show_price( product_id, rand_id, wpeasycart_details_line( product_id, rand_id ) );
+}
+
+/* 6.0.8: an add the store refused for a reason this page can show ( refused: { code, message, fields, html } from
+ * wp_easycart_add_to_cart_check, such as a product form's answers ), or null to clear it after an add went in. The script that drew
+ * the fields hears jQuery event wpeasycart_add_to_cart_refused on the form ( [ refused ] ) and shows its own messages; preventing the
+ * event's default keeps the line above the button quiet. */
+function wpeasycart_add_to_cart_refused( form, refused ) {
+	var note = jQuery( form ).find( '.ec_details_add_to_cart_refused' ).first( );
+	if ( ! refused ) {
+		note.attr( 'hidden', 'hidden' ).text( '' );
+		return;
+	}
+	var event = jQuery.Event( 'wpeasycart_add_to_cart_refused' );
+	jQuery( form ).trigger( event, [ refused ] );
+	if ( ! note.length ) {
+		note = jQuery( '<div class="ec_details_add_to_cart_refused ec_cart_error_message" role="alert" hidden="hidden"></div>' );
+		var area = jQuery( form ).find( '.ec_details_add_to_cart_area, .wpec-atc__area, .ec_details_add_to_cart' ).first( );
+		if ( area.length ) {
+			area.before( note );
+		} else {
+			jQuery( form ).append( note );
+		}
+	}
+	if ( event.isDefaultPrevented( ) || ! refused.message ) {
+		note.attr( 'hidden', 'hidden' ).text( '' );
+		return;
+	}
+	note.text( String( refused.message ) ).removeAttr( 'hidden' ).css( 'display', 'block' );
+}
+
+/* 6.0.8: a product page opened from a cart line's Edit answers ( ?wpec_form_line=<line> ): the product form carries
+ * data-wpec-form-edit. Its Add to cart form is marked wpec-form-editing ( ec-store.css hides the store's options, quantity and price:
+ * the save changes the answers only ), its buttons read Update cart, and a press posts the page as it is: the store's own option
+ * checks and the background add never run, since the server keeps the line's options ( wp_easycart_product_forms::handle_edit() ). */
+function wpeasycart_product_form_edit( ctx ) {
+	jQuery( ctx ).find( '.ec_details_product_form[data-wpec-form-edit]' ).addBack( '.ec_details_product_form[data-wpec-form-edit]' ).each( function() {
+		var holder = jQuery( this ), form = holder.closest( 'form' ), words = String( holder.attr( 'data-wpec-form-update' ) || '' );
+		if ( ! form.length || form.hasClass( 'wpec-form-editing' ) ) {
+			return;
+		}
+		form.addClass( 'wpec-form-editing' );
+		if ( '' === words ) {
+			return;
+		}
+		form.find( 'input[type="submit"], button[type="submit"], button:not([type])' ).each( function() {
+			var button = jQuery( this );
+			if ( this.closest( '.ec_details_product_form' ) ) {
+				return;
+			}
+			if ( 'INPUT' === this.tagName ) {
+				button.val( words );
+			} else if ( button.find( '.wpec-atc__button-text' ).length ) {
+				button.find( '.wpec-atc__button-text' ).text( words );
+			} else {
+				button.text( words );
+			}
+		} );
+	} );
+}
+document.addEventListener( 'click', function( e ) {
+	var button = e.target && e.target.closest ? e.target.closest( 'input[type="submit"], button[type="submit"], button:not([type])' ) : null;
+	var form = button ? ( button.form || button.closest( 'form' ) ) : null;
+	if ( ! form || ! form.classList.contains( 'wpec-form-editing' ) || button.closest( '.ec_details_product_form' ) ) {
+		return;
+	}
+	e.preventDefault( );
+	e.stopImmediatePropagation( );
+	Array.prototype.forEach.call( form.querySelectorAll( 'input[name="noredirect"]' ), function( input ) {
+		input.disabled = true;
+	} );
+	if ( form.dataset.wpecFormSaving ) {
+		return;
+	}
+	form.dataset.wpecFormSaving = '1';
+	button.setAttribute( 'aria-busy', 'true' );
+	HTMLFormElement.prototype.submit.call( form );
+}, true );
+
+/* 6.0.8: another part of the page adds to this product's price ( a product form's priced choices: { each, once }, null for none ),
+ * and Your price is drawn again. The server adds the amounts it works out itself to the cart line ( wp_easycart_cart_item_price_adds ). */
+function wpeasycart_details_adds( product_id, rand_id, adds ) {
+	window.wpeasycart_details_extra = window.wpeasycart_details_extra || {};
+	window.wpeasycart_details_extra[ product_id + '_' + rand_id ] = adds ? { each: Number( adds.each ) || 0, once: Number( adds.once ) || 0 } : null;
+	if ( document.getElementById( 'ec_default_price_' + product_id + '_' + rand_id ) ) {
+		ec_details_base_adjust_price( product_id, rand_id );
+	} else {
+		ec_details_advanced_adjust_price( product_id, rand_id );
+	}
 }
 
 /* 6.0.5: the lowest price of the last 30 days follows the chosen variant. wp_easycart_price_history::note_html() puts the
@@ -10478,20 +10901,28 @@ function ec_admin_save_specifications_editor( model_number, product_id, rand_id 
 }
 
 if ( '' != wpeasycart_ajax_object.ga4_id || '' != wpeasycart_ajax_object.ga4_conv_id ) {
+	/* 6.0.8: with "Send events through Google Tag Manager" on ( ga4_tag_manager ), the store's container loads GA4, as the setting
+	   says. Loading Google's tag for the same GA4 ID here as well made two installs on the page: the container's GA4 event tags
+	   did not send, and gtag() calls went back and forth between the two ( a customer's lead sent 966 times, the tab froze ).
+	   Then only a Google Ads ID loads Google's tag here, so the store's Ads conversions still count; gtag() and the consent
+	   defaults stay, the container reads them from the dataLayer. */
+	window.wpeasycart_gtag_id = function() {
+		if ( '1' !== String( wpeasycart_ajax_object.ga4_tag_manager ) && '' != wpeasycart_ajax_object.ga4_id ) {
+			return String( wpeasycart_ajax_object.ga4_id );
+		}
+		return String( wpeasycart_ajax_object.ga4_conv_id || '' );
+	};
 	/* 6.0.2: Google's script is added once tags may run ( wpeasycart_gtag_load() ); gtag() only queues until then. */
 	window.wpeasycart_gtag_load = function() {
-		if ( window.wpeasycart_gtag_loaded ) {
+		var tag_id = window.wpeasycart_gtag_id();
+		if ( window.wpeasycart_gtag_loaded || '' == tag_id ) {
 			return;
 		}
 		window.wpeasycart_gtag_loaded = true;
 		var newScript = document.createElement( 'script' );
 		newScript.type = 'text/javascript';
 		newScript.setAttribute( 'async', 'true' );
-		if ( '' != wpeasycart_ajax_object.ga4_id ) {
-			newScript.setAttribute( 'src', 'https://www.googletagmanager.com/gtag/js?id=' + wpeasycart_ajax_object.ga4_id );
-		} else {
-			newScript.setAttribute( 'src', 'https://www.googletagmanager.com/gtag/js?id=' + wpeasycart_ajax_object.ga4_conv_id );
-		}
+		newScript.setAttribute( 'src', 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent( tag_id ) );
 		jQuery( 'head' ).append( newScript );
 	};
 	window.dataLayer = window.dataLayer || [];
@@ -10572,8 +11003,10 @@ if ( '' != wpeasycart_ajax_object.ga4_id || '' != wpeasycart_ajax_object.ga4_con
 			} );
 		}
 	} )();
-	gtag( 'js', new Date() );
-	if ( '' != wpeasycart_ajax_object.ga4_id ) {
+	if ( '' != window.wpeasycart_gtag_id() ) {
+		gtag( 'js', new Date() );
+	}
+	if ( '' != wpeasycart_ajax_object.ga4_id && '1' !== String( wpeasycart_ajax_object.ga4_tag_manager ) ) {
 		gtag( 'config', wpeasycart_ajax_object.ga4_id ); // , {'debug_mode': false} );
 	}
 	if ( '' != wpeasycart_ajax_object.ga4_conv_id ) {
@@ -10711,40 +11144,30 @@ function wpeasycart_mobile_summary() {
 	}
 }
 
-function wpeasycart_load_locations( locations ) {
+function wpeasycart_load_locations( locations, empty ) {
 	for ( var i = 0; i < locations.length; i++ ) {
 		jQuery( '.wpeasycart-location-list' ).append( locations[ i ].location_html );
 	}
+	/* 6.0.8: an empty list says why ( no location has every item in the cart, the product is at none, none is open ). */
+	if ( ! locations.length && empty ) {
+		jQuery( '.wpeasycart-location-list' ).append( jQuery( '<p class="wpeasycart-location-list-empty"></p>' ).text( empty ) );
+	}
 }
+/* The list, nearest first when the browser gives its position. 6.0.8: kept to what it was opened for ( product_id, type cart )
+   also when the position is refused or the browser has none: it then lists the same locations by name ( it listed every
+   location by their distance from latitude 0, longitude 0, and nothing at all without geolocation ). */
 function wpeasycart_trigger_location_geo( product_id = false, type = false ) {
+	wpeasycart_location_ctx = { product_id: product_id || false, type: type || false };
 	jQuery( '.wp-easycart-location-popup-error' ).hide();
-	if (navigator.geolocation) {
+	var list = function( response ) {
+		if ( response && response.data && response.data.locations ) {
+			wpeasycart_load_locations( response.data.locations, response.data.empty );
+		}
+	};
+	if ( navigator.geolocation ) {
 		navigator.geolocation.getCurrentPosition(
 			( position ) => {
-				jQuery( '.wpeasycart-location-list-loader' ).show();
-				jQuery( '.wpeasycart-location-list' ).html( '' );
-				var lat = position.coords.latitude;
-				var long = position.coords.longitude;
-				var data = {
-					action: 'ec_ajax_location_find_by_geo',
-					lat: lat,
-					long: long,
-					product_id: product_id,
-					type: type,
-					nonce: jQuery( '#wpeasycart_location_nonce' ).val()
-				};
-				jQuery.ajax( {
-					url: wpeasycart_ajax_object.ajax_url,
-					type: 'post',
-					data: data,
-					cache: false,
-					success: function( response ) {
-						jQuery( '.wpeasycart-location-list-loader' ).hide();
-						if ( response.data.locations ) {
-							wpeasycart_load_locations( response.data.locations );
-						}
-					}
-				} );
+				wpeasycart_location_post( { action: 'ec_ajax_location_find_by_geo', lat: position.coords.latitude, long: position.coords.longitude }, list );
 			},
 			( error ) => {
 				switch( error.code ) {
@@ -10757,34 +11180,16 @@ function wpeasycart_trigger_location_geo( product_id = false, type = false ) {
 					case error.TIMEOUT:
 						jQuery( '.wp-easycart-location-popup-error.error3' ).show();
 						break;
-					case error.UNKNOWN_ERROR:
+					default:
 						jQuery( '.wp-easycart-location-popup-error.error4' ).show();
 						break;
 				}
-				jQuery( '.wpeasycart-location-list-loader' ).show();
-				jQuery( '.wpeasycart-location-list' ).html( '' );
-				var data = {
-					action: 'ec_ajax_location_find_by_geo',
-					lat: 0,
-					long: 0,
-					nonce: jQuery( '#wpeasycart_location_nonce' ).val()
-				};
-				jQuery.ajax( {
-					url: wpeasycart_ajax_object.ajax_url,
-					type: 'post',
-					data: data,
-					cache: false,
-					success: function( response ) {
-						jQuery( '.wpeasycart-location-list-loader' ).hide();
-						if ( response.data.locations ) {
-							wpeasycart_load_locations( response.data.locations );
-						}
-					}
-				} );
+				wpeasycart_location_post( { action: 'ec_ajax_location_find_by_geo' }, list );
 			}
 		);
 	} else {
 		jQuery( '.wp-easycart-location-popup-error.error5' ).show();
+		wpeasycart_location_post( { action: 'ec_ajax_location_find_by_geo' }, list );
 	}
 }
 

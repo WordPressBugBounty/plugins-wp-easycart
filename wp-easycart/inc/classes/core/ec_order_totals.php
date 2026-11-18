@@ -16,6 +16,8 @@ class ec_order_totals {
 	public $discount_total;
 	public $grand_total;
 	public $converted_grand_total;
+	public $due_later_total = 0; /* 6.0.8: the part of the order paid later ( a booking's deposit leaves the rest for a due date ) */
+	public $order_total = 0;     /* 6.0.8: the order's whole total ( grand_total is what checkout charges now ) */
 	public $tax;
 
 	function __construct( $cart, $user, $shipping, $tax, $discount ) {
@@ -63,6 +65,34 @@ class ec_order_totals {
 		$this->shipping_total = $this->shipping_total - $discount->shipping_discount;
 		$this->grand_total = number_format( $this->get_grand_total( $tax ), $GLOBALS['currency']->get_decimal_length( ), '.', '' );
 		$this->set_converted_grand_total( $tax );
+		$this->order_total = $this->grand_total;
+		$this->settle_due_later( $cart );
+	}
+
+	/**
+	 * The part of the order paid later ( 6.0.8 ): taken off what checkout charges now, so every gateway, the wallets and the pay
+	 * page charge the rest only. The order keeps its whole total once paid ( wp_easycart_booking_deposits::raise() ).
+	 *
+	 * @since 6.0.8
+	 * @param ec_cart $cart The cart.
+	 */
+	private function settle_due_later( $cart ) {
+		/**
+		 * The part of an order paid later ( a booking's deposit: the rest of its price, due by a date ).
+		 *
+		 * @since 6.0.8
+		 * @param float           $later  Amount ( 0 = none ).
+		 * @param ec_cart         $cart   The cart.
+		 * @param ec_order_totals $totals These totals ( grand_total = the whole order ).
+		 */
+		$later = (float) apply_filters( 'wp_easycart_order_totals_due_later', 0.0, $cart, $this );
+		$later = round( min( max( 0, $later ), (float) $this->grand_total ), $GLOBALS['currency']->get_decimal_length() );
+		if ( $later < 0.005 ) {
+			return;
+		}
+		$this->due_later_total       = number_format( $later, $GLOBALS['currency']->get_decimal_length( ), '.', '' );
+		$this->grand_total           = number_format( (float) $this->grand_total - $later, $GLOBALS['currency']->get_decimal_length( ), '.', '' );
+		$this->converted_grand_total = $this->converted_grand_total - $GLOBALS['currency']->convert_price( $later );
 	}
 
 	private function sum_fees( $tax ) {

@@ -51,6 +51,7 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 			add_action( 'wp_ajax_ecv2_documents_branding_save', array( __CLASS__, 'ajax_branding_save' ) );
 			add_action( 'wp_ajax_ecv2_documents_wording', array( __CLASS__, 'ajax_wording' ) );
 			add_action( 'wp_ajax_ecv2_documents_wording_save', array( __CLASS__, 'ajax_wording_save' ) );
+			add_action( 'wp_ajax_ecv2_documents_test', array( __CLASS__, 'ajax_test' ) ); /* 6.0.8 */
 		}
 
 		/* ------------------------------------------------------------------ */
@@ -97,6 +98,11 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 					'documents'    => array( 'invoice_email_subject', 'invoice_title', 'invoice_email_intro', 'invoice_email_intro_no_pdf', 'invoice_order_number', 'invoice_date', 'payment_terms_label', 'due_date_label', 'po_number_label', 'invoice_pay_button', 'pay_bank_tab', 'bill_to' ),
 					'cart_success' => array_merge( array( 'cart_payment_complete_details_header_1', 'cart_payment_complete_details_header_2', 'cart_payment_complete_details_header_3', 'cart_payment_complete_details_header_4' ), $totals ),
 				),
+				/* 6.0.8: the refund email's own words ( wp_easycart_refund_email::phrases() ). */
+				'refund'       => array(
+					'documents'    => array( 'refund_email_subject_full', 'refund_email_subject_partial', 'refund_email_heading_full', 'refund_email_heading_partial', 'refund_email_intro', 'refund_email_intro_no_name', 'refund_to_card', 'refund_to_payment', 'refund_to_paypal', 'refund_to_giftcard', 'refund_time_card', 'refund_time_paypal', 'refund_time_giftcard', 'refund_items_title', 'refund_line_items', 'refund_line_shipping', 'refund_line_fees', 'refund_line_tax', 'refund_total_label', 'refund_so_far', 'refund_reason_label', 'refund_note_title', 'refund_returns_days', 'refund_returns_any', 'refund_returns_link', 'refund_closing', 'refund_view_order', 'refund_order_title' ),
+					'cart_success' => array( 'cart_payment_complete_details_header_1', 'cart_payment_complete_details_header_2', 'cart_payment_complete_details_header_4' ),
+				),
 				/* 6.0.2 */
 				'gift_receipt' => array(
 					'documents'    => array( 'gift_receipt_title', 'gift_receipt_intro', 'gift_from_label', 'order_number', 'order_date', 'gift_message_label', 'ship_to', 'items_to_follow', 'gift_returns_note', 'gift_receipt_email_subject' ),
@@ -105,6 +111,20 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 				'credit_note'  => array(
 					'documents'    => array( 'credit_note_title', 'credit_note_number_label', 'invoice_date', 'credit_note_for_invoice', 'invoice_order_number', 'po_number_label', 'credit_note_invoice_total', 'amount_credited' ),
 					'cart_success' => array( 'cart_payment_complete_billing_label', 'cart_payment_complete_details_header_1', 'cart_payment_complete_details_header_2' ),
+				),
+				/* 6.0.8: the booking emails ( wp_easycart_booking_emails ). */
+				'booking_email'       => array(
+					'booking' => array( 'email_hello', 'email_hello_anon', 'email_subject_approved', 'email_subject_confirmed', 'email_subject_declined', 'email_subject_reminder', 'email_subject_changed', 'email_subject_cancelled', 'email_subject_expired', 'email_heading_approved', 'email_heading_confirmed', 'email_heading_declined', 'email_heading_reminder', 'email_heading_changed', 'email_heading_cancelled', 'email_heading_expired', 'email_intro_approved', 'email_intro_confirmed', 'email_intro_declined', 'email_intro_declined_paid', 'email_intro_reminder', 'email_intro_changed', 'email_intro_cancelled', 'email_intro_expired_unpaid', 'email_intro_expired_request', 'email_label_when', 'email_label_was', 'email_label_who', 'email_label_with', 'email_label_where', 'email_label_price', 'email_label_order', 'email_pay_button', 'email_pay_by', 'add_calendar', 'email_view', 'email_note_title', 'email_refund_note', 'email_closing' ),
+				),
+				/* 6.0.8: how to send items back ( wp_easycart_return_instructions::phrases() ). */
+				'return_instructions' => array(
+					'documents'    => array( 'return_email_subject', 'return_heading', 'return_intro', 'return_intro_no_name', 'order_number', 'order_date', 'return_by_label', 'return_window_days', 'return_window_any', 'return_items_title', 'return_how_title', 'return_how_mail', 'return_how_store', 'return_address_title', 'return_fees_free', 'return_fees_customer', 'return_fees_flat', 'return_outcome_title', 'return_outcome_full', 'return_outcome_exchange', 'return_outcome_credit', 'refund_note_title', 'refund_returns_link', 'return_closing' ),
+					'cart_success' => array( 'cart_payment_complete_details_header_1', 'cart_payment_complete_details_header_2' ),
+				),
+				/* 6.0.8: Ready for pickup and We're making your order ( wp_easycart_pickup_ready::phrases() ). */
+				'pickup_ready' => array(
+					'documents'    => array_merge( class_exists( 'wp_easycart_pickup_ready' ) ? array_keys( wp_easycart_pickup_ready::phrases() ) : array(), array( 'order_number' ) ),
+					'cart_success' => array( 'cart_payment_complete_details_header_1', 'cart_payment_complete_details_header_2' ),
 				),
 			);
 			return (array) apply_filters( 'wp_easycart_document_wording_keys', isset( $keys[ $type ] ) ? $keys[ $type ] : array(), $type );
@@ -321,6 +341,12 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 					'pro'           => class_exists( 'wp_easycart_documents' ) && wp_easycart_documents::pro_enabled(),
 					'update_url'    => self::needs_update() ? self_admin_url( 'plugins.php' ) : '', /* 6.0.1 */
 					'preview_order' => class_exists( 'wp_easycart_documents' ) ? wp_easycart_documents::preview_order_id() : 0,
+					/* 6.0.8: a document whose preview starts on another order ( the refund email: a refunded one ). */
+					'preview_orders' => array(
+						'refund'        => class_exists( 'wp_easycart_refund_email' ) ? wp_easycart_refund_email::preview_order_id() : 0,
+						'booking_email' => class_exists( 'wp_easycart_booking_emails' ) ? wp_easycart_booking_emails::preview_order_id() : 0, /* 6.0.8: an order with a booking */
+						'pickup_ready'  => class_exists( 'wp_easycart_pickup_ready' ) ? wp_easycart_pickup_ready::preview_order_id() : 0, /* 6.0.8 */
+					),
 					'lang'          => array(
 						'saving'         => __( 'Saving…', 'wp-easycart' ),
 						'saved'          => __( 'Saved', 'wp-easycart' ),
@@ -328,6 +354,8 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 						'loading'        => __( 'Loading preview…', 'wp-easycart' ),
 						'no_order'       => __( 'The preview appears once the store has an order.', 'wp-easycart' ),
 						'preview_failed' => __( 'The preview could not be loaded for that order.', 'wp-easycart' ),
+						'test_sending'   => __( 'Sending the test…', 'wp-easycart' ),
+						'test_failed'    => __( 'The test could not be sent.', 'wp-easycart' ),
 						'reset_title'    => __( 'Reset this profile?', 'wp-easycart' ),
 						'reset_body'     => __( 'Every switch goes back to how this profile ships, and it uses the store’s logo and footer image again.', 'wp-easycart' ),
 						'reset'          => __( 'Reset', 'wp-easycart' ),
@@ -534,7 +562,7 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 			/* 6.0.2: the Gift receipt and Credit note and the new Pro switches need WP EasyCart PRO 6.0.2. An older licensed PRO
 			   unlocks this page but never sends those documents or records those fields, so they stay locked under Update. */
 			$pro_602  = $pro && self::pro_supports( '6.0.2' );
-			$type_pro = self::is_602_type( $type ) ? $pro_602 : $pro;
+			$type_pro = ( '' !== self::type_min_pro( $type ) ) ? ( $pro && self::pro_supports( self::type_min_pro( $type ) ) ) : $pro; /* 6.0.8: return instructions need WP EasyCart PRO 6.0.8 */
 			/* 6.0.1: a PRO document ( the Invoice PDF ) shows its Standard profile without PRO, read only, as a preview of it. */
 			$doc_lock = wp_easycart_documents::is_pro_type( $type ) && ! $type_pro;
 			$default  = wp_easycart_documents::default_id( $type );
@@ -564,10 +592,12 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 			$choices = wp_easycart_documents::options( $type );
 			/* 6.0.2: the upsell opens on the feature the locked document ( or switch, below ) belongs to. */
 			$doc_features = array(
-				'invoice'       => 'invoice',
-				'invoice_email' => 'invoice_email',
-				'gift_receipt'  => 'gifts',
-				'credit_note'   => 'invoicing',
+				'invoice'             => 'invoice',
+				'invoice_email'       => 'invoice_email',
+				'gift_receipt'        => 'gifts',
+				'credit_note'         => 'invoicing',
+				'return_instructions' => 'returns', /* 6.0.8 */
+				'booking_email'       => 'bookings', /* 6.0.8 */
 			);
 			$lock_feature = ( $doc_lock && isset( $doc_features[ $type ] ) ) ? $doc_features[ $type ] : '';
 			$upsell       = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::onclick( 'documents', '' !== $lock_feature ? $lock_feature : 'profiles' ) : 'return false;';
@@ -706,7 +736,18 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 							<span class="ecdoc-preview-t"><?php esc_html_e( 'Preview', 'wp-easycart' ); ?></span>
 							<button type="button" class="ecv2-btn ecv2-btn-sm ecdoc-wording-btn" data-wording="1" data-title="<?php echo esc_attr( wp_strip_all_tags( isset( $section['title'] ) ? (string) $section['title'] : '' ) ); ?>" title="<?php esc_attr_e( 'Change the headings and phrases this document prints, in your store’s language', 'wp-easycart' ); ?>"><span class="dashicons dashicons-editor-textcolor" aria-hidden="true"></span><?php esc_html_e( 'Edit wording', 'wp-easycart' ); ?></button>
 							<button type="button" class="ecv2-btn ecv2-btn-sm ecdoc-brand-btn" data-branding="1" data-title="<?php echo esc_attr( wp_strip_all_tags( isset( $section['title'] ) ? (string) $section['title'] : '' ) ); ?>" title="<?php esc_attr_e( 'The logo and footer image this profile uses, and their size', 'wp-easycart' ); ?>"><span class="dashicons dashicons-format-image" aria-hidden="true"></span><?php esc_html_e( 'Logo & footer', 'wp-easycart' ); ?><span class="ecdoc-brand-dot" hidden></span></button>
-							<label class="ecdoc-order"><?php esc_html_e( 'Order', 'wp-easycart' ); ?> # <input type="number" min="1" step="1" class="ecv2-input ecdoc-order-id" id="ecdoc_<?php echo esc_attr( $type ); ?>_order" autocomplete="off" value="<?php echo wp_easycart_documents::preview_order_id() ? (int) wp_easycart_documents::preview_order_id() : ''; ?>"></label>
+							<?php $ecdoc_start = self::preview_start( $type ); /* 6.0.8: a refunded order, an order with a booking, a pickup order when there is one */ ?>
+							<?php if ( 'booking_email' === $type && class_exists( 'wp_easycart_booking_emails' ) ) : /* 6.0.8: which booking email the preview shows */ ?>
+								<label class="ecdoc-order ecdoc-kind"><?php esc_html_e( 'Show', 'wp-easycart' ); ?> <select class="ecv2-input ecdoc-kind-select" id="ecdoc_<?php echo esc_attr( $type ); ?>_kind">
+								<?php foreach ( wp_easycart_booking_emails::kind_labels() as $ecdoc_kind => $ecdoc_kind_label ) : ?>
+									<option value="<?php echo esc_attr( $ecdoc_kind ); ?>"<?php selected( 'reminder', $ecdoc_kind ); ?>><?php echo esc_html( $ecdoc_kind_label ); ?></option>
+								<?php endforeach; ?>
+								</select></label>
+							<?php endif; ?>
+							<label class="ecdoc-order"><?php esc_html_e( 'Order', 'wp-easycart' ); ?> # <input type="number" min="1" step="1" class="ecv2-input ecdoc-order-id" id="ecdoc_<?php echo esc_attr( $type ); ?>_order" autocomplete="off" value="<?php echo $ecdoc_start ? (int) $ecdoc_start : ''; ?>"></label>
+							<?php if ( self::is_email_type( $type ) && ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_orders' ) ) ) : /* 6.0.8 */ ?>
+								<button type="button" class="ecv2-btn ecv2-btn-sm ecdoc-test-btn" data-test="1" title="<?php esc_attr_e( 'Sends this preview, with the switches as they are now, to your own email address', 'wp-easycart' ); ?>"><span class="dashicons dashicons-email-alt" aria-hidden="true"></span><?php esc_html_e( 'Send me a test', 'wp-easycart' ); ?></button>
+							<?php endif; ?>
 						</div>
 						<div class="ecdoc-frame-wrap">
 							<iframe class="ecdoc-frame" title="<?php echo esc_attr( sprintf( /* translators: %s: document name. */ __( '%s preview', 'wp-easycart' ), wp_strip_all_tags( isset( $section['title'] ) ? (string) $section['title'] : '' ) ) ); ?>" sandbox="allow-same-origin"></iframe>
@@ -809,13 +850,27 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 		}
 
 		/**
+		 * The WP EasyCart PRO a document type needs to be sent ( '' = any ).
+		 *
+		 * @since 6.0.8
+		 * @param string $type Document type.
+		 * @return string
+		 */
+		private static function type_min_pro( $type ) {
+			if ( 'return_instructions' === $type || 'booking_email' === $type ) {
+				return '6.0.8';
+			}
+			return self::is_602_type( $type ) ? '6.0.2' : '';
+		}
+
+		/**
 		 * Refuse a change to a 6.0.2 document while WP EasyCart PRO is older than 6.0.2 ( ends the request ).
 		 *
 		 * @since 6.0.2
 		 * @param string $type Document type.
 		 */
 		private static function refuse_old_pro( $type ) {
-			if ( self::is_602_type( $type ) && ! self::pro_supports( '6.0.2' ) ) {
+			if ( '' !== self::type_min_pro( $type ) && ! self::pro_supports( self::type_min_pro( $type ) ) ) {
 				wp_send_json_error( array( 'message' => __( 'This document needs the latest WP EasyCart PRO. Update it on the Plugins screen.', 'wp-easycart' ) ) );
 			}
 		}
@@ -893,6 +948,26 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 		/* ------------------------------------------------------------------ */
 
 		/**
+	 * The order a document's preview and test start on ( 6.0.8 ): a refunded order for the refund email, an order with a booking
+	 * for the booking emails, a pickup order for the Ready for pickup email, when there is one; else the store's latest order.
+	 *
+	 * @param string $type Document type.
+	 * @return int
+	 */
+	private static function preview_start( $type ) {
+		if ( 'refund' === $type && class_exists( 'wp_easycart_refund_email' ) ) {
+			return wp_easycart_refund_email::preview_order_id();
+		}
+		if ( 'booking_email' === $type && class_exists( 'wp_easycart_booking_emails' ) ) {
+			return wp_easycart_booking_emails::preview_order_id();
+		}
+		if ( 'pickup_ready' === $type && class_exists( 'wp_easycart_pickup_ready' ) ) {
+			return wp_easycart_pickup_ready::preview_order_id();
+		}
+		return wp_easycart_documents::preview_order_id();
+	}
+
+	/**
 		 * Posted switches: key => 0|1 ( JSON object or form array ).
 		 *
 		 * @return array
@@ -988,7 +1063,7 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 				wp_send_json_error( array( 'message' => __( 'Unknown document.', 'wp-easycart' ) ) );
 			}
 			if ( ! $order_id ) {
-				$order_id = wp_easycart_documents::preview_order_id();
+				$order_id = self::preview_start( $type ); /* 6.0.8: a refunded order, an order with a booking, a pickup order when there is one */
 			}
 			$html = self::render_preview( $type, $order_id, wp_easycart_documents::resolve( $type, $profile, self::posted_fields() ) );
 			if ( '' === $html ) {
@@ -1011,8 +1086,11 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 			if ( $order_id <= 0 ) {
 				return '';
 			}
-			if ( in_array( $type, array( 'packing_slip', 'invoice', 'invoice_email', 'gift_receipt', 'credit_note' ), true ) ) {
+			if ( in_array( $type, array( 'packing_slip', 'invoice', 'invoice_email', 'gift_receipt', 'credit_note', 'return_instructions', 'pickup_ready' ), true ) ) {
 				$args = array( 'output' => 'preview' );
+				if ( 'return_instructions' === $type ) {
+					$args['note'] = __( 'Sorry it didn’t fit. Send it back and we’ll refund you as soon as it arrives.', 'wp-easycart' ); /* 6.0.8: a sample note */
+				}
 				/* 6.0.2: the order's invoice number and credit note, when it has them ( the live order, so profile changes show ). */
 				if ( 'invoice' === $type || 'invoice_email' === $type || 'credit_note' === $type ) {
 					$args['invoice'] = wp_easycart_documents::invoice_for_order( $order_id );
@@ -1032,6 +1110,27 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 				$display = new ec_orderdisplay( $row, true, true );
 				return $display->render_email_receipt( false, $fields );
 			}
+			/* 6.0.8: the order's newest refund, else a sample made from its first item, with a sample note. */
+			if ( 'refund' === $type && class_exists( 'wp_easycart_refund_email' ) ) {
+				$db  = new ec_db_admin();
+				$row = $db->get_order_row_admin( $order_id );
+				if ( ! $row ) {
+					return '';
+				}
+				$display = new ec_orderdisplay( $row, true, true );
+				return $display->render_refund_email(
+					false,
+					$fields,
+					array(
+						'entry' => wp_easycart_refund_email::preview_entry( $order_id ),
+						'note'  => __( 'Your note to the customer shows here when you write one.', 'wp-easycart' ),
+					)
+				);
+			}
+			/* 6.0.8: a booking email of the kind chosen ( the order's booking, else the newest booking, else a sample ). */
+			if ( 'booking_email' === $type && class_exists( 'wp_easycart_booking_emails' ) ) {
+				return wp_easycart_booking_emails::preview( $order_id, $fields, isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the preview and test handlers check ecv2_documents_guard() first.
+			}
 			if ( 'shipping' === $type && function_exists( 'wp_easycart_admin_orders' ) ) {
 				$order = $wpdb->get_row( $wpdb->prepare( 'SELECT tracking_number, shipping_carrier FROM ec_order WHERE order_id = %d', $order_id ) );
 				if ( ! $order ) {
@@ -1040,6 +1139,75 @@ if ( ! class_exists( 'wp_easycart_admin_documents' ) ) :
 				return wp_easycart_admin_orders()->render_shipping_email( $order_id, $order->tracking_number, $order->shipping_carrier, array( 'document_fields' => $fields ) );
 			}
 			return (string) apply_filters( 'wp_easycart_document_preview_' . $type, '', $order_id, $fields );
+		}
+
+		/**
+		 * Send me a test ( 6.0.8 ): an email document drawn as the preview draws it ( the switches on screen, the order in the box )
+		 * goes to the signed-in person's own address, as a test ( the email log marks it and leaves it out of the delivery figures ).
+		 */
+		public static function ajax_test() {
+			ecv2_documents_guard();
+			if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_orders' ) ) {
+				wp_send_json_error( array( 'message' => __( 'Tests use a real order, so they need access to orders.', 'wp-easycart' ) ) );
+			}
+			$type     = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '';
+			$profile  = isset( $_POST['profile'] ) ? sanitize_key( wp_unslash( $_POST['profile'] ) ) : '';
+			$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+			if ( ! self::is_email_type( $type ) ) {
+				wp_send_json_error( array( 'message' => __( 'Only emails can be sent as a test.', 'wp-easycart' ) ) );
+			}
+			$user = wp_get_current_user();
+			$to   = ( $user && $user->exists() ) ? (string) $user->user_email : '';
+			if ( ! is_email( $to ) ) {
+				wp_send_json_error( array( 'message' => __( 'Your WordPress profile has no email address to send the test to.', 'wp-easycart' ) ) );
+			}
+			if ( ! $order_id ) {
+				$order_id = self::preview_start( $type );
+			}
+			$html = self::render_preview( $type, $order_id, wp_easycart_documents::resolve( $type, $profile, self::posted_fields() ) );
+			if ( '' === $html || ! class_exists( 'ec_email' ) || ! method_exists( 'ec_email', 'send' ) ) {
+				wp_send_json_error( array( 'message' => __( 'The test could not be drawn for that order.', 'wp-easycart' ) ) );
+			}
+			$types = wp_easycart_documents::types();
+			if ( 'refund' === $type && class_exists( 'wp_easycart_refund_email' ) ) {
+				$subject = wp_easycart_refund_email::subject( wp_easycart_refund_email::preview_entry( $order_id ), $order_id );
+			} elseif ( 'return_instructions' === $type && class_exists( 'wp_easycart_return_instructions' ) ) {
+				$subject = wp_easycart_return_instructions::subject( $order_id );
+			} elseif ( 'booking_email' === $type && class_exists( 'wp_easycart_booking_emails' ) && wp_easycart_booking_emails::preview_booking( $order_id ) ) {
+				$subject = wp_easycart_booking_emails::subject( wp_easycart_booking_emails::facts( wp_easycart_booking_emails::preview_booking( $order_id ), isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : 'reminder' ) ); /* 6.0.8 */
+			} elseif ( 'pickup_ready' === $type && class_exists( 'wp_easycart_pickup_ready' ) ) {
+				$subject = wp_easycart_pickup_ready::subject( $order_id ); /* 6.0.8 */
+			} else {
+				$subject = wp_strip_all_tags( (string) $types[ $type ]['label'] );
+			}
+			/* translators: %s: the email's subject */
+			$subject = sprintf( __( '[Test] %s', 'wp-easycart' ), $subject );
+			$ok      = ec_email::send(
+				$to,
+				$subject,
+				$html,
+				array(
+					'type'    => defined( 'ec_email::TEST_TYPE' ) ? ec_email::TEST_TYPE : 'test',
+					'channel' => 'order',
+				)
+			);
+			if ( ! $ok ) {
+				/* translators: %s: email address */
+				wp_send_json_error( array( 'message' => sprintf( __( 'The test to %s could not be sent. The email log under Settings › Email shows what the mail server said.', 'wp-easycart' ), $to ) ) );
+			}
+			/* translators: %s: email address */
+			wp_send_json_success( array( 'message' => sprintf( __( 'Test sent to %s.', 'wp-easycart' ), $to ) ) );
+		}
+
+		/**
+		 * Is the document an email ( one Send me a test can send )?
+		 *
+		 * @param string $type Document type.
+		 * @return bool
+		 */
+		public static function is_email_type( $type ) {
+			$types = class_exists( 'wp_easycart_documents' ) ? wp_easycart_documents::types() : array();
+			return isset( $types[ $type ]['outputs'] ) && in_array( 'email', (array) $types[ $type ]['outputs'], true );
 		}
 
 		/** Profile housekeeping: create, rename, delete, reset, make default. */

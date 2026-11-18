@@ -212,7 +212,7 @@ if ( ! class_exists( 'wp_easycart_storefront_access' ) ) :
 		 * @param mixed       $product Product id, row or object.
 		 * @param object|null $user    An ec_user, or null for this visitor.
 		 * @return true|WP_Error Codes product_missing, product_inactive, store_restricted, product_role, login_for_pricing,
-		 *                       catalog_mode, inquiry_mode, store_catalog, product_refused ( a filter said no ).
+		 *                       catalog_mode, inquiry_mode, store_catalog, location_closed ( 6.0.8 ), product_refused ( a filter said no ).
 		 */
 		public static function can_add_to_cart( $product, $user = null ) {
 			$row  = self::product_row( $product );
@@ -234,6 +234,8 @@ if ( ! class_exists( 'wp_easycart_storefront_access' ) ) :
 				$code = 'inquiry_mode';
 			} elseif ( apply_filters( 'wp_easycart_catalog_display', get_option( 'ec_option_display_as_catalog' ) ) ) {
 				$code = 'store_catalog'; /* the whole store shown as a catalog ( vacation mode ) */
+			} elseif ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'closed_everywhere' ) && wp_easycart_locations::closed_everywhere( (int) $row->product_id ) ) {
+				$code = 'location_closed'; /* 6.0.8: a restaurant or preorder item whose every pickup location is closed for pickups */
 			}
 			$answer = ( '' === $code ) ? true : new WP_Error( $code, __( 'This product cannot be added to the cart.', 'wp-easycart' ) );
 			/**

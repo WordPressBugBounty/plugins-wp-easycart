@@ -217,10 +217,18 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				array( 'label' => __( 'Quick Edit', 'wp-easycart' ), 'name' => 'quick-edit', 'icon' => 'welcome-write-blog', 'href' => '#', 'onclick' => 'wp_easycart_open_quick_edit( \'product\', \'{id}\' ); return false;' ),
 				array( 'label' => __( 'View on Site', 'wp-easycart' ), 'name' => 'view-on-site', 'icon' => 'visibility', 'href' => '#', 'target' => '_blank' ),
 				array( 'label' => __( 'Duplicate', 'wp-easycart' ), 'name' => 'duplicate', 'icon' => 'admin-page', 'action' => 'duplicate-product' ),
-				array( 'label' => __( 'Delete', 'wp-easycart' ), 'name' => 'delete', 'icon' => 'trash', 'action' => 'delete-product', 'danger' => true, 'confirm' => true, 'confirm_text' => __( 'The product, its store page, options, pricing and reviews are removed. Past orders keep what they recorded. You can put it back for 15 minutes afterwards.', 'wp-easycart' ) ),
+				array( 'label' => __( 'Delete', 'wp-easycart' ), 'name' => 'delete', 'icon' => 'trash', 'action' => 'delete-product', 'danger' => true, 'confirm' => true, 'confirm_text' => __( 'The product, its store page, options, pricing and reviews are removed. Past orders keep what they recorded. You can put it back for 15 minutes afterwards.', 'wp-easycart' ), 'confirm_extra' => ( class_exists( 'wp_easycart_admin_store_links' ) && wp_easycart_admin_store_links::sends_on_delete() ) ? 'ecsl2_send_tpl' : '' ), /* 6.0.8: Send the old address to ( D5 ) */
 			) );
 
-			$this->set_bulk_edit_fields( array(
+			/**
+			 * The products list's Bulk Edit fields ( 6.0.8 ). A select added here with 'extra' => true is posted by its name in
+			 * changes, and saved through filter wp_easycart_admin_product_bulk_edit_handled ( WP EasyCart PRO's Product form ).
+			 *
+			 * @since 6.0.8
+			 *
+			 * @param array $fields Fields: name, label, type ( price | number | select ), options, hint, extra.
+			 */
+			$this->set_bulk_edit_fields( apply_filters( 'wp_easycart_admin_product_list_bulk_edit_fields', array(
 				array( 'name' => 'price', 'label' => __( 'Price', 'wp-easycart' ), 'type' => 'price' ),
 				array( 'name' => 'stock_quantity', 'label' => __( 'Stock Quantity', 'wp-easycart' ), 'type' => 'number' ),
 				array( 'name' => 'activate_in_store', 'label' => __( 'Status', 'wp-easycart' ), 'type' => 'select', 'options' => array(
@@ -228,7 +236,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 					array( 'value' => '0', 'label' => __( 'Inactive', 'wp-easycart' ) ),
 				) ),
 				array( 'name' => 'manufacturer_id', 'label' => __( 'Manufacturer', 'wp-easycart' ), 'type' => 'select', 'options' => $this->get_manufacturer_options(), 'hint' => ( $this->manufacturers_truncated ? __( 'Showing the first 500 manufacturers by name. Use the Manufacturers page to assign products to one that is not listed.', 'wp-easycart' ) : '' ) ),
-			) );
+			) ) );
 
 			$this->set_spreadsheet_columns( array(
 				array( 'name' => 'title', 'label' => __( 'Title', 'wp-easycart' ), 'format' => 'string', 'ss_editable' => true ),
@@ -362,6 +370,51 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				array( 'label' => sprintf( __( '%s price', 'wp-easycart' ), function_exists( 'wp_easycart_admin_money_text' ) ? wp_easycart_admin_money_text( 0, 0 ) : '$0' ), 'value' => $this->health_data['zero_price'], 'filter_value' => 'zero_price', 'color' => 'amber', 'group' => 'attention' ),
 				array( 'label' => __( 'Incomplete', 'wp-easycart' ), 'value' => $this->health_data['incomplete'], 'filter_value' => 'incomplete', 'color' => 'amber', 'group' => 'attention' ),
 			);
+			/* 6.0.8: Page problems, before Incomplete, while there are some ( or the filter is on ) */
+			$ec_page_filter = isset( $_GET['health_filter'] ) && 'page_problems' === sanitize_key( wp_unslash( $_GET['health_filter'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter in the address.
+			if ( ! empty( $this->health_data['page_problems'] ) || $ec_page_filter ) {
+				array_splice(
+					$health_stats,
+					count( $health_stats ) - 1,
+					0,
+					array(
+						array(
+							'label'        => __( 'Page problems', 'wp-easycart' ),
+							'value'        => isset( $this->health_data['page_problems'] ) ? (int) $this->health_data['page_problems'] : 0,
+							'filter_value' => 'page_problems',
+							'color'        => 'red',
+							'group'        => 'attention',
+							'title'        => __( 'Switched-on products whose page shoppers can’t open: missing, not published, or sharing its address with another store item.', 'wp-easycart' ),
+						),
+					)
+				);
+			}
+			/* 6.0.8 ( product photos ): Photo problems, after No image, while the photo scan found some ( or the filter is on ); counted
+			   here, not in the cached counts, since a scan or a fix changes it */
+			$ec_photo_filter = isset( $_GET['health_filter'] ) && 'photo_problems' === sanitize_key( wp_unslash( $_GET['health_filter'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter in the address.
+			$ec_photo_count  = ( class_exists( 'wp_easycart_product_photo_scan' ) && wp_easycart_product_photo_scan::ready() && wp_easycart_product_photo_scan::state()['done'] ) ? (int) $this->wpdb->get_var( 'SELECT COUNT(*) FROM ec_product WHERE ' . wp_easycart_product_photo_scan::product_sql() . $this->base_where() ) : 0; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed SQL from product_sql() and base_where().
+			if ( $ec_photo_count > 0 || $ec_photo_filter ) {
+				foreach ( $health_stats as $ec_at => $ec_stat ) {
+					if ( 'no_image' === $ec_stat['filter_value'] ) {
+						array_splice(
+							$health_stats,
+							$ec_at + 1,
+							0,
+							array(
+								array(
+									'label'        => __( 'Photo problems', 'wp-easycart' ),
+									'value'        => $ec_photo_count,
+									'filter_value' => 'photo_problems',
+									'color'        => 'amber',
+									'group'        => 'attention',
+									'title'        => __( 'Products with a photo that needs you: broken, too small, a small copy, a very large file, not in the media library or not your store’s shape.', 'wp-easycart' ),
+								),
+							)
+						);
+						break;
+					}
+				}
+			}
 			/* 6.0.5 ( admin review L6 ): the Incomplete tile says what most of them miss; its filter lists every reason. */
 			$ec_reasons = isset( $this->health_data['reasons'] ) && is_array( $this->health_data['reasons'] ) ? $this->health_data['reasons'] : array();
 			if ( $ec_reasons && (int) $this->health_data['incomplete'] > 0 ) {
@@ -521,6 +574,49 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 		 * 6.0.5 ( admin review L6 ): with the Incomplete tile or one of its reasons chosen, a bar that says what is missing, each
 		 * reason a link to the products it holds back.
 		 */
+		/**
+		 * Switched-on products whose page shoppers can't open: no page, a page that isn't a published store item page, or a page another
+		 * store item hides by using the same address ( WordPress opens the newest one: wp_easycart_store_links::name_group() ). The item
+		 * shoppers do see isn't counted ( 6.0.8, Store links ).
+		 *
+		 * @return string SQL condition on ec_product.
+		 */
+		public static function page_problem_sql() {
+			global $wpdb;
+			/* 6.0.8: what the store owner dismissed on Store links doesn't count here either */
+			$off      = class_exists( 'wp_easycart_store_links' ) && method_exists( 'wp_easycart_store_links', 'dismissed' ) ? wp_easycart_store_links::dismissed() : array();
+			$skip_own = '';
+			$ids      = array_filter( array_map( 'intval', isset( $off['product_pages'] ) ? (array) $off['product_pages'] : array() ) );
+			$posts    = array_filter( array_map( 'intval', isset( $off['unpublished'] ) ? (array) $off['unpublished'] : array() ) );
+			if ( $ids ) {
+				$skip_own .= ' AND ec_product.product_id NOT IN ( ' . implode( ',', $ids ) . ' )';
+			}
+			if ( $posts ) {
+				$skip_own .= ' AND ec_product.post_id NOT IN ( ' . implode( ',', $posts ) . ' )';
+			}
+			$names     = array_values( array_filter( array_map( 'strval', isset( $off['duplicates'] ) ? (array) $off['duplicates'] : array() ) ) );
+			$skip_name = $names ? $wpdb->prepare( ' AND wpl1.post_name NOT IN ( ' . implode( ',', array_fill( 0, count( $names ), '%s' ) ) . ' )', $names ) : ''; // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one %s per name.
+			return "( ec_product.activate_in_store = 1 AND ( ( ( ec_product.post_id = 0 OR NOT EXISTS ( SELECT 1 FROM {$wpdb->posts} wpl WHERE wpl.ID = ec_product.post_id AND wpl.post_type = 'ec_store' AND wpl.post_status = 'publish' ) )" . $skip_own . " ) OR EXISTS ( SELECT 1 FROM {$wpdb->posts} wpl1 INNER JOIN {$wpdb->posts} wpl2 ON wpl2.post_name = wpl1.post_name AND wpl2.ID <> wpl1.ID AND wpl2.post_type = 'ec_store' AND wpl2.post_status IN ( 'publish', 'private' ) AND ( wpl2.post_date > wpl1.post_date OR ( wpl2.post_date = wpl1.post_date AND wpl2.ID > wpl1.ID ) ) WHERE wpl1.ID = ec_product.post_id AND wpl1.post_name <> ''" . $skip_name . ' ) ) )';
+		}
+
+		/** With the Page problems filter on: what it means and where it is fixed ( 6.0.8 ). */
+		protected function print_page_problems_bar() {
+			$current = isset( $_GET['health_filter'] ) ? sanitize_key( wp_unslash( $_GET['health_filter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter in the address.
+			if ( 'page_problems' !== $current || ! class_exists( 'wp_easycart_store_links' ) ) {
+				return;
+			}
+			echo '<div class="ecv2-scope-bar ecv2-incomplete-reasons" role="note"><span class="ecv2-incomplete-reasons-lead"><span class="dashicons dashicons-admin-links" aria-hidden="true"></span>' . esc_html__( 'Shoppers can’t open these products’ pages. Point at the icon beside one to see why, or click it to fix it.', 'wp-easycart' ) . '</span><a class="ecv2-incomplete-reason" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-status&subpage=store-links' ) ) . '">' . esc_html__( 'Fix them all on Store links', 'wp-easycart' ) . '</a></div>';
+		}
+
+		/** With the Photo problems filter on: where they are fixed ( 6.0.8 ). */
+		protected function print_photo_problems_bar() {
+			$current = isset( $_GET['health_filter'] ) ? sanitize_key( wp_unslash( $_GET['health_filter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter in the address.
+			if ( 'photo_problems' !== $current || ! class_exists( 'wp_easycart_admin_product_photos' ) ) {
+				return;
+			}
+			echo '<div class="ecv2-scope-bar ecv2-incomplete-reasons" role="note"><span class="ecv2-incomplete-reasons-lead"><span class="dashicons dashicons-format-image" aria-hidden="true"></span>' . esc_html__( 'These products have a photo that needs you. Product photos shows what is wrong with each and fixes most in one click.', 'wp-easycart' ) . '</span><a class="ecv2-incomplete-reason" href="' . esc_url( wp_easycart_admin_product_photos::url() ) . '">' . esc_html__( 'Open Product photos', 'wp-easycart' ) . '</a></div>';
+		}
+
 		protected function print_incomplete_reasons() {
 			$current = isset( $_GET['health_filter'] ) ? sanitize_key( wp_unslash( $_GET['health_filter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter in the address.
 			$reasons = isset( $this->health_data['reasons'] ) && is_array( $this->health_data['reasons'] ) ? $this->health_data['reasons'] : array();
@@ -558,7 +654,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			/* Serve the cached counts unless the inputs that shape them ( low stock number, Square sync, the product types )
 			   changed. */
 			$cached = get_transient( self::HEALTH_TRANSIENT );
-			if ( is_array( $cached ) && isset( $cached['total'], $cached['_threshold'], $cached['_square'], $cached['types'], $cached['_types'], $cached['reasons'] ) && (int) $cached['_threshold'] === $low_stock_at && (int) $cached['_square'] === $square_sync && $cached['_types'] === $types_sig ) {
+			if ( is_array( $cached ) && isset( $cached['total'], $cached['_threshold'], $cached['_square'], $cached['types'], $cached['_types'], $cached['reasons'], $cached['page_problems'] ) && (int) $cached['_threshold'] === $low_stock_at && (int) $cached['_square'] === $square_sync && $cached['_types'] === $types_sig ) {
 				$this->health_data = $cached;
 				return;
 			}
@@ -611,6 +707,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				'reasons'      => $reasons,
 				'on_sale'      => (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_product WHERE list_price > 0 AND list_price > price" . $this->base_where() ), // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- base_where() is a fixed SQL fragment.
 				'square_synced' => $row ? (int) $row->square_synced : 0,
+				/* 6.0.8: switched-on products whose page shoppers can't open ( Store links ) */
+				'page_problems' => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_product WHERE ' . self::page_problem_sql() . $this->base_where() ), // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed SQL from page_problem_sql() and base_where().
 				/* 6.0.4: products per type, for the Product type filter's pills. */
 				'types'        => wp_easycart_admin_product_types::counts( $this->base_where() ),
 				'_threshold'   => $low_stock_at,
@@ -644,6 +742,65 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 		protected function get_data() {
 			parent::get_data();
 			$this->prime_variant_data();
+			$this->prime_page_problems();
+			$this->prime_photo_needs(); /* 6.0.8: the thumbnails' dots */
+		}
+
+		/**
+		 * 6.0.8: the products on this page whose page shoppers can't open ( page_problem_sql() ), product id => its store page, for the
+		 * flag beside the title ( wp_easycart_admin_store_links::row_flag_html() ).
+		 *
+		 * @var array
+		 */
+		private $page_problem_posts = array();
+
+		/**
+		 * 6.0.8: this page's products whose photos need a look ( product id => problem codes ), for the thumbnails' dots.
+		 *
+		 * @var array
+		 */
+		private $photo_needs = array();
+
+		/** One query for the page's rows ( 6.0.8, wp_easycart_admin_product_photo_check::needing() ). */
+		private function prime_photo_needs() {
+			$this->photo_needs = array();
+			if ( ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) {
+				return;
+			}
+			$ids = array();
+			foreach ( (array) $this->results as $row ) {
+				if ( ! empty( $row->product_id ) ) {
+					$ids[] = (int) $row->product_id;
+				}
+			}
+			$this->photo_needs = wp_easycart_admin_product_photo_check::needing( $ids );
+		}
+
+		/** One query for the page's rows ( 6.0.8 ). */
+		private function prime_page_problems() {
+			$this->page_problem_posts = array();
+			if ( ! class_exists( 'wp_easycart_admin_store_links' ) || ! method_exists( 'wp_easycart_admin_store_links', 'row_flag_html' ) || ! wp_easycart_admin_store_links::can_use_editor() ) {
+				return;
+			}
+			$ids = array();
+			foreach ( (array) $this->results as $row ) {
+				if ( ! empty( $row->product_id ) ) { /* page_problem_sql() keeps only switched-on products */
+					$ids[] = (int) $row->product_id;
+				}
+			}
+			$ids = array_values( array_unique( array_filter( $ids ) ) );
+			if ( empty( $ids ) ) {
+				return;
+			}
+			$rows = $this->wpdb->get_results( 'SELECT product_id, post_id FROM ec_product WHERE product_id IN ( ' . implode( ',', $ids ) . ' ) AND ' . self::page_problem_sql() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- (int)-cast ids and the fixed SQL of page_problem_sql().
+			foreach ( (array) $rows as $row ) {
+				$this->page_problem_posts[ (int) $row->product_id ] = (int) $row->post_id;
+			}
+			/* Their pages and meta in two queries ( each flag reads its page, its backlink and its old addresses ). */
+			$posts = array_values( array_filter( $this->page_problem_posts ) );
+			if ( $posts && function_exists( '_prime_post_caches' ) ) {
+				_prime_post_caches( $posts, false, true );
+			}
 		}
 
 		/**
@@ -710,6 +867,10 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 					return 'NOT ' . self::get_has_image_sql();
 				case 'zero_price':
 					return 'ec_product.price <= 0';
+				case 'page_problems':
+					return self::page_problem_sql();
+				case 'photo_problems':
+					return class_exists( 'wp_easycart_product_photo_scan' ) ? wp_easycart_product_photo_scan::product_sql() : '1 = 0'; /* 6.0.8: Diagnostics › Product photos */
 				case 'incomplete':
 					$where = "(ec_product.title = '' OR ec_product.title IS NULL OR ec_product.price <= 0 OR NOT " . self::get_has_image_sql() . " OR ec_product.description = '' OR ec_product.description IS NULL OR ec_product.short_description = '' OR ec_product.short_description IS NULL OR ec_product.model_number = '' OR ec_product.model_number IS NULL OR (SELECT COUNT(*) FROM ec_categoryitem WHERE ec_categoryitem.product_id = ec_product.product_id) = 0)";
 					if ( 'square' == get_option( 'ec_option_payment_process_method' ) && get_option( 'ec_option_square_auto_product_sync' ) ) {
@@ -813,6 +974,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 		protected function print_toolbar() {
 			$this->print_repair_banner();
 			$this->print_incomplete_reasons();
+			$this->print_page_problems_bar();
+			$this->print_photo_problems_bar();
 			if ( $this->catalog_scope ) {
 				$clear = remove_query_arg( array( $this->catalog_scope['param'], 'pagenum' ) );
 				echo '<div class="ecv2-scope-bar"><span class="ecv2-scope-chip"><span class="dashicons dashicons-filter"></span>' . esc_html( $this->catalog_scope['label'] )
@@ -1275,13 +1438,24 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			}
 
 			$image_nonce = wp_create_nonce( 'wp-easycart-ecv2-image-manager-' . $product_id );
-			echo '<div class="ecv2-image-wrap" data-product-id="' . esc_attr( $product_id ) . '" data-image-nonce="' . esc_attr( $image_nonce ) . '">';
+			/* 6.0.8: WP EasyCart PRO's camera button opens its Manage Images window; without one the thumbnail itself opens the
+			   Photos panel ( product-photo-check-v2.js ), so it is a button then. The dot: a photo needs a look. */
+			ob_start();
+			do_action( 'wp_easycart_admin_ecv2_product_image_edit_trigger', $product_id, 'table' );
+			$trigger = (string) ob_get_clean();
+			$panel   = '' === trim( $trigger ) && class_exists( 'wp_easycart_admin_product_photo_check' ) && wp_easycart_admin_product_photo_check::can_use();
+			/* translators: %s: product name */
+			$panel_attrs = $panel ? ' role="button" tabindex="0" aria-label="' . esc_attr( sprintf( __( 'Photos of %s', 'wp-easycart' ), wp_strip_all_tags( wp_unslash( (string) $result->title ) ) ) ) . '"' : '';
+			echo '<div class="ecv2-image-wrap' . ( $panel ? ' ecpc-opens' : '' ) . '" data-product-id="' . esc_attr( $product_id ) . '" data-image-nonce="' . esc_attr( $image_nonce ) . '"' . $panel_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $panel_attrs is built from esc_attr().
 			if ( $image_url ) {
 				echo '<img src="' . esc_url( $image_url ) . '" alt="" class="ecv2-product-thumb" loading="lazy" onerror="ecv2_image_error(this);" />';
 			} else {
 				echo '<div class="ecv2-product-thumb-placeholder"><span class="dashicons dashicons-format-image"></span></div>';
 			}
-			do_action( 'wp_easycart_admin_ecv2_product_image_edit_trigger', $product_id, 'table' );
+			echo $trigger; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the trigger's own markup ( WP EasyCart PRO escapes it ).
+			if ( isset( $this->photo_needs[ $product_id ] ) && class_exists( 'wp_easycart_admin_product_photo_check' ) ) {
+				echo wp_easycart_admin_product_photo_check::dot( $this->photo_needs[ $product_id ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- dot() escapes its words.
+			}
 			echo '</div>';
 		}
 
@@ -1292,6 +1466,10 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			$is_square = self::is_square_locked( $result );
 
 			echo '<div class="ecv2-product-title-wrap">';
+			$page_flag = isset( $this->page_problem_posts[ (int) $result->product_id ] ); /* 6.0.8: the name and its page flag on one line */
+			if ( $page_flag ) {
+				echo '<span class="ecsl2-titleline">';
+			}
 
 			if ( $is_square ) {
 				// Square logo inline with title + lock chip.
@@ -1303,6 +1481,11 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			} else {
 				echo '<span class="ecv2-product-title-text">';
 				echo esc_html( strip_tags( wp_unslash( $result->title ) ) );
+				echo '</span>';
+			}
+			/* 6.0.8: shoppers can't open its page: a flag that says why on hover, and shows the fix on a click ( Store links ). */
+			if ( $page_flag ) {
+				echo wp_easycart_admin_store_links::row_flag_html( (int) $result->product_id, $this->page_problem_posts[ (int) $result->product_id ], $edit_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 				echo '</span>';
 			}
 			/* 6.0.7: the seller's word for it, "eBook · 3 variations" ( D19 ); only for products made in the product builder. */
@@ -2560,7 +2743,19 @@ function ecv2_product_bulk_edit() {
 	if ( empty( $product_ids ) || empty( $changes ) ) {
 		wp_send_json_error( array( 'message' => __( 'No products or changes specified.', 'wp-easycart' ) ) );
 	}
-	
+
+	/**
+	 * Bulk Edit fields another plugin added ( wp_easycart_admin_product_list_bulk_edit_fields, 'extra' ) save here: the filter
+	 * answers the products it changed ( 6.0.8; WP EasyCart PRO's Product form ).
+	 *
+	 * @since 6.0.8
+	 *
+	 * @param int[] $handled     Products changed.
+	 * @param int[] $product_ids Products chosen.
+	 * @param array $changes     What was posted ( raw: each listener cleans its own keys ).
+	 */
+	$wpec_handled = array_map( 'intval', (array) apply_filters( 'wp_easycart_admin_product_bulk_edit_handled', array(), $product_ids, $changes ) );
+
 	$square_locked_fields = array( 'price', 'stock_quantity' );
 	$requested_square_fields = array();
 	if ( isset( $changes['price_mode'] ) && $changes['price_mode'] !== '' ) {
@@ -2654,6 +2849,12 @@ function ecv2_product_bulk_edit() {
 				wp_easycart_product_writer::updated( $pid );
 			} else {
 				do_action( 'wpeasycart_product_updated', $pid, (string) $wpdb->get_var( $wpdb->prepare( 'SELECT model_number FROM ec_product WHERE product_id = %d', $pid ) ) );
+			}
+		} elseif ( in_array( (int) $pid, $wpec_handled, true ) ) {
+			/* 6.0.8: changed only by a field another plugin added. */
+			$updated++;
+			if ( class_exists( 'wp_easycart_product_writer' ) ) {
+				wp_easycart_product_writer::updated( $pid );
 			}
 		}
 	}
@@ -4264,7 +4465,7 @@ if ( ! function_exists( 'ecv2_product_health_cache_clear' ) ) {
 	 * that write prices, stock, status, sale dates or text without firing one of those actions.
 	 */
 	function ecv2_product_health_cache_hooks() {
-		$actions = array( 'wp_easycart_product_updated', 'wpeasycart_product_updated', 'wpeasycart_product_added', 'wpeasycart_product_deleting', 'wpeasycart_product_deleted', 'wpeasycart_product_activated', 'wpeasycart_product_deactivated', 'wpeasycart_product_to_category_added', 'wpeasycart_product_to_category_deleted' );
+		$actions = array( 'wp_easycart_product_updated', 'wpeasycart_product_updated', 'wpeasycart_product_added', 'wpeasycart_product_deleting', 'wpeasycart_product_deleted', 'wpeasycart_product_activated', 'wpeasycart_product_deactivated', 'wpeasycart_product_to_category_added', 'wpeasycart_product_to_category_deleted', 'wp_easycart_store_links_fixed', 'wp_easycart_store_links_dismissed' /* 6.0.8: Page problems */ );
 		foreach ( $actions as $action ) {
 			add_action( $action, 'ecv2_product_health_cache_clear' );
 		}

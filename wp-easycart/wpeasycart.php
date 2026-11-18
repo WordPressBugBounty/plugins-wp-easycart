@@ -4,7 +4,7 @@
  * Plugin URI: http://www.wpeasycart.com
  * Description: The WordPress Shopping Cart by WP EasyCart is a simple eCommerce solution that installs into new or existing WordPress blogs. Customers purchase directly from your store! Get a full ecommerce platform in WordPress! Sell products, downloadable goods, gift cards, clothing and more! Now with WordPress, the powerful features are still very easy to administrate! If you have any questions, please view our website at <a href="http://www.wpeasycart.com" target="_blank">WP EasyCart</a>.
 
- * Version: 6.0.7
+ * Version: 6.0.8
  * Requires at least: 6.5
  * Requires PHP: 7.3
  * Author: WP EasyCart
@@ -19,7 +19,7 @@
  * This program is free to download and install and sell with PayPal. Although we offer a ton of FREE features, some of the more advanced features and payment options requires the purchase of our professional shopping cart admin plugin. Professional features include alternate third party gateways, live payment gateways, coupons, promotions, advanced product features, and much more!
  *
  * @package wpeasycart
- * @version 6.0.7
+ * @version 6.0.8
  * @author WP EasyCart <sales@wpeasycart.com>
  * @copyright Copyright (c) 2012, WP EasyCart
  * @link http://www.wpeasycart.com
@@ -28,9 +28,9 @@
 define( 'EC_PUGIN_NAME', 'WP EasyCart' );
 define( 'EC_PLUGIN_DIRECTORY', __DIR__ );
 define( 'EC_PLUGIN_DATA_DIRECTORY', __DIR__ . '-data' );
-define( 'EC_CURRENT_VERSION', '6_0_7' );
+define( 'EC_CURRENT_VERSION', '6_0_8' );
 define( 'EC_CURRENT_DB', '1_30' );/* Backwards Compatibility */
-define( 'EC_UPGRADE_DB', '139' );
+define( 'EC_UPGRADE_DB', '155' );
 
 /*
  * Gateway notifications ( webhooks ): Square ( 6.0.1 ), PayPal ( 6.0.2 ).
@@ -1410,7 +1410,7 @@ function wpeasycart_update_check() {
 		$wpoptions->add_options();
 		wp_easycart_language()->update_language_data();
 		update_option( 'ec_option_wpoptions_version', EC_CURRENT_VERSION );
-		update_option( 'ec_option_language_sections_rev', '6.0.7-cafe-hours' );
+		update_option( 'ec_option_language_sections_rev', '6.0.8-bookings-waitlist' );
 		/* 6.0.2: a store that chose to share usage data before sending came back queues its setup once ( catch_up() ). 6.0.3: an
 		   update event with a fresh check-in ( not on a first install, which has no version before ). */
 		add_option( 'wp_easycart_installed_at', 0, '', false ); /* 0: installed before 6.0.3 recorded it */
@@ -1420,7 +1420,7 @@ function wpeasycart_update_check() {
 				wp_easycart_admin_tracking::instance()->updated( $ec_tracking_from, EC_CURRENT_VERSION );
 			}
 		}
-	} else if ( '6.0.7-cafe-hours' != get_option( 'ec_option_language_sections_rev' ) ) {
+	} else if ( '6.0.8-bookings-waitlist' != get_option( 'ec_option_language_sections_rev' ) ) {
 		/* 6.0.2: new phrases reach stores that already merged a 6.0.2 build: the one-page checkout's ( cart_onepage ), then
 		   the order payments ones ( documents: pay_paid_label, pay_balance_label, account_pay_balance ), then the Elementor
 		   upgrade's: the sections elementor_templates, elementor_product, elementor_product_info, elementor_shop,
@@ -1492,11 +1492,17 @@ function wpeasycart_update_check() {
 		   account_navigation_payment_methods_page; account_subscriptions: payment_methods_*, 6.0.6 ), then the Shipping line of the details step before a rate
 		   is chosen ( cart_totals: cart_totals_shipping_next_step, 6.0.7 ), then the preorder note when no pickup day is open
 		   ( cart_payment_information: preorder_no_dates, 6.0.7 ), then deposits ( documents:
-		   pay_deposit_label, account_pay_deposit, 6.0.7 ).
+		   pay_deposit_label, account_pay_deposit, 6.0.7 ), then the pickup locations' ( ec_errors pickup_location_*, cart_payment_information
+		   pickup_location_at, product_details store_select_lacks / _remove / _keep / _closed / _none_cart / _none, 6.0.8 ), then the
+		   refund email's ( documents refund_*, 6.0.8 ), then bookings ( the section booking, 6.0.8 ), then the product forms' ( ec_errors
+		   product_form_unavailable, add_to_cart_refused, 6.0.8 ), then the restaurant locations' ( cart_payment_information
+		   pickup_ready_about, pickup_location_confirm / _yes, product_details store_select_open_ready / _opens / _closed_now / _order_here, 6.0.8 ), then the booking
+		   requests' and booking emails' ( booking request_*, status_approved / _expired, email_*, pay_waiting, 6.0.8 ), then the booking
+		   changes' ( booking policy_*, allows_*, action_*, cancel_*, move_*, account_*, status_done / _no_show, email_intro_cancelled_you / _session, email_refund_*, 6.0.8 ), then the passes' ( booking pass_*, member_* ), then the waitlists' ( booking waitlist_*, email_waitlist_* ).
 		   Missing sections and keys are added; an existing phrase changes only while it still reads as the English copy ( or a
 		   translation that lost a [token] ), so a store's own wording stays. */
 		wp_easycart_language()->update_language_data();
-		update_option( 'ec_option_language_sections_rev', '6.0.7-cafe-hours' );
+		update_option( 'ec_option_language_sections_rev', '6.0.8-bookings-waitlist' );
 	}
 
 	/* 6.0.4: under WP-CLI too, so the first wp command after wp plugin update brings the tables up to date, as opening wp-admin does. */
@@ -2388,6 +2394,29 @@ function ec_js_loader_v3() {
 	}
 }
 
+if ( ! function_exists( 'wp_easycart_load_cart_js_late' ) ) {
+	/**
+	 * The cart's and account's gateway scripts ( wp_easycart_load_cart_js() ) for a cart or account shortcode drawn where the page
+	 * scan ( wp_easycart_check_for_shortcode(): a queried post's content ) never looked: a widget, a mini cart or popup, a theme
+	 * template, a page builder that keeps its content in meta. The cart arrived without Stripe.js and its wallet button threw
+	 * "Stripe is not defined" ( #911 ). Called by load_ec_cart() and load_ec_account(): before wp_enqueue_scripts it hooks the loader,
+	 * after it enqueues the scripts now, which WordPress prints in the footer ( the AJAX-drawn cart asks for itself after the page
+	 * loaded ). Nothing when they are queued already, in wp-admin, AJAX or REST requests.
+	 *
+	 * @since 6.0.8
+	 */
+	function wp_easycart_load_cart_js_late() {
+		if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || wp_script_is( 'payment_jquery_js', 'enqueued' ) ) {
+			return;
+		}
+		if ( did_action( 'wp_enqueue_scripts' ) ) {
+			wp_easycart_load_cart_js();
+		} else if ( false === has_action( 'wp_enqueue_scripts', 'wp_easycart_load_cart_js' ) ) {
+			add_action( 'wp_enqueue_scripts', 'wp_easycart_load_cart_js' );
+		}
+	}
+}
+
 function wp_easycart_load_cart_js() {
 	if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/theme/' . get_option( 'ec_option_base_theme' ) . '/jquery.payment.min.js' ) ) {
 		wp_enqueue_script( 'payment_jquery_js', plugins_url( 'wp-easycart-data/design/theme/' . get_option( 'ec_option_base_theme' ) . '/jquery.payment.min.js', EC_PLUGIN_DATA_DIRECTORY ), array( 'jquery' ), EC_CURRENT_VERSION, false );
@@ -2676,10 +2705,12 @@ function ec_load_js() {
 	$ajax_array = array(
 		'ga4_id' => esc_attr( get_option( 'ec_option_google_ga4_property_id' ) ),
 		'ga4_conv_id' => esc_attr( get_option( 'ec_option_google_adwords_tag_id' ) ),
+		/* 6.0.8: "Send events through Google Tag Manager": the container loads GA4, so ec-store.js never loads Google's tag for it. */
+		'ga4_tag_manager' => get_option( 'ec_option_google_ga4_tag_manager' ) ? '1' : '0',
 		'ga4_currency' => wp_easycart_base_currency_code(), /* 6.0.2: GA4 amounts are in the base currency, never the shopper's display currency */
 		'ajax_url' => ( ( isset( $_SERVER['HTTPS'] ) && 'on' == $_SERVER["HTTPS"] ) ? $https_link : admin_url( 'admin-ajax.php' ) ),
 		'current_language' => $current_language,
-		'location_id' => (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location,
+		'location_id' => class_exists( 'wp_easycart_locations' ) ? wp_easycart_locations::chosen_open_id() : (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location, /* 6.0.8: a closed location reads as none, so the store's location picker asks again */
 		/* 6.0.2: Google consent mode ( Settings › Integrations › Cookie consent ); ec-store.js asks the WP Consent API itself when it can. */
 		'consent_mode' => class_exists( 'wp_easycart_consent' ) ? wp_easycart_consent::mode() : ( ( 'wp_consent_api' === get_option( 'ec_option_marketing_consent', 'off' ) ) ? 'wp_consent_api' : 'off' ),
 		'consent_marketing' => ( ! function_exists( 'wp_easycart_has_marketing_consent' ) || wp_easycart_has_marketing_consent( 'marketing' ) ) ? '1' : '0',
@@ -2694,6 +2725,7 @@ function ec_load_js() {
 		/* 6.0.5 ( issue #473 ): the store's own add to cart link, where a background add goes when its answer can't be read
 		   ( ec-store.js wpeasycart_add_to_cart_fallback(): the model number and quantity are added to it ). */
 		'add_to_cart_url' => esc_url_raw( wpeasycart_links()->get_cart_page( '', array( 'ec_action' => 'addtocart' ) ) ),
+		'photo_frame'     => apply_filters( 'wp_easycart_product_page_one_frame', true ) ? '1' : '0', /* 6.0.8: the product page's one frame ( ec-store.js wpeasycart_photo_frame() ) */
 		/* 6.0.4: what the one-page checkout's and the account page's veil says ( ec-store.js wpeasycart_checkout_veil() ). */
 		'checkout_text' => array(
 			'loading'     => wp_easycart_checkout_wait_text( 'loading' ),
@@ -2860,6 +2892,7 @@ function ec_show_facebook_meta( $model_number ) {
 	$prod_title       = wp_strip_all_tags( stripslashes( (string) $product['title'] ) );
 	$prod_description = class_exists( 'wp_easycart_product_schema' ) ? wp_easycart_product_schema::row_description( $product, 300 ) : wp_strip_all_tags( (string) $product['seo_description'] );
 	$prod_image       = class_exists( 'wp_easycart_product_schema' ) ? wp_easycart_product_schema::row_image() : '';
+	$prod_image       = ( '' !== $prod_image ) ? wp_easycart_product_photos::src( $prod_image, 'share' ) : ''; /* 6.0.8: 1200px or more for link previews */
 	$prod_url         = ( ! get_option( 'ec_option_use_old_linking_style' ) && ! empty( $product['post_id'] ) && get_permalink( (int) $product['post_id'] ) ) ? get_permalink( (int) $product['post_id'] ) : ec_curPageURL();
 
 	echo "\n";
@@ -3069,6 +3102,11 @@ function load_ec_cart( $atts ) {
 		$GLOBALS['ec_cart_data']->save_session_to_db();
 	}
 
+	/* 6.0.8 ( #911 ): the gateway scripts, where the page scan did not find this shortcode ( a widget, a mini cart, a template ). */
+	if ( function_exists( 'wp_easycart_load_cart_js_late' ) ) {
+		wp_easycart_load_cart_js_late();
+	}
+
 	ob_start();
 	/* 6.0.2: a pay link ( ec_page=invoice ) is a page of its own with no cart in it, so it renders here whether or not the
 	   cart is drawn by AJAX. The dynamic cart ( one-page checkout, cache prevention ) had no route for it: the link showed the
@@ -3146,7 +3184,7 @@ function wp_easycart_dynamic_cart_display( $language = 'NONE' ) {
 	$cart_page .= ( ( isset( $_GET['PID'] ) && sanitize_text_field( $_GET['PID'] ) != '' ) ? '-paypal-' . preg_replace( "/[^A-Za-z0-9\-]/", '', sanitize_text_field( $_GET['PID'] ) ) . '-' . preg_replace( "/[^A-Za-z0-9\-]/", '', sanitize_text_field( $_GET['PYID'] ) ) : '' );
 	$cart_page .= ( ( isset( $_GET['OID'] ) && sanitize_text_field( $_GET['OID'] ) != '' ) ? '-paypal-' . preg_replace( "/[^A-Z0-9]/", '', sanitize_text_field( $_GET['OID'] ) ) . '-' . preg_replace( "/[^A-Z0-9]/", '', sanitize_text_field( $_GET['PYID'] ) ) : '' );
 	$cart_page .= ( ( $cart_page == 5 ) ? '-sub-' . esc_attr( $product_id ) : '' );
-	$error_codes = apply_filters( 'wpeasycart_valid_cart_errors', array( "email_exists", "login_failed", "3dsecure_failed", "manualbill_failed", "thirdparty_failed", "payment_failed", "card_error", "already_subscribed", "not_activated", "subscription_not_found", "user_insert_error", "subscription_added_failed", "subscription_failed", "invalid_address", "session_expired", "invalid_vat_number", "stock_invalid", "ideal-pending", "shipping_method", "invalid_cart_shipping", /* 6.0.2: the checkout's newer checks, or a failed Place order came back with no reason */ "invalid_checkout", "minimum_order", "preorder_pickup", "restaurant_closed", "protection_blocked", "protection_paused", "protection_check", "protection_page", "checkout_fields", "po_number", "invalid_nonce", /* 6.0.4: an earlier request is still completing the same payment */ 'payment_processing', /* 6.0.4: the order's gift card could not be redeemed */ 'giftcard_failed' ) );
+	$error_codes = apply_filters( 'wpeasycart_valid_cart_errors', array( "email_exists", "login_failed", "3dsecure_failed", "manualbill_failed", "thirdparty_failed", "payment_failed", "card_error", "already_subscribed", "not_activated", "subscription_not_found", "user_insert_error", "subscription_added_failed", "subscription_failed", "invalid_address", "session_expired", "invalid_vat_number", "stock_invalid", "ideal-pending", "shipping_method", "invalid_cart_shipping", /* 6.0.2: the checkout's newer checks, or a failed Place order came back with no reason */ "invalid_checkout", "minimum_order", "preorder_pickup", "restaurant_closed", /* 6.0.8: a restaurant pickup time that has passed */ 'restaurant_time', /* 6.0.8: the kitchen is paused ( a later time only ) */ 'restaurant_paused', /* 6.0.8: orders per pickup slot */ 'restaurant_full', 'restaurant_slot_full', /* 6.0.8: an item sold out where the order is picked up */ 'sold_out_here', "protection_blocked", "protection_paused", "protection_check", "protection_page", "checkout_fields", "po_number", "invalid_nonce", /* 6.0.4: an earlier request is still completing the same payment */ 'payment_processing', /* 6.0.4: the order's gift card could not be redeemed */ 'giftcard_failed', /* 6.0.8: the pickup location ( wp_easycart_locations ) */ 'pickup_location', 'pickup_location_missing', 'pickup_location_closed', 'pickup_location_none', /* 6.0.8: no carrier priced the address */ 'live_rate_missing' ) );
 	/* 6.0.2: the notice to show; the forms sent back with an invalid security token name it as cart_error. */
 	$wpec_dyn_error = '';
 	if ( isset( $_GET['ec_cart_error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a notice to show; nothing is changed.
@@ -3314,6 +3352,11 @@ function load_ec_account( $atts ) {
 		$GLOBALS['ec_cart_data']->save_session_to_db( );
 	}
 
+	/* 6.0.8 ( #911 ): the gateway scripts ( subscription card updates, Payment methods ) where the page scan did not find this shortcode. */
+	if ( function_exists( 'wp_easycart_load_cart_js_late' ) ) {
+		wp_easycart_load_cart_js_late();
+	}
+
 	/* 6.0.4: the withdrawal page ( ec_page=withdrawal ) and the guest order lookup ( ec_page=order_lookup ) for a store without a
 	   withdrawal page of its own; neither needs an account. */
 	if ( class_exists( 'wp_easycart_withdrawals' ) ) {
@@ -3477,7 +3520,7 @@ function load_ec_account_register( $atts ) {
 
 function wp_easycart_dynamic_account_display( $language = 'NONE', $force_page = false, $shortcode_atts = array() ) {
 	$account_page = '';
-	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details', 'downloads', 'payment_methods' ); /* 6.0.6: downloads, payment_methods */
+	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details', 'downloads', 'payment_methods', 'bookings' ); /* 6.0.6: downloads, payment_methods; 6.0.8: bookings */
 	if ( $force_page ) {
 		$account_page = sanitize_key( $force_page );
 	} else if ( isset( $_GET['ec_page'] ) && in_array( $_GET['ec_page'], $pages ) ) {
@@ -3515,7 +3558,7 @@ function wp_easycart_dynamic_account_display( $language = 'NONE', $force_page = 
 	$wpec_account_view = (string) strtok( $account_page, '-' );
 	if ( in_array( $wpec_account_view, array( 'order_details', 'subscription_details' ), true ) ) {
 		$wpec_account_shape = 'cart';
-	} else if ( in_array( $wpec_account_view, array( 'orders', 'subscriptions', 'subscription', 'downloads', 'payment_methods' ), true ) ) {
+	} else if ( in_array( $wpec_account_view, array( 'orders', 'subscriptions', 'subscription', 'downloads', 'payment_methods', 'bookings' ), true ) ) {
 		$wpec_account_shape = 'list';
 	} else {
 		$wpec_account_shape = 'form';
@@ -4027,6 +4070,7 @@ if ( ! function_exists( 'wp_easycart_cart_state' ) ) {
 		$state['count']            = (int) $cart->total_items;
 		$state['subtotal_display'] = wp_easycart_cart_state_text( $GLOBALS['currency']->get_currency_display( $cart->subtotal ) );
 		if ( isset( $cart->cart ) && is_array( $cart->cart ) ) {
+			wp_easycart_product_photos::prime_lines( $cart->cart ); /* 6.0.8: the menu and side carts show 56px photos */
 			foreach ( $cart->cart as $item ) {
 				$is_deconetwork   = ! empty( $item->is_deconetwork );
 				$title            = ( $is_deconetwork && isset( $item->deconetwork_name ) ) ? $item->deconetwork_name : $item->title;
@@ -4036,7 +4080,7 @@ if ( ! function_exists( 'wp_easycart_cart_state' ) ) {
 					'quantity'      => (int) $item->quantity,
 					'price_display' => wp_easycart_cart_state_text( $GLOBALS['currency']->get_currency_display( $unit_price ) ),
 					'link'          => esc_url_raw( $item->get_title_link() ),
-					'image'         => esc_url_raw( $item->get_image_url() ),
+					'image'         => esc_url_raw( wp_easycart_product_photos::src( $item->get_image_url(), 'mini' ) ),
 					'cartitem_id'   => (int) $item->cartitem_id,
 					'product_id'    => (int) $item->product_id,
 				);
@@ -5944,6 +5988,29 @@ function ec_ajax_add_to_cart_complete() {
 	/* 6.0.2: whether this request put anything in the cart. False when the add was refused ( an option or file rule, the
 	 * stock limit ) or never ran: the storefront then posts the form as usual, so the shopper sees the store's own message. */
 	$cart_arr[0]['added'] = ( function_exists( 'wp_easycart_cart_item_added_last' ) ) ? is_array( $item_added ) : true;
+	/* 6.0.8: refused by wp_easycart_add_to_cart_check ( a product form's answers ): the page says why without posting the form again
+	 * ( wpeasycart_add_to_cart_refused() in ec-store.js ). fields: field id => message; html: the form drawn again with its errors. */
+	if ( class_exists( 'ec_cartpage' ) && ec_cartpage::$add_to_cart_refusal instanceof WP_Error ) {
+		$refusal_data = ec_cartpage::$add_to_cart_refusal->get_error_data();
+		$cart_arr[0]['added'] = false;
+		$cart_arr[0]['refused'] = array(
+			'code'    => (string) ec_cartpage::$add_to_cart_refusal->get_error_code(),
+			'message' => (string) ec_cartpage::$add_to_cart_refusal->get_error_message(),
+			'fields'  => ( is_array( $refusal_data ) && isset( $refusal_data['fields'] ) && is_array( $refusal_data['fields'] ) ) ? $refusal_data['fields'] : (object) array(),
+			'html'    => ( is_array( $refusal_data ) && isset( $refusal_data['html'] ) ) ? (string) $refusal_data['html'] : '',
+		);
+	}
+	/* 6.0.8: the save changed a cart line in place ( a product form's answers ): the page goes to the cart ( redirect ). */
+	if ( class_exists( 'ec_cartpage' ) && ec_cartpage::$add_to_cart_updated > 0 ) {
+		$cart_arr[0]['added']    = false;
+		$cart_arr[0]['updated']  = (int) ec_cartpage::$add_to_cart_updated;
+		$cart_arr[0]['redirect'] = esc_url_raw( add_query_arg( 'ec_cart_success', 'form_updated', wpeasycart_links()->get_cart_page() ) );
+	}
+	/* 6.0.8: why a booking was not added ( the picker shows it where the time was chosen ). */
+	if ( class_exists( 'wp_easycart_booking_cart' ) && null !== wp_easycart_booking_cart::refusal_answer() ) {
+		$cart_arr[0]['added']         = false;
+		$cart_arr[0]['booking_error'] = wp_easycart_booking_cart::refusal_answer();
+	}
 	while ( ob_get_level() > $wpec_ob_level ) {
 		ob_end_clean();
 	}
@@ -7659,10 +7726,25 @@ function ec_ajax_update_billing_address_type() {
 		$GLOBALS['ec_cart_data']->cart_data->billing_country = $GLOBALS['ec_cart_data']->cart_data->shipping_country;
 		$GLOBALS['ec_cart_data']->cart_data->billing_phone = $GLOBALS['ec_cart_data']->cart_data->shipping_phone;
 	}
+	/* 6.0.8 ( Matt: a booking store's one-page checkout added Washington's tax only at Place order, which then stopped with "Your order
+	   total has changed" ): a page with no shipping address ( nothing ships, or it ships to the billing address: billing_only ) works out
+	   tax, fees and rates from the session's shipping address, which only ec_ajax_save_checkout_info() filled from the billing address,
+	   at Place order. This save, as the shopper types, now does the same. */
+	if ( ! empty( $_POST['billing_only'] ) && 'true' == $GLOBALS['ec_cart_data']->cart_data->shipping_selector ) {
+		$GLOBALS['ec_cart_data']->cart_data->shipping_selector = '';
+		foreach ( array( 'first_name', 'last_name', 'company_name', 'address_line_1', 'address_line_2', 'city', 'state', 'zip', 'country', 'phone' ) as $wpec_address_key ) {
+			$GLOBALS['ec_cart_data']->cart_data->{ 'shipping_' . $wpec_address_key } = $GLOBALS['ec_cart_data']->cart_data->{ 'billing_' . $wpec_address_key };
+		}
+	}
 	$GLOBALS['ec_cart_data']->save_session_to_db();
 	wp_easycart_cache::cart_changed();
 	do_action( 'wpeasycart_cart_updated' );
 
+	/* 6.0.8: the save as the shopper types asks for the cart's totals ( totals=1, ec_update_billing_address_display() ) and the page
+	   draws them; Place order's own save ( wpeasycart_onepage_billing_request() ) asks for nothing and gets nothing, as before. */
+	if ( ! empty( $_POST['totals'] ) ) {
+		echo wp_json_encode( array( 'cart_data' => ec_get_cart_data() ) );
+	}
 	die();
 }
 
@@ -8397,7 +8479,7 @@ if ( ! function_exists( 'wp_easycart_stripe_refund_log' ) ) {
 		);
 		$log_id = (int) $wpdb->insert_id;
 		if ( ! $log_id ) {
-			return;
+			return 0;
 		}
 		$meta = array(
 			'refunded_amount'  => round( (float) $amount, 2 ),
@@ -8432,6 +8514,7 @@ if ( ! function_exists( 'wp_easycart_stripe_refund_log' ) ) {
 				)
 			);
 		}
+		return $log_id; /* 6.0.8: the refund email names this refund */
 	}
 }
 
@@ -8470,7 +8553,7 @@ if ( ! function_exists( 'wp_easycart_stripe_charge_refunded' ) ) {
 		$status    = ( $new_total >= $basis - 0.004 ) ? 16 : 17;
 		$wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET orderstatus_id = %d, refund_total = %s WHERE order_id = %d', $status, $new_total, $order_id ) );
 		/* Written before the status hook: the Reports ledger records the refund on that hook, against this payment. */
-		wp_easycart_stripe_refund_log( $order_id, 16 === $status, $amount, $charge, (int) $payment['id'] );
+		$refund_log_id = wp_easycart_stripe_refund_log( $order_id, 16 === $status, $amount, $charge, (int) $payment['id'] );
 		if ( $previous !== $status ) {
 			do_action( 'wpeasycart_order_status_update', $order_id, $status, $previous );
 		}
@@ -8484,7 +8567,7 @@ if ( ! function_exists( 'wp_easycart_stripe_charge_refunded' ) ) {
 			$order_row = $db_admin->get_order_row_admin( $order_id );
 			if ( $order_row ) {
 				$order_display = new ec_orderdisplay( $order_row, true, true );
-				$order_display->send_refund_email();
+				$order_display->send_refund_email( false, array( 'refund' => (int) $refund_log_id ) );
 			}
 		}
 		do_action( 'wpeasycart_stripe_webhook_order_refunded', $order_id );
@@ -11467,6 +11550,9 @@ function wp_easycart_summary_lines( $cart, $copy = 'desktop', $edit = null ) {
 	 * @param ec_cart $cart The cart.
 	 */
 	$wpec_summary_edit = ( false === $edit ) ? false : (bool) apply_filters( 'wp_easycart_onepage_summary_editable', (bool) get_option( 'ec_option_onepage_checkout_quantity_adjust_on' ), $cart );
+	if ( class_exists( 'wp_easycart_product_photos' ) ) {
+		wp_easycart_product_photos::prime_lines( $cart->cart ); /* 6.0.8: one lookup for every line's photo */
+	}
 	foreach ( array_values( $cart->cart ) as $cartitem_index => $cartitem ) {
 		include $file;
 	}
@@ -11618,6 +11704,9 @@ function ec_get_cart_data( $args = array() ) {
 		"grand_total_amt" => round( $order_totals->get_converted_grand_total(), 2 ),
 		'fees' => array(),
 	);
+	if ( class_exists( 'wp_easycart_booking_deposits' ) ) {
+		$order_totals_array = array_merge( $order_totals_array, wp_easycart_booking_deposits::answer( $order_totals ) ); /* 6.0.8: a booking's deposit, the rest paid later */
+	}
 	/* 6.0.7: the totals the cart page and the details step show without shipping ( "Hide rates until an address is entered" ); the page
 	   uses them where it drew its totals that way. Never what is charged. */
 	if ( class_exists( 'wp_easycart_shipping_wait' ) ) {
@@ -11719,7 +11808,7 @@ function ec_ajax_get_dynamic_account_page() {
 		die();
 	}
 
-	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details', 'downloads', 'payment_methods' ); /* 6.0.6: downloads, payment_methods */
+	$pages = array( 'forgot_password', 'reset_password', 'register', 'billing_information', 'shipping_information', 'personal_information', 'password', 'orders', 'order_details', 'subscription', 'subscriptions', 'subscription_details', 'downloads', 'payment_methods', 'bookings' ); /* 6.0.6: downloads, payment_methods; 6.0.8: bookings */
 	if ( sanitize_text_field( $_POST['account_page'] ) != '' && !in_array( sanitize_text_field( $_POST['account_page'] ), $pages ) && substr( sanitize_text_field( $_POST['account_page'] ), 0, 13 ) != 'order_details' && substr( sanitize_text_field( $_POST['account_page'] ), 0, 20 ) != 'subscription_details' && substr( sanitize_text_field( $_POST['account_page'] ), 0, 14 ) != 'reset_password' ) {
 		$account_page = '';
 	} else {
@@ -11743,34 +11832,70 @@ function ec_ajax_get_dynamic_account_page() {
 	die();
 }
 
+/**
+ * 6.0.8: what a pickup list was opened for: the cart ( type cart: the checkout's location ), a product ( product_id ), or the
+ * whole store. The list's answer, its search and its choice all keep it ( before, a refused browser position or a search
+ * listed every location, also at checkout ).
+ *
+ * @return array product_id, type ( 'cart' | '' ).
+ */
+function wp_easycart_location_posted_context() {
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- every caller checks the wp-easycart-location nonce first.
+	$type       = ( isset( $_POST['type'] ) && 'cart' === sanitize_key( wp_unslash( $_POST['type'] ) ) ) ? 'cart' : '';
+	$product_id = ( '' === $type && isset( $_POST['product_id'] ) ) ? (int) $_POST['product_id'] : 0;
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+	return array(
+		'product_id' => max( 0, $product_id ),
+		'type'       => $type,
+	);
+}
+
+/**
+ * 6.0.8: the pickup list's answer: the locations as HTML, and what the list says when there are none.
+ *
+ * @param object[] $locations Rows.
+ * @param array    $context   wp_easycart_location_posted_context().
+ */
+function wp_easycart_location_list_answer( $locations, $context ) {
+	if ( 'cart' === $context['type'] ) {
+		$empty = wp_easycart_language()->get_text( 'product_details', 'store_select_none_cart' );
+	} elseif ( $context['product_id'] ) {
+		$empty = wp_easycart_language()->get_text( 'product_details', 'product_unavailable_all_locations' );
+	} else {
+		$empty = wp_easycart_language()->get_text( 'product_details', 'store_select_none' );
+	}
+	wp_send_json_success(
+		array(
+			'locations' => wp_easycart_get_locations_response( $locations ),
+			'empty'     => wp_strip_all_tags( (string) $empty ),
+		)
+	);
+}
+
 add_action( 'wp_ajax_ec_ajax_location_find_by_geo', 'ec_ajax_location_find_by_geo' );
 add_action( 'wp_ajax_nopriv_ec_ajax_location_find_by_geo', 'ec_ajax_location_find_by_geo' );
 function ec_ajax_location_find_by_geo() {
-	if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'wp-easycart-location' ) ) {
+	if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp-easycart-location' ) ) {
 		die();
 	}
-	$ecdb = new ec_db();
-	$product_id = ( isset( $_POST['product_id'] ) ) ? (int) $_POST['product_id'] : false;
-	$type = ( isset( $_POST['type'] ) && 'cart' == $_POST['type'] ) ? 'cart' : false;
-	if ( ! isset( $_POST['lat'] ) || ! isset( $_POST['long'] ) ) {
-		$locations = $ecdb->get_locations_by_geo( false, false, $product_id, $type );
-	} else {
-		$target_lat = filter_var( $_POST['lat'], FILTER_VALIDATE_FLOAT );
-		$target_long = filter_var( $_POST['long'], FILTER_VALIDATE_FLOAT );
-		if ( $target_lat === false || $target_long === false || ! is_numeric( $_POST['lat'] ) || ! is_numeric( $_POST['long'] ) || $target_lat < -90.0 || $target_lat > 90.0 || $target_long < -180.0 || $target_long > 180.0 ) {
-			$locations = $ecdb->get_locations_by_geo( false, false, $product_id, $type );
-		} else {
-			$locations = $ecdb->get_locations_by_geo( $target_lat, $target_long, $product_id, $type );
+	$context = wp_easycart_location_posted_context();
+	$lat     = null;
+	$long    = null;
+	if ( isset( $_POST['lat'], $_POST['long'] ) && is_numeric( $_POST['lat'] ) && is_numeric( $_POST['long'] ) ) {
+		$target_lat  = filter_var( wp_unslash( $_POST['lat'] ), FILTER_VALIDATE_FLOAT );
+		$target_long = filter_var( wp_unslash( $_POST['long'] ), FILTER_VALIDATE_FLOAT );
+		if ( false !== $target_lat && false !== $target_long && $target_lat >= -90.0 && $target_lat <= 90.0 && $target_long >= -180.0 && $target_long <= 180.0 ) {
+			$lat  = $target_lat;
+			$long = $target_long;
 		}
 	}
-	$return_locations = wp_easycart_get_locations_response( $locations );
-	wp_send_json_success( array( 'locations' => $return_locations ) );
+	wp_easycart_location_list_answer( wp_easycart_locations::find( $lat, $long, $context['product_id'], $context['type'] ), $context );
 }
 
 add_action( 'wp_ajax_ec_ajax_location_search', 'ec_ajax_location_search' );
 add_action( 'wp_ajax_nopriv_ec_ajax_location_search', 'ec_ajax_location_search' );
 function ec_ajax_location_search() {
-	if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'wp-easycart-location' ) ) {
+	if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp-easycart-location' ) ) {
 		die();
 	}
 	if ( ! isset( $_POST['search'] ) ) {
@@ -11779,40 +11904,64 @@ function ec_ajax_location_search() {
 	if ( ! get_option( 'ec_option_pickup_location_google_site_key' ) || '' == get_option( 'ec_option_pickup_location_google_site_key' ) ) {
 		wp_send_json_error( array( 'message' => 'invalid-request' ) );
 	}
-	$ecdb = new ec_db();
-	$search_term = sanitize_text_field( $_POST['search'] );
-	$lat_long = wp_easycart_get_location_geocode( $search_term );
+	$context  = wp_easycart_location_posted_context();
+	$lat_long = wp_easycart_get_location_geocode( sanitize_text_field( wp_unslash( $_POST['search'] ) ) );
 	if ( false === $lat_long || ! is_array( $lat_long ) || ! isset( $lat_long['lat'] ) || ! isset( $lat_long['long'] ) ) {
-		$locations = $ecdb->get_locations_by_geo( false, false );
+		$locations = wp_easycart_locations::find( null, null, $context['product_id'], $context['type'] );
 	} else {
-		$locations = $ecdb->get_locations_by_geo( $lat_long['lat'], $lat_long['long'] );
+		$locations = wp_easycart_locations::find( (float) $lat_long['lat'], (float) $lat_long['long'], $context['product_id'], $context['type'] );
 	}
-	$return_locations = wp_easycart_get_locations_response( $locations );
-	wp_send_json_success( array( 'locations' => $return_locations ) );
+	wp_easycart_location_list_answer( $locations, $context );
 }
 
 add_action( 'wp_ajax_ec_ajax_location_set_selected', 'ec_ajax_location_set_selected' );
 add_action( 'wp_ajax_nopriv_ec_ajax_location_set_selected', 'ec_ajax_location_set_selected' );
+/**
+ * The shopper chose a pickup location. 6.0.8: never a closed location; and when it lacks items in the cart ( the preorder
+ * items, or every item while shoppers choose a location as the store loads ), it answers confirm with their names and
+ * changes nothing until the shopper says to take them out ( confirm=1 ). Before, it took them out without a word.
+ */
 function ec_ajax_location_set_selected() {
-	if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ), 'wp-easycart-location' ) ) {
+	if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wp-easycart-location' ) ) {
 		die();
 	}
 	if ( ! isset( $_POST['location_id'] ) ) {
 		wp_send_json_error( array( 'message' => 'invalid-request' ) );
 	}
-	global $wpdb;
-	$ecdb = new ec_db();
 	wpeasycart_session()->handle_session();
-	$location = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_location WHERE location_id = %d', (int) $_POST['location_id'] ) );
-	if ( is_object( $location ) && isset( $location->location_id ) ) {
-		$GLOBALS['ec_cart_data']->cart_data->pickup_location = (int) $location->location_id;
-		$GLOBALS['ec_cart_data']->save_session_to_db();
-		$total_removed = $ecdb->remove_invalid_cart_items_by_location( $GLOBALS['ec_cart_data']->ec_cart_id, $location->location_id );
-		do_action( 'wpeasycart_cart_updated' ); /* 6.0.2: the pickup store and the items in the cart changed */
-		wp_send_json_success( array( 'success' => 'saved', 'location' => (int) $location->location_id, 'total_removed' => (int) $total_removed ) );
-	} else {
+	$location = wp_easycart_locations::get( (int) $_POST['location_id'] );
+	if ( ! is_object( $location ) ) {
 		wp_send_json_error( array( 'message' => 'invalid-request' ) );
 	}
+	if ( ! wp_easycart_locations::is_open( $location ) ) {
+		wp_send_json_error(
+			array(
+				'message' => 'closed',
+				'text'    => wp_strip_all_tags( (string) wp_easycart_language()->get_text( 'product_details', 'store_select_closed' ) ),
+			)
+		);
+	}
+	$cart    = new ec_cart( $GLOBALS['ec_cart_data']->ec_cart_id );
+	$missing = wp_easycart_locations::missing_lines( $location->location_id, $cart, (bool) get_option( 'ec_option_pickup_location_select_enabled' ) );
+	if ( $missing && empty( $_POST['confirm'] ) ) {
+		$tokens = array(
+			'location' => wp_strip_all_tags( (string) $location->location_label ),
+			'items'    => wp_easycart_locations::line_names( $missing ),
+		);
+		wp_send_json_success(
+			array(
+				'confirm'  => true,
+				'location' => (int) $location->location_id,
+				'message'  => wp_easycart_locations::text( 'product_details', 'store_select_lacks', $tokens ),
+				'remove'   => wp_easycart_locations::text( 'product_details', 'store_select_remove', $tokens ),
+				'keep'     => wp_easycart_locations::text( 'product_details', 'store_select_keep', $tokens ),
+			)
+		);
+	}
+	wp_easycart_locations::choose( $location->location_id );
+	$total_removed = $missing ? wp_easycart_locations::remove_lines( $missing ) : 0;
+	do_action( 'wpeasycart_cart_updated' ); /* 6.0.2: the pickup store and the items in the cart changed */
+	wp_send_json_success( array( 'success' => 'saved', 'location' => (int) $location->location_id, 'total_removed' => (int) $total_removed ) );
 }
 // End AJAX helper function for cart.
 function wp_easycart_output_location_popup() {
@@ -11831,6 +11980,11 @@ function wp_easycart_get_locations_response( $locations ) {
 			<div class="wpeasycart-location-popup-store-details">
 				<strong class="wpeasycart-location-popup-item-label">' . esc_attr( $location->location_label ) . '</strong>
 				<p class="">' . esc_attr( $location_address_format ) . '</p>';
+		/* 6.0.8 ( the restaurant orders plan's 1c ): whether the location takes restaurant orders now, and how soon they are ready. */
+		$location_status = ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'status_line' ) ) ? wp_easycart_locations::status_line( $location ) : array();
+		if ( ! empty( $location_status['text'] ) ) {
+			$location_html .= '<p class="wpeasycart-location-popup-item-status is-' . esc_attr( $location_status['state'] ) . '">' . esc_html( $location_status['text'] ) . '</p>';
+		}
 		if ( isset( $location->hours_note ) && is_string( $location->hours_note ) && '' != trim( $location->hours_note ) ) {
 			$location_html .= '<p class="wpeasycart-location-popup-item-note">' . esc_attr( $location->hours_note ) . '</p>';
 		}
@@ -11859,7 +12013,8 @@ function wp_easycart_get_locations_response( $locations ) {
 			<button class="wpeasycart-location-popup-select-store-btn" data-location-id="' . esc_attr( $location->location_id ) . '" data-store-name="' . esc_attr( $location->location_label ) . '">' . wp_easycart_language( )->get_text( 'product_details', 'store_select_button' ) . '</button>
 		</div>';
 		$return_locations[] = (object) array(
-			'location_info' => $location,
+			/* 6.0.8: the fields shoppers may see ( the whole row would carry the location's staff alert addresses ). */
+			'location_info' => ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'public_row' ) ) ? wp_easycart_locations::public_row( $location ) : $location,
 			'location_html' => $location_html,
 		);
 	}
@@ -11977,6 +12132,12 @@ function wp_easycart_add_rewrite_webhooks() {
 
 add_action( 'wp_loaded', 'wp_easycart_verify_rewrite_rules' );
 function wp_easycart_verify_rewrite_rules() {
+	/* 6.0.8 ( Store links ): every request, not once per version: the saved rules must hold the store page's current address
+	   ( a renamed or moved store page kept the old rule until someone saved Permalinks ), and an earlier address is remembered. */
+	if ( class_exists( 'wp_easycart_store_links' ) ) {
+		wp_easycart_store_links::check_rules();
+		return;
+	}
 	if ( get_option( 'ec_option_store_rules_checked_version' ) === EC_CURRENT_VERSION ) {
 		return;
 	}
@@ -12111,6 +12272,91 @@ function wp_easycart_stripe_invoice_subscription_id( $invoice ) {
 		}
 	}
 	return '';
+}
+
+/**
+ * Why a failed subscription invoice is not a renewal that failed ( 6.0.8, #809 ): '' when it is. A new subscription's first payment
+ * that needs 3-D Secure fails first, and the checkout finishes it in the browser; Stripe's invoice.payment_failed for it made a
+ * Card Denied order and a failed payment email seconds before the paid order ( two UK stores, products with a sign-up fee ). The
+ * invoice's billing_reason subscription_create was the only test, and those events passed it, so Stripe is asked too: the invoice
+ * paid by now, or the subscription still incomplete ( its first payment not finished ). When Stripe does not answer the order is
+ * made as before.
+ *
+ * @since 6.0.8
+ * @param object $invoice The invoice from the event.
+ * @return string first_invoice | invoice_paid | subscription_incomplete | ''.
+ */
+function wp_easycart_stripe_failed_invoice_skip( $invoice ) {
+	$reason = '';
+	if ( isset( $invoice->billing_reason ) && 'subscription_create' === $invoice->billing_reason ) {
+		$reason = 'first_invoice';
+	} elseif ( isset( $invoice->status ) && 'paid' === $invoice->status ) {
+		$reason = 'invoice_paid';
+	} else {
+		$gateway = class_exists( 'wp_easycart_subscription_prices' ) ? wp_easycart_subscription_prices::gateway() : false;
+		if ( $gateway && method_exists( $gateway, 'api' ) ) {
+			if ( isset( $invoice->id ) && is_string( $invoice->id ) && '' !== $invoice->id ) {
+				$now = $gateway->api( 'GET', 'invoices/' . rawurlencode( $invoice->id ) );
+				if ( ! is_wp_error( $now ) && is_object( $now ) ) {
+					if ( isset( $now->billing_reason ) && 'subscription_create' === $now->billing_reason ) {
+						$reason = 'first_invoice';
+					} elseif ( isset( $now->status ) && 'paid' === $now->status ) {
+						$reason = 'invoice_paid';
+					}
+				}
+			}
+			$subscription_id = wp_easycart_stripe_invoice_subscription_id( $invoice );
+			if ( '' === $reason && '' !== $subscription_id ) {
+				$subscription = $gateway->api( 'GET', 'subscriptions/' . rawurlencode( $subscription_id ) );
+				if ( ! is_wp_error( $subscription ) && is_object( $subscription ) && isset( $subscription->status ) && in_array( (string) $subscription->status, array( 'incomplete', 'incomplete_expired' ), true ) ) {
+					$reason = 'subscription_incomplete';
+				}
+			}
+		}
+	}
+	/**
+	 * Why a failed subscription invoice gets no Card Denied order and no failed payment email ( '' = it does ).
+	 *
+	 * @since 6.0.8
+	 * @param string $reason  first_invoice | invoice_paid | subscription_incomplete | ''.
+	 * @param object $invoice The invoice from Stripe's invoice.payment_failed event.
+	 */
+	return (string) apply_filters( 'wp_easycart_stripe_failed_invoice_skip', $reason, $invoice );
+}
+
+/**
+ * Stripe's invoice.payment_failed for a subscription: a Card Denied order, the subscription marked failed and the customer's
+ * failed payment email, for a payment that failed ( wp_easycart_stripe_failed_invoice_skip() ).
+ *
+ * @since 6.0.8 Moved out of the webhook ( it was inline ); asks wp_easycart_stripe_failed_invoice_skip() first.
+ * @param object $webhook_data The invoice.
+ * @return int|string The order made, or why none was ( no_subscription, or a skip reason ).
+ */
+function wp_easycart_stripe_subscription_payment_failed( $webhook_data ) {
+	$mysqli = new ec_db();
+	$stripe_subscription_id = wp_easycart_stripe_invoice_subscription_id( $webhook_data );
+	$subscription = ( '' !== $stripe_subscription_id ) ? $mysqli->get_stripe_subscription( $stripe_subscription_id ) : false;
+	if ( ! $subscription ) {
+		return 'no_subscription';
+	}
+	$skip = wp_easycart_stripe_failed_invoice_skip( $webhook_data );
+	if ( '' !== $skip ) {
+		$mysqli->insert_response( 0, 0, 'STRIPE Subscription Failed', 'Invoice ' . ( isset( $webhook_data->id ) ? $webhook_data->id : '' ) . ' for subscription ' . $stripe_subscription_id . ' failed a payment that is not a failed renewal ( ' . $skip . ' ): no order, no email.' );
+		return $skip;
+	}
+	$stripe_charge_id = wp_easycart_stripe_invoice_charge_id( $webhook_data );
+	if ( ! isset( $webhook_data->charge ) || ! is_string( $webhook_data->charge ) || '' == $webhook_data->charge ) {
+		$webhook_data->charge = $stripe_charge_id; // insert_stripe_failed_order() reads ->charge directly.
+	}
+	$mysqli->insert_response( 0, 1, 'STRIPE Subscription Failed', print_r( $subscription, true ) );
+	$order_id = $mysqli->insert_stripe_failed_order( $subscription, $webhook_data );
+	$mysqli->update_stripe_subscription_failed( $subscription->subscription_id, $webhook_data );
+
+	$db_admin = new ec_db_admin();
+	$order_row = $db_admin->get_order_row_admin( $order_id );
+	$order = new ec_orderdisplay( $order_row, true, true );
+	$order->send_failed_payment();
+	return (int) $order_id;
 }
 
 /**
@@ -12397,7 +12643,7 @@ function wp_easycart_webhook_catch() {
 							   says where it came from and the reason recorded in Stripe ( owner bug round 4, item 13 ). Written before the
 							   status hook: the Reports ledger records the refund on that hook and takes its reason and reference from
 							   this entry. */
-							wp_easycart_stripe_refund_log( (int) $order->order_id, 16 === $order_status, $refund_amount, $webhook_data );
+							$refund_log_id = wp_easycart_stripe_refund_log( (int) $order->order_id, 16 === $order_status, $refund_amount, $webhook_data );
 							if ( $previous_status !== $order_status ) {
 								do_action( 'wpeasycart_order_status_update', (int) $order->order_id, $order_status, $previous_status );
 							}
@@ -12411,7 +12657,7 @@ function wp_easycart_webhook_catch() {
 								$order_row = $db_admin->get_order_row_admin( $order->order_id );
 								if ( $order_row ) {
 									$order_display = new ec_orderdisplay( $order_row, true, true );
-									$order_display->send_refund_email();
+									$order_display->send_refund_email( false, array( 'refund' => (int) $refund_log_id ) );
 								}
 							}
 							do_action( 'wpeasycart_stripe_webhook_order_refunded', $order->order_id );
@@ -12555,30 +12801,7 @@ function wp_easycart_webhook_catch() {
 
 				// Subscription Failed Payment	
 				} else if ( $webhook_type == "invoice.payment_failed" && '' != wp_easycart_stripe_invoice_subscription_id( $webhook_data ) ) {
-					if ( ! isset( $webhook_data->billing_reason ) || $webhook_data->billing_reason != 'subscription_create' ) {
-						$payment_timestamp = isset( $webhook_data->created ) ? $webhook_data->created : time();
-						$stripe_subscription_id = wp_easycart_stripe_invoice_subscription_id( $webhook_data );
-						$stripe_charge_id = wp_easycart_stripe_invoice_charge_id( $webhook_data );
-						if ( ! isset( $webhook_data->charge ) || ! is_string( $webhook_data->charge ) || '' == $webhook_data->charge ) {
-							$webhook_data->charge = $stripe_charge_id; // insert_stripe_failed_order() reads ->charge directly.
-						}
-						$subscription = $mysqli->get_stripe_subscription( $stripe_subscription_id );
-						if ( $subscription ) {
-							$mysqli->insert_response( 0, 1, "STRIPE Subscription Failed", print_r( $subscription, true ) );
-
-							if ( $subscription ) {
-
-								$order_id = $mysqli->insert_stripe_failed_order( $subscription, $webhook_data );
-								$mysqli->update_stripe_subscription_failed( $subscription->subscription_id, $webhook_data );
-
-								$db_admin = new ec_db_admin();
-								$order_row = $db_admin->get_order_row_admin( $order_id );
-								$order = new ec_orderdisplay( $order_row, true, true );
-
-								$order->send_failed_payment();
-							}
-						}
-					}
+					wp_easycart_stripe_subscription_payment_failed( $webhook_data ); /* 6.0.8: a function ( #809 ), so it can be tested */
 
 				// iDEAL now chargeable	
 				} else if ( $webhook_type == "source.chargeable" && isset( $webhook_data->id ) && isset( $webhook_data->client_secret ) && '' != $webhook_data->id && '' != $webhook_data->client_secret ) {
@@ -13360,7 +13583,8 @@ function wp_easycart_sync_inactive_product_posts() {
 					'post_content' => '[ec_store modelnumber="' . $product->model_number . '"]',
 					'post_status' => 'private',
 					'post_title' => $title,
-					'post_name' => str_replace( ' ', '-', $title ),
+					/* 6.0.8: no post_name. Renaming a switched-off product's page after its title on every update brought it back
+					   at another address when it was switched on, and every old link said Page not found. */
 				)
 			);
 		}
@@ -13421,7 +13645,7 @@ function ec_create_post_type_menu() {
 
 	$store_id = get_option( 'ec_option_storepage' );
 	if ( $store_id ) {
-		$store_slug = ec_get_the_slug( $store_id );
+		$store_slug = class_exists( 'wp_easycart_store_links' ) ? wp_easycart_store_links::base() : ec_get_the_slug( $store_id ); /* 6.0.8: worked out once a request */
 
 		$labels = array(
 			/* 6.0.5 ( admin review M3 ): in WP EasyCart's text domain ( they had none, so they showed in English, e.g. Elementor's Query › Source ). */
@@ -14074,7 +14298,12 @@ function wp_easycart_protect_restrict_meta( $protected, $meta_key, $meta_type ) 
 }
 add_filter( 'is_protected_meta', 'wp_easycart_protect_restrict_meta', 10, 3 );
 
-add_action( 'wp_head', 'wp_easycart_show_404_help' );
+/* 6.0.8: the store managers' card on a store link that says Page not found ( wp_easycart_store_links::staff_card(), wp_footer ) says
+   why and offers the fix. This bar printed a div inside the page's head on every staff 404 under the store and refreshed the
+   permalinks each time; the rules are checked on every request now ( wp_easycart_verify_rewrite_rules() ). */
+if ( ! class_exists( 'wp_easycart_store_links' ) ) {
+	add_action( 'wp_head', 'wp_easycart_show_404_help' );
+}
 function wp_easycart_show_404_help( ) {
 	/*
 	 * 6.0.2: a 404 no longer publishes a new "Store" page when the store page is also the site's front page: any visitor's 404

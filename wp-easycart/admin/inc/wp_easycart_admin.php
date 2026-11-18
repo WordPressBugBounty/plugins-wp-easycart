@@ -144,6 +144,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				$_GET['page'] == 'wp-easycart-license-status' ||
 				$_GET['page'] == 'wp-easycart-products' || 
 				$_GET['page'] == 'wp-easycart-orders' || 
+				$_GET['page'] == 'wp-easycart-bookings' || 
 				$_GET['page'] == 'wp-easycart-users' || 
 				$_GET['page'] == 'wp-easycart-rates' || 
 				$_GET['page'] == 'wp-easycart-settings' || 
@@ -245,7 +246,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		}
 		
 		public function add_user_role_editor_cap_to_group( $groups, $cap_id ) {
-			$wpec_capabilities = array( 'wpec_manager', 'wpec_reports', 'wpec_store_status', 'wpec_products', 'wpec_orders', 'wpec_users', 'wpec_marketing', 'wpec_settings', 'wpec_diagnostics', 'wpec_registration' );
+			$wpec_capabilities = array( 'wpec_manager', 'wpec_reports', 'wpec_store_status', 'wpec_products', 'wpec_orders', 'wpec_users', 'wpec_marketing', 'wpec_settings', 'wpec_diagnostics', 'wpec_registration', 'wpec_order_board' );
 			if ( in_array( $cap_id, $wpec_capabilities ) ) {
 				$groups[] = 'wpeasycart';
 			}
@@ -2108,6 +2109,10 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			if ( ! empty( $args['location_id'] ) ) {
 				$where .= $this->wpdb->prepare( ' AND ec_order.location_id = %d', (int) $args['location_id'] );
 			}
+			/* 6.0.8: a person who works at some locations exports only their orders. */
+			if ( class_exists( 'wp_easycart_staff_locations' ) ) {
+				$where .= wp_easycart_staff_locations::sql( 'ec_order' );
+			}
 			if ( $product_id ) {
 				/* The legacy LEFT OUTER JOIN ... AND product_id = %d kept only orders with a matching line. */
 				$where .= $this->wpdb->prepare( ' AND EXISTS ( SELECT 1 FROM ec_orderdetail AS od_x WHERE od_x.order_id = ec_order.order_id AND od_x.product_id = %d )', $product_id );
@@ -2162,6 +2167,12 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 					if ( $option_rows ) {
 						foreach ( $option_rows as $option_row ) {
 							$options_by_detail[ (int) $option_row->orderdetail_id ][] = (string) $option_row->option_value;
+						}
+					}
+					/* 6.0.8: and the answers a product form gave each line ( "Label: answer" ). */
+					if ( class_exists( 'wp_easycart_product_forms' ) ) {
+						foreach ( wp_easycart_product_forms::export_options( $detail_ids ) as $form_detail_id => $form_answers ) {
+							$options_by_detail[ $form_detail_id ] = array_merge( isset( $options_by_detail[ $form_detail_id ] ) ? $options_by_detail[ $form_detail_id ] : array(), $form_answers );
 						}
 					}
 				}
@@ -2792,6 +2803,11 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		 * @since 6.0.0 cached; the count itself is unchanged.
 		 */
 		private function get_total_new_unviewed_orders( ){
+			/* 6.0.8: a person who works at some locations counts only their orders ( never the store's kept count ). */
+			$staff = class_exists( 'wp_easycart_staff_locations' ) ? wp_easycart_staff_locations::sql( 'ec_order' ) : '';
+			if ( '' !== $staff ) {
+				return (int) $this->wpdb->get_var( 'SELECT COUNT( ec_order.order_id ) FROM ec_order WHERE ec_order.order_viewed = 0' . $staff ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $staff is fixed SQL and integers.
+			}
 			$bypass = self::request_touches_order_viewed();
 			if ( ! $bypass ) {
 				$cached = get_transient( 'wpec_unviewed_orders' );
@@ -2864,6 +2880,9 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				add_menu_page( 'WP EasyCart', $mainmenu_label, 'wpec_registration', 'wp-easycart-registration', array( $this, 'load_registration' ), 'dashicons-cart', 58 );
 			} else if ( current_user_can( 'manage_options' ) ) {
 				add_menu_page( 'WP EasyCart', $mainmenu_label, 'manage_options', 'wp-easycart-dashboard', array( $this, 'load_dashboard' ), 'dashicons-cart', 58 );
+			} else if ( current_user_can( 'wpec_order_board' ) ) {
+				/* 6.0.8: Kitchen staff reach the kitchen display only. */
+				add_menu_page( __( 'Kitchen display', 'wp-easycart' ), __( 'Kitchen display', 'wp-easycart' ), 'wpec_order_board', 'wp-easycart-orders', array( $this, 'load_orders' ), 'dashicons-food', 58 );
 			}
 
 			/* 6.0.2: Extensions lives in the EasyCart menu ( wp-easycart-extensions ). The old top-level menu ec_adminv2
@@ -2897,6 +2916,19 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				add_submenu_page( 'wp-easycart-dashboard', __( 'WP EasyCart Orders', 'wp-easycart' ), $order_label, 'wpec_orders', 'wp-easycart-orders', array( $this, 'load_orders' ) );
 			} else if ( current_user_can( 'manage_options' ) ) {
 				add_submenu_page( 'wp-easycart-dashboard', __( 'WP EasyCart Orders', 'wp-easycart' ), $order_label, 'manage_options', 'wp-easycart-orders', array( $this, 'load_orders' ) );
+			}
+
+			/* 6.0.8: Bookings, its own item after Orders ( the bookings plan, D4 ): the calendar first. WP EasyCart PRO draws it;
+			   without it the locked preview of the calendar. */
+			if ( current_user_can( 'wpec_orders' ) ) {
+				add_submenu_page( 'wp-easycart-dashboard', __( 'WP EasyCart Bookings', 'wp-easycart' ), __( 'Bookings', 'wp-easycart' ), 'wpec_orders', 'wp-easycart-bookings', array( $this, 'load_bookings' ) );
+			} else if ( current_user_can( 'manage_options' ) ) {
+				add_submenu_page( 'wp-easycart-dashboard', __( 'WP EasyCart Bookings', 'wp-easycart' ), __( 'Bookings', 'wp-easycart' ), 'manage_options', 'wp-easycart-bookings', array( $this, 'load_bookings' ) );
+			}
+			if ( ! ( class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::enabled() ) && class_exists( 'wp_easycart_admin_bookings' ) ) {
+				/* The bookings switch: out of WordPress's menu, taken out just before the menu is drawn ( WordPress checks the page's access
+				   right after admin_menu, so removing it here would refuse its own address, which says Turn on bookings ). */
+				add_action( 'admin_head', array( 'wp_easycart_admin_bookings', 'hide_menu_item' ) );
 			}
 
 			if ( current_user_can( 'wpec_users' ) ) {
@@ -2974,6 +3006,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			add_action( 'wp_easycart_admin_subscriptions_details', array( $this, 'show_upgrade' ) );
 			add_action( 'wp_easycart_admin_downloads_list', array( $this, 'show_upgrade' ) );
 			add_action( 'wp_easycart_admin_downloads_details', array( $this, 'show_upgrade' ) );
+			add_action( 'wp_easycart_admin_order_board', array( $this, 'show_order_board_locked_page' ) ); /* 6.0.8 */
 			add_action( 'wp_easycart_admin_abandon_cart_load', array( $this, 'show_upgrade' ) );
 			add_action( 'wp_easycart_admin_coupon_list', array( $this, 'show_upgrade' ) );
 			add_action( 'wp_easycart_admin_coupon_details', array( $this, 'show_upgrade' ) );
@@ -3217,6 +3250,18 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 			$this->load_admin_shell( );
 		}
 
+		/* 6.0.8: EasyCart › Bookings ( wp_easycart_admin_bookings ). */
+		public function load_bookings( ){
+			add_action( 'wp_easycart_admin_shell_content', array( $this, 'load_bookings_content' ), 1, 0 );
+			$this->load_admin_shell( );
+		}
+
+		public function load_bookings_content( ){
+			if ( class_exists( 'wp_easycart_admin_bookings' ) ) {
+				wp_easycart_admin_bookings::load();
+			}
+		}
+
 		public function load_marketing( ){
 			add_action( 'wp_easycart_admin_shell_content', array( $this, 'load_marketing_content' ), 1, 0 );
 			$this->load_admin_shell( );
@@ -3378,11 +3423,19 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		}
 
 		public function load_orders_content( ){
+			/* 6.0.8: Kitchen staff see the kitchen display, whatever the address asks for ( the page that says it is off while it is ). */
+			if ( class_exists( 'wp_easycart_staff_locations' ) && wp_easycart_staff_locations::kitchen_only() ) {
+				wp_easycart_admin_order_board::draw();
+				return;
+			}
 			if( isset( $_GET['subpage'] ) && $_GET['subpage'] == "orders" ){
 				wp_easycart_admin_orders( )->load_orders_list( );
 			}else if( isset( $_GET['subpage'] ) && $_GET['subpage'] == "subscriptions" ){
 				$subscriptions = new wp_easycart_admin_subscriptions( );
 				$subscriptions->load_subscriptions_list( );
+			}else if( isset( $_GET['subpage'] ) && $_GET['subpage'] == "board" ){
+				/* 6.0.8: the kitchen display ( WP EasyCart PRO draws it while it is switched on; the Free plan sees a locked preview ). */
+				wp_easycart_admin_order_board::draw();
 			}else if( isset( $_GET['subpage'] ) && $_GET['subpage'] == "downloads" ){
 				$downloads = new wp_easycart_admin_downloads( );
 				$downloads->load_downloads_list( );
@@ -3491,8 +3544,14 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				return __( 'WP EasyCart Orders', 'wp-easycart' );
 			} else if ( isset( $_GET['page'] ) && $_GET['page'] == "wp-easycart-orders" && isset( $_GET['subpage'] )&& $_GET['subpage'] == "subscriptions" ) {
 				return __( 'WP EasyCart Subscriptions', 'wp-easycart' );
+			} else if ( isset( $_GET['page'] ) && $_GET['page'] == "wp-easycart-orders" && isset( $_GET['subpage'] ) && $_GET['subpage'] == "board" ) {
+				return __( 'WP EasyCart Kitchen Display', 'wp-easycart' );
 			} else if ( isset( $_GET['page'] ) && $_GET['page'] == "wp-easycart-orders" && isset( $_GET['subpage'] ) && $_GET['subpage'] == "downloads" ) {
 				return __( 'WP EasyCart Downloads', 'wp-easycart' );
+
+			} else if ( isset( $_GET['page'] ) && 'wp-easycart-bookings' === $_GET['page'] && class_exists( 'wp_easycart_admin_bookings' ) ) {
+				/* translators: %s: the Bookings screen, e.g. All bookings. */
+				return sprintf( __( 'WP EasyCart %s', 'wp-easycart' ), wp_easycart_admin_bookings::title( wp_easycart_admin_bookings::subpage() ) );
 
 			} else if ( isset( $_GET['page'] ) && $_GET['page'] == "wp-easycart-users" && ( !isset( $_GET['subpage'] ) || $_GET['subpage'] == "accounts" ) ) {
 				return __( 'WP EasyCart Customers', 'wp-easycart' );
@@ -3637,7 +3696,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				}
 			}
 
-			if( ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_manager' ) ) && isset( $_GET['page'] ) && ( substr( sanitize_text_field( wp_unslash( $_GET['page'] ) ), 0, 11 ) == "wp-easycart" || sanitize_text_field( wp_unslash( $_GET['page'] ) ) == 'ec_adminv2' ) ){
+			/* 6.0.8: Kitchen staff ( wpec_order_board ) get the admin's styles and scripts on the order board, the only screen they reach. */
+			if( ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_manager' ) || current_user_can( 'wpec_order_board' ) ) && isset( $_GET['page'] ) && ( substr( sanitize_text_field( wp_unslash( $_GET['page'] ) ), 0, 11 ) == "wp-easycart" || sanitize_text_field( wp_unslash( $_GET['page'] ) ) == 'ec_adminv2' ) ){
 
 				$https_link = "";
 				if( class_exists( "WordPressHTTPS" ) ){
@@ -4594,7 +4654,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				}
 			}
 
-			if ( ! get_option( 'ec_option_allow_tracking' ) ) {
+			/* 6.0.8: the usage data question is for administrators and store managers ( never Kitchen staff ). */
+			if ( ! get_option( 'ec_option_allow_tracking' ) && ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_manager' ) ) ) {
 				$allow_url = admin_url( 'admin.php?page=wp-easycart-settings&subpage=miscellaneous&ec_admin_form_action=allow-usage-tracking&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-enable-usage-tracking' ) );
 				$deny_url  = admin_url( 'admin.php?page=wp-easycart-settings&subpage=miscellaneous&ec_admin_form_action=deny-usage-tracking&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-enable-usage-tracking' ) );
 				echo self::notice_html( 'info', __( 'Help improve WP EasyCart by sharing basic usage data.', 'wp-easycart' ), array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- notice_html() escapes every part.
@@ -4830,6 +4891,20 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 		}
 
 		/**
+		 * Orders › Kitchen display without WP EasyCart PRO's board ( 6.0.8 ): the locked preview ( trial first ), Update for an older
+		 * WP EasyCart PRO, and WP EasyCart PRO's renewal page on a lapsed license.
+		 *
+		 * @since 6.0.8
+		 */
+		public function show_order_board_locked_page() {
+			if ( ! class_exists( 'wp_easycart_admin_upsell' ) || ( function_exists( 'wp_easycart_admin_license' ) && wp_easycart_admin_license()->license_expired ) ) {
+				$this->show_upgrade();
+				return;
+			}
+			wp_easycart_admin_upsell::print_locked_page( 'order_board' );
+		}
+
+		/**
 		 * Back-compat alias for show_fee_locked_page().
 		 *
 		 * @deprecated 6.0.0 Printed the store's real fee rows to unlicensed stores. Use show_fee_locked_page().
@@ -5003,6 +5078,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 					/* translators: the placeholders stand for what the English names, in its order. */
 					'imp_edit_everywhere' => __( 'Names, prices and the label change on all %d products.', 'wp-easycart' ),
 					'on_product' => __( 'On this product', 'wp-easycart' ),
+					'on_product_again' => __( 'On this product, add it again', 'wp-easycart' ),
 					'needs_pro' => __( 'Needs Pro', 'wp-easycart' ),
 					'sets_full' => __( 'Variation sets full', 'wp-easycart' ),
 					/* translators: the placeholders stand for what the English names, in its order. */
@@ -5017,6 +5093,8 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 					/* translators: the placeholders stand for what the English names, in its order. */
 					'match' => __( 'You already have %1$s ( %2$s, %3$s ). Use it, so a change to it reaches every product.', 'wp-easycart' ),
 					'match_on' => __( 'It’s on this product', 'wp-easycart' ),
+					/* translators: %s: an option set's name. */
+					'match_again' => __( 'Add %s again', 'wp-easycart' ),
 					/* translators: the placeholders stand for what the English names, in its order. */
 					'match_use' => __( 'Use %s', 'wp-easycart' ),
 					/* translators: the placeholders stand for what the English names, in its order. */

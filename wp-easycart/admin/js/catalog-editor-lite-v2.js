@@ -142,6 +142,16 @@ jQuery( function( $ ) {
 		$( '#eclite_slug_desc' ).text( changed ? 'The URL will change. Old links will 301-redirect to the new address if the option below stays on.' : 'Slugs are not updated automatically when you rename.' ).toggleClass( 'is-warn', changed );
 	} );
 
+	/* 6.0.8: Store links gave the page another address ( a fix from the Page address line, store-links-v2.js ): it is saved, so it is
+	 * the address the editor started from now. */
+	$( document ).on( 'ecsl2:fixed', function( e, d ) {
+		if ( ! d || ! d.renamed || 'string' !== typeof d.slug ) { return; }
+		original_slug = d.slug;
+		$( '#eclite_slug' ).val( d.slug );
+		$( '#eclite_redirect_row' ).hide();
+		$( '#eclite_slug_desc' ).text( 'Slugs are not updated automatically when you rename.' ).removeClass( 'is-warn' );
+	} );
+
 	window.eclite = {
 		slug_from_name: function() { $( '#eclite_slug' ).val( slugify( $( '#eclite_name' ).val() ) ).trigger( 'input' ); mark_dirty(); },
 

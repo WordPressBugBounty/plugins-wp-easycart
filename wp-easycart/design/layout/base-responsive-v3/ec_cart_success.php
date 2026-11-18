@@ -137,7 +137,13 @@ $wpec_confirmation = class_exists( 'wp_easycart_order_confirmation' ) && wp_easy
     <?php echo wp_easycart_language( )->get_text( 'ec_errors', 'payment_processing' )?> 
 </div>
 <?php }?>
-<?php if ( $order->includes_preorder_items ) { ?>
+<?php
+/* 6.0.8: where the pickup order stands ( being made when the location accepts orders by itself; see ec_account_order_details.php ). */
+$wpec_pickup_stage = ( class_exists( 'wp_easycart_order_pickup' ) && method_exists( 'wp_easycart_order_pickup', 'customer_stage' ) ) ? wp_easycart_order_pickup::customer_stage( (int) $order->order_id ) : '';
+echo ( '' !== $wpec_pickup_stage ) ? wp_easycart_order_pickup::stage_notice_html( $wpec_pickup_stage ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped.
+$wpec_pickup_time_shown = ( '' === $wpec_pickup_stage || ! wp_easycart_order_pickup::stage_replaces_time( $wpec_pickup_stage ) );
+?>
+<?php if ( $wpec_pickup_time_shown && $order->includes_preorder_items ) { ?>
 	<?php if ( '' !== wp_easycart_pickup::text( $order->pickup_date, 'Y' ) ) { /* 6.0.7: an order with no pickup day ( 1969 before ) says nothing; the location still shows */ ?>
 	<div class="ec_cart_notice_row" style="margin-bottom:20px;">
 		<?php
@@ -153,71 +159,11 @@ $wpec_confirmation = class_exists( 'wp_easycart_order_confirmation' ) && wp_easy
 		?> 
 	</div>
 	<?php } ?>
-	<?php if ( $order->location_id ) { ?>
-		<?php $location = $order->get_location(); ?>
-		<?php if ( is_object( $location ) ) { ?>
-			<?php
-				$location_address_format = ( ( '' != $location->address_line_1 ) ? $location->address_line_1 : '' ) . ( ( '' != $location->address_line_2 ) ? ' ' . $location->address_line_2 : '' ) . ', ' . $location->city . ( ( '' != $location->state ) ? ' ' . $location->state : '' ) . ( ( '' != $location->zip ) ? ', ' . $location->zip : '' ) . ( ( '' != $location->country ) ? ', ' . $location->country : '' );
-				$location_address_format =apply_filters( 'wp_easycart_location_address', $location_address_format, $location );
-			?>
-			<div class="ec_cart_pickup_location_box">
-				<h2><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'preorder_location' ); ?></h2>
-				<?php if ( get_option( 'ec_option_pickup_location_select_enabled' ) && is_string( get_option( 'ec_option_pickup_location_google_site_key' ) ) && '' != get_option( 'ec_option_pickup_location_google_site_key' ) ) { ?>
-				<div class="ec_cart_pickup_location_map" id="pickup_location_map"></div>
-				<script>
-				(g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
-					key: "<?php echo esc_attr( get_option( 'ec_option_pickup_location_google_site_key' ) ); ?>",
-					v: "weekly",
-				});
-				</script>
-				<script>
-					let map;
-					async function initMap() {
-						const position = { lat: <?php echo esc_attr( $location->latitude ); ?>, lng: <?php echo esc_attr( $location->longitude ); ?> };
-						const { Map } = await google.maps.importLibrary("maps");
-						const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
-						map = new Map(
-							document.getElementById( 'pickup_location_map' ),
-							{
-								zoom: 15,
-								center: position,
-								mapId: 'mapid'
-							}
-						);
-						const marker = new google.maps.marker.AdvancedMarkerElement({
-							map: map,
-							position: position,
-							title: '<?php echo esc_attr( $location->location_label ); ?>'
-						} );
-					}
-					initMap();
-				</script>
-				<?php }?>
-				<div class="ec_cart_pickup_location_details">
-					<h3><?php echo esc_attr( $location->location_label ); ?></h3>
-					<p class="ec_cart_pickup_location_address"><?php echo esc_attr( $location_address_format ); ?></p>
-					<?php if ( isset( $location->hours_note ) && is_string( $location->hours_note ) && '' != trim( $location->hours_note ) ) { ?>
-						<p class="ec_cart_pickup_location_note"><?php echo esc_attr( $location->hours_note ); ?></p>
-					<?php } ?>
-					<?php if ( ( isset( $location->phone ) && '' != $location->phone ) || ( isset( $location->email ) && '' != $location->email ) ) { ?>
-					<div class="ec_cart_pickup_location_note_button_row">
-					<?php if ( isset( $location->phone ) && '' != $location->phone ) { ?>
-						<a href="tel:<?php echo esc_attr( $location->phone ); ?>" title="<?php echo esc_attr( $location->phone ); ?>" class="ec_cart_pickup_location_note_button_phone"><span class="dashicons dashicons-phone"></span> <?php echo esc_attr( $location->phone ); ?></a>
-					<?php } ?>
-					<?php if ( isset( $location->email ) && '' != $location->email ) { ?>
-						<a href="mailto:<?php echo esc_attr( $location->email ); ?>" title="<?php echo esc_attr( $location->email ); ?>" class="ec_cart_pickup_location_note_button_email"><span class="dashicons dashicons-email-alt"></span> <?php echo esc_attr( $location->email ); ?></a>
-					<?php } ?>
-					</div>
-					<?php }?>
-				</div>
-			</div>
-		<?php }?>
-	<?php }?>
 <?php } ?>
-<?php if ( $order->includes_restaurant_type && '' !== wp_easycart_pickup::text( $order->pickup_time, 'Y' ) ) { /* 6.0.7 */ ?>
+<?php if ( $wpec_pickup_time_shown && $order->includes_restaurant_type && '' !== wp_easycart_pickup::text( $order->pickup_time, 'Y' ) ) { /* 6.0.7 */ ?>
 <div class="ec_cart_notice_row" style="margin-bottom:20px;">
 	<?php
-	$ec_pickup_time = wp_easycart_pickup::text( $order->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
+	$ec_pickup_time = wp_easycart_order_pickup::time_text( $order, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) ); /* 6.0.8: ( ASAP ) when the customer asked for it */
 	echo esc_html(
 		str_replace(
 			'[pickup_time]',
@@ -227,6 +173,66 @@ $wpec_confirmation = class_exists( 'wp_easycart_order_confirmation' ) && wp_easy
 	);
 	?>
 </div>
+<?php }?>
+<?php if ( $order->location_id && class_exists( 'wp_easycart_order_pickup' ) && '' !== wp_easycart_order_pickup::kind( $order ) ) { /* 6.0.8: restaurant and Local Pickup orders show where too ( preorder orders alone did ) */ ?>
+	<?php $location = $order->get_location(); ?>
+	<?php if ( is_object( $location ) ) { ?>
+		<?php
+			$location_address_format = ( ( '' != $location->address_line_1 ) ? $location->address_line_1 : '' ) . ( ( '' != $location->address_line_2 ) ? ' ' . $location->address_line_2 : '' ) . ', ' . $location->city . ( ( '' != $location->state ) ? ' ' . $location->state : '' ) . ( ( '' != $location->zip ) ? ', ' . $location->zip : '' ) . ( ( '' != $location->country ) ? ', ' . $location->country : '' );
+			$location_address_format =apply_filters( 'wp_easycart_location_address', $location_address_format, $location );
+		?>
+		<div class="ec_cart_pickup_location_box">
+			<h2><?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'preorder_location' ); ?></h2>
+			<?php if ( get_option( 'ec_option_pickup_location_select_enabled' ) && is_string( get_option( 'ec_option_pickup_location_google_site_key' ) ) && '' != get_option( 'ec_option_pickup_location_google_site_key' ) ) { ?>
+			<div class="ec_cart_pickup_location_map" id="pickup_location_map"></div>
+			<script>
+			(g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+				key: "<?php echo esc_attr( get_option( 'ec_option_pickup_location_google_site_key' ) ); ?>",
+				v: "weekly",
+			});
+			</script>
+			<script>
+				let map;
+				async function initMap() {
+					const position = { lat: <?php echo esc_attr( $location->latitude ); ?>, lng: <?php echo esc_attr( $location->longitude ); ?> };
+					const { Map } = await google.maps.importLibrary("maps");
+					const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+					map = new Map(
+						document.getElementById( 'pickup_location_map' ),
+						{
+							zoom: 15,
+							center: position,
+							mapId: 'mapid'
+						}
+					);
+					const marker = new google.maps.marker.AdvancedMarkerElement({
+						map: map,
+						position: position,
+						title: '<?php echo esc_attr( $location->location_label ); ?>'
+					} );
+				}
+				initMap();
+			</script>
+			<?php }?>
+			<div class="ec_cart_pickup_location_details">
+				<h3><?php echo esc_attr( $location->location_label ); ?></h3>
+				<p class="ec_cart_pickup_location_address"><?php echo esc_attr( $location_address_format ); ?></p>
+				<?php if ( isset( $location->hours_note ) && is_string( $location->hours_note ) && '' != trim( $location->hours_note ) ) { ?>
+					<p class="ec_cart_pickup_location_note"><?php echo esc_attr( $location->hours_note ); ?></p>
+				<?php } ?>
+				<?php if ( ( isset( $location->phone ) && '' != $location->phone ) || ( isset( $location->email ) && '' != $location->email ) ) { ?>
+				<div class="ec_cart_pickup_location_note_button_row">
+				<?php if ( isset( $location->phone ) && '' != $location->phone ) { ?>
+					<a href="tel:<?php echo esc_attr( $location->phone ); ?>" title="<?php echo esc_attr( $location->phone ); ?>" class="ec_cart_pickup_location_note_button_phone"><span class="dashicons dashicons-phone"></span> <?php echo esc_attr( $location->phone ); ?></a>
+				<?php } ?>
+				<?php if ( isset( $location->email ) && '' != $location->email ) { ?>
+					<a href="mailto:<?php echo esc_attr( $location->email ); ?>" title="<?php echo esc_attr( $location->email ); ?>" class="ec_cart_pickup_location_note_button_email"><span class="dashicons dashicons-email-alt"></span> <?php echo esc_attr( $location->email ); ?></a>
+				<?php } ?>
+				</div>
+				<?php }?>
+			</div>
+		</div>
+	<?php }?>
 <?php }?>
 
 <div class="ec_order_success_row">

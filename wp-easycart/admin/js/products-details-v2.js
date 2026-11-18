@@ -678,6 +678,8 @@ window.ecdv2 = ( function( $ ) {
 				sort_position        : v( 'sort_position' )
 			};
 			maybe( data, 'no_withdrawal', c( 'no_withdrawal' ) ); /* 6.0.4: No right of withdrawal ( EU ) */
+			maybe( data, 'is_booking_type', c( 'is_booking_type' ) ); /* 6.0.8: Booking */
+			maybe( data, 'is_booking_pass', c( 'is_booking_pass' ) ); /* 6.0.8 bookings PR 8: Class pass */
 			maybe( data, 'mailerlite_group_name', v( 'mailerlite_group_name' ) );
 			maybe( data, 'activecampaign_group_name', v( 'activecampaign_group_name' ) );
 			return data;
@@ -1680,6 +1682,29 @@ window.ecdv2 = ( function( $ ) {
 		} );
 	}
 
+	/* 6.0.8: a Store links fix from the Page address line ( store-links-v2.js ) changed what the form holds: the page's address after a
+	 * rename, the Active switch after Switch it on. Both are saved already, so they are the saved values now ( the next Save must not
+	 * write the old address back ). */
+	$( document ).on( 'ecsl2:fixed', function( e, d ) {
+		if ( ! d ) {
+			return;
+		}
+		if ( d.renamed && 'string' === typeof d.slug && el( 'post_slug' ) ) {
+			$( el( 'post_slug' ) ).val( d.slug );
+			snapshot_set( 'basic', 'post_slug', d.slug );
+		}
+		if ( 'switch_on' === d.code && el( 'activate_in_store' ) ) {
+			el( 'activate_in_store' ).checked = true;
+			$( '#ecdv2_status_pill' ).addClass( 'is-active' ).text( _t( 'active', 'Active' ) );
+			paint_side();
+			snapshot_set( 'basic', 'activate_in_store', 1 );
+		}
+		if ( dirty.basic && section_unchanged( 'basic' ) ) {
+			delete dirty.basic;
+		}
+		paint_dirty();
+	} );
+
 	/* ------------------------------------------------------------------ */
 	/* Tabs + routing                                                       */
 	/* ------------------------------------------------------------------ */
@@ -2491,7 +2516,9 @@ window.ecdv2 = ( function( $ ) {
 	}
 
 	/* Page view: the rail follows the section being read: the one that reaches a third of the way down the window ( where a
-	   field shown from the rail, the search or listing health sits ), never above the header. */
+	   field shown from the rail, the search or listing health sits ), never above the header. A section that is not drawn ( one the
+	   product type does not use: display none ) is left out: its top reads 0, so it took the rail from a long section scrolled past
+	   the window's top ( 6.0.8, Matt: Booking settings jumped to Inventory ). */
 	function spy() {
 		if ( 'page' !== view || ! vcfg || Date.now() < spy_hold_until ) {
 			return;
@@ -2502,6 +2529,9 @@ window.ecdv2 = ( function( $ ) {
 		var first = null;
 		var first_top = Infinity;
 		$( '.ecdv2-panel.is-active' ).each( function() {
+			if ( ! this.getClientRects().length ) {
+				return;
+			}
 			var top = this.getBoundingClientRect().top;
 			if ( top <= line && top > best_top ) {
 				best_top = top;
@@ -2517,6 +2547,9 @@ window.ecdv2 = ( function( $ ) {
 			var low = null;
 			var low_top = -Infinity;
 			$( '.ecdv2-panel.is-active' ).each( function() {
+				if ( ! this.getClientRects().length ) {
+					return;
+				}
 				var top = this.getBoundingClientRect().top;
 				if ( top < window.innerHeight - 40 && top > low_top ) {
 					low_top = top;
@@ -2746,6 +2779,8 @@ window.ecdv2 = ( function( $ ) {
 	/* Listing health, re-checked as fields change. Keys this script cannot work out keep their state from the page load. */
 	var health_rules = {
 		image             : { tab: 'media', test: function() { return count_pictures() > 0 || !! $( '#ecdv2_header_thumb img' ).length; } },
+		/* 6.0.8: Photos fit your store, from the photo check ( product-photo-check-v2.js ); null keeps the page's answer until it has checked */
+		photos            : { tab: 'media', test: function() { return window.wpecPhotoCheck && 'function' === typeof window.wpecPhotoCheck.editorState ? window.wpecPhotoCheck.editorState() : null; } },
 		description       : { tab: 'general', field: 'description', test: function() { return $.trim( String( ed( 'description' ) || '' ).replace( /<[^>]*>/g, '' ) ).length > 20; } },
 		short_description : { tab: 'general', field: 'short_description', test: function() { return '' !== $.trim( v( 'short_description' ) ); } },
 		price             : { tab: 'pricing', field: 'price', test: function() { return parseFloat( v( 'price' ) ) > 0 || 1 === parseInt( c( 'is_donation' ), 10 ) || 1 === parseInt( c( 'inquiry_mode' ), 10 ); } },
@@ -3500,7 +3535,8 @@ window.ecdv2 = ( function( $ ) {
 	/* Sections this type has no use for, while they hold nothing. */
 	function type_unused( key ) {
 		var out = {}; /* 6.0.4: never Shipping: a product that does not ship says so there */
-		if ( ( 'download' === key || 'giftcard' === key || 'donation' === key ) && el( 'stock_quantity_type' ) && '0' === String( v( 'stock_quantity_type' ) ) ) {
+		/* 6.0.8: a booking counts places, never stock. */
+		if ( ( 'download' === key || 'giftcard' === key || 'donation' === key || 'booking' === key || 'booking_pass' === key ) && el( 'stock_quantity_type' ) && '0' === String( v( 'stock_quantity_type' ) ) ) {
 			out.inventory = true;
 		}
 		if ( ( 'giftcard' === key || 'donation' === key ) && ! option_set_names().length ) {
@@ -6150,6 +6186,7 @@ window.ecdv2 = ( function( $ ) {
 		menu_toggle      : menu_toggle,
 		menu_close       : menu_close,
 		media_pick       : media_pick,
+		paint_health     : paint_health, /* 6.0.8: the photo check repaints the listing health */
 		media_clear      : media_clear,
 		category_add     : category_add,
 		category_remove  : category_remove,
@@ -6172,7 +6209,10 @@ window.ecdv2 = ( function( $ ) {
 		menu_location_add: menu_location_add,
 		menu_location_remove: menu_location_remove,
 		show_pane_of     : show_pane_of,
-		side_drawer      : side_drawer
+		side_drawer      : side_drawer,
+		/* 6.0.8 */
+		money            : money,
+		snapshot_set     : snapshot_set /* bookings PR 4d: a value another section's save wrote ( the EU exemption ) is saved now */
 	};
 
 } )( window.jQuery );
@@ -6234,8 +6274,53 @@ function ecdv2_reviews_toggle( cb ) {
 }
 
 /* 6.0.5: the lowest price of the last 30 days ( wp_easycart_admin_price_history ). The card records price history, not a product
- * field, so it saves on its own and never marks the page unsaved ( data-ecdv2-nodirty ). */
+ * field, so it saves on its own and never marks the page unsaved ( data-ecdv2-nodirty ).
+ * 6.0.8: the note shoppers will see follows the price as it is typed, Enter saves, Not now folds a missing price to one line for
+ * this sale ( ecv2_product_prior_price_aside ) and its link brings the form back; focus lands where the card was drawn again. */
 ( function( $ ) {
+	function preview() {
+		var p = $( '#ecdv2_prior_preview' );
+		if ( ! p.length ) {
+			return;
+		}
+		var n = parseFloat( String( $( '#ecdv2_prior_price_value' ).val() || '' ).replace( ',', '.' ) );
+		var note = p.find( '.ecdv2-prior-preview-note' );
+		if ( isNaN( n ) || n <= 0 ) {
+			p.addClass( 'is-empty' );
+			note.text( p.attr( 'data-empty' ) || '' );
+			return;
+		}
+		var amount = ( window.ecdv2 && 'function' === typeof window.ecdv2.money ) ? window.ecdv2.money( n ) : n.toFixed( 2 );
+		p.removeClass( 'is-empty' );
+		note.text( String( p.attr( 'data-words' ) || '[price]' ).split( '[price]' ).join( amount ) );
+	}
+	function send( data, btn, focus ) {
+		var card = $( '#ecdv2_prior_price_card' ), msg = card.find( '.ecdv2-prior-msg' );
+		var failed = function( text ) {
+			btn.prop( 'disabled', false ).removeAttr( 'aria-busy' );
+			text = text || card.attr( 'data-failed' ) || '';
+			if ( msg.length ) {
+				msg.addClass( 'is-error' ).text( text );
+			} else if ( window.ecdv2 && window.ecdv2.toast ) {
+				window.ecdv2.toast( text, 'error' );
+			}
+		};
+		btn.prop( 'disabled', true ).attr( 'aria-busy', 'true' );
+		msg.removeClass( 'is-error' ).text( card.attr( 'data-saving' ) || '' );
+		$.post( window.ajaxurl, $.extend( {
+			nonce: card.attr( 'data-nonce' ),
+			product_id: card.attr( 'data-product-id' )
+		}, data ) ).done( function( r ) {
+			if ( r && r.success ) {
+				$( '#ecdv2_prior_price_body' ).html( r.data.html );
+				$( focus ).first().trigger( 'focus' );
+			} else {
+				failed( r && r.data && r.data.message ? r.data.message : '' );
+			}
+		} ).fail( function() {
+			failed( '' );
+		} );
+	}
 	$( document ).on( 'click', '#ecdv2_prior_price_card .ecdv2-prior-toggle', function() {
 		var form = $( '#ecdv2_prior_form' ), open = form.prop( 'hidden' );
 		form.prop( 'hidden', ! open );
@@ -6244,28 +6329,24 @@ function ecdv2_reviews_toggle( cb ) {
 			$( '#ecdv2_prior_price_value' ).trigger( 'focus' );
 		}
 	} );
+	$( document ).on( 'input change', '#ecdv2_prior_price_value', preview );
+	$( document ).on( 'keydown', '#ecdv2_prior_form input', function( e ) {
+		if ( 'Enter' === e.key ) {
+			e.preventDefault();
+			$( '#ecdv2_prior_price_save:not(:disabled)' ).trigger( 'click' );
+		}
+	} );
 	$( document ).on( 'click', '#ecdv2_prior_price_save', function() {
-		var card = $( '#ecdv2_prior_price_card' ), btn = $( this ), msg = card.find( '.ecdv2-prior-msg' );
-		var failed = function( text ) {
-			btn.prop( 'disabled', false ).removeAttr( 'aria-busy' );
-			msg.addClass( 'is-error' ).text( text || card.attr( 'data-failed' ) || '' );
-		};
-		btn.prop( 'disabled', true ).attr( 'aria-busy', 'true' );
-		msg.removeClass( 'is-error' ).text( card.attr( 'data-saving' ) || '' );
-		$.post( window.ajaxurl, {
+		send( {
 			action: 'ecv2_product_prior_price',
-			nonce: card.attr( 'data-nonce' ),
-			product_id: card.attr( 'data-product-id' ),
 			price: $( '#ecdv2_prior_price_value' ).val(),
 			start: $( '#ecdv2_prior_price_start' ).val()
-		} ).done( function( r ) {
-			if ( r && r.success ) {
-				$( '#ecdv2_prior_price_body' ).html( r.data.html );
-			} else {
-				failed( r && r.data && r.data.message ? r.data.message : '' );
-			}
-		} ).fail( function() {
-			failed( '' );
-		} );
+		}, $( this ), '#ecdv2_prior_status' );
+	} );
+	$( document ).on( 'click', '#ecdv2_prior_price_card .ecdv2-prior-aside-btn', function() {
+		send( { action: 'ecv2_product_prior_price_aside', aside: 1 }, $( this ), '#ecdv2_prior_price_card .ecdv2-prior-back' );
+	} );
+	$( document ).on( 'click', '#ecdv2_prior_price_card .ecdv2-prior-back', function() {
+		send( { action: 'ecv2_product_prior_price_aside', aside: 0 }, $( this ), '#ecdv2_prior_price_value' );
 	} );
 } )( jQuery );

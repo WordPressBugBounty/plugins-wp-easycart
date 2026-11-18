@@ -356,7 +356,7 @@ class wp_easycart_admin_settings_home {
 
 	public static function render() {
 		wp_easycart_admin_settings_page_v2::enqueue();
-		$groups  = self::build_navigation();
+		$groups  = class_exists( 'wp_easycart_admin_features' ) ? wp_easycart_admin_features::nav( self::build_navigation(), '' ) : self::build_navigation(); /* 6.0.8: a feature's pages wait until it is on */
 		$wizard  = function_exists( 'wp_easycart_admin_setup_wizard' ) ? wp_easycart_admin_setup_wizard() : false;
 		$wizard_done = (bool) get_option( 'ec_option_setup_wizard_done' );
 		$remaining = ( $wizard && method_exists( $wizard, 'count_checklist_remaining' ) ) ? (int) $wizard->count_checklist_remaining() : 0;

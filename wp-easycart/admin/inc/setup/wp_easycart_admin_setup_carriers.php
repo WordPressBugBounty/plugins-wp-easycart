@@ -27,7 +27,19 @@ if ( ! class_exists( 'wp_easycart_admin_setup_carriers' ) && class_exists( 'wp_e
 		const PAGE = 'shipping-settings';
 
 		/** Settings the page's switches and lists save ( do=set ). */
-		const SET_KEYS = array( 'ec_option_pack_new_orders', 'ec_option_mark_delivered_auto', 'ec_option_orderstatus_delivered' );
+		const SET_KEYS = array( 'ec_option_pack_new_orders', 'ec_option_live_rates_use_boxes', 'ec_option_mark_delivered_auto', 'ec_option_orderstatus_delivered' );
+
+		/** 6.0.8: live rates quote the box library ( WP EasyCart PRO's wp_easycart_live_parcels ). */
+		const LIVE_BOXES = 'ec_option_live_rates_use_boxes';
+
+		/** The WP EasyCart PRO that quotes the box library. */
+		const LIVE_BOXES_PRO = '6.0.8';
+
+		/** The live carriers that quote the box library. */
+		const LIVE_BOX_CARRIERS = array( 'ups', 'fedex', 'dhl', 'usps' );
+
+		/** fedex_web_services(), read once an instance. @var array|null */
+		private $fedex_web_services = null;
 
 		/** The carriers' last connection checks: carrier => status, label, note, at. */
 		const CHECKS = 'wp_easycart_carrier_checks';
@@ -224,6 +236,14 @@ if ( ! class_exists( 'wp_easycart_admin_setup_carriers' ) && class_exists( 'wp_e
 					$note   = sprintf( __( 'Connect %s to offer its services at checkout.', 'wp-easycart' ), $name );
 					$tone   = 'off';
 					$status = 'off';
+					/* 6.0.8: details saved for FedEx's older Web Services, which no longer quote FedEx ( WP EasyCart PRO 6.0.8 ). */
+					if ( 'fedex' === $key ) {
+						$old = $this->fedex_web_services();
+						if ( $old['saved'] && ! $old['api'] ) {
+							$note = $old['quoting'] ? __( 'FedEx still quotes with the account details saved for its older Web Services, although it isn’t connected. Update WP EasyCart PRO, then connect the FedEx API.', 'wp-easycart' ) : __( 'Your FedEx account details are for FedEx’s older Web Services, which FedEx is retiring, so FedEx isn’t quoted. Connect the FedEx API with an API key and secret from the FedEx Developer Portal.', 'wp-easycart' );
+							$tone = $old['rows'] > 0 ? 'todo' : 'off';
+						}
+					}
 			}
 			$labels = function_exists( 'ecv2_shipping_carrier_status_labels' ) ? ecv2_shipping_carrier_status_labels() : array();
 			return array(
@@ -231,6 +251,67 @@ if ( ! class_exists( 'wp_easycart_admin_setup_carriers' ) && class_exists( 'wp_e
 				'label' => 'off' === $status ? __( 'Not connected', 'wp-easycart' ) : ( isset( $labels[ $status ] ) ? $labels[ $status ] : $status ),
 				'note'  => $note,
 				'tone'  => $tone,
+			);
+		}
+
+		/**
+		 * FedEx's older Web Services details ( 6.0.8 ). WP EasyCart PRO quoted FedEx with the key, password, account and meter number saved
+		 * for them while "Enable FedEx" ( the FedEx API ) was off, so FedEx showed Not connected yet its rates showed at checkout, and over
+		 * 150 lb FedEx refused the cart. WP EasyCart PRO 6.0.8 quotes FedEx only through the FedEx API.
+		 *
+		 * @return array saved ( all four saved ), api ( Enable FedEx on ), rows ( FedEx rate rows ), quoting ( a WP EasyCart PRO older than
+		 *               6.0.8 still quotes with them ).
+		 */
+		public function fedex_web_services() {
+			global $wpdb;
+			if ( null === $this->fedex_web_services ) {
+				$row   = $wpdb->get_row( 'SELECT fedex_key, fedex_password, fedex_account_number, fedex_meter_number FROM ec_setting LIMIT 1' );
+				$saved = (bool) $row;
+				foreach ( array( 'fedex_key', 'fedex_password', 'fedex_account_number', 'fedex_meter_number' ) as $column ) {
+					$saved = $saved && isset( $row->{$column} ) && '' !== trim( (string) $row->{$column} );
+				}
+				$api = (bool) get_option( 'ec_option_fedex_use_oauth' );
+				$this->fedex_web_services = array(
+					'saved'   => $saved,
+					'api'     => $api,
+					'rows'    => (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_shippingrate WHERE is_fedex_based = 1' ),
+					'quoting' => $saved && ! $api && defined( 'WP_EASYCART_ADMIN_PRO_VERSION' ) && version_compare( WP_EASYCART_ADMIN_PRO_VERSION, '6.0.8', '<' ),
+				);
+			}
+			return $this->fedex_web_services;
+		}
+
+		/**
+		 * The Worth a look item for those details ( the Shipping page and the Settings home ): live rates in use, FedEx services on Rates, the
+		 * older details saved and the FedEx API not connected; null otherwise.
+		 *
+		 * @return array|null id, signature, tone, title, text, fix_label, fix_url.
+		 */
+		public function fedex_web_services_advice() {
+			$old = $this->fedex_web_services();
+			if ( ! $old['saved'] || $old['api'] || $old['rows'] <= 0 || ! $this->live_used() ) {
+				return null;
+			}
+			if ( $old['quoting'] ) {
+				return array(
+					'id'        => 'fedex_web_services',
+					'signature' => 'quoting',
+					'tone'      => 'warn',
+					'title'     => __( 'FedEx quotes although it isn’t connected', 'wp-easycart' ),
+					'text'      => __( 'WP EasyCart PRO still quotes FedEx with the account details saved for FedEx’s older Web Services, which FedEx is retiring. Update WP EasyCart PRO, then connect the FedEx API on Carriers & labels, or remove the FedEx services on Rates.', 'wp-easycart' ),
+					'fix_label' => __( 'Update WP EasyCart PRO', 'wp-easycart' ),
+					'fix_url'   => admin_url( 'plugins.php' ),
+				);
+			}
+			return array(
+				'id'        => 'fedex_web_services',
+				'signature' => 'off',
+				'tone'      => 'warn',
+				'title'     => __( 'FedEx rates are off until you connect the FedEx API', 'wp-easycart' ),
+				/* translators: %s: number of FedEx services */
+				'text'      => sprintf( _n( 'Your store has account details for FedEx’s older Web Services, which FedEx is retiring. FedEx is quoted only through the FedEx API now, so your %s FedEx service doesn’t show at checkout. Connect the FedEx API, or remove the FedEx service on Rates.', 'Your store has account details for FedEx’s older Web Services, which FedEx is retiring. FedEx is quoted only through the FedEx API now, so your %s FedEx services don’t show at checkout. Connect the FedEx API, or remove the FedEx services on Rates.', $old['rows'], 'wp-easycart' ), number_format_i18n( $old['rows'] ) ),
+				'fix_label' => __( 'Connect FedEx', 'wp-easycart' ),
+				'fix_url'   => self::page_url() . '#ecsc_carrier_fedex',
 			);
 		}
 
@@ -531,7 +612,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_carriers' ) && class_exists( 'wp_e
 			<?php
 		}
 
-		/** Boxes and packing: the switch, the box library and the products without a size. */
+		/** Boxes and packing: the switches, the box library and the products without a size. */
 		private function print_boxes() {
 			global $wpdb;
 			$sizes = (int) $wpdb->get_var( 'SELECT COUNT( product_id ) FROM ec_product WHERE activate_in_store = 1 AND is_shippable = 1 AND width <= 1 AND height <= 1 AND length <= 1' );
@@ -540,10 +621,11 @@ if ( ! class_exists( 'wp_easycart_admin_setup_carriers' ) && class_exists( 'wp_e
 				<div class="ecsc-card-row">
 					<div class="ecsu-card-head">
 						<h2 id="ecsc_boxes_title"><?php esc_html_e( 'Boxes and packing', 'wp-easycart' ); ?></h2>
-						<p><?php esc_html_e( 'Orders are split into packages from your boxes, and a label is bought for each package.', 'wp-easycart' ); ?></p>
+						<p><?php esc_html_e( 'Orders are split into packages from your boxes, and a label is bought for each package. Live rates can quote the same boxes.', 'wp-easycart' ); ?></p>
 					</div>
 				</div>
 				<?php wp_easycart_admin_setup_shipping::switch_row( 'ec_option_pack_new_orders', __( 'Pack new orders into boxes', 'wp-easycart' ), __( 'Each new order is split into packages when it is placed; older orders are packed the first time you open them.', 'wp-easycart' ), '', true ); ?>
+				<?php $this->print_live_boxes(); ?>
 				<?php
 				if ( class_exists( 'wp_easycart_admin_packages' ) ) {
 					wp_easycart_admin_packages::render_boxes();
@@ -555,6 +637,197 @@ if ( ! class_exists( 'wp_easycart_admin_setup_carriers' ) && class_exists( 'wp_e
 				<?php endif; ?>
 			</section>
 			<?php
+		}
+
+		/**
+		 * Live rates and the box library now ( 6.0.8 ).
+		 *
+		 * @return array lock ( '' | pro | update ), on ( the switch ), boxes ( active boxes ), live ( live rates are how shoppers pay and
+		 *               UPS, FedEx, DHL or USPS is set up ), carriers ( their names ), separate ( Quote each item as its own parcel ).
+		 */
+		public function live_boxes() {
+			$carriers = array();
+			if ( $this->live_used() ) {
+				foreach ( self::LIVE_BOX_CARRIERS as $key ) {
+					$state = $this->carrier_state( $key );
+					if ( 'off' !== $state['state'] && isset( wp_easycart_admin_setup_shipping::CARRIERS[ $key ] ) ) {
+						$carriers[] = wp_easycart_admin_setup_shipping::CARRIERS[ $key ];
+					}
+				}
+			}
+			$boxes = ( class_exists( 'wp_easycart_packages' ) && wp_easycart_packages::ready() ) ? count( wp_easycart_packages::boxes() ) : 0;
+			return array(
+				'lock'     => $this->pro_lock( self::LIVE_BOXES_PRO ),
+				'on'       => (bool) get_option( self::LIVE_BOXES ),
+				'boxes'    => $boxes,
+				'live'     => (bool) $carriers,
+				'carriers' => $carriers,
+				'separate' => (bool) get_option( 'ec_option_ship_items_seperately' ),
+			);
+		}
+
+		/**
+		 * What the store should know about live rates and its boxes, as a Worth a look item ( the Shipping page and the Settings home
+		 * show it ): null while there is nothing to say ( live rates not in use, or already quoting the boxes ).
+		 *
+		 * @return array|null id, signature, tone, title, text, fix_label, fix_url.
+		 */
+		public function live_boxes_advice() {
+			$live = $this->live_boxes();
+			if ( ! $live['live'] || 'pro' === $live['lock'] ) {
+				return null;
+			}
+			$base = array(
+				'id'        => 'live_rates_boxes',
+				'signature' => ( '' !== $live['lock'] ? $live['lock'] : ( $live['on'] ? 'on' : 'off' ) ) . ':' . ( $live['boxes'] > 0 ? 'boxes' : 'none' ),
+				'fix_url'   => self::page_url() . '#ecsc_boxes',
+			);
+			if ( 'update' === $live['lock'] ) {
+				return array_merge(
+					$base,
+					array(
+						'tone'      => 'warn',
+						'title'     => __( 'Update WP EasyCart PRO for big orders', 'wp-easycart' ),
+						'text'      => __( 'The update keeps every live rate parcel within the carrier’s weight and size limits, so heavy carts get rates, and lets live rates quote your boxes.', 'wp-easycart' ),
+						'fix_label' => __( 'Update WP EasyCart PRO', 'wp-easycart' ),
+						'fix_url'   => admin_url( 'plugins.php' ),
+					)
+				);
+			}
+			if ( $live['on'] && $live['boxes'] > 0 ) {
+				return null;
+			}
+			if ( $live['on'] ) {
+				return array_merge(
+					$base,
+					array(
+						'tone'      => 'warn',
+						'title'     => __( 'Live rates have no boxes to quote', 'wp-easycart' ),
+						'text'      => __( 'Use your boxes for live rates is on, but your box library is empty, so carriers still get parcels stacked from every item. Add the boxes you ship in.', 'wp-easycart' ),
+						'fix_label' => __( 'Add your boxes', 'wp-easycart' ),
+					)
+				);
+			}
+			if ( $live['boxes'] > 0 ) {
+				return array_merge(
+					$base,
+					array(
+						'tone'      => 'info',
+						'title'     => __( 'Quote live rates with your boxes', 'wp-easycart' ),
+						/* translators: %s: carriers, such as UPS and FedEx */
+						'text'      => sprintf( _n( '%s quotes one parcel stacked from every item in the cart. Turn on Use your boxes for live rates so it quotes the boxes you pack, for prices closer to what your labels cost.', '%s quote one parcel stacked from every item in the cart. Turn on Use your boxes for live rates so they quote the boxes you pack, for prices closer to what your labels cost.', count( $live['carriers'] ), 'wp-easycart' ), wp_easycart_shipping_test::join( $live['carriers'] ) ),
+						'fix_label' => __( 'Turn it on', 'wp-easycart' ),
+						'fix_url'   => self::page_url() . '&highlight=' . self::LIVE_BOXES,
+					)
+				);
+			}
+			return array_merge(
+				$base,
+				array(
+					'tone'      => 'info',
+					'title'     => __( 'Better live rates for big orders', 'wp-easycart' ),
+					/* translators: %s: carriers, such as UPS and FedEx */
+					'text'      => sprintf( _n( '%s quotes one parcel stacked from every item in the cart. Add the boxes you ship in and turn on Use your boxes for live rates, so each box is quoted at its real size and weight.', '%s quote one parcel stacked from every item in the cart. Add the boxes you ship in and turn on Use your boxes for live rates, so each box is quoted at its real size and weight.', count( $live['carriers'] ), 'wp-easycart' ), wp_easycart_shipping_test::join( $live['carriers'] ) ),
+					'fix_label' => __( 'Add your boxes', 'wp-easycart' ),
+				)
+			);
+		}
+
+		/** Use your boxes for live rates: the switch ( or its plan ), and what it does for this store now. */
+		private function print_live_boxes() {
+			$live  = $this->live_boxes();
+			$label = __( 'Use your boxes for live rates', 'wp-easycart' );
+			$tip   = __( 'UPS, FedEx, DHL and USPS quote each box the cart packs into, at the box’s size and weight, instead of one parcel stacked from every item.', 'wp-easycart' );
+			echo '<div class="ecsc-livebox" id="ecsc_livebox" data-ecsu-key="' . esc_attr( self::LIVE_BOXES ) . '">';
+			if ( '' === $live['lock'] ) {
+				wp_easycart_admin_setup_shipping::switch_row( self::LIVE_BOXES, $label, $tip );
+			} else {
+				echo '<div class="ecpr-sw is-locked"><span class="ecst-toggle is-disabled" aria-hidden="true"></span><span class="ecpr-sw-text"><b>' . esc_html( $label ) . ' <span class="ecpr-plan">' . esc_html( $this->plan_words( 'pro' ) ) . '</span></b><span class="ecpr-tip">' . esc_html( $tip ) . '</span></span>';
+				if ( 'update' === $live['lock'] ) {
+					echo '<a class="ecv2-btn ecv2-btn-sm" href="' . esc_url( admin_url( 'plugins.php' ) ) . '">' . esc_html__( 'Update WP EasyCart PRO', 'wp-easycart' ) . '</a>';
+				} else {
+					echo '<button type="button" class="ecv2-btn ecv2-btn-sm" onclick="' . esc_attr( class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::onclick( 'default', 'live' ) : '' ) . '">' . esc_html( $this->pro_button_words() ) . '</button>';
+				}
+				echo '</div>';
+			}
+			$note = $this->live_boxes_note( $live );
+			if ( $note ) {
+				$mark = array(
+					'on'   => '✓',
+					'warn' => '!',
+					'tip'  => 'i',
+				);
+				echo '<div class="ecsc-livebox-note is-' . esc_attr( $note['tone'] ) . '" id="ecsc_livebox_note" role="note">';
+				echo '<p class="ecsc-livebox-title"><span class="ecsc-livebox-mark" aria-hidden="true">' . esc_html( $mark[ $note['tone'] ] ) . '</span><b>' . esc_html( $note['title'] ) . '</b></p>';
+				foreach ( $note['lines'] as $line ) {
+					echo '<p class="ecsc-livebox-text">' . esc_html( $line ) . '</p>';
+				}
+				echo '</div>';
+			}
+			echo '</div>';
+		}
+
+		/**
+		 * The note under Use your boxes for live rates.
+		 *
+		 * @param array $live live_boxes().
+		 * @return array|null tone ( on | tip | warn ), title, lines.
+		 */
+		private function live_boxes_note( $live ) {
+			$carriers = $live['carriers'] ? wp_easycart_shipping_test::join( $live['carriers'] ) : __( 'Live carriers', 'wp-easycart' );
+			$many     = $live['carriers'] ? count( $live['carriers'] ) : 2;
+			if ( 'update' === $live['lock'] ) {
+				if ( ! $live['live'] ) {
+					return null;
+				}
+				return array(
+					'tone'  => 'warn',
+					'title' => __( 'Update WP EasyCart PRO', 'wp-easycart' ),
+					'lines' => array( __( 'The update keeps every live rate parcel within the carrier’s weight and size limits, so heavy carts get rates, and lets live rates quote your boxes.', 'wp-easycart' ) ),
+				);
+			}
+			if ( '' !== $live['lock'] ) {
+				return null;
+			}
+			if ( $live['on'] && $live['boxes'] > 0 ) {
+				if ( ! $live['live'] ) {
+					return null;
+				}
+				/* translators: %s: carriers, such as UPS and FedEx */
+				$lines = array( sprintf( _n( '%s quotes each cart packed the way orders are: a product’s own box, items that ship separately, then the smallest boxes that hold the rest. Items no box takes are quoted as parcels within the carrier’s limits.', '%s quote each cart packed the way orders are: a product’s own box, items that ship separately, then the smallest boxes that hold the rest. Items no box takes are quoted as parcels within the carrier’s limits.', $many, 'wp-easycart' ), $carriers ) );
+				if ( $live['separate'] ) {
+					$lines[] = __( 'Quote each item as its own parcel is on in Shipping; while your boxes are used, live rates quote them instead.', 'wp-easycart' );
+				}
+				return array(
+					'tone'  => 'on',
+					'title' => __( 'Live rates quote your boxes', 'wp-easycart' ),
+					'lines' => $lines,
+				);
+			}
+			if ( $live['on'] ) {
+				return array(
+					'tone'  => 'warn',
+					'title' => __( 'Add your boxes', 'wp-easycart' ),
+					'lines' => array( __( 'Your box library is empty, so live rates still get parcels stacked from every item, each within the carrier’s weight and size limits. Add the boxes you ship in below.', 'wp-easycart' ) ),
+				);
+			}
+			if ( ! $live['live'] ) {
+				return null;
+			}
+			if ( $live['boxes'] > 0 ) {
+				return array(
+					'tone'  => 'tip',
+					'title' => __( 'Quote the boxes you ship', 'wp-easycart' ),
+					/* translators: %s: carriers, such as UPS and FedEx */
+					'lines' => array( sprintf( _n( 'Your boxes are set up. Turn this on and %s quotes the boxes an order packs into, so heavy and bulky carts get prices closer to what their labels cost.', 'Your boxes are set up. Turn this on and %s quote the boxes an order packs into, so heavy and bulky carts get prices closer to what their labels cost.', $many, 'wp-easycart' ), $carriers ) ),
+				);
+			}
+			return array(
+				'tone'  => 'tip',
+				'title' => __( 'Better rates for big orders', 'wp-easycart' ),
+				/* translators: %s: carriers, such as UPS and FedEx */
+				'lines' => array( sprintf( _n( '%s quotes one parcel stacked from every item, split only to stay within its limits. Add the boxes you ship in below, then turn this on so it quotes real boxes.', '%s quote one parcel stacked from every item, split only to stay within each carrier’s limits. Add the boxes you ship in below, then turn this on so carriers quote real boxes.', $many, 'wp-easycart' ), $carriers ) ),
+			);
 		}
 
 		/**

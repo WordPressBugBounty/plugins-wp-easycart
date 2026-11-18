@@ -343,6 +343,8 @@ if ( ! class_exists( 'wp_easycart_product_writer' ) ) :
 			if ( $is_new ) {
 				// added_to_db_date is left to the column's default ( the database clock, as every other product insert and the
 				// NOW() comparisons that read it ): current_time() is the site's clock, hours off where the two differ.
+				// The picture columns start empty, never NULL ( 6.0.8: code that copies image1 into a NOT NULL column, the order
+				// line, was refused for a product made without a picture ).
 				$row = array_merge(
 					array(
 						'activate_in_store'     => 1,
@@ -350,6 +352,11 @@ if ( ! class_exists( 'wp_easycart_product_writer' ) ) :
 						'is_shippable'          => 1,
 						'is_taxable'            => 1,
 						'use_both_option_types' => 1,
+						'image1'                => '',
+						'image2'                => '',
+						'image3'                => '',
+						'image4'                => '',
+						'image5'                => '',
 					),
 					$row
 				);
@@ -689,14 +696,17 @@ if ( ! class_exists( 'wp_easycart_product_writer' ) ) :
 
 		/**
 		 * Link one of the store's shared modifiers ( choices that change the price, such as gift wrap ) to a product, after its other
-		 * modifiers ( 6.0.7, the product builder; Pro ). A modifier already linked is left as it is.
+		 * modifiers ( 6.0.7, the product builder; Pro ). A modifier already linked is left as it is, unless `$again` asks for another
+		 * copy ( 6.0.8: the builder adds a modifier twice when the seller picks it twice; the storefront and the cart keep each copy
+		 * apart by its option_to_product_id ).
 		 *
 		 * @since 6.0.7
-		 * @param int $product_id Product.
-		 * @param int $option_id  Modifier option set.
+		 * @param int  $product_id Product.
+		 * @param int  $option_id  Modifier option set.
+		 * @param bool $again      Link it again when the product already has it ( 6.0.8 ).
 		 * @return true|WP_Error
 		 */
-		public static function attach_modifier( $product_id, $option_id ) {
+		public static function attach_modifier( $product_id, $option_id, $again = false ) {
 			global $wpdb;
 			$product_id = (int) $product_id;
 			$option_id  = (int) $option_id;
@@ -707,7 +717,7 @@ if ( ! class_exists( 'wp_easycart_product_writer' ) ) :
 			if ( $product_id <= 0 || ! $wpdb->get_var( $wpdb->prepare( 'SELECT product_id FROM ec_product WHERE product_id = %d', $product_id ) ) ) {
 				return new WP_Error( 'wp_easycart_product', __( 'Product not found.', 'wp-easycart' ) );
 			}
-			if ( $wpdb->get_var( $wpdb->prepare( 'SELECT option_id FROM ec_option_to_product WHERE product_id = %d AND option_id = %d', $product_id, $option_id ) ) ) {
+			if ( ! $again && $wpdb->get_var( $wpdb->prepare( 'SELECT option_id FROM ec_option_to_product WHERE product_id = %d AND option_id = %d', $product_id, $option_id ) ) ) {
 				return true;
 			}
 			$order = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX( option_order ) FROM ec_option_to_product WHERE product_id = %d', $product_id ) );

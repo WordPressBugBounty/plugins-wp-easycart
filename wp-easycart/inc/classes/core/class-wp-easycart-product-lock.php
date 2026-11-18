@@ -134,7 +134,11 @@ if ( ! class_exists( 'wp_easycart_product_lock' ) ) :
 			if ( ! get_option( 'ec_option_square_auto_product_sync' ) && ! get_option( 'ec_option_square_auto_sync' ) ) {
 				return false;
 			}
-			return is_object( $row ) && isset( $row->square_id ) && '' !== (string) $row->square_id;
+			if ( ! is_object( $row ) || ! isset( $row->square_id ) || '' === (string) $row->square_id ) {
+				return false;
+			}
+			/* 6.0.8 ( #907 ): a store product linked to Square by SKU that keeps its own listing takes only its stock from Square. */
+			return ! ( isset( $row->product_id ) && class_exists( 'ec_square' ) && method_exists( 'ec_square', 'is_stock_only_link' ) && ec_square::is_stock_only_link( (int) $row->product_id ) );
 		}
 
 		/**

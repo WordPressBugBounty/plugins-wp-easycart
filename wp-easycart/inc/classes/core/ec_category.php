@@ -48,19 +48,30 @@ class ec_category {
 		}
 	}
 
+	/**
+	 * The category's picture: a web address as saved, a file in products/categories, else the store's default product picture,
+	 * else the theme's "image not found" picture.
+	 *
+	 * 6.0.8: ec_category.image is a nullable text column ( NULL for a category saved without a picture ), and substr() on NULL is
+	 * deprecated from PHP 8.1, so it is read once as text. NULL, '' and a row without the column all mean no picture, as before.
+	 *
+	 * @return string
+	 */
 	public function get_image() {
-		$test_src = EC_PLUGIN_DATA_DIRECTORY . '/products/categories/' . $this->options->image;
-		$test_src2 = EC_PLUGIN_DATA_DIRECTORY . '/design/theme/' . get_option( 'ec_option_base_theme' ) . '/images/ec_image_not_found.jpg';
-		if ( 'http://' == substr( $this->options->image, 0, 7 ) || 'https://' == substr( $this->options->image, 0, 8 ) ) {
-			return $this->options->image;
-		} else if ( file_exists( $test_src ) && ! is_dir( $test_src ) ) {
-			return plugins_url( "/wp-easycart-data/products/categories/" . $this->options->image, EC_PLUGIN_DATA_DIRECTORY );
-		} else if ( get_option( 'ec_option_product_image_default' ) && '' != get_option( 'ec_option_product_image_default' ) ) {
-			return get_option( 'ec_option_product_image_default' );
-		} else if ( file_exists( $test_src2 ) ) {
-			return plugins_url( "/wp-easycart-data/design/theme/" . get_option( 'ec_option_base_theme' ) . "/images/ec_image_not_found.jpg", EC_PLUGIN_DATA_DIRECTORY );
+		$image         = ( isset( $this->options->image ) ) ? (string) $this->options->image : '';
+		$default_image = get_option( 'ec_option_product_image_default' );
+		$test_src      = EC_PLUGIN_DATA_DIRECTORY . '/products/categories/' . $image;
+		$test_src2     = EC_PLUGIN_DATA_DIRECTORY . '/design/theme/' . get_option( 'ec_option_base_theme' ) . '/images/ec_image_not_found.jpg';
+		if ( 'http://' === substr( $image, 0, 7 ) || 'https://' === substr( $image, 0, 8 ) ) {
+			return $image;
+		} elseif ( '' !== $image && file_exists( $test_src ) && ! is_dir( $test_src ) ) {
+			return plugins_url( '/wp-easycart-data/products/categories/' . $image, EC_PLUGIN_DATA_DIRECTORY );
+		} elseif ( $default_image ) {
+			return $default_image;
+		} elseif ( file_exists( $test_src2 ) ) {
+			return plugins_url( '/wp-easycart-data/design/theme/' . get_option( 'ec_option_base_theme' ) . '/images/ec_image_not_found.jpg', EC_PLUGIN_DATA_DIRECTORY );
 		} else {
-			return plugins_url( "/wp-easycart/design/theme/" . get_option( 'ec_option_latest_theme' ) . "/images/ec_image_not_found.jpg", EC_PLUGIN_DIRECTORY );
+			return plugins_url( '/wp-easycart/design/theme/' . get_option( 'ec_option_latest_theme' ) . '/images/ec_image_not_found.jpg', EC_PLUGIN_DIRECTORY );
 		}
 	}
 

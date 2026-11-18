@@ -218,6 +218,35 @@ return array(
 			'render'   => array( 'wp_easycart_admin_documents', 'render_editor' ),
 		),
 
+		/* 6.0.8: the refund email, about one refund. */
+		'refund'       => array(
+			'title'    => __( 'Refund email', 'wp-easycart' ),
+			'hint'     => __( 'The email a customer gets when you refund some or all of an order', 'wp-easycart' ),
+			'document' => 'refund',
+			'fields'   => array(),
+			'keywords' => array( 'refund email', 'refund notification', 'return email', 'returns', 'refunded', 'partial refund', 'credit', 'refund reason', 'refund note' ),
+			'render'   => array( 'wp_easycart_admin_documents', 'render_editor' ),
+		),
+
+		/* 6.0.8 ( the restaurant orders plan's 2c ): sent when an order reaches Ready for Pickup, from anywhere. */
+		'pickup-ready' => array(
+			'title'    => __( 'Ready for pickup', 'wp-easycart' ),
+			'hint'     => __( 'The email a customer gets when their order is ready to collect', 'wp-easycart' ),
+			'document' => 'pickup_ready',
+			'fields'   => array(
+				'ec_option_send_pickup_ready_email' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Email customers when their order is ready for pickup', 'wp-easycart' ),
+					'desc'     => __( 'Sent once an order, when it is marked Ready for Pickup on the kitchen display, the order screen, the orders list or the app.', 'wp-easycart' ),
+					'default'  => '1',
+					'keywords' => array( 'ready for pickup', 'order ready', 'pickup email', 'collect', 'restaurant', 'curbside', 'local pickup', 'notify customer' ),
+					'legacy'   => array( 'page' => 'documents', 'section' => 'Ready for pickup', 'label' => 'Send the Ready for pickup email ( new in 6.0.8 )' ),
+				),
+			),
+			'keywords' => array( 'ready for pickup', 'pickup email', 'order ready', 'restaurant', 'local pickup', 'preorder pickup', 'we are making your order' ),
+			'render'   => array( 'wp_easycart_admin_documents', 'render_editor' ),
+		),
+
 		'packing-slip' => array(
 			'title'    => __( 'Packing slip', 'wp-easycart' ),
 			'hint'     => __( 'The page that goes in the box', 'wp-easycart' ),
@@ -306,6 +335,41 @@ return array(
 			'pro_min_version' => '6.0.2',
 			'fields'          => array(),
 			'keywords'        => array( 'gift receipt', 'gift', 'recipient', 'no prices', 'exchange' ),
+			'render'          => array( 'wp_easycart_admin_documents', 'render_editor' ),
+		),
+
+		/* 6.0.8: how to send items back ( WP EasyCart PRO sends it from an order's Send Email ). */
+		'return-instructions' => array(
+			'title'           => __( 'Return instructions', 'wp-easycart' ),
+			'hint'            => __( 'Emailed from an order: how to send items back, from your return policy', 'wp-easycart' ),
+			'document'        => 'return_instructions',
+			'pro'             => true,
+			'pro_min_version' => '6.0.8',
+			'fields'          => array(
+				'ec_option_returns_address' => array(
+					'type'        => 'textarea',
+					'label'       => __( 'Return address', 'wp-easycart' ),
+					'desc'        => __( 'Where customers post returns. Empty uses your business address ( Store details ).', 'wp-easycart' ),
+					'default'     => '',
+					'rows'        => 4,
+					'placeholder' => __( 'Returns, 12 Alder Way, Portland OR 97201', 'wp-easycart' ),
+					'keywords'    => array( 'return address', 'returns address', 'send back', 'rma' ),
+					'legacy'      => array( 'page' => 'documents', 'section' => 'Return instructions', 'label' => 'Return address ( new in 6.0.8 )' ),
+				),
+			),
+			'keywords'        => array( 'return instructions', 'returns', 'return email', 'how to return', 'send back', 'return label', 'exchange', 'rma' ),
+			'render'          => array( 'wp_easycart_admin_documents', 'render_editor' ),
+		),
+
+		/* 6.0.8: what a booking gets after it is placed ( WP EasyCart PRO sends them: Accept, Decline, Move, Cancel, reminders ). */
+		'booking-emails' => array(
+			'title'           => __( 'Booking emails', 'wp-easycart' ),
+			'hint'            => __( 'Accepted, declined, reminder, moved, cancelled: what a customer gets about their booking', 'wp-easycart' ),
+			'document'        => 'booking_email',
+			'pro'             => true,
+			'pro_min_version' => '6.0.8',
+			'fields'          => array(),
+			'keywords'        => array( 'booking email', 'booking reminder', 'reminder email', 'appointment reminder', 'booking accepted', 'booking declined', 'booking request', 'booking cancelled', 'reservation email' ),
 			'render'          => array( 'wp_easycart_admin_documents', 'render_editor' ),
 		),
 

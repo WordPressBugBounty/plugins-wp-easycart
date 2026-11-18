@@ -38,7 +38,8 @@ $ecsq_test_ready = '' !== (string) get_option( 'ec_option_square_sandbox_access_
 				<div class="ecsq-actions">
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-easycart-products&subpage=import&source=square' ) ); ?>" target="_blank"><?php esc_html_e( 'Import products from Square', 'wp-easycart' ); ?></a>
 					<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment&ec_admin_form_action=square-renew' ), 'wp-easycart-payment-square-renew' ) ); ?>"><?php esc_html_e( 'Renew access', 'wp-easycart' ); ?></a>
-					<a class="ecsq-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=payment&ec_admin_form_action=square-disconnect' ), 'wp-easycart-payment-square-disconnect' ) ); ?>"><?php esc_html_e( 'Disconnect', 'wp-easycart' ); ?></a>
+					<?php /* 6.0.8: the account in use, named ( the link disconnected the live account on a sandbox store ). */ ?>
+					<a class="ecsq-danger" href="<?php echo esc_url( wp_easycart_admin_payment_v2::disconnect_url( 'square', $ecsq_sandbox ? 'test' : 'live' ) ); ?>"><?php echo esc_html( $ecsq_sandbox ? __( 'Disconnect sandbox account', 'wp-easycart' ) : __( 'Disconnect', 'wp-easycart' ) ); ?></a>
 				</div>
 			<?php } ?>
 			<input type="hidden" name="use_square" id="use_square" value="<?php echo $ecsq_active ? 1 : 0; ?>" />

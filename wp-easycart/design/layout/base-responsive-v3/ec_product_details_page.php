@@ -383,7 +383,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 										}
 										$magbox_active = false;
 									} else { ?>
-										<img src="<?php if ( 'image1' == $this->product->images->imageset[$i]->product_images[0] ) {
+										<?php ob_start(); if ( 'image1' == $this->product->images->imageset[$i]->product_images[0] ) {
 												echo esc_attr( $this->product->get_first_image_url( ) );
 												$first_image_found = true;
 											} else if( 'image2' == $this->product->images->imageset[$i]->product_images[0] ) {
@@ -407,11 +407,12 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 													echo esc_attr( $product_image_media[0] );
 													$first_image_found = true;
 												}
-											} ?>" alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" />
+											}
+											$wpec_main_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_main( $wpec_main_photo ); ?> alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" />
 								<?php } // close check for video
 								} else {
 									if ( 0 !== (int) $this->product->images->imageset[$i]->optionitem_id || '' !== trim( (string) $this->product->images->imageset[$i]->image1 ) ) { ?>
-										<img src="<?php echo esc_attr( $this->product->get_first_image_url() ); ?>" alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" /><?php
+										<img<?php wp_easycart_product_photos::print_main( $this->product->get_first_image_url(), false ); ?> alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" /><?php
 										$first_image_found = true;
 									}
 								}
@@ -419,7 +420,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 						}
 					}
 					if ( ! $first_image_found ) { ?>
-						<img src="<?php echo esc_attr( $this->product->get_first_image_url() ); ?>" alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" /><?php
+						<img<?php wp_easycart_product_photos::print_main( $this->product->get_first_image_url(), false ); ?> alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" /><?php
 					}
 				} else {
 					if( count( $this->product->images->product_images ) > 0  && 'video:' == substr( $this->product->images->product_images[0], 0, 6 ) ) {
@@ -447,7 +448,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 						}
 						$magbox_active = false;
 					} else { ?>
-						<img src="<?php if( count( $this->product->images->product_images ) > 0 ) { 
+						<?php ob_start(); if( count( $this->product->images->product_images ) > 0 ) { 
 							if ( 'image1' == $this->product->images->product_images[0] ) {
 								echo esc_attr( $this->product->get_first_image_url( ) );
 							} else if( 'image2' == $this->product->images->product_images[0] ) {
@@ -468,7 +469,8 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 							}
 						} else { 
 							echo esc_attr( $this->product->get_first_image_url( ) );
-						} ?>" alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" />
+						}
+						$wpec_main_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_main( $wpec_main_photo ); ?> alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" />
 					<?php } // close check for video ?>
 				<?php } // close check for option item images ?>
 				<?php do_action( 'wp_easycart_product_details_image_holder_post', $this->product ); ?>
@@ -640,7 +642,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 									$product_image_media_large = wp_get_attachment_image_src( $product_image_id, apply_filters( 'wp_easycart_product_details_full_size', 'large' ) );
 									if( $product_image_media && isset( $product_image_media[0] ) ) {
 										echo '<div class="ec_details_thumbnail ec_details_thumbnail_wpmedia' . ( ( $is_first_prod_image ) ? ' ec_active' : '' ) . '" data-product-id="' . esc_attr( $this->product->product_id ) . '" data-rand-id="' . esc_attr( $wpeasycart_addtocart_shortcode_rand ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . '>';
-											echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' />';
+											echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' data-zoom-src="' . esc_attr( wp_easycart_product_photos::src( $product_image_id, 'zoom' ) ) . '" />';
 											do_action( 'wp_easycart_product_details_thumbnail_item', $product_image_id, $this->product->product_id, $wpeasycart_addtocart_shortcode_rand );
 										echo '</div>';
 										$is_first_prod_image = false;
@@ -769,7 +771,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 							$product_image_media_large = wp_get_attachment_image_src( $product_image_id, apply_filters( 'wp_easycart_product_details_full_size', 'large' ) );
 							if( $product_image_media && isset( $product_image_media[0] ) ) {
 								echo '<div class="ec_details_thumbnail ec_details_thumbnail_wpmedia' . ( ( $is_first_prod_image ) ? ' ec_active' : '' ) . '" data-product-id="' . esc_attr( $this->product->product_id ) . '" data-rand-id="' . esc_attr( $wpeasycart_addtocart_shortcode_rand ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . '>';
-									echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' />';
+									echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' data-zoom-src="' . esc_attr( wp_easycart_product_photos::src( $product_image_id, 'zoom' ) ) . '" />';
 									do_action( 'wp_easycart_product_details_thumbnail_item', $product_image_id, $this->product->product_id, $wpeasycart_addtocart_shortcode_rand );
 								echo '</div>';
 								$is_first_prod_image = false;
@@ -794,7 +796,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 			<?php /* START IMAGE MAGNIFICATION BOX */ ?>
 			<?php if( !$ipad && !$iphone && ( ( isset( $this->atts['show_image_hover'] ) && $this->atts['show_image_hover'] ) || ( !isset( $this->atts['show_image_hover'] ) && get_option( 'ec_option_show_magnification' ) ) ) ){?>
 			<div class="ec_details_magbox ec_details_magbox_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?><?php echo ( $magbox_active ) ? '' : ' inactive'; ?>">
-				<div class="ec_details_magbox_image ec_details_magbox_image_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>" style="background:url( '<?php 
+				<div class="ec_details_magbox_image ec_details_magbox_image_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>" style="background:url( '<?php ob_start(); 
 				if( $this->product->use_optionitem_images ){
 					$first_image_found = false;
 					if ( false !== $first_optionitem_id ) {
@@ -904,7 +906,8 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 							echo esc_attr( $this->product->get_first_image_url( ) );
 						}
 					} // close check for video
-				} // close check for option item images ?>' ) no-repeat"></div>
+				} // close check for option item images
+				echo esc_attr( wp_easycart_product_photos::zoom_src( ob_get_clean() ) ); ?>' ) no-repeat"></div>
 			</div>
 			<?php }?>
 			<?php /* END IMAGE MAGNICFICATION BOX */ ?>
@@ -915,7 +918,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 				<div class="ec_details_large_popup_content">
 					<div class="ec_details_large_popup_padding">
 						<div class="ec_details_large_popup_holder">
-							<div class="ec_details_large_popup_main ec_details_large_popup_main_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"><img src="<?php 
+							<div class="ec_details_large_popup_main ec_details_large_popup_main_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"><?php ob_start(); 
 								if( $this->product->use_optionitem_images ){
 									$first_image_found = false;
 									if ( false !== $first_optionitem_id ) {
@@ -1017,7 +1020,8 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 											echo esc_attr( $this->product->get_first_image_url( ) );
 										}
 									} // close check for video
-								} // close check for option item images ?>" alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" /></div>
+								} // close check for option item images
+								$wpec_popup_photo = ob_get_clean(); ?><img src="<?php echo esc_attr( wp_easycart_product_photos::zoom_src( $wpec_popup_photo ) ); ?>" loading="lazy" decoding="async" alt="<?php echo esc_attr( strip_tags( stripslashes( $this->product->title ) ) ); ?>" /></div>
 
 							<?php /* SETUP POPUP THUMBNAILS */ ?>
 							<?php if ( $this->product->use_optionitem_images ) { 
@@ -1132,7 +1136,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 													$product_image_media_large = wp_get_attachment_image_src( $product_image_id, apply_filters( 'wp_easycart_product_details_full_size', 'large' ) );
 													if( $product_image_media && isset( $product_image_media[0] ) ) {
 														echo '<div class="ec_details_large_popup_thumbnail" data-product-id="' . esc_attr( $this->product->product_id ) . '" data-rand-id="' . esc_attr( $wpeasycart_addtocart_shortcode_rand ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . '>';
-															echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' />';
+															echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' data-zoom-src="' . esc_attr( wp_easycart_product_photos::src( $product_image_id, 'zoom' ) ) . '" />';
 														echo '</div>';
 														$is_first_prod_image = false;
 													}
@@ -1232,7 +1236,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 											$product_image_media_large = wp_get_attachment_image_src( $product_image_id, apply_filters( 'wp_easycart_product_details_full_size', 'large' ) );
 											if( $product_image_media && isset( $product_image_media[0] ) ) {
 												echo '<div class="ec_details_large_popup_thumbnail" data-product-id="' . esc_attr( $this->product->product_id ) . '" data-rand-id="' . esc_attr( $wpeasycart_addtocart_shortcode_rand ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . '>';
-													echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' />';
+													echo '<img src="' . esc_attr( $product_image_media[0] ) . '" alt="' . esc_attr( strip_tags( stripslashes( $this->product->title ) ) ) . '"' . ( ( $product_image_media_large && isset( $product_image_media_large[0] ) ) ? ' data-large-src="' . esc_attr( $product_image_media_large[0] ) . '"': '' ) . ' data-zoom-src="' . esc_attr( wp_easycart_product_photos::src( $product_image_id, 'zoom' ) ) . '" />';
 												echo '</div>';
 												$is_first_prod_image = false;
 											}
@@ -2027,7 +2031,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 
 			<?php
 
-			do_action( 'wp_easycart_product_details_pre_add_to_cart', $this->product->product_id );
+			do_action( 'wp_easycart_product_details_pre_add_to_cart', $this->product->product_id, $wpeasycart_addtocart_shortcode_rand ); /* 6.0.8: and the form's instance on the page ( product forms ) */
 
 			$show_add_to_cart_area = true;
 			$show_add_to_cart_area = apply_filters( 'wp_easycart_product_details_show_cart_area', $show_add_to_cart_area );
@@ -2050,6 +2054,13 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 					<?php } else if( $this->product->is_catalog_mode ) { ?>
 						<div class="ec_details_seasonal_mode"><?php echo esc_attr( $this->product->catalog_mode_phrase ); ?></div>
 
+					<?php /* 6.0.8: SOLD OUT WHERE THE SHOPPER PICKS UP ( the kitchen's mark, never the stock count ) */ ?>
+					<?php } else if( '' !== $this->product->sold_out_here() ) { ?>
+						<div class="ec_out_of_stock ec_details_sold_out_here"><?php echo esc_html( $this->product->sold_out_here() ); ?></div>
+						<?php if ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) ) { ?>
+							<button class="ec_product_select_location ec_product_select_location_product" type="button" data-product-id="<?php echo esc_attr( $this->product->product_id ); ?>"><p><?php echo wp_easycart_language( )->get_text( 'product_details', 'find_this_product' ); ?></p></button>
+						<?php }?>
+
 					<?php /* NOT AT LOCATION */ ?>
 					<?php } else if( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) && ! $this->product->at_current_location() ) { ?>
 						<?php if ( '' == $this->product->pickup_locations ) { ?>
@@ -2062,6 +2073,10 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 								<button class="ec_product_select_location ec_product_select_location_product" type="button" data-product-id="<?php echo esc_attr( $this->product->product_id ); ?>"><p><?php echo wp_easycart_language( )->get_text( 'product_details', 'find_this_product' ); ?></p></button>
 							<?php }?>
 						<?php }?>
+
+					<?php /* 6.0.8: BOOKING ( WP EasyCart PRO's picker inside this form, wp_easycart_booking_cart::print_product_area() ) */ ?>
+					<?php } else if ( ! empty( $this->product->is_booking_type ) && class_exists( 'wp_easycart_booking_cart' ) ) { ?>
+						<?php wp_easycart_booking_cart::print_product_area( $this->product, $wpeasycart_addtocart_shortcode_rand, 'details' ); ?>
 
 					<?php /* INQUIRY BUTTON */ ?>
 					<?php } else if( $this->product->is_inquiry_mode ) { ?>

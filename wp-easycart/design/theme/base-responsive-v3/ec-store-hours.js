@@ -4,7 +4,8 @@
  * [ec_store_hours] ( data-wpec-hours ) and the restaurant notices on the store page and a restaurant item's page
  * ( data-wpec-restaurant ) carry the next weeks of the schedule ( wp_easycart_store_hours::calendar() ) and their words. A page cache
  * kept the line of the moment the page was cached ( "Open now" after closing, a closed notice while open ), so this works the line out
- * again from the visitor's clock in the store's time zone, on load and every minute. The server's own answer stays for a page drawn
+ * again from the visitor's clock in the store's time zone, on load and every minute ( 6.0.8: the weeks start with yesterday, whose
+ * hours may run past midnight ). The server's own answer stays for a page drawn
  * now and for a browser without scripts; a page older than the weeks it carries is left as it is.
  */
 ( function () {
@@ -48,6 +49,11 @@
 		}
 		if ( -1 === idx ) {
 			return null;
+		}
+		/* 6.0.8: yesterday's hours that run past midnight ( c past 1440: 17:00 – 02:00 ) are open into today. */
+		day = idx > 0 ? cal.days[ idx - 1 ] : null;
+		if ( day && null !== day.o && null !== day.c && day.c > 1440 && at.minute + 1440 < day.c ) {
+			return { open: true, until: day.ct, idx: idx };
 		}
 		for ( i = idx; i < cal.days.length && i < idx + 14; i++ ) {
 			day = cal.days[ i ];
@@ -122,6 +128,13 @@
 		var cal = read( el, 'data-wpec-restaurant' );
 		var s;
 		if ( ! cal ) {
+			return;
+		}
+		/* 6.0.8 ( the restaurant orders plan's 3a ): paused, the words the page was drawn with until the pause ends ( UTC seconds );
+		   after it the schedule decides again. */
+		if ( cal.paused && cal.pt && Date.now() < cal.paused * 1000 ) {
+			el.textContent = cal.pt;
+			el.hidden = false;
 			return;
 		}
 		s = status( cal, now( cal ) );

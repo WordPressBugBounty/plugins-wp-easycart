@@ -29,7 +29,7 @@
 				?>"></div>
 				<div class="ec_cartitem_deleting" id="ec_cartitem_deleting_<?php echo esc_attr( $cart->cart[$cartitem_index]->cartitem_id ); ?>"></div>
 			</td>
-			<td class="ec_cartitem_image"><img src="<?php echo esc_attr( $cart->cart[$cartitem_index]->get_image_url( ) ); ?>" alt="<?php echo esc_attr( $cart->cart[$cartitem_index]->title ); ?>" /></td>
+			<td class="ec_cartitem_image"><img src="<?php echo esc_attr( wp_easycart_product_photos::src( $cart->cart[$cartitem_index]->get_image_url( ), 'cart', 100 ) ); ?>" alt="<?php echo esc_attr( $cart->cart[$cartitem_index]->title ); ?>" /></td>
 			<td class="ec_cartitem_details">
 				<a href="<?php echo esc_attr( $cart->cart[$cartitem_index]->get_title_link( ) ); ?>" class="ec_cartitem_title"><?php $cart->cart[$cartitem_index]->display_title( ); ?></a>
 				<?php if( $cart->cart[$cartitem_index]->stock_quantity <= 0 && $cart->cart[$cartitem_index]->allow_backorders ){ ?>

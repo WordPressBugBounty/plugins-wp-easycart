@@ -4198,6 +4198,18 @@ p.wpeasycart-location-popup-item-note{ font-size:12px; font-weight:bold; }
 #ec_account_order_details.ec_account_v2 a.ec_account_order_print_v2{ display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 16px; box-sizing:border-box; border:1px solid var(--ec-acc-border); border-radius:var(--ec-acc-control); background:var(--ec-acc-panel); color:var(--ec-acc-text); font-size:14px; font-weight:600; line-height:1.2; text-decoration:none; box-shadow:none; }
 #ec_account_order_details.ec_account_v2 a.ec_account_order_print_v2:hover, #ec_account_order_details.ec_account_v2 a.ec_account_order_print_v2:focus-visible{ border-color:var(--ec-acc-text); color:var(--ec-acc-text); }
 #ec_account_order_details.ec_account_v2 a.ec_account_order_print_v2 > svg{ flex:0 0 auto; display:block; }
+/* 6.0.8 ( Matt: Receipt (PDF) stood shorter than Print Receipt ): the order's PDF buttons ( WP EasyCart PRO's ) take Print Receipt's
+   size and look in the modern layout, so the row reads as one set of buttons; on a phone they share their own row, two to a line. */
+#ec_account_order_details.ec_account_v2 .ec_account_order_details_actions{ gap:8px; }
+#ec_account_order_details.ec_account_v2 .ec_account_order_documents{ font-size:14px; line-height:1.2; }
+#ec_account_order_details.ec_account_v2 a.ec_account_order_document{ gap:8px; min-height:40px; padding:0 16px; box-sizing:border-box; border:1px solid var(--ec-acc-border); border-radius:var(--ec-acc-control); background-color:var(--ec-acc-panel); color:var(--ec-acc-text); font-size:14px; font-weight:600; line-height:1.2; box-shadow:none; }
+#ec_account_order_details.ec_account_v2 a.ec_account_order_document:hover, #ec_account_order_details.ec_account_v2 a.ec_account_order_document:focus{ border-color:var(--ec-acc-text); background-color:var(--ec-acc-panel); color:var(--ec-acc-text); }
+#ec_account_order_details.ec_account_v2 a.ec_account_order_document .ec_account_order_document_icon{ width:18px; height:18px; color:currentColor; }
+@media only screen and ( max-width:600px ){
+	#ec_account_order_details.ec_account_v2 .ec_account_page_head_v2 > .right.ec_account_order_details_actions{ flex:1 1 100%; justify-content:flex-start; }
+	#ec_account_order_details.ec_account_v2 .ec_account_order_documents{ display:contents; }
+	#ec_account_order_details.ec_account_v2 .ec_account_order_details_actions > a, #ec_account_order_details.ec_account_v2 .ec_account_order_details_actions > .ec_account_order_documents > a{ flex:1 1 calc(50% - 4px); justify-content:center; text-align:center; }
+}
 .ec_account_v2 .ec_account_order_title_v2{ font-size:22px; font-weight:700; line-height:1.25; color:var(--ec-acc-text); }
 .ec_account_v2.ec_account_order_details_guest{ max-width:1100px; }
 .ec_account_v2.ec_account_order_details_guest > .ec_account_page_head_v2, .ec_account_v2.ec_account_order_details_guest > .ec_account_order_details_main_holder, .ec_account_v2.ec_account_order_details_guest > .ec_account_no_order_found{ flex:1 1 100%; min-width:0; }
@@ -4480,6 +4492,56 @@ p.ec_account_forgot_password_register > a{ text-decoration:underline !important;
 .ec_details_checkbox_row, .ec_details_radio_row{ cursor:pointer; }
 .ec_details_checkbox_row_ele, .ec_details_radio_row_ele{ position:relative; }
 .ec_details_checkbox_row_ele > label::after, .ec_details_radio_row_ele > label::after{ content:""; position:absolute; top:0; right:0; bottom:0; left:0; }
+/* 6.0.8: option dropdowns and the boxes shoppers type in, in the choice cards' look ( Matt: the dropdown looked out of place beside
+   the 6.0.5 cards ). A variation's dropdown ( .ec_details_combo ), a modifier's dropdown and the text, date, number and message
+   boxes ( the gift card's too ) are 48px tall like a card, with its border, corners, panel and text colour, 15px words ( 16px on
+   phones, so iOS does not zoom ), a drawn arrow, the border darker on hover and a 2px ring in the main colour on focus ( the
+   border and an inner ring, as a chosen card ). A dropdown still on its prompt reads muted, as a placeholder; the labels above
+   the options are 14px, semibold, in the text colour ( were 12px #777, under 4.5:1 ). The markup is unchanged, so copies of the templates get it too. The Elementor Add to Cart
+   widget ( .wpec-atc ) keeps its own field look and controls; size boxes ( .ec_dimensions_* ) and grid rows are left alone. */
+.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *),
+.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *),
+.ec_details_option_data > input:is([type="text"], [type="email"], [type="number"], [type="tel"], [type="url"]):not(.ec_dimensions_box):not(.wpec-atc *),
+.ec_details_option_data > textarea:not(.wpec-atc *){ -webkit-appearance:none; -moz-appearance:none; appearance:none; float:none; display:block; box-sizing:border-box; width:100%; max-width:100%; height:auto; min-height:48px; margin:0 !important; padding:12px 16px; border:1px solid var(--wpec-border-color, rgba(0,0,0,.15)); border-radius:var(--wpec-radius-control, 8px); background-color:var(--wpec-panel-color, #FFFFFF); color:var(--wpec-text-color, #222222); font-family:inherit; font-size:15px; font-weight:400; line-height:1.4; letter-spacing:normal; text-transform:none; box-shadow:none; transition:border-color .15s ease, box-shadow .15s ease; }
+.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *),
+.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *){ padding-right:44px; background-image:linear-gradient(45deg, transparent 42%, currentColor 42%, currentColor 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, currentColor 42%, currentColor 58%, transparent 58%); background-position:calc(100% - 23px) 50%, calc(100% - 16px) 50%; background-size:7px 7px, 7px 7px; background-repeat:no-repeat; text-overflow:ellipsis; cursor:pointer; }
+.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *) > option,
+.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *) > option{ color:var(--wpec-text-color, #222222); background-color:var(--wpec-panel-color, #FFFFFF); }
+.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *){ font-family:'Lato', Arial, sans-serif; } /* the cards' words ( .ec_details_option_data ); a store font from Design › Font reaches it through head_content.php */
+.ec_details_option_data > input[type="number"]:not(.ec_dimensions_box):not(.wpec-atc *){ width:160px; }
+.ec_details_option_data > textarea:not(.wpec-atc *){ resize:vertical; }
+.ec_details_option_data > input:is([type="text"], [type="email"], [type="number"], [type="tel"], [type="url"]):not(.ec_dimensions_box):not(.wpec-atc *)::placeholder,
+.ec_details_option_data > textarea:not(.wpec-atc *)::placeholder{ color:var(--wpec-muted-color, #666666); opacity:1; }
+.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *):hover,
+.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *):hover,
+.ec_details_option_data > input:is([type="text"], [type="email"], [type="number"], [type="tel"], [type="url"]):not(.ec_dimensions_box):not(.wpec-atc *):hover,
+.ec_details_option_data > textarea:not(.wpec-atc *):hover{ border-color:var(--wpec-muted-color, #666666); }
+.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *):focus,
+.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *):focus,
+.ec_details_option_data > input:is([type="text"], [type="email"], [type="number"], [type="tel"], [type="url"]):not(.ec_dimensions_box):not(.wpec-atc *):focus,
+.ec_details_option_data > textarea:not(.wpec-atc *):focus{ border-color:var(--wpec-main-color, #222222); box-shadow:inset 0 0 0 1px var(--wpec-main-color, #222222); outline:none; }
+.ec_details_option_row > .ec_details_option_label:not(.wpec-atc *){ color:var(--wpec-text-color, #222222); font-size:14px; font-weight:600; } /* #777 read 4.48:1 on white, less on a tinted page */
+.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *):disabled,
+.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *):disabled{ cursor:not-allowed; }
+html[dir="rtl"] .ec_details_option_row > select.ec_details_combo:not(.wpec-atc *),
+html[dir="rtl"] .ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *){ padding-right:16px; padding-left:44px; background-position:16px 50%, 23px 50%; }
+@supports selector( :has( * ) ){
+	.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *):has( > option[value="0"]:checked ),
+	.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *):has( > option[value="0"]:checked ){ color:var(--wpec-muted-color, #666666); }
+}
+@media ( max-width: 767px ){
+	.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *),
+	.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *),
+	.ec_details_option_data > input:is([type="text"], [type="email"], [type="number"], [type="tel"], [type="url"]):not(.ec_dimensions_box):not(.wpec-atc *),
+	.ec_details_option_data > textarea:not(.wpec-atc *){ font-size:16px; }
+}
+@media ( prefers-reduced-motion: reduce ){
+	.ec_details_option_row > select.ec_details_combo, .ec_details_option_data > select, .ec_details_option_data > input, .ec_details_option_data > textarea{ transition:none; }
+}
+@media ( forced-colors: active ){
+	.ec_details_option_row > select.ec_details_combo:not(.wpec-atc *),
+	.ec_details_option_data > select:not(.ec_dimensions_select):not(.wpec-atc *){ -webkit-appearance:auto; appearance:auto; padding-right:16px; background-image:none; }
+}
 
 /* 6.0.5: the lowest price of the last 30 days under a reduced price ( wp_easycart_price_history ) */
 .ec_product_prior_price{ clear:both; margin:4px 0 8px; font-size:13px; line-height:1.4; color:#666; }
@@ -5423,6 +5485,16 @@ body.wpec-card-photo-portrait .ec_product_li :is(.ec_image_container_none, .ec_i
 body.wpec-card-photo-landscape .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow){ aspect-ratio:4 / 3; }
 body:is(.wpec-card-photo-square, .wpec-card-photo-portrait, .wpec-card-photo-landscape) .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) :is(div, a, picture){ min-height:0 !important; height:100% !important; }
 body:is(.wpec-card-photo-square, .wpec-card-photo-portrait, .wpec-card-photo-landscape) .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) img{ width:100% !important; height:100% !important; max-height:none !important; object-fit:cover; }
+/* 6.0.8 ( product photos ): Automatic, the store's own shape ( --wpec-card-photo-ratio, wp_easycart_product_photo_display::head_css() ), and how each photo fills the frame: Best fit shows the whole of a photo far from the frame's shape ( data-wpec-fit="whole", the card's script for a photo whose size the store didn't know ), Show the whole photo shows every photo whole; Fill the frame is 6.0.7's look. The product page holds one frame for every photo ( ec-store.js wpeasycart_photo_frame() ). */
+body.wpec-card-photo-auto .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow){ min-height:0 !important; height:auto !important; aspect-ratio:var(--wpec-card-photo-ratio, 4 / 5); }
+body.wpec-card-photo-auto .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) :is(div, a, picture){ min-height:0 !important; height:100% !important; }
+body.wpec-card-photo-auto .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) img{ width:100% !important; height:100% !important; max-height:none !important; object-fit:cover; }
+body.wpec-card-fit-whole .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) img, body.wpec-card-fit-best .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) img[data-wpec-fit="whole"]{ object-fit:contain !important; }
+body:is(.wpec-card-fit-whole, .wpec-card-fit-best) .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow){ background-color:var(--wpec-card-photo-bg, rgba(127,127,127,.06)); }
+.ec_details_main_image.wpec-photo-frame{ display:flex; align-items:center; justify-content:center; }
+.ec_details_main_image.wpec-photo-frame > img{ width:100% !important; height:100% !important; min-width:0 !important; max-height:none !important; object-fit:contain; }
+.ec_details_main_image.wpec-photo-frame > .wp-easycart-video-box{ width:100%; height:100%; }
+.ec_details_main_image.wpec-photo-frame > .wp-easycart-video-box :is(video, iframe){ width:100%; height:100%; object-fit:contain; }
 /* 6.0.7: the store card's quantity box is a stepper ( − box + ) like the cart's, with the theme's button and field styles kept out. */
 .ec_product_addtocart_qty{ display:inline-flex; align-items:stretch; vertical-align:middle; height:30px; margin:0 4px 0 0; padding:0; border:1px solid rgba(127,127,127,.45); border-radius:6px; overflow:hidden; background:#FFF; color:#222; line-height:1; }
 .ec_product_addtocart_qty .ec_product_addtocart_qty_step{ -webkit-appearance:none; appearance:none; display:flex; align-items:center; justify-content:center; width:28px; min-width:0; height:auto; min-height:0; margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; background-image:none !important; box-shadow:none !important; color:inherit !important; font-family:inherit; font-size:16px !important; font-weight:400 !important; line-height:1 !important; letter-spacing:0 !important; text-transform:none !important; text-shadow:none !important; cursor:pointer; transition:background-color .15s; }
@@ -5431,3 +5503,162 @@ body:is(.wpec-card-photo-square, .wpec-card-photo-portrait, .wpec-card-photo-lan
 .ec_product_addtocart_qty input.ec_product_addtocart_quantity{ -moz-appearance:textfield; appearance:textfield; float:none; clear:none; display:block; width:36px !important; max-width:none; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 2px !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; color:inherit; font-family:inherit; font-size:14px; font-weight:600; line-height:28px; text-align:center; }
 .ec_product_addtocart_qty input.ec_product_addtocart_quantity:focus{ outline:none; background:rgba(127,127,127,.1) !important; }
 .ec_product_addtocart_qty input.ec_product_addtocart_quantity::-webkit-outer-spin-button, .ec_product_addtocart_qty input.ec_product_addtocart_quantity::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+
+/* 6.0.8: the checkout's pickup location ( wp_easycart_locations::print_checkout() ): the location chosen for the shopper when only one has every item, Change or Choose, why one chosen cannot take the order; and the pickup list's empty answer and its question before items come out of the cart. */
+.ec_cart_location_group .ec_cart_pickup_items{ flex-direction:column; align-items:flex-start; gap:6px; }
+.ec_cart_location_group .ec_cart_pickup_items > .ec_product_select_location{ margin:0; }
+.ec_cart_location_only{ display:flex; flex-direction:column; gap:2px; }
+.ec_cart_location_only strong{ font-weight:600; }
+.ec_cart_location_address{ display:block; font-size:0.9em; color:#666; }
+.ec_cart_location_group .ec_cart_location_notice{ width:100%; margin:0; }
+.wpeasycart-location-confirm{ margin:10px 0; padding:14px; border:1px solid #e0b4b4; border-radius:6px; background:#fff6f6; color:#4b1d1d; }
+.wpeasycart-location-confirm p{ margin:0 0 12px; }
+.wpeasycart-location-confirm-buttons{ display:flex; flex-wrap:wrap; gap:8px; }
+.wpeasycart-location-confirm-buttons button{ padding:8px 12px; border:1px solid #474747; border-radius:4px; cursor:pointer; font-size:0.9em; }
+.wpeasycart-location-confirm-remove{ background:#474747; color:#fff; }
+.wpeasycart-location-confirm-remove:hover{ background:#222; }
+.wpeasycart-location-confirm-keep{ background:#fff; color:#222; }
+.wpeasycart-location-confirm-keep:hover{ background:#f3f3f3; }
+.wpeasycart-location-list-empty{ margin:15px 0; color:#444; }
+/* 6.0.8: bookings ( wp_easycart_booking_cart ): a cart line's time and hold, the order's bookings, booking closed. A booking line is one
+   booking, so its quantity has no stepper ( who comes is chosen with its time ). WP EasyCart PRO's picker brings its own styles. */
+.wpec-booking-area{ clear:both; }
+.wpec-booking-notice{ margin:0 0 12px; }
+.ec_cart_booking{ margin:6px 0 0; font-size:14px; line-height:1.45; }
+.ec_cart_booking_when{ font-weight:600; }
+.ec_cart_booking_people, .ec_cart_booking_hold, .ec_cart_booking_note{ color:#555; font-size:13px; }
+.ec_cart_booking.is-ended .ec_cart_booking_hold, .ec_cart_booking.is-missing .ec_cart_booking_hold{ color:#b91c1c; font-weight:600; }
+.ec_cart_page .ec_cart_table_row:has( .ec_cart_booking ) .ec_cart_table_qty{ display:none; }
+.ec_cart_page .ec_cart_summary_line:has( .ec_cart_booking ) .ec_cart_summary_qty{ display:none; }
+.ec_cart_page tr:has( .ec_cart_booking ) .ec_quantity{ display:none; }
+.ec_order_bookings{ margin:24px 0; padding:16px 20px; border:1px solid var( --wpec-border-color, #e1e1e1 ); border-radius:var( --wpec-radius-card, 8px ); }
+.ec_order_bookings_title{ margin:0 0 8px; font-size:18px; line-height:1.3; }
+.ec_order_bookings_list{ list-style:none; margin:0; padding:0; }
+.ec_order_booking{ margin:0; padding:10px 0; border-top:1px solid var( --wpec-border-color, #e1e1e1 ); }
+.ec_order_booking:first-child{ border-top:0; padding-top:0; }
+.ec_order_booking_title{ font-weight:600; }
+.ec_order_booking_status{ font-size:13px; color:#555; }
+.ec_order_bookings_calendar{ display:inline-block; margin-top:10px; text-decoration:underline; }
+/* 6.0.8: the order's booking links in one spaced row, in the store's colour ( they ran together in the theme's link colour ) */
+.ec_order_bookings_links{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; margin-top:12px; font-size:14px; }
+.ec_order_bookings .ec_order_bookings_links a{ color:var(--wpec-main-color, #222222); text-decoration:underline; text-underline-offset:2px; }
+.ec_order_bookings_links .ec_order_bookings_calendar{ margin-top:0; }
+
+/* 6.0.8 ( the restaurant orders plan's 1b, 1c ): when an ASAP restaurant order is ready at the location, the one-tap "Picking up at …?" for a location chosen for the shopper, "Pickup at …" by Checkout and Place order, and each location's restaurant line in the pickup list. */
+.ec_cart_location_ready{ display:block; font-size:0.9em; color:#166534; font-weight:600; }
+.ec_cart_location_confirm{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; width:100%; margin:2px 0 0; padding:10px 12px; border:1px solid var(--wpec-main-color, #222); border-radius:var(--wpec-radius-control, 6px); background:#fff; color:#222; }
+.ec_cart_location_confirm[hidden]{ display:none; }
+.ec_cart_location_confirm span{ font-weight:600; }
+.ec_cart_location_confirm .ec_cart_location_confirm_yes{ padding:8px 14px; border:0; border-radius:var(--wpec-radius-control, 4px); background:var(--wpec-main-color, #222); color:#fff; cursor:pointer; font-size:0.95em; line-height:1.2; }
+.ec_cart_place_location{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:8px 0 0; font-size:0.95em; color:#222; }
+.ec_cart_place_location_text{ font-weight:600; }
+/* The line under Place order clears the floated button ( beside it, it had no width and its words ran under the button ). */
+.ec_cart_place_location_order{ clear:both; width:100%; padding-top:8px; font-size:14px; }
+.ec_cart_place_location .ec_cart_place_location_change{ margin:0; padding:0; border:0; background:none; color:var(--wpec-main-color, #222); text-decoration:underline; cursor:pointer; font-size:inherit; }
+.wpeasycart-location-popup-item-status{ margin:2px 0 4px; font-size:0.9em; font-weight:600; color:#555; }
+.wpeasycart-location-popup-item-status.is-open{ color:#166534; }
+.wpeasycart-location-popup-item-status.is-later{ color:#8a4b00; }
+
+/* 6.0.8 bookings PR 4c: My Account › Bookings and an order's booking cards ( wp_easycart_booking_account ). WP EasyCart PRO's
+   Move and Cancel panels are styled by its wp_easycart_booking_account.css. */
+.ec_account_nav_v2 .ec_account_nav_items > .ec_account_nav_item_bookings{ --ec-acc-nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3Cpath d='M9 15l2 2 4-4'/%3E%3C/svg%3E"); }
+.ec_booking_cards{ --ec-bk-text:var(--ec-acc-text, var(--wpec-text-color, #222222)); --ec-bk-muted:var(--ec-acc-muted, var(--wpec-muted-color, #5f6368)); --ec-bk-border:var(--ec-acc-border, var(--wpec-border-color, rgba(0,0,0,.12))); --ec-bk-panel:var(--ec-acc-panel, var(--wpec-panel-color, #ffffff)); --ec-bk-accent:var(--wpec-main-color, #222222); list-style:none; margin:12px 0 0; padding:0; display:grid; gap:12px; clear:both; color:var(--ec-bk-text); }
+.ec_booking_cards > .ec_booking_card{ margin:0; padding:14px 16px; border:1px solid var(--ec-bk-border); border-radius:var(--wpec-radius-card, 12px); background:var(--ec-bk-panel); display:grid; gap:4px; font-size:15px; line-height:1.5; list-style:none; }
+.ec_booking_card.is-over{ background:rgba(127,127,127,.04); }
+.ec_booking_card_head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; }
+.ec_booking_card_title{ font-weight:600; font-size:16px; }
+.ec_booking_card_status{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:12.5px; font-weight:600; line-height:1.6; background:#e8f4ec; color:#1b6440; }
+.ec_booking_card_status.is-requested{ background:#fcf1dd; color:#7a4a00; }
+.ec_booking_card_status.is-cancelled, .ec_booking_card_status.is-no_show, .ec_booking_card_status.is-done{ background:#efefef; color:#4b4b4b; }
+.ec_booking_card_who, .ec_booking_card_policy{ color:var(--ec-bk-muted); font-size:14px; }
+.ec_booking_card_actions{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-top:6px; }
+.ec_booking_card_actions:empty{ display:none; }
+.ec_booking_cards .ec_booking_link{ font-size:14px; color:var(--ec-bk-accent); text-decoration:underline; text-underline-offset:2px; }
+.ec_booking_cards .ec_booking_action{ min-height:40px; padding:8px 14px; border:1px solid var(--ec-bk-accent); border-radius:var(--wpec-radius-control, 8px); background:transparent; color:var(--ec-bk-accent); font:inherit; font-size:14px; font-weight:600; line-height:1.2; cursor:pointer; background-image:none; }
+.ec_booking_cards .ec_booking_action.is-primary{ background:var(--ec-bk-accent); color:#ffffff; }
+.ec_booking_cards .ec_booking_action[aria-expanded="true"]{ box-shadow:inset 0 0 0 1px var(--ec-bk-accent); }
+.ec_booking_cards .ec_booking_action:focus-visible{ outline:2px solid var(--ec-bk-accent); outline-offset:2px; }
+/* 6.0.8: the buttons keep their look hovered, focused and pressed ( a theme's button:hover filled Cancel booking with its own colour ) */
+.ec_booking_cards .ec_booking_action:is(:hover, :focus, :active){ border-color:var(--ec-bk-accent); background:transparent; background:color-mix( in srgb, var(--ec-bk-accent) 8%, transparent ); background-image:none; color:var(--ec-bk-accent); }
+.ec_booking_cards .ec_booking_action.is-primary:is(:hover, :focus, :active){ background:var(--ec-bk-accent); background:color-mix( in srgb, var(--ec-bk-accent) 85%, #000000 ); color:#ffffff; }
+.ec_booking_card_note{ margin-top:6px; padding:8px 12px; border-radius:var(--wpec-radius-control, 8px); background:#e8f4ec; color:#1b6440; font-size:14px; }
+.ec_booking_card_note.is-bad{ background:#fdecea; color:#a3241c; }
+.ec_booking_card_note:empty{ display:none; }
+.ec_account_bookings_empty{ margin:12px 0 0; color:var(--ec-acc-muted, #5f6368); }
+.ec_account_bookings_v2 .ec_account_list_pills{ margin:8px 0 0; }
+.ec_order_booking_policy, .ec_cart_booking_policy_line{ margin-top:2px; font-size:13px; line-height:1.45; color:#5f6368; }
+/* 6.0.8 PR 6a: each guest's answers */
+.ec_order_booking_guests{ margin:4px 0 0; padding:0 0 0 18px; font-size:13px; line-height:1.45; color:#5f6368; }
+.ec_order_booking_guests li{ margin:2px 0; }
+/* 6.0.8 PR 8: class passes ( My Account, the order ) and how a booking was paid */
+.ec_booking_passes{ margin:16px 0 20px; }
+.ec_booking_passes_title{ margin:0 0 8px; font-size:16px; font-weight:600; }
+.ec_booking_passes_list{ display:grid; grid-template-columns:repeat( auto-fill, minmax( 220px, 1fr ) ); gap:10px; margin:0; padding:0; list-style:none; }
+.ec_booking_pass{ margin:0; padding:12px 14px; border:1px solid #e1e1e1; border-radius:var(--wpec-radius-card, 10px); background:#fff; }
+.ec_booking_pass_title{ font-weight:600; }
+.ec_booking_pass_left{ margin-top:2px; font-size:14px; }
+.ec_booking_pass_for{ margin-top:2px; font-size:13px; color:#5f6368; }
+.ec_booking_pass_meter{ height:6px; margin-top:8px; border-radius:3px; background:#eceff3; overflow:hidden; }
+.ec_booking_pass_meter span{ display:block; height:100%; background:var(--wpec-main-color, #2e6556); }
+.ec_booking_pass.is-ended, .ec_booking_pass.is-used{ opacity:.7; }
+.ec_booking_passes_pending{ margin:0; font-size:14px; color:#5f6368; }
+.ec_cart_booking_paid_with, .ec_order_booking_paid_with, .ec_booking_card_paid_with{ margin-top:2px; font-size:13px; line-height:1.45; color:#1e7a55; font-weight:600; }
+
+/* 6.0.8 ( product forms ): changing a cart line's answers on the product page ( ?wpec_form_line=<line>, ec-store.js
+ * wpeasycart_product_form_edit() ): the save changes the answers only, so the store's options, quantity, price and buy now
+ * buttons are hidden. A cart line's answers and its Edit answers link. */
+form.wpec-form-editing .ec_details_options,
+form.wpec-form-editing .ec_details_options_divider_pre,
+form.wpec-form-editing .ec_details_options_divider_post,
+form.wpec-form-editing .ec_details_quantity,
+form.wpec-form-editing .wpec-atc__qty,
+form.wpec-form-editing .ec_details_final_price,
+form.wpec-form-editing .ec_details_final_price_ele,
+form.wpec-form-editing .wpec-atc__button--buy-now,
+form.wpec-form-editing .ec_details_min_purchase_quantity{ display:none !important; }
+.ec_details_product_form_editing{ margin:0 0 16px; padding:12px 14px; border:1px solid var( --wpec-border-color, #e1e1e1 ); border-radius:var( --wpec-radius-control, 8px ); background:var( --wpec-panel-color, #f7f7f7 ); color:#222; font-size:15px; line-height:1.5; }
+.ec_details_product_form_editing a{ color:var( --wpec-main-color, #222 ); text-decoration:underline; white-space:nowrap; }
+.ec_cart_line_form{ margin:4px 0 0; }
+.ec_cart_line_form dd.ec_cart_line_form_edit{ margin:4px 0 0; padding:0; }
+.ec_cart_line_form dd.ec_cart_line_form_edit a{ color:var( --wpec-main-color, #222 ); text-decoration:underline; font-size:0.95em; }
+/* 6.0.8 ( the restaurant orders plan's 3c ): an item sold out where the shopper picks up: the store card greyed, its line in place of Add to cart, the note by the pickup location. */
+.ec_product_sold_out_here img{ filter:grayscale( 1 ); opacity:0.6; }
+.ec_out_of_stock.ec_sold_out_here{ color:#555; }
+.ec_details_sold_out_here{ margin:12px 0 8px; color:#555; font-weight:700; font-size:15px; }
+.ec_cart_place_location .ec_cart_sold_out_notice{ width:100%; margin:4px 0 0; }
+/* 6.0.8 ( the restaurant orders plan's 4b ): I'm here on the order confirmation page and the order's page in My Account. The button
+   keeps its colours in every state ( a theme's a:hover turned its words dark ) and opens the page in a new tab; once the customer said
+   they are here, the box says so, with where they are and Update where you are ( .is-here ). */
+.ec_pickup_here{ margin:16px 0; padding:14px 16px; border:1px solid var( --wpec-border-color, #e1e1e1 ); border-radius:var( --wpec-radius-card, 12px ); background:var( --wpec-panel-color, #f7f7f7 ); }
+.ec_pickup_here .ec_pickup_here_line{ margin:0 0 10px; font-size:15px; line-height:1.5; color:var( --wpec-text-color, #222 ); }
+.ec_pickup_here a.ec_pickup_here_button, .ec_pickup_here a.ec_pickup_here_button:is(:link, :visited, :hover, :focus, :active){ display:inline-flex; align-items:center; box-sizing:border-box; min-height:44px; padding:10px 20px; border:1px solid var( --wpec-main-color, #222 ); border-radius:var( --wpec-radius-control, 8px ); background:var( --wpec-main-color, #222 ); color:#fff; font-weight:700; font-size:15px; line-height:1.4; text-decoration:none; box-shadow:none; }
+.ec_pickup_here a.ec_pickup_here_button:is(:hover, :focus){ border-color:var( --wpec-second-color, var( --wpec-main-color, #222 ) ); background:var( --wpec-second-color, var( --wpec-main-color, #222 ) ); color:#fff; }
+.ec_pickup_here a.ec_pickup_here_button:focus-visible{ outline:2px solid var( --wpec-main-color, #222 ); outline-offset:2px; }
+.ec_pickup_here.is-here{ border-color:#86efac; background:#f0fdf4; }
+.ec_pickup_here.is-here .ec_pickup_here_line{ margin:0 0 4px; color:#14532d; font-weight:600; }
+.ec_pickup_here .ec_pickup_here_since{ margin:0 0 10px; font-size:14px; line-height:1.5; color:#166534; }
+.ec_pickup_here .ec_pickup_here_where{ margin:0 0 12px; }
+.ec_pickup_here .ec_pickup_here_where_text{ display:inline-flex; align-items:center; gap:8px; max-width:100%; box-sizing:border-box; padding:6px 12px; border-radius:999px; background:#FFFFFF; color:#14532d; font-size:15px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
+.ec_pickup_here .ec_pickup_here_where_text::before{ content:""; flex:none; width:16px; height:16px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ec_pickup_here a.ec_pickup_here_button.ec_pickup_here_change, .ec_pickup_here a.ec_pickup_here_button.ec_pickup_here_change:is(:link, :visited, :hover, :focus, :active){ border-color:#86efac; background:#FFFFFF; color:#14532d; }
+.ec_pickup_here a.ec_pickup_here_button.ec_pickup_here_change:is(:hover, :focus){ border-color:#166534; }
+/* 6.0.8: where a pickup order stands, on the order confirmation page and My Account ( wp_easycart_order_pickup::stage_notice_html() ). */
+.ec_order_pickup_stage{ margin-bottom:20px !important; }
+/* 6.0.8 ( Matt: the pickup part of checkout no longer matched the page ): the items, location, day and time are cards with their label
+   above, as the checkout's fields ( no grey label cells ); the time choices are rows with the store's colour on the radio, and the
+   pickup instructions a soft note. Both checkouts ( ec_cart_pickup_v2.php, ec_cart_payment.php ); the instructions' class is 6.0.8's, so
+   copies of the templates keep a plain line there. */
+.ec_cart_page .ec_cart_subtitle_info_content{ margin:0 0 12px; color:var( --wpec-muted-color, #666666 ); font-size:15px; line-height:1.5; }
+.ec_cart_page .ec_cart_pickup_group{ display:block; box-sizing:border-box; width:100%; margin:0 0 12px; padding:14px 16px; border:1px solid var( --wpec-border-color, #CCCCCC ); border-radius:var( --wpec-radius-control, 5px ); background:var( --wpec-panel-color, #FFFFFF ); }
+.ec_cart_page .ec_cart_pickup_label{ display:block; width:auto; margin:0 0 8px; padding:0; border:0; background:none; color:var( --wpec-text-color, #222222 ); font-size:14px; font-weight:600; line-height:1.4; }
+.ec_cart_page :where(.ec_cart_pickup_items){ display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:0; }
+.ec_cart_page .ec_cart_pickup_items > ul{ width:100%; margin:0; padding:0; list-style:none; }
+.ec_cart_page .ec_cart_pickup_items > ul > li{ flex-wrap:wrap; gap:6px 10px; min-height:28px; margin:0; padding:2px 0; color:var( --wpec-text-color, #222222 ); font-size:15px; line-height:1.4; }
+.ec_cart_page .ec_cart_pickup_items > ul > li:has( > input[type="radio"] ){ min-height:44px; }
+.ec_cart_page .ec_cart_pickup_items > ul > li > input[type="radio"]{ flex:none; width:18px; height:18px; margin:0; accent-color:var( --wpec-main-color, #222222 ); cursor:pointer; }
+.ec_cart_page .ec_cart_pickup_items > ul > li > label{ width:auto; margin:0; font-size:15px; cursor:pointer; }
+.ec_cart_page .ec_cart_pickup_items > ul > li > select{ flex:1 1 180px; max-width:280px; margin:0; }
+.ec_cart_page .ec_cart_subtitle_info.ec_cart_pickup_instructions{ position:relative; box-sizing:border-box; margin:8px 0 12px; padding:14px 16px 14px 44px; border:1px solid var( --wpec-border-color, #CCCCCC ); border-radius:var( --wpec-radius-control, 5px ); background:rgba(127,127,127,.06); color:var( --wpec-text-color, #222222 ); font-size:15px; line-height:1.5; }
+.ec_cart_page .ec_cart_subtitle_info.ec_cart_pickup_instructions::before{ content:""; position:absolute; top:16px; left:16px; width:18px; height:18px; background:var( --wpec-muted-color, #666666 ); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5'/%3E%3Cpath d='M12 7.5h.01'/%3E%3C/svg%3E") center / contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5'/%3E%3Cpath d='M12 7.5h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+html[dir="rtl"] .ec_cart_page .ec_cart_subtitle_info.ec_cart_pickup_instructions{ padding:14px 44px 14px 16px; }
+html[dir="rtl"] .ec_cart_page .ec_cart_subtitle_info.ec_cart_pickup_instructions::before{ left:auto; right:16px; }

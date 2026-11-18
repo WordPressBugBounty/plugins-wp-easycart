@@ -1448,6 +1448,9 @@ if ( ! class_exists( 'wp_easycart_admin_setup_store' ) && class_exists( 'wp_easy
 							<li><?php esc_html_e( 'The page was deleted, or moved to drafts or the bin.', 'wp-easycart' ); ?></li>
 						</ul>
 						<p><?php esc_html_e( 'Changing it never deletes or moves a page.', 'wp-easycart' ); ?></p>
+						<?php if ( 'ec_option_storepage' === $key && class_exists( 'wp_easycart_store_links' ) ) : ?>
+						<p><?php esc_html_e( 'Every product, category and brand address starts with your store page’s address. When it changes, WP EasyCart sends the old addresses on to the new ones; Diagnostics › Store links shows each one.', 'wp-easycart' ); ?></p>
+						<?php endif; ?>
 					</div>
 					<div class="ecsd2-pd-tabs" role="tablist" aria-label="<?php echo esc_attr( $pw['change'] ); ?>">
 						<button type="button" role="tab" class="ecsd2-pd-tab" id="<?php echo esc_attr( $id ); ?>_tab_pick" aria-selected="true" aria-controls="<?php echo esc_attr( $id ); ?>_pick" data-sd-tab="pick"><?php esc_html_e( 'Use a page I already have', 'wp-easycart' ); ?></button>

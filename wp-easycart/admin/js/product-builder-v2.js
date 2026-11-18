@@ -58,6 +58,7 @@
 			file: '', fileName: '', downloads: '', days: '',
 			pages: {}, newPages: [], pageResults: null, pageQuery: '', pageBusy: false,
 			when: '', where: '', release: '', weeks: '', inputs: {},
+			bookModel: '', bookLength: '60', bookPlaces: '1', bookUnit: 'hour', bookNights: '1', bookDate: '', bookTime: '10:00', /* 6.0.8 */
 			amounts: [ 25, 50, 100 ], min: '', phrase: '',
 			opts: [], pick: {}, mods: [], vedit: '',
 			stock: 'none', qty: '', stockSet: false, stockBack: 'none', vdata: {}, vfill: '', vfillVal: '',
@@ -147,8 +148,32 @@
 	function lockHere( at ) { return S.lockAt && S.lockAt.at === at ? lockNote( S.lockAt.what, '', 'lockupd' ) : ''; }
 	/* What each locked part opens in the plans. */
 	var FEAT_UPSELL = { dl: 'downloads|', bills: 'subscriptions|' };
-	function kindIsPro( k ) { return !! ( k && ( k.base || +k.dl || +k.bills ) ); }
+	function kindIsPro( k ) { return !! ( k && ( k.base || +k.dl || +k.bills || +k.book_only ) ); }
+	/* 6.0.8: bookings ( WP EasyCart PRO 6.0.8, licensed ). A kind with book is a booking product while they are on; one with book_only needs them. */
+	function bookingOn() { return '1' === String( ( B.bookings || {} ).on ); }
+	function booking( k ) { return !! ( k && k.book && bookingOn() ); }
+	/* The bookings switch ( 6.0.8 ): bookings are off on most stores. The booking-only kinds then leave the lists but search still finds
+	   them, and every booking kind offers Turn on bookings ( a Free store then sees the plan, as before ). */
+	function bookingOff() { return '0' === String( ( B.bookings || {} ).switched ); }
+	function listed( k ) { return !! k && ! ( +k.book_only && bookingOff() ); }
+	function bookDefaults( k ) {
+		/* Places, the day and the time come from the calendar: no stock count, no boxes to type them in. */
+		S.stock = 'none'; S.qty = ''; S.inputs = {};
+		S.bookModel = k.book; S.bookPlaces = 'sessions' === k.book ? ( 'tickets' === k.id ? '40' : '10' ) : '1';
+	}
+	function bookNote( focus, only ) {
+		var b = B.bookings || {};
+		if ( bookingOff() ) {
+			var act = '1' === String( b.can ) ? '<button type="button" class="ecv2-btn" data-act="bookon" data-focus="' + esc( focus || 'bookon' ) + '"' + ( S.bookBusy ? ' disabled aria-busy="true"' : '' ) + '>' + esc( S.bookBusy ? T.book_turning_on : T.book_turn_on ) + '</button>' : '<span class="ecpb-muted">' + esc( T.book_ask ) + '</span>';
+			return '<div class="ecpb-note is-book"><span class="ecpb-book-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span>' + esc( only ? T.book_off_only : T.book_off ) + '</span>' + act + ( S.bookErr ? '<span class="ecpb-book-err" role="alert">' + esc( S.bookErr ) + '</span>' : '' ) + '</div>';
+		}
+		if ( PLAN.pro && 'update' === b.state ) {
+			return '<div class="ecpb-note is-lock">' + planChip() + '<span>' + esc( T.book_update ) + '</span><a class="ecv2-btn" href="' + esc( b.url || PLAN.url ) + '"' + ( focus ? ' data-focus="' + esc( focus ) + '"' : '' ) + '>' + esc( T.book_update_btn ) + '</a></div>';
+		}
+		return lockNote( T.book_what, 'bookings|models', focus );
+	}
 	function kindUpsellOf( k ) {
+		if ( +k.book_only ) { return 'bookings|models'; }
 		if ( 'giftcard' === k.base ) { return 'giftcards|'; }
 		if ( 'preorder' === k.base || 'restaurant' === k.base ) { return 'locations|'; }
 		if ( k.base ) { return 'products|advanced'; }
@@ -183,7 +208,7 @@
 	function cbTaken( id ) {
 		if ( 'tax' === id || 'prods' === id ) { return []; }
 		if ( 'sets' === id ) { return S.opts.filter( function( o ) { return o.set; } ).map( function( o ) { return +o.set; } ); }
-		if ( 'mods' === id ) { return S.mods.map( Number ); }
+		if ( 'mods' === id ) { return []; } /* 6.0.8: a modifier can go on twice, so the list keeps the ones added and marks them */
 		return Object.keys( S.cats ).filter( function( c ) { return S.cats[ c ]; } ).map( Number );
 	}
 	function cbWords( x ) {
@@ -216,7 +241,7 @@
 		if ( 'prods' === id ) { return '<b>' + esc( x.name ) + '</b>' + ( x.desc ? '<span>' + esc( x.desc ) + '</span>' : '' ); }
 		if ( 'cats' === id ) { return '<b>' + esc( x.name ) + '</b>' + ( x.parent ? '<span>' + esc( x.parent ) + '</span>' : '' ) + '<small>' + esc( f( 1 === +x.count ? T.cat_one : T.cat_many, +x.count || 0 ) ) + '</small>'; }
 		if ( 'sets' === id ) { return '<b>' + esc( x.name ) + '</b><span>' + esc( ( x.vals || [] ).slice( 0, 6 ).map( function( v ) { return v.n; } ).join( ', ' ) + ( x.count > 6 ? '…' : '' ) ) + '</span>'; }
-		return '<b>' + esc( x.name ) + '</b><span>' + esc( x.kind + ( x.sample ? ' · ' + x.sample : '' ) ) + '</span>';
+		return '<b>' + esc( x.name ) + '</b><span>' + esc( x.kind + ( x.sample ? ' · ' + x.sample : '' ) ) + '</span>' + ( S.mods.indexOf( +x.id ) > -1 ? '<small>' + esc( T.mods_again ) + '</small>' : '' );
 	}
 	function combo( id, label, placeholder ) {
 		var st = cbState( id );
@@ -283,7 +308,7 @@
 			return;
 		}
 		if ( 'sets' === id ) { useSaved( +v ); }
-		else if ( 'mods' === id ) { if ( S.mods.indexOf( +v ) < 0 && CACHE.modifiers[ v ] ) { S.mods.push( +v ); } }
+		else if ( 'mods' === id ) { if ( CACHE.modifiers[ v ] ) { S.mods.push( +v ); } }
 		else if ( 'tax' === id ) {
 			var code = 0 === String( v ).indexOf( 'code:' ) ? String( v ).slice( 5 ) : ( CACHE.tax[ v ] ? CACHE.tax[ v ].name : '' );
 			S.tic = 'none' === v ? '' : code; S.ticDesc = CACHE.tax[ v ] ? ( CACHE.tax[ v ].desc || '' ) : ''; S.ticSet = true;
@@ -346,6 +371,9 @@
 		if ( +k.free ) { S.price = '0'; }
 		if ( +k.appt ) { S.inputs = { date: true, time: true }; }
 		if ( +k.custom ) { S.inputs = { engrave: true }; }
+		if ( booking( k ) ) {
+			bookDefaults( k );
+		}
 		S.vat = true; S.taxClass = defaultTaxClass();
 		S.dirty = true;
 	}
@@ -433,6 +461,29 @@
 			back( r && r.data && r.data.message );
 		} ).fail( function() { if ( seq === copySeq ) { back(); } } );
 	}
+	/* Turn on bookings from the builder ( the bookings switch, 6.0.8 ): the kind being made then books, or shows the plan it needs. */
+	function bookOn( at ) {
+		var b = B.bookings || {};
+		if ( S.bookBusy ) { return; }
+		S.bookBusy = true; S.bookErr = '';
+		focusKey = at; render();
+		var done = function( r ) {
+			S.bookBusy = false;
+			var d = r && r.data ? r.data : {};
+			if ( r && r.success && d.bookings ) {
+				B.bookings = d.bookings;
+				var k = kind();
+				if ( booking( k ) ) { bookDefaults( k ); S.dirty = true; }
+				S.notes.push( T.book_turned_on );
+				focusKey = booking( k ) ? 'name' : 'planlock';
+			} else {
+				S.bookErr = d.message || T.book_failed;
+				focusKey = at;
+			}
+			render();
+		};
+		$.post( B.ajax, { action: 'ecv2_features_set', nonce: b.nonce, feature: 'bookings', on: 1, from: 'builder' } ).done( done ).fail( function() { done( null ); } );
+	}
 	function quickSource() {
 		if ( 'like' === S.quick && S.from ) { return f( T.qs_like_src, S.from.title ); }
 		if ( 'usual' === S.quick ) { return f( T.qs_usual_src, S.usualWords ); }
@@ -486,10 +537,10 @@
 	}
 	function featFacts( k ) {
 		var facts = [];
-		if ( +k.event ) { facts.push( T.set_places ); }
+		if ( booking( k ) ) { facts.push( T.set_book ); } else if ( +k.event ) { facts.push( T.set_places ); }
 		if ( S.dl || S.access ) { facts.push( T.set_account ); }
 		if ( S.bills ) { facts.push( 'year' === S.pay ? T.set_year : T.set_month ); }
-		if ( ! S.ships && ! S.dl && ! S.access && ! S.bills && ! +k.event ) { facts.push( T.set_nothing ); }
+		if ( ! S.ships && ! S.dl && ! S.access && ! S.bills && ! +k.event && ! booking( k ) ) { facts.push( T.set_nothing ); }
 		return facts;
 	}
 	function featMini( k ) {
@@ -668,6 +719,8 @@
 			h += leftNotes();
 			if ( +k.coming ) { h += '<div class="ecpb-note is-warn">' + esc( T.coming_pod ) + '</div>'; }
 			else if ( kindNeedsPro( k ) && ! PLAN.pro ) { h += lockNote( f( T.selling, kindLabel() ), kindUpsellOf( k ), 'planlock' ); }
+			else if ( +k.book_only && ! bookingOn() ) { h += bookNote( 'planlock', true ); }
+			else if ( k.book && ! bookingOn() ) { h += bookNote(); }
 			if ( k.gap ) { h += '<div class="ecpb-note is-gap">' + esc( k.gap ) + '</div>'; }
 			return step( 'done', 1, T.q, '', h, 'kind' );
 		}
@@ -679,11 +732,11 @@
 		return step( 'todo', 1, T.q, '', h, 'kind' );
 	}
 	function proTag( k ) {
-		return kindIsPro( k ) && ! PLAN.pro ? ' ' + planChip() : '';
+		return kindLocked( k ) ? ' ' + planChip() : '';
 	}
 	/* What a kind's chip or search result does: chooses it, or on a store without Pro opens the plans for a Pro kind and chooses
 	   nothing ( 6.0.7 review, Matt ). data-kind names the kind either way. */
-	function kindLocked( k ) { return kindIsPro( k ) && ! PLAN.pro; }
+	function kindLocked( k ) { return ( kindIsPro( k ) && ! PLAN.pro ) || ( !! k && +k.book_only && ! bookingOn() && ! bookingOff() ); }
 	function kindAct( k, how ) {
 		if ( kindLocked( k ) ) { return proAct( kindUpsellOf( k ), 'kinds', f( T.selling, k.name ) ) + ' data-kind="' + esc( k.id ) + '"'; }
 		return ' data-act="kind" data-v="' + esc( k.id ) + '" data-kind="' + esc( k.id ) + '"' + ( how ? ' data-how="' + esc( how ) + '"' : '' );
@@ -705,10 +758,10 @@
 			h += guideHtml( q, ! res.length && ! shelf );
 			return h;
 		}
-		h += '<div class="ecpb-tier">' + esc( T.popular ) + '</div><div class="ecpb-row">' + ( B.popular || [] ).map( function( id ) { return kindChip( kindById( id ) ); } ).join( '' ) + '</div>';
+		h += '<div class="ecpb-tier">' + esc( T.popular ) + '</div><div class="ecpb-row">' + ( B.popular || [] ).map( kindById ).filter( listed ).map( kindChip ).join( '' ) + '</div>';
 		if ( ! S.browse ) { h += lockHere( 'kinds' ); }
 		if ( S.browse ) {
-			h += ( B.groups || [] ).map( function( g ) { return '<div class="ecpb-tier">' + esc( g[ 1 ] ) + '</div><div class="ecpb-row">' + KINDS.filter( function( k ) { return k.g === g[ 0 ]; } ).map( kindChip ).join( '' ) + '</div>'; } ).join( '' ) + lockHere( 'kinds' );
+			h += ( B.groups || [] ).map( function( g ) { return '<div class="ecpb-tier">' + esc( g[ 1 ] ) + '</div><div class="ecpb-row">' + KINDS.filter( function( k ) { return k.g === g[ 0 ] && listed( k ); } ).map( kindChip ).join( '' ) + '</div>'; } ).join( '' ) + lockHere( 'kinds' );
 			h += '<p class="ecpb-hint"><button type="button" class="ecpb-link" data-act="browse" data-focus="browse">' + esc( T.fewer ) + '</button></p>';
 		} else {
 			h += '<p class="ecpb-hint"><button type="button" class="ecpb-link" data-act="browse" data-focus="browse">' + esc( f( T.see_all, KINDS.length ) ) + '</button> · <button type="button" class="ecpb-link" data-act="guide">' + esc( T.not_sure ) + '</button></p>';
@@ -780,10 +833,10 @@
 		} );
 		h += '</div>' + lockHere( 'feat' );
 		var facts = [];
-		if ( +k.event ) { facts.push( T.set_places ); }
+		if ( booking( k ) ) { facts.push( T.set_book ); } else if ( +k.event ) { facts.push( T.set_places ); }
 		if ( S.dl || S.access ) { facts.push( T.set_account ); }
 		if ( S.bills ) { facts.push( 'year' === S.pay ? T.set_year : T.set_month ); }
-		if ( ! S.ships && ! S.dl && ! S.access && ! S.bills && ! +k.event ) { facts.push( T.set_nothing ); }
+		if ( ! S.ships && ! S.dl && ! S.access && ! S.bills && ! +k.event && ! booking( k ) ) { facts.push( T.set_nothing ); }
 		if ( facts.length ) { h += '<p class="ecpb-hint ecpb-feats-facts">' + esc( facts.join( ' ' ) ) + '</p>'; }
 		return h;
 	}
@@ -813,8 +866,9 @@
 		list.push( [ 'desc', function( n ) { return descStep( n, k ); } ] );
 		if ( S.access ) { list.push( [ 'pay', function( n ) { return payStep( n ); } ], [ 'pages', function( n ) { return pagesStep( n, k ); } ] ); }
 		if ( S.dl ) { list.push( [ 'file', function( n ) { return fileStep( n, k ); } ] ); }
-		if ( +k.event ) { list.push( [ 'event', function( n ) { return eventStep( n ); } ] ); }
-		if ( +k.appt ) { list.push( [ 'inputs', function( n ) { return inputsStep( n, [ [ 'date', T.in_date ], [ 'time', T.in_time ], [ 'about', T.in_about ] ], T.appt_title, T.appt_note ); } ] ); }
+		if ( booking( k ) ) { list.push( [ 'book', function( n ) { return bookStep( n ); } ] ); }
+		if ( +k.event && ! booking( k ) ) { list.push( [ 'event', function( n ) { return eventStep( n ); } ] ); }
+		if ( +k.appt && ! booking( k ) ) { list.push( [ 'inputs', function( n ) { return inputsStep( n, [ [ 'date', T.in_date ], [ 'time', T.in_time ], [ 'about', T.in_about ] ], T.appt_title, T.appt_note ); } ] ); }
 		if ( +k.custom ) { list.push( [ 'inputs', function( n ) { return inputsStep( n, [ [ 'engrave', T.in_engrave ], [ 'photo', T.in_photo ], [ 'note', T.in_note ] ], T.inputs_title, T.inputs_hint, true ); } ] ); }
 		if ( +k.release ) { list.push( [ 'release', function( n ) { return step( S.release ? 'done' : 'todo', n, T.release_title, esc( T.release_hint ), '<label class="ecpb-field"><span>' + esc( T.release_from ) + '</span>' + field( 'release', S.release, T.release_from, ' placeholder="' + esc( T.release_eg ) + '"' ) + '</label>', 'release' ); } ] ); }
 		if ( base ) { list.push( [ 'base', function( n ) { return baseStep( n, base ); } ] ); }
@@ -823,7 +877,7 @@
 		if ( versions ) { list.push( [ 'opts', function( n ) { return optsStep( n, k ); } ] ); }
 		if ( versions || copied ) { list.push( [ 'mods', function( n ) { return modsStep( n ); } ] ); }
 		if ( S.bills && ! S.access ) { list.push( [ 'bill', function( n ) { return billStep( n ); } ] ); }
-		if ( versions ) { list.push( [ 'stock', function( n ) { return stockStep( n, k ); } ] ); }
+		if ( versions && ! booking( k ) ) { list.push( [ 'stock', function( n ) { return stockStep( n, k ); } ] ); }
 		if ( S.ships ) { list.push( [ 'ship', function( n ) { return shipStep( n ); } ] ); }
 		list.push( [ 'tax', function( n ) { return taxStep( n ); } ], [ 'shows', function( n ) { return showsStep( n ); } ] );
 		return list;
@@ -832,7 +886,7 @@
 	   own ( a file, members' pages, when and where, amounts, billing ), its variations and modifiers always open ( 6.0.7 review,
 	   Matt: always one of the key things to choose, copied ones visible to change or remove ) and how its stock is counted; the
 	   rest is a block of cards ( restStep() ), each changed in place, or Show every step. */
-	var QUICK_SHOWN = [ 'name', 'desc', 'pages', 'file', 'event', 'release', 'base', 'opts', 'mods', 'inputs', 'pay', 'bill', 'stock' ];
+	var QUICK_SHOWN = [ 'name', 'desc', 'pages', 'file', 'book', 'event', 'release', 'base', 'opts', 'mods', 'inputs', 'pay', 'bill', 'stock' ];
 	function quickShown( key ) { return QUICK_SHOWN.indexOf( key ) > -1; }
 	function steps( k ) {
 		var list = stepList( k ), n = 2, h = '', rest = [];
@@ -858,21 +912,62 @@
 		var miss = missMark( 'name' );
 		var name = '<label class="ecpb-field ecpb-name"><span>' + esc( T.name ) + '</span>' + field( 'name', S.name, T.name, ' data-focus="name" placeholder="' + esc( k.ex ? f( T.eg, k.ex ) : T.name ) + '"' + ( 'name' === S.errorField || miss ? ' aria-invalid="true"' : '' ) + ( miss ? ' aria-describedby="ecpb_miss_name"' : '' ), 'is-name' ) + '</label>' + miss;
 		var sku = '<label class="ecpb-field ecpb-sku"><span>' + esc( T.sku ) + '</span>' + field( 'sku', S.sku || autoSku(), T.sku, ' data-focus="sku" aria-describedby="ecpb_sku_note"' + ( 'sku' === S.errorField ? ' aria-invalid="true"' : '' ) ) + '<small class="ecpb-sku-note' + ( skuTaken() ? ' is-bad' : '' ) + '" id="ecpb_sku_note">' + esc( skuNote() ) + '</small></label>';
-		var body = '<div class="ecpb-namegrid"><div class="ecpb-namegrid-photo">' + photo + '</div><div class="ecpb-namegrid-f">' + name + urlLine() + ( price ? '<div class="ecpb-row is-fields ecpb-prices">' + price + '</div>' + priceMore() : '' ) + sku + '</div></div>' + err;
+		var body = '<div class="ecpb-namegrid"><div class="ecpb-namegrid-photo">' + photo + '</div><div class="ecpb-namegrid-f">' + name + urlLine() + ( price ? '<div class="ecpb-row is-fields ecpb-prices">' + price + '</div>' + priceMore() : '' ) + sku + '</div></div>' + pcNote() + err;
 		return step( S.name ? 'done' : 'todo', n, title, '', body, 'name' );
+	}
+	/* 6.0.8 ( product photos PR 4 ): each photo checked as it's added ( window.wpecPhotoCheck ): its size and mark, and the main photo's
+	   note with its fixes. A check answers later and draws the page again. */
+	function pc() {
+		var PC = window.wpecPhotoCheck && window.wpecPhotoCheck.known ? window.wpecPhotoCheck : null;
+		if ( PC && ! pc.ready ) {
+			pc.ready = true;
+			PC.register( 'builder', {
+				choose: function( d ) {
+					var at = pcIndex( d );
+					media( T.media_title, false, function( a ) {
+						if ( at >= 0 ) { S.images[ at ] = pic( a ); } else { S.images.push( pic( a ) ); }
+						S.dirty = true; focusKey = 'photo'; render();
+					}, false );
+				},
+				replace: function( d, fresh ) {
+					var at = pcIndex( d );
+					if ( at >= 0 ) { S.images[ at ] = { id: fresh.id, url: fresh.thumb || fresh.url }; S.dirty = true; focusKey = 'photo'; render(); }
+				},
+				redraw: function() { render(); },
+				title: function() { return S.name || ''; },
+				productId: function() { return 0; },
+				number: function( d ) { return pcIndex( d ) + 1; }
+			} );
+		}
+		return PC;
+	}
+	function pcIndex( d ) {
+		var at = -1;
+		S.images.forEach( function( im, i ) { if ( d && +im.id === +d.id ) { at = i; } } );
+		return at;
+	}
+	function pcMark( im, i ) {
+		var PC = pc();
+		var d = PC ? PC.known( im.id, { main: 0 === i }, render ) : null;
+		return d ? PC.markHtml( d ) : '';
+	}
+	function pcNote() {
+		var PC = pc();
+		var d = PC && S.images.length ? PC.known( S.images[ 0 ].id, { main: true }, render ) : null;
+		return d ? PC.noteHtml( d, 'builder' ) : '';
 	}
 	/* Photos ( 6.0.7 review, Matt: easy to overlook, and room for more than one ): the main photo as a tile, the others beside it,
 	   Add photos while the plan has room ( the free plan's two image slots ), a Pro chip after that. */
 	function photos( ico, cover ) {
 		var lim = +B.image_limit || 0, imgs = S.images, h = '';
 		if ( imgs.length ) {
-			h += '<div class="ecpb-ptile has-img"><img src="' + esc( imgs[ 0 ].url ) + '" alt=""><span class="ecpb-ptile-main">' + esc( T.photo_main ) + '</span></div>';
+			h += '<div class="ecpb-ptile has-img"><img src="' + esc( imgs[ 0 ].url ) + '" alt=""><span class="ecpb-ptile-main">' + esc( T.photo_main ) + '</span>' + pcMark( imgs[ 0 ], 0 ) + '</div>';
 		} else {
 			h += '<button type="button" class="ecpb-ptile" data-act="photo" data-focus="photo">' + ico + '<b>' + esc( cover ? T.choose_cover : T.choose_photo ) + '</b><span>' + esc( lim ? f( T.photo_free, lim ) : T.photo_hint ) + '</span></button>';
 		}
 		if ( imgs.length ) {
 			h += '<div class="ecpb-thumbs" role="list" aria-label="' + esc( T.photos ) + '">' + imgs.map( function( im, i ) {
-				return '<div class="ecpb-thumb' + ( 0 === i ? ' is-main' : '' ) + '" role="listitem"><img src="' + esc( im.url ) + '" alt="">' + ( i ? '<button type="button" class="ecpb-thumb-main" data-act="imgmain" data-v="' + i + '" aria-label="' + esc( f( T.photo_make_main, i + 1 ) ) + '" title="' + esc( T.photo_main_btn ) + '">★</button>' : '' ) + '<button type="button" class="x" data-act="imgoff" data-v="' + i + '" aria-label="' + esc( f( T.photo_remove, i + 1 ) ) + '">×</button></div>';
+				return '<div class="ecpb-thumb' + ( 0 === i ? ' is-main' : '' ) + '" role="listitem"><img src="' + esc( im.url ) + '" alt="">' + pcMark( im, i ) + ( i ? '<button type="button" class="ecpb-thumb-main" data-act="imgmain" data-v="' + i + '" aria-label="' + esc( f( T.photo_make_main, i + 1 ) ) + '" title="' + esc( T.photo_main_btn ) + '">★</button>' : '' ) + '<button type="button" class="x" data-act="imgoff" data-v="' + i + '" aria-label="' + esc( f( T.photo_remove, i + 1 ) ) + '">×</button></div>';
 			} ).join( '' );
 			if ( ! lim || imgs.length < lim ) {
 				h += '<button type="button" class="ecpb-thumb is-add" data-act="photo" data-focus="photo" aria-label="' + esc( T.photo_add ) + '" title="' + esc( T.photo_add ) + '">+</button>';
@@ -1020,6 +1115,26 @@
 		if ( 'ebook' === k.id && ! S.ships ) { h += '<p class="ecpb-hint">' + esc( T.file_paperback ) + '</p>'; }
 		if ( +k.free ) { h += '<p class="ecpb-hint">' + esc( T.file_free ) + '</p>'; }
 		return step( S.file ? 'done' : 'todo', n, 'ebook' === k.id ? T.file_title_ebook : T.file_title, esc( T.file_hint ), h, 'file' );
+	}
+	/* 6.0.8: how a booking product is booked: the model and the first facts. Its hours, people, prices and changes are set in the
+	   product's Booking settings, where Create opens it. */
+	function bookNum( key, value, label, after ) {
+		return '<label class="ecpb-field"><span>' + esc( label ) + '</span><span class="ecpb-row is-tight">' + field( key, value, label, ' inputmode="numeric"', 'is-num is-small' ) + ( after ? '<span class="ecpb-muted">' + esc( after ) + '</span>' : '' ) + '</span></label>';
+	}
+	function bookStep( n ) {
+		var model = S.bookModel || 'appointment';
+		var places = { appointment: T.book_places_appt, rental: T.book_places_rental, stay: T.book_places_stay, sessions: T.book_places_sessions }[ model ];
+		var h = seg( 'bookmodel', model, [ [ 'appointment', T.book_appointment ], [ 'rental', T.book_rental ], [ 'stay', T.book_stay ], [ 'sessions', T.book_sessions ] ], T.book_title );
+		h += '<div class="ecpb-row is-fields">';
+		if ( 'appointment' === model || 'sessions' === model ) { h += bookNum( 'bookLength', S.bookLength, T.book_length, T.book_minutes ); }
+		if ( 'rental' === model ) { h += '<div class="ecpb-field"><span>' + esc( T.book_unit ) + '</span>' + seg( 'bookunit', S.bookUnit, [ [ 'hour', T.book_hour ], [ 'day', T.book_day ], [ 'week', T.book_week ] ], T.book_unit ) + '</div>'; }
+		if ( 'stay' === model ) { h += bookNum( 'bookNights', S.bookNights, T.book_nights, T.book_nights_unit ); }
+		h += bookNum( 'bookPlaces', S.bookPlaces, places, '' ) + '</div>';
+		if ( 'sessions' === model ) {
+			h += '<div class="ecpb-row is-fields"><label class="ecpb-field"><span>' + esc( T.book_first ) + '</span><input class="ecpb-input" type="date" data-f="bookDate" value="' + esc( S.bookDate ) + '"></label><label class="ecpb-field"><span>' + esc( T.book_first_time ) + '</span><input class="ecpb-input" type="time" data-f="bookTime" value="' + esc( S.bookTime ) + '"></label></div>';
+		}
+		h += '<p class="ecpb-hint">' + esc( T.book_hint ) + '</p>';
+		return step( 'done', n, T.book_title, '', h, 'book' );
 	}
 	function eventStep( n ) {
 		var h = '<div class="ecpb-row is-fields"><label class="ecpb-field is-grow"><span>' + esc( T.event_when ) + '</span>' + field( 'when', S.when, T.event_when, ' placeholder="' + esc( T.event_when_eg ) + '"' ) + '</label><label class="ecpb-field is-grow"><span>' + esc( T.event_where ) + '</span>' + field( 'where', S.where, T.event_where, ' placeholder="' + esc( T.event_where_eg ) + '"' ) + '</label></div><p class="ecpb-hint">' + esc( T.event_note ) + '</p>';
@@ -1181,9 +1296,9 @@
 		}
 		var total = +( ( SAVED.counts || {} ).modifiers || 0 ), h = '';
 		if ( S.mods.length ) {
-			h += '<ul class="ecpb-mods" aria-label="' + esc( T.mods_added ) + '">' + S.mods.map( function( id ) {
+			h += '<ul class="ecpb-mods" aria-label="' + esc( T.mods_added ) + '">' + S.mods.map( function( id, i ) {
 				var m = modById( id );
-				return m ? '<li><span class="ecpb-mod-text"><b>' + esc( m.name ) + '</b><span>' + esc( m.kind + ( m.sample ? ' · ' + m.sample : '' ) ) + '</span></span><button type="button" class="ecpb-link" data-act="moff" data-v="' + m.id + '">' + esc( T.remove ) + '</button></li>' : '';
+				return m ? '<li><span class="ecpb-mod-text"><b>' + esc( m.name ) + '</b><span>' + esc( m.kind + ( m.sample ? ' · ' + m.sample : '' ) ) + '</span></span><button type="button" class="ecpb-link" data-act="moff" data-v="' + i + '">' + esc( T.remove ) + '</button></li>' : '';
 			} ).join( '' ) + '</ul>';
 		}
 		var own = S.addons.map( function( a, i ) {
@@ -1193,7 +1308,7 @@
 		} ) );
 		if ( own.length ) { h += '<ul class="ecpb-mods ecpb-mods-own" aria-label="' + esc( T.qs_copied ) + '">' + own.join( '' ) + '</ul>'; }
 		h += '<div class="ecpb-row is-fields">';
-		if ( total > S.mods.length ) {
+		if ( total ) {
 			h += combo( 'mods', T.mods_attach, total > 8 ? f( T.mods_pick_many, countText( total ) ) : T.mods_pick );
 		}
 		if ( 'function' === typeof window.ecosv2_open ) {
@@ -1319,6 +1434,7 @@
 		if ( ! k ) { return [ { key: 'kind', sel: '[data-kq]', msg: T.need_kind } ]; }
 		if ( +k.coming ) { return [ { key: 'coming', sel: '[data-focus="kindchange"]', msg: T.need_coming } ]; }
 		if ( kindNeedsPro( k ) && ! PLAN.pro ) { return [ { key: 'plan', sel: '[data-focus="planlock"]', msg: 'update' === PLAN.state ? f( T.lock_update, f( T.selling, kindLabel() ) ) : T.need_plan } ]; }
+		if ( +k.book_only && ! bookingOn() ) { return [ { key: 'plan', sel: '[data-focus="planlock"]', msg: bookingOff() ? T.book_need_on : T.book_update } ]; }
 		if ( ! S.name.trim() ) { out.push( { key: 'name', sel: '[data-f="name"]', msg: T.need_name } ); }
 		if ( 'giftcard' === k.base && ! S.amounts.length ) { out.push( { key: 'amounts', sel: '[data-f="newAmount"]', msg: T.need_amounts } ); }
 		/* A part turned on that needs Pro ( #774 ): named, and a press goes to its step's note. */
@@ -1544,6 +1660,10 @@
 			taxable: S.taxable, active: S.active, store: S.store,
 			cats: Object.keys( S.cats ).filter( function( id ) { return S.cats[ id ]; } ), new_cats: S.newCats
 		};
+		if ( booking( k ) ) {
+			out.booking = { model: S.bookModel || k.book, length: S.bookLength, places: S.bookPlaces, unit: S.bookUnit, nights: S.bookNights, date: S.bookDate, time: S.bookTime };
+			out.stock = 'none';
+		}
 		if ( 'vat' === tax.system ) { out.vat = S.vat; if ( S.vat ) { out.tax_class = S.taxClass; } }
 		var codes = serviceCodes();
 		if ( codes ) { out.tic = S.ticSet ? S.tic : codes[ 0 ][ 0 ]; }
@@ -1599,6 +1719,7 @@
 			case 'addonoff': S.addons.splice( parseInt( v, 10 ), 1 ); S.dirty = true; focusAlt = 'cb_mods'; break;
 			case 'cinoff': S.copyInputs.splice( parseInt( v, 10 ), 1 ); S.dirty = true; focusAlt = 'cb_mods'; break;
 			case 'browse': S.browse = ! S.browse; break;
+			case 'bookon': bookOn( $b.attr( 'data-focus' ) || 'bookon' ); redraw = false; break;
 			case 'guide': S.guideOn = true; focusKey = 'gq'; break;
 			case 'gq': var parts = String( v ).split( ':' ); S.guide[ parts[ 0 ] ] = '1' === parts[ 1 ]; focusKey = guideNext( S.guide ) ? 'gq' : 'guidego'; break;
 			case 'gundo':
@@ -1620,6 +1741,8 @@
 				askNames();
 				break;
 			case 'pay': S.pay = v; if ( S.access ) { S.bills = 'once' !== v; } S.dirty = true; break;
+			case 'bookmodel': S.bookModel = v; S.dirty = true; break;
+			case 'bookunit': S.bookUnit = v; S.dirty = true; break;
 			case 'upsell':
 				var up = String( v || 'products|' ).split( '|' );
 				if ( typeof window.ecdv2_upsell === 'function' ) { window.ecdv2_upsell( { context: up[ 0 ], feature: up[ 1 ] || '' } ); }
@@ -1716,7 +1839,7 @@
 				builtFor = act;
 				redraw = false;
 				break;
-			case 'moff': S.mods = S.mods.filter( function( id ) { return +id !== +v; } ); cbState( 'mods' ).quiet = true; focusKey = 'cb_mods'; focusAlt = 'mbuild'; break;
+			case 'moff': S.mods.splice( parseInt( v, 10 ), 1 ); cbState( 'mods' ).quiet = true; focusKey = 'cb_mods'; focusAlt = 'mbuild'; break;
 			case 'create': create( v || 'list' ); redraw = false; break;
 			default: redraw = false;
 		}
@@ -1822,7 +1945,7 @@
 	$( app ).on( 'keydown', '[data-vfill]', function( e ) {
 		if ( 'Enter' === e.key ) { e.preventDefault(); $( app ).find( '[data-act="vfill"]' ).trigger( 'click' ); }
 	} );
-	var WHOLE = [ 'qty', 'trial', 'downloads', 'days', 'weeks' ], DECIMAL = [ 'price', 'compare', 'weight', 'length', 'width', 'height', 'min', 'newAmount' ];
+	var WHOLE = [ 'qty', 'trial', 'downloads', 'days', 'weeks', 'bookLength', 'bookPlaces', 'bookNights' ], DECIMAL = [ 'price', 'compare', 'weight', 'length', 'width', 'height', 'min', 'newAmount' ];
 	$( app ).on( 'input', '[data-f]', function() {
 		var key = $( this ).attr( 'data-f' );
 		if ( WHOLE.indexOf( key ) > -1 ) { tidy( this, digits( this.value ) ); }

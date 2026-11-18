@@ -784,6 +784,10 @@ class ec_db{
 				"unit_measure_unit" => isset( $row->unit_measure_unit ) ? (string) $row->unit_measure_unit : '',
 				"unit_base" => isset( $row->unit_base ) ? (string) $row->unit_base : '',
 				"usage_levels" => isset( $row->usage_levels ) ? (string) $row->usage_levels : '', /* 6.0.5: usage levels ( wp_easycart_subscription_levels ) */
+				"product_form" => isset( $row->product_form ) ? (string) $row->product_form : '', /* 6.0.8: product forms ( wp_easycart_product_forms ) */
+				"product_form_settings" => isset( $row->product_form_settings ) ? (string) $row->product_form_settings : '',
+				"is_booking_type" => isset( $row->is_booking_type ) ? (int) $row->is_booking_type : 0, /* 6.0.8: bookings ( wp_easycart_bookings ) */
+				"booking_settings" => isset( $row->booking_settings ) ? (string) $row->booking_settings : '',
 				"handling_price" => $row->handling_price,
 				"handling_price_each" => $row->handling_price_each,
 				"stock_quantity" => $row->stock_quantity,
@@ -1453,6 +1457,33 @@ class ec_db{
 	 * @param bool   $check_inventory 6.0.2: false only reads the cart ( abandoned cart snapshots price another shopper's
 	 *                                lines without trimming them to the stock held for carts ).
 	 */
+	/**
+	 * The order a cart lists its lines in ( 6.0.8, #906: a store selling thread repair kits; a shopper added M4, M5, M6, M8, M9, M10 and the
+	 * cart showed M10 first, a text sort by title ). Settings › Checkout › Cart page › Order of items in the cart
+	 * ( ec_option_cart_item_order ): added ( the order they were put in the cart, the default; a line whose quantity changes keeps its
+	 * place ) | newest ( the last added first ) | title ( A to Z, as before 6.0.8 ). The checkout, the order summary and the order's own
+	 * lines follow the cart.
+	 *
+	 * @since 6.0.8
+	 * @return string An ORDER BY clause over ec_tempcart AS tempcart and ec_product AS product ( never anything a filter wrote ).
+	 */
+	public static function cart_order_sql() {
+		$order = (string) get_option( 'ec_option_cart_item_order', 'added' );
+		/**
+		 * Filter the order a cart lists its lines in.
+		 *
+		 * @since 6.0.8
+		 * @param string $order added | newest | title.
+		 */
+		$order   = (string) apply_filters( 'wp_easycart_cart_item_order', $order );
+		$clauses = array(
+			'added'  => 'tempcart.tempcart_id ASC',
+			'newest' => 'tempcart.tempcart_id DESC',
+			'title'  => 'product.title ASC, tempcart.tempcart_id ASC',
+		);
+		return isset( $clauses[ $order ] ) ? $clauses[ $order ] : $clauses['added'];
+	}
+
 	public static function get_temp_cart( $session_id, $check_inventory = true ){
 		if ( $check_inventory ) {
 			self::update_temp_cart_inventory( $session_id );
@@ -1519,7 +1550,7 @@ class ec_db{
 
 				WHERE tempcart.session_id = '%s' AND tempcart.session_id != '' AND tempcart.session_id != 'deleted' AND tempcart.session_id != 'not-set'
 
-				ORDER BY product.title ASC
+				ORDER BY " . self::cart_order_sql() . "
 				";
 
 		$cart_array = self::$mysqli->get_results( self::$mysqli->prepare( $sql, $session_id ) );
@@ -2068,7 +2099,8 @@ class ec_db{
 		// Get the limit on this product
 		$hours = ( get_option( 'ec_option_tempcart_stock_hours' ) ) ? get_option( 'ec_option_tempcart_stock_hours' ) : 1;
 		/* 6.0.2: plus the columns the add to cart rule and the donation minimum read ( wp_easycart_storefront_access::ACCESS_COLUMNS ). */
-		$product_sql = "SELECT product_id, model_number, post_id, price, stock_quantity, use_optionitem_quantity_tracking, show_stock_quantity, allow_backorders, max_purchase_quantity, min_purchase_quantity, is_donation, is_subscription_item, activate_in_store, role_id, login_for_pricing, login_for_pricing_user_level, catalog_mode, inquiry_mode FROM ec_product WHERE product_id = %d";
+		/* 6.0.8: is_booking_type once the bookings step made it, product_form once the product forms step did ( a store mid-update would refuse every add on an unknown column ). */
+		$product_sql = "SELECT product_id, model_number, post_id, price, stock_quantity, use_optionitem_quantity_tracking, show_stock_quantity, allow_backorders, max_purchase_quantity, min_purchase_quantity, is_donation, is_subscription_item, activate_in_store, role_id, login_for_pricing, login_for_pricing_user_level, catalog_mode, inquiry_mode" . ( ( class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::ready() ) ? ', is_booking_type' : '' ) . ( ( class_exists( 'wp_easycart_product_forms' ) && wp_easycart_product_forms::ready() ) ? ', product_form' : '' ) . " FROM ec_product WHERE product_id = %d";
 		$optionitem_sql = "SELECT * FROM ec_optionitemquantity WHERE product_id = %d AND optionitem_id_1 = %d AND optionitem_id_2 = %d AND optionitem_id_3 = %d AND optionitem_id_4 = %d AND optionitem_id_5 = %d";
 		$tempcart_optionitem_sql = "SELECT quantity FROM ec_tempcart WHERE session_id = '%s' AND product_id = %d AND optionitem_id_1 = %d AND optionitem_id_2 = %d AND optionitem_id_3 = %d AND optionitem_id_4 = %d AND optionitem_id_5 = %d";
 		$tempcart_optionitem_other_sql = "SELECT quantity FROM ec_tempcart WHERE session_id != '%s' AND product_id = %d AND optionitem_id_1 = %d AND optionitem_id_2 = %d AND optionitem_id_3 = %d AND optionitem_id_4 = %d AND optionitem_id_5 = %d AND last_changed_date >= NOW( ) - INTERVAL %d " . get_option( 'ec_option_tempcart_stock_timeframe' );
@@ -2094,6 +2126,12 @@ class ec_db{
 				return false;
 			}
 		}
+		/* 6.0.8 ( the restaurant orders plan's 3c ): an item sold out where the shopper picks up ( its page says so ). Not in the add to
+		 * cart rules above, which checkout asks again for every line: there a sold-out line names itself ( sold_out_here ). */
+		if ( class_exists( 'wp_easycart_sold_out' ) && null !== wp_easycart_sold_out::here( (int) $product->product_id ) ) {
+			self::$add_to_cart_refused = 'sold_out_here';
+			return false;
+		}
 
 		/*
 		 * 6.0.6: a subscription is sold from its sign-up page ( the subscription checkout ), never as a cart line: a crafted add to cart
@@ -2102,6 +2140,27 @@ class ec_db{
 		if ( ! empty( $product->is_subscription_item ) ) {
 			self::$add_to_cart_refused = 'subscription';
 			return false;
+		}
+		/* 6.0.8: a product with a form ( wp_easycart_product_forms ) goes in from its page, with the form's answers: a list add or a
+		 * post that carries none opens the product page. */
+		$form_line = false;
+		if ( ! empty( $product->product_form ) && class_exists( 'wp_easycart_product_forms' ) ) {
+			if ( ! wp_easycart_product_forms::adding( (int) $product->product_id ) ) {
+				self::$add_to_cart_refused = 'product_form';
+				return false;
+			}
+			$form_line = true;
+		}
+		/* 6.0.8: a booking is a line of its own, quantity 1, never merged with another; it goes in only once WP EasyCart PRO holds its
+		   time ( wp_easycart_booking_cart::add_line(), which removes the line again when the hold is refused ). */
+		if ( ! empty( $product->is_booking_type ) && class_exists( 'wp_easycart_booking_cart' ) ) {
+			$tempcart_id = wp_easycart_booking_cart::add_line( $product, $session_id, array( $optionitem_id_1, $optionitem_id_2, $optionitem_id_3, $optionitem_id_4, $optionitem_id_5 ) );
+			if ( ! $tempcart_id ) {
+				self::$add_to_cart_refused = 'booking';
+				return false;
+			}
+			do_action( 'wpeasycart_cartitem_added', $tempcart_id );
+			return $return_tempcart ? self::get_temp_cart( $session_id ) : $tempcart_id;
 		}
 		/* 6.0.2: a donation is a number above 0 and at least the product's price ( the product page checked it only in the browser,
 		 * so a negative amount lowered the order total ). */
@@ -2152,7 +2211,9 @@ class ec_db{
 		//		 2. using basic quantity tracking
 		//       2. quantity in cart + new quantity is greater than the amount in stock
 		// THEN     use max for that option item set
-		} else if ( $use_advanced_optionset && isset( $product->show_stock_quantity ) && $quantity + $tempcart->quantity > $stock_quantity ) {
+		/* 6.0.8: a line with a product form's answers counts like one with modifiers: the quantity added, never the quantity
+		   of a line with the same basic options on top ( the merge below adds that once, and other answers make a line of their own ). */
+		} else if ( ( $use_advanced_optionset || $form_line ) && isset( $product->show_stock_quantity ) && $quantity + $tempcart->quantity > $stock_quantity ) {
 			$quantity = $stock_quantity - $tempcart->quantity;
 			if( $quantity == 0 ){
 				return 0;
@@ -2162,7 +2223,7 @@ class ec_db{
 		// IF    1. using advanced option items
 		//       2. quantity must not be exceding stock quantity OR we are not tracking it for this product
 		// THEN     use the actual quantity value
-		} else if ( $use_advanced_optionset || $product->is_donation ) {
+		} else if ( $use_advanced_optionset || $form_line || $product->is_donation ) {
 			// Do nothing to the quantity value
 
 		//Get the quantity for the new tempcart item (insert or update)
@@ -2230,7 +2291,9 @@ class ec_db{
 		// For advanced option sets, look for an existing row with identical
 		// advanced selections so quantity is combined rather than duplicated.
 		$advanced_match = false;
-		if ( $use_advanced_optionset && is_array( $option_vals ) && count( $option_vals ) > 0 && $gift_card_message == "" && $gift_card_from_name == "" && $gift_card_to_name == "" && $gift_card_email == "" && ! $product->is_donation ) {
+		/* 6.0.8: a line with a product form's answers merges only with a line whose answers and options match ( the filter
+		   wp_easycart_cart_line_matches in find_matching_tempcart_item() ), never by its basic options alone. */
+		if ( ( ( $use_advanced_optionset && is_array( $option_vals ) && count( $option_vals ) > 0 ) || $form_line ) && $gift_card_message == "" && $gift_card_from_name == "" && $gift_card_to_name == "" && $gift_card_email == "" && ! $product->is_donation ) {
 			$advanced_match = self::find_matching_tempcart_item( $session_id, $product_id, array( $optionitem_id_1, $optionitem_id_2, $optionitem_id_3, $optionitem_id_4, $optionitem_id_5 ), $option_vals );
 		}
 
@@ -2252,7 +2315,7 @@ class ec_db{
 			$tempcart_id = $advanced_match->tempcart_id;
 			$was_merged = true;
 			do_action( 'wpeasycart_cartitem_updated', $tempcart_id );
-		} else if( $use_advanced_optionset || $product->is_donation || $gift_card_message != "" || $gift_card_from_name != "" || $gift_card_to_name != "" || ( $insert == 0 && $quantity > 0 ) || apply_filters( 'wp_easycart_add_to_cart_optional_always_add', false, $product_id ) ) {
+		} else if( $use_advanced_optionset || $form_line || $product->is_donation || $gift_card_message != "" || $gift_card_from_name != "" || $gift_card_to_name != "" || ( $insert == 0 && $quantity > 0 ) || apply_filters( 'wp_easycart_add_to_cart_optional_always_add', false, $product_id ) ) {
 			if ( $quantity < $product->min_purchase_quantity && $product->min_purchase_quantity != 0 ) {
 				$quantity = $product->min_purchase_quantity;
 			}
@@ -2321,6 +2384,11 @@ class ec_db{
 		$limit_args = array();
 		if ( class_exists( 'wp_easycart_cart_quantity' ) ) {
 			wp_easycart_cart_quantity::$last = null;
+		}
+		if ( $quantity > 0 && class_exists( 'wp_easycart_booking_cart' ) && wp_easycart_booking_cart::line( $tempcart_id ) ) {
+			/* 6.0.8: a booking line is one booking; who comes is chosen with its time. */
+			self::$mysqli->query( self::$mysqli->prepare( 'UPDATE ec_tempcart SET quantity = 1 WHERE tempcart_id = %d AND session_id = %s', (int) $tempcart_id, $session_id ) );
+			return;
 		}
 		if ( $quantity <= 0 ) { // If someone tries to update to 0 or less, just remove it from the cart
 			self::delete_cartitem( $tempcart_id, $session_id );
@@ -2910,8 +2978,10 @@ class ec_db{
 			wp_easycart_shipping_groups::record( $order_id, $shipping, $order_totals ); /* 6.0.2: the shipping chosen for a fulfillment partner's lines */
 		}
 
-		if ( get_option( 'ec_option_pickup_enable_locations' ) && isset( $GLOBALS['ec_cart_data']->cart_data->pickup_location ) && (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location > 0 ) {
-			self::$mysqli->query( self::$mysqli->prepare( 'UPDATE ec_order SET location_id = %d WHERE order_id = %d', (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location, $order_id ) );
+		/* 6.0.8 ( the restaurant orders plan's 0b ): the session's location only while it takes pickups ( a closed or deleted one was kept ). */
+		$wpec_location_id = class_exists( 'wp_easycart_locations' ) ? wp_easycart_locations::chosen_open_id() : ( isset( $GLOBALS['ec_cart_data']->cart_data->pickup_location ) ? (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location : 0 );
+		if ( get_option( 'ec_option_pickup_enable_locations' ) && $wpec_location_id > 0 ) {
+			self::$mysqli->query( self::$mysqli->prepare( 'UPDATE ec_order SET location_id = %d WHERE order_id = %d', $wpec_location_id, $order_id ) );
 		}
 
 		// 6.0.2: the gift card redeemed ( a payment, kept apart from discount_total, which also holds it ) and whether prices
@@ -3147,6 +3217,10 @@ class ec_db{
 		} else {
 			$image1 = $cart_item->image1;
 		}
+		/* 6.0.8: never NULL. A product saved without a picture can keep NULL in ec_product.image1 ( the product writer: the product
+		 * builder, the importer, the WP EasyCart API ), and ec_orderdetail.image1 is NOT NULL, so MySQL refused the line and the order
+		 * was placed with none. */
+		$image1 = (string) $image1;
 		$insert_array = array(
 			'order_id' => $order_id,
 			'product_id' => $cart_item->product_id,
@@ -3266,11 +3340,27 @@ class ec_db{
 			}
 		}
 
-		self::$mysqli->insert(
+		$inserted = self::$mysqli->insert(
 			'ec_orderdetail',
 			$insert_array,
 			$percent_array
 		);
+		if ( false === $inserted ) {
+			/* 6.0.8: a line the database refused leaves a staff note on the order, and nothing runs with an id that is not this
+			 * line's ( insert_id would be the last row saved anywhere ). */
+			if ( function_exists( 'wp_easycart_order_note' ) ) {
+				wp_easycart_order_note(
+					$order_id,
+					sprintf(
+						/* translators: 1: product name, 2: the database's message. */
+						__( 'The order line for %1$s could not be saved: %2$s', 'wp-easycart' ),
+						wp_strip_all_tags( (string) $cart_item->title ),
+						(string) self::$mysqli->last_error
+					)
+				);
+			}
+			return 0;
+		}
 		$orderdetail_id = self::$mysqli->insert_id;
 
 		// If using advanced option sets, insert the order values
@@ -5469,6 +5559,24 @@ class ec_db{
 		);
 	}
 
+	/**
+	 * What a failed subscription invoice asked for, in the smallest unit ( 6.0.8, #809 ): what is still owed ( amount_remaining ),
+	 * else amount_due, else total. total leaves out a customer balance, which carries a subscription's sign-up fee to Stripe,
+	 * so a failed order read £155 for a £255 payment.
+	 *
+	 * @since 6.0.8
+	 * @param object $invoice The invoice.
+	 * @return float
+	 */
+	public static function stripe_failed_invoice_amount( $invoice ) {
+		foreach ( array( 'amount_remaining', 'amount_due' ) as $key ) {
+			if ( isset( $invoice->{$key} ) && is_numeric( $invoice->{$key} ) && (float) $invoice->{$key} > 0 ) {
+				return (float) $invoice->{$key};
+			}
+		}
+		return isset( $invoice->total ) ? (float) $invoice->total : 0.0;
+	}
+
 	public static function insert_stripe_failed_order( $subscription, $webhook_data ){
 		
 		$user = self::get_stripe_user( $webhook_data->customer );
@@ -5493,7 +5601,7 @@ class ec_db{
 								'user_level'				=> $user->user_level,
 								'orderstatus_id'			=> 7,
 								'sub_total'					=> number_format( ( $webhook_data->subtotal / 100 ), 3, '.', '' ),
-								'grand_total'				=> number_format( ( $webhook_data->total / 100 ), 3, '.', '' ),
+								'grand_total'				=> number_format( ( self::stripe_failed_invoice_amount( $webhook_data ) / 100 ), 3, '.', '' ),
 								'billing_first_name'		=> $first_name,
 								'billing_last_name'			=> $last_name,
 								'billing_address_line_1'	=> $user->billing_address_line_1,
@@ -6511,7 +6619,17 @@ class ec_db{
 				}
 			}
 			sort( $row_signature );
-			if ( $row_signature === $target_signature ) {
+			/**
+			 * Whether a cart line with the same options may take this add's quantity ( 6.0.8: a product form's answers must match
+			 * too, wp_easycart_product_forms::line_matches() ).
+			 *
+			 * @since 6.0.8
+			 *
+			 * @param bool $matches     True when the options match.
+			 * @param int  $tempcart_id The line in the cart.
+			 * @param int  $product_id  Product being added.
+			 */
+			if ( $row_signature === $target_signature && apply_filters( 'wp_easycart_cart_line_matches', true, (int) $candidate->tempcart_id, (int) $product_id ) ) {
 				return $candidate;
 			}
 		}
@@ -6536,12 +6654,25 @@ class ec_db{
 				return false;
 			}
 		}
+		if ( class_exists( 'wp_easycart_sold_out' ) && null !== wp_easycart_sold_out::here( (int) $product->product_id ) ) {
+			self::$add_to_cart_refused = 'sold_out_here'; /* 6.0.8: sold out where the shopper picks up ( see add_to_cart() ) */
+			return false;
+		}
 		if ( ! empty( $product->is_subscription_item ) ) {
 			self::$add_to_cart_refused = 'subscription'; /* 6.0.6: from its sign-up page only ( see add_to_cart() ) */
 			return false;
 		}
 		if ( ! empty( $product->is_donation ) ) {
 			self::$add_to_cart_refused = 'donation_amount';
+			return false;
+		}
+		/* 6.0.8: a link carries no form answers: a product with a form ( wp_easycart_product_forms ) is added from its page. */
+		if ( ! empty( $product->product_form ) && class_exists( 'wp_easycart_product_forms' ) ) {
+			self::$add_to_cart_refused = 'product_form';
+			return false;
+		}
+		if ( ! empty( $product->is_booking_type ) ) {
+			self::$add_to_cart_refused = 'booking'; /* 6.0.8: a time is chosen on its product page */
 			return false;
 		}
 		if ( ! is_array( $optionitem_ids ) ) {
@@ -6777,76 +6908,26 @@ class ec_db{
 		self::$mysqli->query( self::$mysqli->prepare( "UPDATE ec_orderdetail SET ec_orderdetail.stock_adjusted = 1 WHERE ec_orderdetail.orderdetail_id = %d", $orderdetail_id ) );
 	}
 
+	/**
+	 * Pickup locations for a list. 6.0.8: through wp_easycart_locations::find(): open locations only, and for the cart the
+	 * ones with every preorder item ( the query asked every cart product, products tied to no location too, and was given more
+	 * values than it had placeholders ).
+	 *
+	 * @param float|false $target_lat  Latitude, or false.
+	 * @param float|false $target_long Longitude, or false.
+	 * @param int|false   $product_id  A product, or false.
+	 * @param string|false $type       'cart', or false.
+	 * @return object[]
+	 */
 	public static function get_locations_by_geo( $target_lat, $target_long, $product_id = false, $type = false ) {
-		if ( $type ) {
-			if ( false === $target_lat || false === $target_long ) {
-				return self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT 
-						ec_location.*
-					FROM
-						ec_location
-					INNER JOIN (
-						SELECT
-							ec_location_to_product.location_id
-						FROM
-							ec_location_to_product
-						INNER JOIN
-							ec_tempcart ON 
-							ec_location_to_product.product_id = ec_tempcart.product_id AND 
-							ec_tempcart.session_id = %s
-						GROUP BY 
-							ec_location_to_product.location_id
-						HAVING
-							COUNT( DISTINCT ec_location_to_product.product_id ) = (
-								SELECT COUNT( DISTINCT product_id )
-								FROM ec_tempcart
-								WHERE ec_tempcart.session_id = %s
-							)
-					) AS available_locations ON ec_location.location_id = available_locations.location_id
-					ORDER BY
-						location_label ASC', $GLOBALS['ec_cart_data']->ec_cart_id, $GLOBALS['ec_cart_data']->ec_cart_id ) );
-			} else {
-				return self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT
-						ec_location.*,
-						( 3959 * 2 * ASIN( SQRT( POWER( SIN( ( RADIANS( ec_location.latitude ) - RADIANS( %f ) ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( ec_location.latitude ) ) * POWER( SIN( ( RADIANS( ec_location.longitude ) - RADIANS( %f ) ) / 2 ), 2 ) ) ) ) AS distance_miles,
-						( 6371 * 2 * ASIN( SQRT( POWER( SIN( ( RADIANS( ec_location.latitude ) - RADIANS( %f ) ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( ec_location.latitude ) ) * POWER( SIN( ( RADIANS( ec_location.longitude ) - RADIANS( %f ) ) / 2 ), 2 ) ) ) ) AS distance_km
-					FROM
-						ec_location
-					INNER JOIN (
-						SELECT
-							ec_location_to_product.location_id
-						FROM
-							ec_location_to_product
-						INNER JOIN
-							ec_tempcart ON 
-							ec_location_to_product.product_id = ec_tempcart.product_id AND 
-							ec_tempcart.session_id = %s
-						GROUP BY 
-							ec_location_to_product.location_id
-						HAVING
-							COUNT( DISTINCT ec_location_to_product.product_id ) = (
-								SELECT COUNT( DISTINCT product_id )
-								FROM ec_tempcart
-								WHERE ec_tempcart.session_id = %s
-							)
-					) AS available_locations ON ec_location.location_id = available_locations.location_id
-					ORDER BY
-						location_label ASC', $target_lat, $target_lat, $target_long, $target_lat, $target_lat, $target_long, $GLOBALS['ec_cart_data']->ec_cart_id, $GLOBALS['ec_cart_data']->ec_cart_id, $GLOBALS['ec_cart_data']->ec_cart_id, $GLOBALS['ec_cart_data']->ec_cart_id ) );
-			}
-		} else if ( $product_id ) {
-			if ( false === $target_lat || false === $target_long ) {
-				return self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT DISTINCT ec_location.* FROM ec_location INNER JOIN ec_location_to_product ON ec_location_to_product.location_id = ec_location.location_id WHERE ec_location_to_product.product_id = %d ORDER BY location_label ASC', $product_id ) );
-			} else {
-				return self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT DISTINCT ec_location.*, ( 3959 * 2 * ASIN( SQRT( POWER( SIN( ( RADIANS( latitude ) - RADIANS( %f ) ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( latitude ) ) * POWER( SIN( ( RADIANS( longitude ) - RADIANS( %f ) ) / 2 ), 2 ) ) ) ) AS distance_miles, ( 6371 * 2 * ASIN( SQRT( POWER( SIN( ( RADIANS( latitude ) - RADIANS( %f ) ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( latitude ) ) * POWER( SIN( ( RADIANS( longitude ) - RADIANS( %f ) ) / 2 ), 2 ) ) ) ) AS distance_km FROM ec_location INNER JOIN ec_location_to_product ON ec_location_to_product.location_id = ec_location.location_id WHERE ec_location_to_product.product_id = %d ORDER BY distance_miles ASC LIMIT 40', $target_lat, $target_lat, $target_long, $target_lat, $target_lat, $target_long, $product_id ) );
-			}
-		} else {
-			if ( false === $target_lat || false === $target_long ) {
-				return self::$mysqli->get_results( 'SELECT * FROM ec_location ORDER BY location_label ASC' );
-			} else {
-				return self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT ec_location.*, ( 3959 * 2 * ASIN( SQRT( POWER( SIN( ( RADIANS( latitude ) - RADIANS( %f ) ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( latitude ) ) * POWER( SIN( ( RADIANS( longitude ) - RADIANS( %f ) ) / 2 ), 2 ) ) ) ) AS distance_miles, ( 6371 * 2 * ASIN( SQRT( POWER( SIN( ( RADIANS( latitude ) - RADIANS( %f ) ) / 2 ), 2 ) + COS( RADIANS( %f ) ) * COS( RADIANS( latitude ) ) * POWER( SIN( ( RADIANS( longitude ) - RADIANS( %f ) ) / 2 ), 2 ) ) ) ) AS distance_km FROM ec_location ORDER BY distance_miles ASC LIMIT 40', $target_lat, $target_lat, $target_long, $target_lat, $target_lat, $target_long ) );
-			}
-		}
+		$has_place = ( false !== $target_lat && false !== $target_long && null !== $target_lat && null !== $target_long );
+		return wp_easycart_locations::find( $has_place ? (float) $target_lat : null, $has_place ? (float) $target_long : null, (int) $product_id, ( 'cart' === $type ) ? 'cart' : '' );
 	}
 
+	/**
+	 * 6.0.8: no longer used by WP EasyCart ( choosing a location asks before it takes anything out: wp_easycart_locations ).
+	 * Kept for code that calls it.
+	 */
 	public static function remove_invalid_cart_items_by_location( $session_id, $location_id ) {
 		$invalid_locations = self::$mysqli->get_results( self::$mysqli->prepare( 'SELECT DISTINCT ec_tempcart.* FROM ec_tempcart WHERE ec_tempcart.session_id = %s AND NOT EXISTS ( SELECT 1 FROM ec_location_to_product WHERE ec_location_to_product.product_id = ec_tempcart.product_id AND ec_location_to_product.location_id = %d )', $session_id, $location_id ) );
 		if ( $invalid_locations && is_array( $invalid_locations ) ) {

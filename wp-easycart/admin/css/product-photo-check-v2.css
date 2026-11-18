@@ -1,0 +1,215 @@
+/* Product photos where merchants edit ( 6.0.8, the product photos plan's PR 4 ): the size mark on a photo tile, the line above the note,
+   the note with its fixes, Photo details, the products list's dot and Photos panel. Everything is .ecpc-*. */
+:root {
+	--ecpc-ok: #15803d; --ecpc-ok-bg: #ecfdf3; --ecpc-ok-line: #bbf7d0;
+	--ecpc-warn: #9a4a06; --ecpc-warn-bg: #fff7ed; --ecpc-warn-line: #fed7aa;
+	--ecpc-bad: #b91c1c; --ecpc-bad-bg: #fef2f2; --ecpc-bad-line: #fecaca;
+	--ecpc-line: #e2e8f0; --ecpc-soft: #f8fafc; --ecpc-muted: #64748b; --ecpc-ink: #0f172a;
+}
+.ecpc-i { width:14px; height:14px; flex:none; }
+
+/* the mark: the photo's size, a tick or a ! ( on a tile's corner ); a button where it shows its photo's note */
+.ecpc-mark { position:absolute; left:4px; bottom:4px; z-index:2; display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border:0; border-radius:99px; background:rgba( 255, 255, 255, .94 ); box-shadow:0 1px 2px rgba( 15, 23, 42, .18 ); font:600 11px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--ecpc-ink); font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none; }
+.ecpc-mark b { font-weight:700; }
+.ecpc-mark.is-ok b { color:var(--ecpc-ok); }
+.ecpc-mark.is-warn { background:var(--ecpc-warn-bg); }
+.ecpc-mark.is-warn b { color:var(--ecpc-warn); }
+.ecpc-mark.is-bad { background:var(--ecpc-bad-bg); }
+.ecpc-mark.is-bad b { color:var(--ecpc-bad); }
+.ecpc-mark.is-kept { background:rgba( 255, 255, 255, .94 ); }
+.ecpc-mark.is-kept b { color:var(--ecpc-muted); }
+button.ecpc-mark.is-pick { pointer-events:auto; cursor:pointer; margin:0; }
+button.ecpc-mark.is-pick:hover { box-shadow:0 0 0 2px var(--ec-brand, #2271b1), 0 1px 2px rgba( 15, 23, 42, .18 ); }
+button.ecpc-mark.is-pick:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
+button.ecpc-mark.is-on { box-shadow:0 0 0 2px var(--ecpc-ink); }
+.ec_admin_product_image-sortable.ecpc-is-on, .ecdv2-media-slot.ecpc-is-on .ecdv2-media-slot-thumb { box-shadow:0 0 0 3px var(--ec-brand, #2271b1); border-radius:8px; }
+.ecdv2-media-slot-thumb, .ecpb-ptile.has-img, .ecpb-thumb, .ecpc-tile-photo { position:relative; }
+.ecpb-thumb .ecpc-mark { left:2px; bottom:2px; padding:1px 4px; font-size:10px; }
+#ecpsv2_img_name .ecpc-mark { position:static; box-shadow:none; vertical-align:1px; }
+
+/* the line above the note: how many photos could be better, each one's picture, what was fixed here */
+.ecpc-sum { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:12px 0 0; padding:8px 12px; border:1px solid var(--ecpc-warn-line); border-radius:10px; background:var(--ecpc-warn-bg); font-size:13px; color:var(--ecpc-ink); }
+.ecpc-sum.is-bad { border-color:var(--ecpc-bad-line); background:var(--ecpc-bad-bg); }
+.ecpc-sum.is-ok { border-color:var(--ecpc-ok-line); background:var(--ecpc-ok-bg); }
+.ecpc-sum-ic { display:grid; place-items:center; width:26px; height:26px; flex:none; border-radius:50%; background:#fff; color:var(--ecpc-warn); }
+.ecpc-sum.is-bad .ecpc-sum-ic { color:var(--ecpc-bad); }
+.ecpc-sum.is-ok .ecpc-sum-ic { color:var(--ecpc-ok); }
+.ecpc-sum-words { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ecpc-sum-thumbs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ecpc-sum-pick { position:relative; display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid var(--ecpc-line); border-radius:8px; background:#fff; cursor:pointer; overflow:visible; }
+.ecpc-sum-pick > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:7px; display:block; }
+.ecpc-sum-pick i { position:absolute; right:-5px; top:-5px; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--ecpc-warn); color:#fff; font:700 10px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-style:normal; border:2px solid #fff; }
+.ecpc-sum-pick.is-bad i { background:var(--ecpc-bad); }
+.ecpc-sum-pick:hover, .ecpc-sum-pick.is-on { border-color:var(--ec-brand, #2271b1); box-shadow:0 0 0 2px var(--ec-brand, #2271b1); }
+.ecpc-sum-pick:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
+/* a photo fixed on this page; the next one a fix leads to */
+.ecpc-sum-pick.is-fixed::after { content:"\2713"; position:absolute; left:-5px; bottom:-5px; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--ecpc-ok); color:#fff; border:2px solid #fff; box-sizing:border-box; font:700 9px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.ecpc-sum-pick.is-next:not(.is-on) { border-color:var(--ec-brand, #2271b1); animation:ecpc-next 1.6s ease-in-out 3; }
+@keyframes ecpc-next { 0%, 100% { box-shadow:0 0 0 0 rgba( 34, 113, 177, .45 ); } 50% { box-shadow:0 0 0 5px rgba( 34, 113, 177, 0 ); } }
+@media ( prefers-reduced-motion:reduce ) { .ecpc-sum-pick.is-next:not(.is-on) { animation:none; box-shadow:0 0 0 2px var(--ec-brand, #2271b1); } }
+.ecpc-sum-more { color:var(--ecpc-muted); font-weight:600; }
+.ecpc-sum-link { margin-left:auto; color:var(--ec-brand, #2271b1); font-size:12.5px; }
+
+/* the note: one compact row ( the photo, the problem with a picture of it and why in a line, the fixes ) */
+.ecpc-note { display:grid; grid-template-columns:auto minmax( 0, 1fr ) auto; align-items:center; gap:8px 12px; margin:10px 0 0; padding:10px 12px; border:1px solid var(--ecpc-warn-line); border-radius:10px; background:var(--ecpc-warn-bg); color:var(--ecpc-ink); font-size:13px; line-height:1.45; }
+.ecpc-note:focus { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
+.ecpc-note.is-bad { border-color:var(--ecpc-bad-line); background:var(--ecpc-bad-bg); }
+.ecpc-note.is-info { border-color:var(--ecpc-line); background:var(--ecpc-soft); }
+.ecpc-note.is-done { border-color:var(--ecpc-ok-line); background:var(--ecpc-ok-bg); }
+.ecpc-note-pic { position:relative; display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:8px; background:#fff; border:1px solid var(--ecpc-line); overflow:hidden; color:var(--ecpc-muted); }
+/* a photo fills its box whatever its shape: in a grid cell a percentage height follows a tall photo instead ( it stuck out of the box ) */
+.ecpc-note-pic:not(.is-swap) > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; }
+.ecpc-note-pic.is-swap { width:auto; border:0; background:none; overflow:visible; display:flex; align-items:center; gap:4px; }
+.ecpc-note-pic.is-swap img.is-was { width:36px; height:36px; object-fit:cover; border-radius:6px; opacity:.55; filter:saturate( .6 ); border:1px solid var(--ecpc-line); background:#fff; }
+.ecpc-swap-to { display:grid; place-items:center; color:var(--ecpc-ok); }
+.ecpc-swap-now { position:relative; display:grid; place-items:center; width:48px; height:48px; border-radius:8px; border:1px solid #86efac; background:#fff; }
+.ecpc-swap-now > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; border-radius:7px; }
+.ecpc-swap-now i { position:absolute; right:-6px; bottom:-6px; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--ecpc-ok); color:#fff; border:2px solid #fff; }
+.ecpc-swap-now i svg { width:10px; height:10px; }
+.ecpc-note-body { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.ecpc-note-head { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+.ecpc-note-lead { padding:1px 7px; border-radius:99px; background:#fff; border:1px solid var(--ecpc-line); font-size:11.5px; font-weight:600; color:var(--ecpc-muted); }
+.ecpc-note-title { display:inline-flex; align-items:center; gap:6px; font-size:13.5px; }
+.ecpc-note-title.is-warn .ecpc-i { color:var(--ecpc-warn); }
+.ecpc-note-title.is-bad .ecpc-i { color:var(--ecpc-bad); }
+.ecpc-note-title.is-ok .ecpc-i { color:var(--ecpc-ok); }
+.ecpc-note-text { min-width:0; color:#334155; }
+.ecpc-note-text.is-busy { font-weight:600; color:var(--ecpc-ink); }
+.ecpc-note-text.is-bad { color:var(--ecpc-bad); font-weight:600; }
+.ecpc-note-acts { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 8px; }
+.ecpc-fact { display:inline-flex; align-items:center; gap:4px; padding:1px 7px; border-radius:99px; background:#fff; border:1px solid var(--ecpc-line); font-size:11.5px; font-weight:600; color:#334155; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.ecpc-fact .ecpc-i { width:12px; height:12px; }
+.ecpc-fact.is-warn { color:var(--ecpc-warn); border-color:var(--ecpc-warn-line); }
+.ecpc-fact.is-bad { color:var(--ecpc-bad); border-color:var(--ecpc-bad-line); }
+.ecpc-fact.is-ok { color:var(--ecpc-ok); border-color:var(--ecpc-ok-line); }
+.ecpc-fact.is-info { color:var(--ecpc-muted); }
+/* the photo's shape beside the cards' */
+.ecpc-vs { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:8px; background:#fff; border:1px solid var(--ecpc-line); }
+.ecpc-shape { display:inline-flex; flex-direction:column; align-items:center; gap:1px; min-width:26px; }
+.ecpc-shape i { display:block; border:2px solid var(--ecpc-warn); border-radius:3px; background:var(--ecpc-warn-bg); box-sizing:border-box; }
+.ecpc-shape.is-card i { border-color:var(--ecpc-ok); background:var(--ecpc-ok-bg); }
+.ecpc-shape small { font-size:10px; font-weight:600; line-height:1.2; color:var(--ecpc-muted); font-variant-numeric:tabular-nums; }
+.ecpc-vs-to { display:grid; place-items:center; color:var(--ecpc-muted); }
+.ecpc-vs-to .ecpc-i { width:12px; height:12px; }
+/* what a fix improved */
+.ecpc-gains { display:flex; flex-direction:column; gap:2px; list-style:none; margin:2px 0 0; padding:0; }
+.ecpc-gains li { display:flex; align-items:flex-start; gap:6px; margin:0; color:#14532d; }
+.ecpc-gains li .ecpc-i { margin-top:2px; color:var(--ecpc-ok); }
+/* what this photo could still do better after a fix */
+.ecpc-still { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:2px; }
+.ecpc-still-label { font-size:11.5px; font-weight:600; color:var(--ecpc-muted); }
+/* Next: the photo still waiting, one button with its picture, its problem and what it does */
+.ecpc-next { display:inline-flex; align-items:center; gap:10px; max-width:100%; min-height:44px; padding:5px 12px 5px 6px; border:1px solid var(--ec-brand, #2271b1); border-radius:10px; background:#fff; color:var(--ecpc-ink); font:inherit; font-size:13px; text-align:left; cursor:pointer; box-shadow:0 1px 2px rgba( 15, 23, 42, .08 ); }
+.ecpc-next:hover { background:#f0f6fc; }
+.ecpc-next:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
+.ecpc-next[disabled] { opacity:.55; cursor:default; }
+.ecpc-next-pic { position:relative; display:grid; place-items:center; width:34px; height:34px; flex:none; border-radius:6px; border:1px solid var(--ecpc-line); background:var(--ecpc-soft); color:var(--ecpc-muted); }
+.ecpc-next-pic > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:5px; }
+.ecpc-next-pic i { position:absolute; right:-5px; top:-5px; display:grid; place-items:center; width:14px; height:14px; border-radius:50%; background:var(--ecpc-warn); color:#fff; border:2px solid #fff; font:700 9px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-style:normal; }
+.ecpc-next.is-bad .ecpc-next-pic i { background:var(--ecpc-bad); }
+.ecpc-next-words { display:flex; flex-direction:column; min-width:0; line-height:1.3; }
+.ecpc-next-words small { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; color:#475569; }
+.ecpc-next-words span { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ecpc-next-go { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:6px; background:var(--ec-brand, #2271b1); color:#fff; font-weight:600; white-space:nowrap; }
+.ecpc-next-go .ecpc-i { width:13px; height:13px; }
+.ecpc-link { border:0; padding:4px 2px; background:none; color:var(--ec-brand, #2271b1); font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.ecpc-link:hover { color:var(--ecpc-ink); }
+.ecpc-link.is-danger { color:var(--ecpc-bad); }
+.ecpc-link:focus-visible, .ecpc-fit:focus-visible, .ecpc-tile-add:focus-visible, .ecv2-image-wrap.ecpc-opens:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
+.ecpc-link[disabled], .ecpc-note [disabled] { opacity:.55; cursor:default; }
+.ecpc-fits { grid-column:1 / -1; }
+.ecpc-fits[hidden] { display:none; }
+.ecpc-fits-list { display:grid; grid-template-columns:repeat( auto-fill, minmax( 190px, 1fr ) ); gap:8px; }
+.ecpc-fit { position:relative; display:flex; gap:10px; align-items:center; padding:8px; border:1px solid var(--ecpc-line); border-radius:8px; background:#fff; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.ecpc-fit:hover { border-color:var(--ec-brand, #2271b1); }
+.ecpc-fit img, .ecpc-fit-empty { width:64px; height:64px; flex:none; object-fit:contain; border-radius:6px; background:var(--ecpc-soft); }
+.ecpc-fit span { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:12.5px; }
+.ecpc-fit small { color:var(--ecpc-muted); font-size:12px; }
+.ecpc-chip { display:inline-block; width:max-content; padding:1px 6px; border-radius:99px; background:var(--ecpc-ok-bg); color:var(--ecpc-ok); font-style:normal; font-size:11px; font-weight:600; }
+
+/* Photo details: folded until opened */
+.ecpc-details { margin:8px 0 0; border:1px solid var(--ecpc-line); border-radius:10px; background:#fff; font-size:13px; color:var(--ecpc-ink); }
+.ecpc-details > summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; padding:8px 12px; cursor:pointer; list-style:none; }
+.ecpc-details > summary::-webkit-details-marker { display:none; }
+.ecpc-details > summary::before { content:""; width:6px; height:6px; margin-right:2px; border-right:2px solid var(--ecpc-muted); border-bottom:2px solid var(--ecpc-muted); transform:rotate( -45deg ); align-self:center; transition:transform .15s; }
+.ecpc-details[open] > summary::before { transform:rotate( 45deg ); }
+.ecpc-details > summary:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:-2px; border-radius:10px; }
+.ecpc-details-head b { font-size:13px; }
+.ecpc-details-head span { color:var(--ecpc-muted); font-size:12.5px; font-variant-numeric:tabular-nums; }
+.ecpc-details-body { display:grid; gap:12px; padding:0 12px 12px; }
+.ecpc-where-title { display:block; margin:0 0 4px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--ecpc-muted); }
+.ecpc-where ul { list-style:none; margin:0; padding:0; }
+.ecpc-where li { display:flex; justify-content:space-between; gap:10px; padding:6px 0; margin:0; border-top:1px solid #f1f5f9; }
+.ecpc-where li:first-child { border-top:0; }
+.ecpc-where li b { font-weight:600; text-align:right; }
+.ecpc-where li.is-sharp b, .ecpc-where li.is-ok b { color:var(--ecpc-ok); }
+.ecpc-where li.is-soft b, .ecpc-where li.is-off b { color:var(--ecpc-warn); }
+.ecpc-where li.is-bad b { color:var(--ecpc-bad); }
+.ecpc-alt { display:grid; gap:4px; }
+.ecpc-alt label { font-weight:600; }
+.ecpc-alt-input { width:100%; min-height:36px; padding:6px 10px; border:1px solid #c3c4c7; border-radius:6px; font:inherit; }
+.ecpc-alt-hint { color:var(--ecpc-muted); font-size:12px; }
+.ecpc-alt-acts { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.ecpc-alt-said { color:var(--ecpc-muted); font-size:12.5px; }
+.ecpc-quick .ecpc-note { margin-top:10px; }
+
+/* the products list: the dot, the thumbnail that opens the Photos panel */
+.ecv2-image-wrap { position:relative; }
+.ecv2-image-wrap.ecpc-opens { cursor:pointer; border-radius:6px; }
+.ecpc-dot { position:absolute; top:-3px; right:-3px; z-index:3; width:10px; height:10px; border-radius:50%; background:var(--ecpc-warn); box-shadow:0 0 0 2px #fff; }
+
+/* the Photos panel */
+.ecpc-panel { width:min( 720px, calc( 100vw - 32px ) ); max-height:calc( 100vh - 48px ); padding:0; border:0; border-radius:14px; box-shadow:0 20px 60px rgba( 15, 23, 42, .3 ); color:var(--ecpc-ink); }
+.ecpc-panel::backdrop { background:rgba( 15, 23, 42, .45 ); }
+.ecpc-panel-box { display:flex; flex-direction:column; max-height:calc( 100vh - 48px ); }
+.ecpc-panel-head { display:flex; align-items:center; gap:10px; padding:16px 20px; border-bottom:1px solid var(--ecpc-line); }
+.ecpc-panel-head h3 { margin:0; font-size:16px; }
+.ecpc-panel-sub { color:var(--ecpc-muted); font-size:12.5px; }
+.ecpc-x { margin-left:auto; width:32px; height:32px; border:0; border-radius:8px; background:none; font-size:22px; line-height:1; color:var(--ecpc-muted); cursor:pointer; }
+.ecpc-x:hover { background:var(--ecpc-soft); color:var(--ecpc-ink); }
+.ecpc-panel-body { padding:16px 20px; overflow:auto; }
+.ecpc-panel-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 20px; border-top:1px solid var(--ecpc-line); }
+.ecpc-panel-spacer { flex:1 1 auto; }
+.ecpc-panel-note { margin:0 0 10px; padding:8px 12px; border-radius:8px; background:var(--ecpc-soft); font-size:13px; }
+.ecpc-panel-note.is-bad { background:var(--ecpc-bad-bg); color:#7f1d1d; }
+.ecpc-panel-note.is-ok { background:var(--ecpc-ok-bg); color:#14532d; }
+.ecpc-tiles { display:grid; grid-template-columns:repeat( auto-fill, minmax( 150px, 1fr ) ); gap:12px; }
+.ecpc-tile { display:grid; gap:6px; align-content:start; }
+.ecpc-tile-photo { display:grid; place-items:center; aspect-ratio:1 / 1; border:1px solid var(--ecpc-line); border-radius:8px; background:var(--ecpc-soft); overflow:hidden; }
+.ecpc-tile-photo > img { position:absolute; inset:0; margin:auto; max-width:100%; max-height:100%; object-fit:contain; display:block; }
+.ecpc-tile-main { position:absolute; top:4px; left:4px; padding:1px 6px; border-radius:99px; background:var(--ecpc-ink); color:#fff; font-style:normal; font-size:11px; }
+.ecpc-tile-acts { display:flex; flex-wrap:wrap; gap:2px 10px; }
+.ecpc-tile-add { display:grid; place-items:center; gap:4px; aspect-ratio:1 / 1; width:100%; border:1px dashed #c3c4c7; border-radius:8px; background:#fff; color:var(--ecpc-muted); font:inherit; font-size:13px; cursor:pointer; }
+.ecpc-tile-add span { font-size:22px; line-height:1; }
+.ecpc-tile-add:hover { border-color:var(--ec-brand, #2271b1); color:var(--ec-brand, #2271b1); }
+
+/* narrow: the fixes under the words */
+@media ( max-width:782px ) {
+	.ecpc-note { grid-template-columns:auto minmax( 0, 1fr ); }
+	.ecpc-note-acts { grid-column:1 / -1; justify-content:flex-start; }
+	.ecpc-sum-link { margin-left:0; }
+}
+@media ( max-width:600px ) {
+	.ecpc-tiles { grid-template-columns:repeat( 2, minmax( 0, 1fr ) ); }
+}
+
+/* at work: a spinner before the note's words, the pressed fit marked, the others dimmed */
+.ecpc-spin { display:inline-block; width:14px; height:14px; margin-right:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; vertical-align:-2px; animation:ecpc-spin .7s linear infinite; }
+@keyframes ecpc-spin { to { transform:rotate( 360deg ); } }
+@media ( prefers-reduced-motion:reduce ) { .ecpc-spin { animation-duration:2s; } }
+.ecpc-note .ecpc-fit.is-busy[disabled] { opacity:1; border-color:var(--ec-brand, #2271b1); box-shadow:0 0 0 1px var(--ec-brand, #2271b1); }
+.ecpc-fit.is-busy::after { content:""; position:absolute; top:8px; right:8px; width:14px; height:14px; border:2px solid var(--ec-brand, #2271b1); border-right-color:transparent; border-radius:50%; animation:ecpc-spin .7s linear infinite; }
+.ecpc-fits.is-working .ecpc-fit:not(.is-busy) { opacity:.4; }
+.ecv2-btn.is-busy[disabled] { opacity:.75; cursor:progress; }
+.ecv2-imgmgr-gallery-item { position:relative; }
+.ecv2-imgmgr-gallery-item .ecpc-mark { left:6px; bottom:6px; }
+.ec_admin_product_image-sortable { position:relative; }
+.ecdv2-media-slot { position:relative; }
+.ecdv2-media-slot > .ecpc-mark { top:6px; right:6px; left:auto; bottom:auto; }
+.ecpc-noimg { display:grid; place-items:center; width:100%; height:100%; color:var(--ecpc-muted); }
+/* a narrow area ( the Free plan's photo slots, Quick edit, the Photos panel ): the fixes on their own row, so the words keep their line */
+.ecpc-editor, .ecpc-quick, .ecpc-panel-body { container-type:inline-size; }
+@container ( max-width:880px ) {
+	.ecpc-note { grid-template-columns:auto minmax( 0, 1fr ); }
+	.ecpc-note-acts { grid-column:2 / -1; justify-content:flex-start; }
+}

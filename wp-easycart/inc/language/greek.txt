@@ -984,6 +984,74 @@
 				"product_unavailable_all_locations":{
 					"title":"Unavailable at all locations",
 					"value":"Αυτό το προϊόν δεν είναι διαθέσιμο προς το παρόν σε όλες τις τοποθεσίες."
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"Η τοποθεσία [location] δεν διαθέτει [items]."
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"Αφαίρεση και παραλαβή από [location]"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"Διατήρηση του καλαθιού μου"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"Ανοιχτό · έτοιμο σε περίπου [minutes] λεπτά"
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"Πολύς φόρτος · έτοιμο σε περίπου [minutes] λεπτά"
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"Οι παραγγελίες σε παύση έως [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"Οι παραγγελίες σε παύση έως [time] · παραγγείλτε για αργότερα"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"Ανοιχτό · δεν υπάρχουν άλλες ώρες παραλαβής σήμερα"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"Εξαντλήθηκε στο [location]"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"Εξαντλήθηκε για σήμερα"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"Εξαντλήθηκε"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"Ανοίγει [when]"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"Κλειστό"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"Παραγγελία εδώ"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"Αυτή η τοποθεσία δεν δέχεται παραλαβές αυτή τη στιγμή. Επιλέξτε άλλη."
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"Καμία τοποθεσία παραλαβής δεν διαθέτει όλα τα προϊόντα του καλαθιού σας."
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"Δεν υπάρχουν ανοιχτές τοποθεσίες παραλαβής αυτή τη στιγμή."
 				}
 			}
 		},
@@ -3005,9 +3073,49 @@
 					"title":"Restaurant Closed, Order Now For Later",
 					"value":"Μπορείτε να παραγγείλετε τώρα και να την παραλάβετε όταν ανοίξουμε."
 				},
+				"restaurant_paused":{
+					"title":"Restaurant Ordering Paused Until ( [time] )",
+					"value":"Οι παραγγελίες είναι σε παύση έως [time]."
+				},
+				"restaurant_paused_later":{
+					"title":"Restaurant Ordering Paused, Order For Later",
+					"value":"Μπορείτε ακόμη να παραγγείλετε για αργότερη ώρα παραλαβής."
+				},
+				"restaurant_full":{
+					"title":"Restaurant Pickup Times Full For Today",
+					"value":"Δεν μπορούμε να δεχτούμε άλλες παραγγελίες για παραλαβή σήμερα."
+				},
+				"restaurant_slot_full":{
+					"title":"Restaurant Pickup Time Just Filled Up",
+					"value":"Αυτή η ώρα παραλαβής μόλις γέμισε. Επιλέξτε άλλη ώρα."
+				},
+				"pickup_time_full":{
+					"title":"Pickup Time Full ( [time] )",
+					"value":"[time] ( πλήρες )"
+				},
+				"pickup_asap_about":{
+					"title":"Pickup ASAP About ( [time] )",
+					"value":"( περίπου [time] )"
+				},
 				"restaurant_pickup_opening":{
 					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value":"Μόλις ανοίξουμε ( [when] )"
+				},
+				"pickup_location_at":{
+					"title":"Cart, Pickup At The One Location ( [location] )",
+					"value":"Παραλαβή από [location]"
+				},
+				"pickup_ready_about":{
+					"title":"Cart, Restaurant Order Ready About ( [time] )",
+					"value":"Έτοιμο περίπου στις [time]"
+				},
+				"pickup_location_confirm":{
+					"title":"Cart, Confirm The Pickup Location ( [location] )",
+					"value":"Παραλαβή από [location];"
+				},
+				"pickup_location_confirm_yes":{
+					"title":"Cart, Confirm The Pickup Location Button ( [location] )",
+					"value":"Ναι, [location]"
 				}
 			}
 		},
@@ -5149,6 +5257,14 @@
 		"ec_errors":{
 			"label":"Store Error Text",
 			"options":{
+				"product_form_unavailable":{
+					"title":"Product Form, Product Cannot Be Ordered",
+					"value":"Αυτό το προϊόν δεν μπορεί να παραγγελθεί αυτή τη στιγμή."
+				},
+				"add_to_cart_refused":{
+					"title":"Add to Cart, Refused",
+					"value":"Δεν ήταν δυνατή η προσθήκη αυτού του προϊόντος στο καλάθι σας. Ελέγξτε τις επιλογές σας."
+				},
 				"login_failed":{
 					"title":"Account, User Login Failed",
 					"value":"Το όνομα χρήστη ή ο κωδικός πρόσβασης που εισάγατε είναι λάθος."
@@ -5372,6 +5488,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"Αυτή η λήψη δεν είναι διαθέσιμη. Οι λήψεις ενεργοποιούνται μόλις πληρωθεί μια παραγγελία και λήγουν αν επιστραφούν τα χρήματα ή ακυρωθεί."
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"Επιλέξτε πού θα παραλάβετε την παραγγελία σας."
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"Η τοποθεσία [location] δεν διαθέτει [items]. Επιλέξτε άλλη τοποθεσία παραλαβής ή αφαιρέστε τα από το καλάθι σας."
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"Η τοποθεσία [location] δεν δέχεται παραλαβές αυτή τη στιγμή. Επιλέξτε άλλη τοποθεσία παραλαβής."
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"Καμία τοποθεσία παραλαβής δεν διαθέτει όλα τα προϊόντα του καλαθιού σας. Αφαιρέστε κάποια προϊόντα και, στη συνέχεια, επιλέξτε τοποθεσία."
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"Εξαντλήθηκε στο [location]: [items]. Αφαιρέστε τα από το καλάθι σας ή επιλέξτε άλλο σημείο παραλαβής."
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"Εξαντλήθηκε: [items]. Αφαιρέστε τα από το καλάθι σας για να ολοκληρώσετε την παραγγελία."
 				}
 			}
 		},
@@ -5939,6 +6079,322 @@
 				"gift_returns_note_no_number":{
 					"title":"Gift Receipt Exchanges Note ( no order number )",
 					"value":"Θέλετε να αλλάξετε κάτι; Επικοινωνήστε μαζί μας και θα σας βοηθήσουμε να βρείτε το δώρο σας."
+				},
+				"refund_email_subject_full":{
+					"title":"Refund Email: Subject, Full Refund ( [order_id] )",
+					"value":"Η επιστροφή χρημάτων σας για την παραγγελία [order_id]"
+				},
+				"refund_email_subject_partial":{
+					"title":"Refund Email: Subject, Partial Refund ( [order_id] )",
+					"value":"Μερική επιστροφή χρημάτων για την παραγγελία [order_id]"
+				},
+				"refund_email_heading_full":{
+					"title":"Refund Email: Heading, Full Refund",
+					"value":"Επιστρέψαμε τα χρήματα της παραγγελίας σας"
+				},
+				"refund_email_heading_partial":{
+					"title":"Refund Email: Heading, Partial Refund",
+					"value":"Επιστρέψαμε τα χρήματα για μέρος της παραγγελίας σας"
+				},
+				"refund_email_intro":{
+					"title":"Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+					"value":"Γεια σας [name], ακολουθούν τα στοιχεία της επιστροφής χρημάτων για την παραγγελία [order_id]."
+				},
+				"refund_email_intro_no_name":{
+					"title":"Refund Email: First Line Without a Name ( [order_id] )",
+					"value":"Ακολουθούν τα στοιχεία της επιστροφής χρημάτων για την παραγγελία [order_id]."
+				},
+				"refund_to_card":{
+					"title":"Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+					"value":"Επιστροφή στην κάρτα σας [card]"
+				},
+				"refund_to_payment":{
+					"title":"Refund Email: Back to How They Paid",
+					"value":"Επιστροφή στον τρόπο πληρωμής που χρησιμοποιήσατε"
+				},
+				"refund_to_paypal":{
+					"title":"Refund Email: Back to PayPal",
+					"value":"Επιστροφή στον λογαριασμό σας PayPal"
+				},
+				"refund_to_giftcard":{
+					"title":"Refund Email: Back on a Gift Card",
+					"value":"Επιστροφή στη δωροκάρτα σας"
+				},
+				"refund_time_card":{
+					"title":"Refund Email: When a Card Refund Shows",
+					"value":"Συνήθως εμφανίζεται μέσα σε 5–10 εργάσιμες ημέρες, ανάλογα με την τράπεζά σας."
+				},
+				"refund_time_paypal":{
+					"title":"Refund Email: When a PayPal Refund Shows",
+					"value":"Το PayPal συνήθως την εμφανίζει μέσα σε λίγες ημέρες."
+				},
+				"refund_time_giftcard":{
+					"title":"Refund Email: Gift Card Ready",
+					"value":"Μπορείτε να τη χρησιμοποιήσετε ξανά αμέσως."
+				},
+				"refund_items_title":{
+					"title":"Refund Email: What Was Refunded ( heading )",
+					"value":"Τι επιστράφηκε"
+				},
+				"refund_line_items":{
+					"title":"Refund Email: Items ( total row )",
+					"value":"Είδη"
+				},
+				"refund_line_shipping":{
+					"title":"Refund Email: Shipping ( total row )",
+					"value":"Αποστολή"
+				},
+				"refund_line_tax":{
+					"title":"Refund Email: Tax ( total row )",
+					"value":"Φόρος"
+				},
+				"refund_line_fees":{
+					"title":"Refund Email: Fees ( total row )",
+					"value":"Χρεώσεις"
+				},
+				"refund_total_label":{
+					"title":"Refund Email: Refund Total",
+					"value":"Σύνολο επιστροφής"
+				},
+				"refund_so_far":{
+					"title":"Refund Email: Refunded on the Order So Far ( [amount] )",
+					"value":"Έχουν επιστραφεί έως τώρα για αυτήν την παραγγελία: [amount]"
+				},
+				"refund_reason_label":{
+					"title":"Refund Email: Reason",
+					"value":"Λόγος"
+				},
+				"refund_note_title":{
+					"title":"Refund Email: The Store's Note ( heading; [store] the store name )",
+					"value":"Μήνυμα από [store]"
+				},
+				"refund_returns_days":{
+					"title":"Refund Email: Returns Line, Return Window ( [days] )",
+					"value":"Θέλετε να επιστρέψετε κάτι ακόμα; Έχετε [days] ημέρες από την παράδοση."
+				},
+				"refund_returns_any":{
+					"title":"Refund Email: Returns Line, Any Time",
+					"value":"Θέλετε να επιστρέψετε κάτι ακόμα; Μπορείτε να στείλετε πίσω είδη οποιαδήποτε στιγμή."
+				},
+				"refund_returns_link":{
+					"title":"Refund Email: Return Policy Link",
+					"value":"Η πολιτική επιστροφών μας"
+				},
+				"refund_view_order":{
+					"title":"Refund Email: View Order Button",
+					"value":"Δείτε την παραγγελία σας"
+				},
+				"refund_closing":{
+					"title":"Refund Email: Closing Line",
+					"value":"Έχετε ερωτήσεις για αυτήν την επιστροφή χρημάτων; Απαντήστε σε αυτό το email και θα σας βοηθήσουμε."
+				},
+				"refund_order_title":{
+					"title":"Refund Email: Your Order ( heading above the whole order )",
+					"value":"Η παραγγελία σας"
+				},
+				"return_email_subject":{
+					"title":"Return Instructions: Subject ( [order_id] )",
+					"value":"Πώς να επιστρέψετε προϊόντα από την παραγγελία [order_id]"
+				},
+				"return_heading":{
+					"title":"Return Instructions: Heading",
+					"value":"Πώς να επιστρέψετε τα προϊόντα σας"
+				},
+				"return_intro":{
+					"title":"Return Instructions: Intro ( [name], [order_id] )",
+					"value":"Γεια σας [name], δείτε πώς να μας επιστρέψετε προϊόντα από την παραγγελία [order_id]."
+				},
+				"return_intro_no_name":{
+					"title":"Return Instructions: Intro Without a Name ( [order_id] )",
+					"value":"Δείτε πώς να μας επιστρέψετε προϊόντα από την παραγγελία [order_id]."
+				},
+				"return_by_label":{
+					"title":"Return Instructions: Send It Back By",
+					"value":"Επιστροφή έως"
+				},
+				"return_window_days":{
+					"title":"Return Instructions: Return Window ( [days] )",
+					"value":"Εντός [days] ημερών από την παράδοση"
+				},
+				"return_window_any":{
+					"title":"Return Instructions: Any Time",
+					"value":"Οποιαδήποτε στιγμή"
+				},
+				"return_items_title":{
+					"title":"Return Instructions: Items to Send Back",
+					"value":"Προϊόντα προς επιστροφή"
+				},
+				"return_how_title":{
+					"title":"Return Instructions: How to Send It Back",
+					"value":"Πώς να το επιστρέψετε"
+				},
+				"return_how_mail":{
+					"title":"Return Instructions: By Mail",
+					"value":"Συσκευάστε καλά τα προϊόντα, βάλτε μέσα ένα σημείωμα με τον αριθμό της παραγγελίας σας και στείλτε τα στη διεύθυνση παρακάτω."
+				},
+				"return_how_store":{
+					"title":"Return Instructions: In Store",
+					"value":"Φέρτε τα προϊόντα και τον αριθμό της παραγγελίας σας στο κατάστημά μας."
+				},
+				"return_address_title":{
+					"title":"Return Instructions: Return Address",
+					"value":"Διεύθυνση επιστροφής"
+				},
+				"return_fees_free":{
+					"title":"Return Instructions: Free Return Shipping",
+					"value":"Η αποστολή της επιστροφής είναι δωρεάν."
+				},
+				"return_fees_customer":{
+					"title":"Return Instructions: Customer Pays Return Shipping",
+					"value":"Τα έξοδα αποστολής της επιστροφής τα πληρώνετε εσείς."
+				},
+				"return_fees_flat":{
+					"title":"Return Instructions: Return Fee ( [amount] )",
+					"value":"Ένα τέλος επιστροφής [amount] αφαιρείται από την επιστροφή χρημάτων σας."
+				},
+				"return_outcome_title":{
+					"title":"Return Instructions: What You Get Back",
+					"value":"Τι λαμβάνετε"
+				},
+				"return_outcome_full":{
+					"title":"Return Instructions: Full Refund",
+					"value":"Επιστροφή χρημάτων στον τρόπο πληρωμής σας, μόλις παραλάβουμε τα προϊόντα."
+				},
+				"return_outcome_exchange":{
+					"title":"Return Instructions: Exchange",
+					"value":"Αλλαγή με άλλο μέγεθος ή άλλο προϊόν."
+				},
+				"return_outcome_credit":{
+					"title":"Return Instructions: Store Credit",
+					"value":"Πίστωση για αγορές από εμάς."
+				},
+				"return_closing":{
+					"title":"Return Instructions: Closing",
+					"value":"Ερωτήσεις για την επιστροφή σας; Απαντήστε σε αυτό το email και θα σας βοηθήσουμε."
+				},
+				"pickup_ready_subject":{
+					"title":"Ready for Pickup Email: Subject ( [order_id] )",
+					"value":"Η παραγγελία σας [order_id] είναι έτοιμη για παραλαβή"
+				},
+				"pickup_ready_heading":{
+					"title":"Ready for Pickup Email: Heading",
+					"value":"Η παραγγελία σας είναι έτοιμη"
+				},
+				"pickup_ready_intro":{
+					"title":"Ready for Pickup Email: Intro ( [name], [order_id] )",
+					"value":"Γεια σας [name], η παραγγελία σας [order_id] είναι έτοιμη για παραλαβή."
+				},
+				"pickup_ready_intro_no_name":{
+					"title":"Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+					"value":"Η παραγγελία σας [order_id] είναι έτοιμη για παραλαβή."
+				},
+				"pickup_accepted_subject":{
+					"title":"Making Your Order Email: Subject ( [order_id] )",
+					"value":"Ετοιμάζουμε την παραγγελία σας [order_id]"
+				},
+				"pickup_accepted_heading":{
+					"title":"Making Your Order Email: Heading",
+					"value":"Ετοιμάζουμε την παραγγελία σας"
+				},
+				"pickup_accepted_intro":{
+					"title":"Making Your Order Email: Intro ( [name], [order_id] )",
+					"value":"Γεια σας [name], ξεκινήσαμε να ετοιμάζουμε την παραγγελία σας [order_id]."
+				},
+				"pickup_accepted_intro_no_name":{
+					"title":"Making Your Order Email: Intro Without a Name ( [order_id] )",
+					"value":"Ξεκινήσαμε να ετοιμάζουμε την παραγγελία σας [order_id]."
+				},
+				"pickup_ready_since_label":{
+					"title":"Ready for Pickup Email: Ready Since",
+					"value":"Έτοιμη από"
+				},
+				"pickup_ready_about_label":{
+					"title":"Making Your Order Email: Ready About",
+					"value":"Έτοιμη περίπου"
+				},
+				"pickup_where_title":{
+					"title":"Ready for Pickup Email: Where to Pick It Up",
+					"value":"Σημείο παραλαβής"
+				},
+				"pickup_bring_number":{
+					"title":"Ready for Pickup Email: Bring Your Order Number",
+					"value":"Δείξτε αυτό το email ή πείτε τον αριθμό παραγγελίας σας κατά την παραλαβή."
+				},
+				"pickup_to_pay":{
+					"title":"Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+					"value":"Πληρωτέο κατά την παραλαβή: [amount]"
+				},
+				"pickup_items_title":{
+					"title":"Ready for Pickup Email: Your Order ( heading above the items )",
+					"value":"Η παραγγελία σας"
+				},
+				"pickup_closing":{
+					"title":"Ready for Pickup Email: Closing",
+					"value":"Τα λέμε σύντομα!"
+				},
+				"pickup_here_line":{
+					"title":"I’m Here: When You Arrive",
+					"value":"Όταν φτάσετε, πατήστε Έφτασα και πείτε μας πού βρίσκεστε."
+				},
+				"pickup_here_button":{
+					"title":"I’m Here: Button",
+					"value":"Έφτασα"
+				},
+				"pickup_here_heading":{
+					"title":"I’m Here: Heading ( [order_id] )",
+					"value":"Παραλαβή της παραγγελίας [order_id]"
+				},
+				"pickup_here_waiting":{
+					"title":"I’m Here: Order Not Started",
+					"value":"Λάβαμε την παραγγελία σας και θα ξεκινήσουμε σύντομα."
+				},
+				"pickup_here_making":{
+					"title":"I’m Here: Order Being Made",
+					"value":"Ετοιμάζουμε την παραγγελία σας."
+				},
+				"pickup_here_ready":{
+					"title":"I’m Here: Order Ready",
+					"value":"Η παραγγελία σας είναι έτοιμη."
+				},
+				"pickup_here_where":{
+					"title":"I’m Here: Where Are You",
+					"value":"Πού βρίσκεστε;"
+				},
+				"pickup_here_where_hint":{
+					"title":"I’m Here: Where Are You Hint",
+					"value":"Το χρώμα και η μάρκα του αυτοκινήτου σας ή η θέση στάθμευσης. Μπορείτε να το αφήσετε κενό."
+				},
+				"pickup_here_update":{
+					"title":"I’m Here: Update Button",
+					"value":"Ενημέρωση της θέσης σας"
+				},
+				"pickup_here_thanks":{
+					"title":"I’m Here: Thanks",
+					"value":"Ευχαριστούμε, ξέρουμε ότι είστε εδώ. Θα σας φέρουμε την παραγγελία σας."
+				},
+				"pickup_here_since":{
+					"title":"I’m Here: Arrived At ( [time] )",
+					"value":"Μας είπατε ότι φτάσατε στις [time]."
+				},
+				"pickup_here_done":{
+					"title":"I’m Here: Picked Up",
+					"value":"Αυτή η παραγγελία παραλήφθηκε. Καλή απόλαυση!"
+				},
+				"pickup_here_closed":{
+					"title":"I’m Here: Can’t Be Picked Up",
+					"value":"Αυτή η παραγγελία δεν μπορεί να παραληφθεί."
+				},
+				"pickup_here_off":{
+					"title":"I’m Here: Not Offered",
+					"value":"Όταν φτάσετε, πείτε τον αριθμό της παραγγελίας σας στο ταμείο."
+				},
+				"pickup_here_busy":{
+					"title":"I’m Here: Too Many Tries",
+					"value":"Πάρα πολλές προσπάθειες. Περιμένετε ένα λεπτό και δοκιμάστε ξανά."
+				},
+				"pickup_here_link_bad":{
+					"title":"I’m Here: Link Doesn’t Work",
+					"value":"Αυτός ο σύνδεσμος δεν λειτουργεί. Ανοίξτε ξανά τον σύνδεσμο από το email της παραγγελίας σας."
 				},
 				"pay_loading":{
 					"title":"Pay Page Loading Message",
@@ -6916,6 +7372,1064 @@
 				"bank_details_order":{
 					"title":"Bank Details, Payment Reference Value ( [order_id] = the order number )",
 					"value":"\u03a0\u03b1\u03c1\u03b1\u03b3\u03b3\u03b5\u03bb\u03af\u03b1 [order_id]"
+				}
+			}
+		},
+		"booking":{
+			"label":"Bookings",
+			"options":{
+				"book_button":{
+					"title":"Button: appointments",
+					"value":"Κράτηση"
+				},
+				"reserve_button":{
+					"title":"Button: rentals and stays",
+					"value":"Κράτηση"
+				},
+				"book_place_button":{
+					"title":"Button: classes and events",
+					"value":"Κράτηση θέσης"
+				},
+				"tickets_button":{
+					"title":"Button: tickets",
+					"value":"Αγορά εισιτηρίων"
+				},
+				"card_from":{
+					"title":"Store card price ( [price] )",
+					"value":"Από [price]"
+				},
+				"per_person":{
+					"title":"Price for each person",
+					"value":"/ άτομο"
+				},
+				"per_night":{
+					"title":"Price for each night",
+					"value":"/ διανυκτέρευση"
+				},
+				"per_hour":{
+					"title":"Price for each hour",
+					"value":"/ ώρα"
+				},
+				"per_day":{
+					"title":"Price for each day",
+					"value":"/ ημέρα"
+				},
+				"per_week":{
+					"title":"Price for each week",
+					"value":"/ εβδομάδα"
+				},
+				"per_minute":{
+					"title":"Price for each minute",
+					"value":"/ λεπτό"
+				},
+				"choose_date":{
+					"title":"Picker: date",
+					"value":"Επιλέξτε ημερομηνία"
+				},
+				"choose_time":{
+					"title":"Picker: time",
+					"value":"Επιλέξτε ώρα"
+				},
+				"choose_session":{
+					"title":"Picker: date and time",
+					"value":"Επιλέξτε ημερομηνία και ώρα"
+				},
+				"check_in":{
+					"title":"Picker: check-in",
+					"value":"Άφιξη"
+				},
+				"check_out":{
+					"title":"Picker: check-out",
+					"value":"Αναχώρηση"
+				},
+				"who":{
+					"title":"Picker: people",
+					"value":"Ποιοι έρχονται"
+				},
+				"places":{
+					"title":"Picker: places",
+					"value":"Θέσεις"
+				},
+				"how_long":{
+					"title":"Picker: length",
+					"value":"Διάρκεια"
+				},
+				"how_many":{
+					"title":"Picker: items",
+					"value":"Πόσα"
+				},
+				"left":{
+					"title":"Picker: places left ( [count] )",
+					"value":"Απομένουν [count]"
+				},
+				"full":{
+					"title":"Picker: full",
+					"value":"Πλήρες"
+				},
+				"few_left":{
+					"title":"Picker: few left",
+					"value":"Λίγες θέσεις"
+				},
+				"closed":{
+					"title":"Picker: closed day",
+					"value":"Κλειστό"
+				},
+				"no_times":{
+					"title":"Picker: a day with nothing left",
+					"value":"Δεν υπάρχει διαθεσιμότητα αυτή την ημέρα. Επιλέξτε άλλη ημέρα."
+				},
+				"no_sessions":{
+					"title":"Picker: no dates on sale",
+					"value":"Δεν υπάρχουν διαθέσιμες ημερομηνίες αυτή τη στιγμή."
+				},
+				"total":{
+					"title":"Picker: total",
+					"value":"Σύνολο"
+				},
+				"previous_month":{
+					"title":"Picker: previous month",
+					"value":"Προηγούμενος μήνας"
+				},
+				"next_month":{
+					"title":"Picker: next month",
+					"value":"Επόμενος μήνας"
+				},
+				"loading":{
+					"title":"Picker: loading",
+					"value":"Φόρτωση…"
+				},
+				"attendee":{
+					"title":"Picker: guest ( [number] )",
+					"value":"Επισκέπτης [number]"
+				},
+				"attendee_name":{
+					"title":"Picker: guest name",
+					"value":"Όνομα"
+				},
+				"attendee_email":{
+					"title":"Picker: guest email",
+					"value":"Email"
+				},
+				"held_until":{
+					"title":"Cart: hold ( [time] )",
+					"value":"Κρατείται για εσάς έως τις [time]"
+				},
+				"hold_ended":{
+					"title":"Cart: hold ended",
+					"value":"Η προσωρινή κράτηση αυτής της ώρας έληξε. Ολοκληρώστε την παραγγελία για να την κλείσετε αν είναι ακόμα ελεύθερη, ή επιλέξτε άλλη ώρα."
+				},
+				"request_note":{
+					"title":"Cart: the store confirms",
+					"value":"Το κατάστημα επιβεβαιώνει την κράτηση πριν οριστικοποιηθεί."
+				},
+				"booking_choose":{
+					"title":"Error: no time chosen",
+					"value":"Επιλέξτε ώρα πριν το προσθέσετε στο καλάθι."
+				},
+				"booking_unavailable":{
+					"title":"Error: time no longer available",
+					"value":"Μια ώρα στο καλάθι σας δεν είναι πλέον διαθέσιμη. Αφαιρέστε την και επιλέξτε άλλη."
+				},
+				"booking_expired":{
+					"title":"Error: time taken during checkout",
+					"value":"Μια ώρα στο καλάθι σας κρατήθηκε από κάποιον άλλο όσο ολοκληρώνατε την παραγγελία. Αφαιρέστε την και επιλέξτε άλλη."
+				},
+				"booking_off":{
+					"title":"Error: booking closed",
+					"value":"Οι online κρατήσεις είναι κλειστές αυτή τη στιγμή. Επικοινωνήστε μαζί μας."
+				},
+				"booking_limit":{
+					"title":"Error: too many holds",
+					"value":"Κρατάτε ήδη όσες ώρες επιτρέπονται ταυτόχρονα. Ολοκληρώστε την παραγγελία ή αφαιρέστε μία πρώτα."
+				},
+				"your_bookings":{
+					"title":"Order: heading",
+					"value":"Οι κρατήσεις σας"
+				},
+				"status_booked":{
+					"title":"Order: booked",
+					"value":"Κρατήθηκε"
+				},
+				"status_requested":{
+					"title":"Order: requested",
+					"value":"Ζητήθηκε, το κατάστημα θα την επιβεβαιώσει"
+				},
+				"status_cancelled":{
+					"title":"Order: cancelled",
+					"value":"Ακυρώθηκε"
+				},
+				"add_calendar":{
+					"title":"Order: calendar file",
+					"value":"Προσθήκη στο ημερολόγιο"
+				},
+				"schedule_empty":{
+					"title":"Schedule: nothing on",
+					"value":"Δεν υπάρχει τίποτα προγραμματισμένο αυτή τη στιγμή."
+				},
+				"needs_script":{
+					"title":"Picker: JavaScript off",
+					"value":"Ενεργοποιήστε τη JavaScript στον browser σας για να κάνετε κράτηση."
+				},
+				"request_pay_label":{
+					"title":"Checkout: the way to pay when the store confirms bookings itself",
+					"value":"Αίτημα κράτησης"
+				},
+				"request_pay_text":{
+					"title":"Checkout: under Request to book",
+					"value":"Θα επιβεβαιώσουμε την κράτησή σας και στη συνέχεια θα σας στείλουμε email με σύνδεσμο πληρωμής. Δεν γίνεται καμία χρέωση τώρα."
+				},
+				"request_button":{
+					"title":"Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+					"value":"ΑΠΟΣΤΟΛΗ ΑΙΤΗΜΑΤΟΣ ΚΡΑΤΗΣΗΣ"
+				},
+				"status_approved":{
+					"title":"Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+					"value":"Αποδεκτή: πληρώστε έως [time] για να την κρατήσετε"
+				},
+				"status_expired":{
+					"title":"Order page and email: a request that lapsed",
+					"value":"Δεν ολοκληρώθηκε εγκαίρως"
+				},
+				"email_hello":{
+					"title":"Booking email: greeting ( [name] = the customer's first name )",
+					"value":"Γεια σας [name],"
+				},
+				"email_hello_anon":{
+					"title":"Booking email: greeting without a name",
+					"value":"Γεια σας,"
+				},
+				"email_subject_approved":{
+					"title":"Booking email subject: request accepted, to pay ( [title] = what was booked )",
+					"value":"Η κράτησή σας έγινε δεκτή: [title]"
+				},
+				"email_subject_confirmed":{
+					"title":"Booking email subject: request accepted, nothing to pay",
+					"value":"Η κράτησή σας επιβεβαιώθηκε: [title]"
+				},
+				"email_subject_declined":{
+					"title":"Booking email subject: request declined",
+					"value":"Σχετικά με το αίτημα κράτησής σας: [title]"
+				},
+				"email_subject_reminder":{
+					"title":"Booking email subject: reminder ( [date] = the day )",
+					"value":"Υπενθύμιση: [title], [date]"
+				},
+				"email_subject_changed":{
+					"title":"Booking email subject: moved or changed",
+					"value":"Η κράτησή σας άλλαξε: [title]"
+				},
+				"email_subject_cancelled":{
+					"title":"Booking email subject: cancelled",
+					"value":"Η κράτησή σας ακυρώθηκε: [title]"
+				},
+				"email_subject_expired":{
+					"title":"Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+					"value":"Η κράτησή σας δεν ολοκληρώθηκε: [title]"
+				},
+				"email_heading_approved":{
+					"title":"Booking email heading: request accepted, to pay",
+					"value":"Η κράτησή σας έγινε δεκτή"
+				},
+				"email_heading_confirmed":{
+					"title":"Booking email heading: request accepted, nothing to pay",
+					"value":"Η κράτησή σας επιβεβαιώθηκε"
+				},
+				"email_heading_declined":{
+					"title":"Booking email heading: request declined",
+					"value":"Δεν μπορούμε να δεχτούμε αυτήν την κράτηση"
+				},
+				"email_heading_reminder":{
+					"title":"Booking email heading: reminder",
+					"value":"Τα λέμε σύντομα"
+				},
+				"email_heading_changed":{
+					"title":"Booking email heading: moved or changed",
+					"value":"Η κράτησή σας άλλαξε"
+				},
+				"email_heading_cancelled":{
+					"title":"Booking email heading: cancelled",
+					"value":"Η κράτησή σας ακυρώθηκε"
+				},
+				"email_heading_expired":{
+					"title":"Booking email heading: lapsed",
+					"value":"Αυτή η κράτηση έληξε"
+				},
+				"email_intro_approved":{
+					"title":"Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+					"value":"Μπορούμε να δεχτούμε την κράτησή σας. Πληρώστε έως [time] για να την κρατήσετε· μετά από αυτό η ώρα θα ελευθερωθεί."
+				},
+				"email_intro_confirmed":{
+					"title":"Booking email: first line, request accepted, nothing to pay",
+					"value":"Επιβεβαιώσαμε την κράτησή σας."
+				},
+				"email_intro_declined":{
+					"title":"Booking email: first line, request declined, nothing paid",
+					"value":"Λυπούμαστε, δεν μπορούμε να δεχτούμε την κράτησή σας για αυτή την ώρα. Δεν έγινε καμία χρέωση."
+				},
+				"email_intro_declined_paid":{
+					"title":"Booking email: first line, request declined, already paid",
+					"value":"Λυπούμαστε, δεν μπορούμε να δεχτούμε την κράτησή σας για αυτή την ώρα. Θα επιστρέψουμε ό,τι πληρώσατε."
+				},
+				"email_intro_reminder":{
+					"title":"Booking email: first line, reminder",
+					"value":"Ακολουθεί υπενθύμιση για την κράτησή σας."
+				},
+				"email_intro_changed":{
+					"title":"Booking email: first line, moved or changed",
+					"value":"Η κράτησή σας έχει νέα στοιχεία. Ορίστε."
+				},
+				"email_intro_cancelled":{
+					"title":"Booking email: first line, cancelled",
+					"value":"Η παρακάτω κράτηση ακυρώθηκε."
+				},
+				"email_intro_expired_unpaid":{
+					"title":"Booking email: first line, not paid in time ( [time] = the deadline )",
+					"value":"Δεν λάβαμε πληρωμή έως [time], οπότε η ώρα ελευθερώθηκε."
+				},
+				"email_intro_expired_request":{
+					"title":"Booking email: first line, the store could not confirm the request in time",
+					"value":"Δεν μπορέσαμε να επιβεβαιώσουμε εγκαίρως το αίτημα κράτησής σας. Δεν έγινε καμία χρέωση."
+				},
+				"email_label_when":{
+					"title":"Booking email: label for the date and time",
+					"value":"Πότε"
+				},
+				"email_label_who":{
+					"title":"Booking email: label for the people booked",
+					"value":"Ποιοι"
+				},
+				"email_label_with":{
+					"title":"Booking email: label for the staff member, room or resource",
+					"value":"Με"
+				},
+				"email_label_where":{
+					"title":"Booking email: label for the address",
+					"value":"Πού"
+				},
+				"email_label_order":{
+					"title":"Booking email: label for the order number",
+					"value":"Παραγγελία"
+				},
+				"email_label_price":{
+					"title":"Booking email: label for the price",
+					"value":"Τιμή"
+				},
+				"email_label_was":{
+					"title":"Booking email: label for the time it had before it moved",
+					"value":"Πριν"
+				},
+				"email_pay_button":{
+					"title":"Booking email: button to the pay page",
+					"value":"Πληρωμή τώρα"
+				},
+				"email_pay_by":{
+					"title":"Booking email: under the pay button ( [time] = the deadline )",
+					"value":"Πληρώστε έως [time] για να κρατήσετε αυτή την ώρα."
+				},
+				"email_view":{
+					"title":"Booking email: link to the order in the customer's account",
+					"value":"Δείτε την κράτησή σας"
+				},
+				"email_note_title":{
+					"title":"Booking email: above a note the store wrote ( [store] = the store's name )",
+					"value":"Ένα μήνυμα από [store]"
+				},
+				"email_refund_note":{
+					"title":"Booking email: cancelled, under the details",
+					"value":"Αν οφείλεται επιστροφή χρημάτων, θα σας την στείλουμε."
+				},
+				"email_closing":{
+					"title":"Booking email: last line",
+					"value":"Ερωτήσεις; Απαντήστε σε αυτό το email και θα σας βοηθήσουμε."
+				},
+				"pay_waiting":{
+					"title":"Pay page: an order whose booking request the store hasn't answered yet",
+					"value":"Επιβεβαιώνουμε την κράτησή σας. Μόλις το κάνουμε, θα σας στείλουμε email με σύνδεσμο πληρωμής."
+				},
+				"with_name":{
+					"title":"Booking card: the staff or resource booked ( [name] )",
+					"value":"με [name]"
+				},
+				"status_done":{
+					"title":"Booking card: a booking that took place",
+					"value":"Ολοκληρώθηκε"
+				},
+				"status_no_show":{
+					"title":"Booking card: a booking the customer missed",
+					"value":"Δεν προσήλθατε"
+				},
+				"policy_title":{
+					"title":"Policy: heading",
+					"value":"Αλλαγές και ακυρώσεις"
+				},
+				"policy_until":{
+					"title":"Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+					"value":"Έως [when]: [what]."
+				},
+				"policy_before":{
+					"title":"Policy: a time before the start ( [time] = '2 days' )",
+					"value":"[time] πριν"
+				},
+				"policy_start":{
+					"title":"Policy: the start itself ( 'Until it starts' )",
+					"value":"την έναρξη"
+				},
+				"policy_full":{
+					"title":"Policy: a full refund",
+					"value":"πλήρης επιστροφή χρημάτων"
+				},
+				"policy_part":{
+					"title":"Policy: part of the money back ( [percent] )",
+					"value":"επιστροφή [percent]%"
+				},
+				"policy_none":{
+					"title":"Policy: no money back",
+					"value":"χωρίς επιστροφή χρημάτων"
+				},
+				"policy_full_credit":{
+					"title":"Policy: the whole amount as store credit",
+					"value":"πλήρης πίστωση καταστήματος"
+				},
+				"policy_part_credit":{
+					"title":"Policy: part as store credit ( [percent] )",
+					"value":"[percent]% ως πίστωση καταστήματος"
+				},
+				"policy_hour":{
+					"title":"Policy: one hour",
+					"value":"1 ώρα"
+				},
+				"policy_hours":{
+					"title":"Policy: hours ( [count] )",
+					"value":"[count] ώρες"
+				},
+				"policy_day":{
+					"title":"Policy: one day",
+					"value":"1 ημέρα"
+				},
+				"policy_days":{
+					"title":"Policy: days ( [count] )",
+					"value":"[count] ημέρες"
+				},
+				"policy_week":{
+					"title":"Policy: one week",
+					"value":"1 εβδομάδα"
+				},
+				"policy_weeks":{
+					"title":"Policy: weeks ( [count] )",
+					"value":"[count] εβδομάδες"
+				},
+				"policy_later":{
+					"title":"Policy: after the last refund step",
+					"value":"Μετά από αυτό, δεν μπορεί να ακυρωθεί online."
+				},
+				"policy_no_cancel":{
+					"title":"Policy: no online cancellation",
+					"value":"Δεν μπορεί να ακυρωθεί online."
+				},
+				"policy_move":{
+					"title":"Policy: moving it ( [when] = '12 hours before' )",
+					"value":"Μεταφορά σε άλλη ώρα με την ίδια τιμή: έως [when]."
+				},
+				"policy_no_move":{
+					"title":"Policy: no online moves",
+					"value":"Δεν μπορεί να μεταφερθεί online."
+				},
+				"allows_cancel_full":{
+					"title":"Booking card: free cancellation ( [time] )",
+					"value":"Δωρεάν ακύρωση έως [time]"
+				},
+				"allows_cancel_part":{
+					"title":"Booking card: cancel for part of the money ( [time], [percent] )",
+					"value":"Ακύρωση έως [time] με επιστροφή [percent]%"
+				},
+				"allows_cancel_credit":{
+					"title":"Booking card: cancel for store credit ( [time], [percent] )",
+					"value":"Ακύρωση έως [time] με [percent]% πίστωση καταστήματος"
+				},
+				"allows_cancel_none":{
+					"title":"Booking card: cancel with no money back ( [time] )",
+					"value":"Ακύρωση έως [time], χωρίς επιστροφή χρημάτων"
+				},
+				"allows_move":{
+					"title":"Booking card: move it ( [time] )",
+					"value":"Μεταφορά έως [time]"
+				},
+				"allows_request":{
+					"title":"Booking card: a request not paid for",
+					"value":"Μπορείτε να ακυρώσετε αυτό το αίτημα οποιαδήποτε στιγμή πριν την έναρξη"
+				},
+				"allows_closed":{
+					"title":"Booking card: nothing can be changed online now",
+					"value":"Δεν είναι πλέον δυνατές αλλαγές online. Επικοινωνήστε μαζί μας."
+				},
+				"action_move":{
+					"title":"Booking card: button",
+					"value":"Μεταφορά"
+				},
+				"action_cancel":{
+					"title":"Booking card: button",
+					"value":"Ακύρωση κράτησης"
+				},
+				"action_cancel_request":{
+					"title":"Booking card: button for a request",
+					"value":"Ακύρωση αιτήματος"
+				},
+				"action_order":{
+					"title":"Booking card: link to the order",
+					"value":"Προβολή παραγγελίας"
+				},
+				"action_close":{
+					"title":"Booking card: close a panel",
+					"value":"Κλείσιμο"
+				},
+				"cancel_question":{
+					"title":"Cancel: question",
+					"value":"Ακύρωση αυτής της κράτησης;"
+				},
+				"cancel_request_question":{
+					"title":"Cancel: question for a request",
+					"value":"Ακύρωση αυτού του αιτήματος;"
+				},
+				"cancel_back":{
+					"title":"Cancel: the money back ( [amount] )",
+					"value":"Θα λάβετε πίσω [amount] με τον τρόπο που πληρώσατε."
+				},
+				"cancel_back_credit":{
+					"title":"Cancel: store credit ( [amount] )",
+					"value":"Θα λάβετε [amount] ως πίστωση καταστήματος, με κωδικό στο email σας."
+				},
+				"cancel_no_refund":{
+					"title":"Cancel: past the refund time",
+					"value":"Η προθεσμία επιστροφής χρημάτων έχει περάσει, οπότε δεν επιστρέφεται τίποτα."
+				},
+				"cancel_nothing_paid":{
+					"title":"Cancel: nothing was paid",
+					"value":"Δεν έχει πληρωθεί τίποτα, οπότε δεν υπάρχει κάτι για επιστροφή."
+				},
+				"cancel_yes":{
+					"title":"Cancel: confirm",
+					"value":"Ναι, ακύρωση"
+				},
+				"cancel_keep":{
+					"title":"Cancel: keep it",
+					"value":"Διατήρηση"
+				},
+				"cancel_done":{
+					"title":"Cancel: done",
+					"value":"Ακυρώθηκε."
+				},
+				"cancel_done_back":{
+					"title":"Cancel: done, refunded ( [amount] )",
+					"value":"Ακυρώθηκε. Τα [amount] επιστρέφονται σε εσάς."
+				},
+				"cancel_done_due":{
+					"title":"Cancel: done, the store refunds ( [amount] )",
+					"value":"Ακυρώθηκε. Θα σας επιστρέψουμε [amount] με τον τρόπο που πληρώσατε."
+				},
+				"cancel_done_credit":{
+					"title":"Cancel: done, store credit ( [code], [amount] )",
+					"value":"Ακυρώθηκε. Ο κωδικός πίστωσής σας είναι [code], για [amount]."
+				},
+				"change_failed":{
+					"title":"Booking card: a change that didn’t work",
+					"value":"Δεν ήταν δυνατό. Δοκιμάστε ξανά ή επικοινωνήστε μαζί μας."
+				},
+				"move_question":{
+					"title":"Move: heading",
+					"value":"Επιλέξτε νέα ώρα"
+				},
+				"move_question_stay":{
+					"title":"Move: heading for a stay",
+					"value":"Επιλέξτε νέα ημερομηνία άφιξης"
+				},
+				"move_note":{
+					"title":"Move: what stays the same",
+					"value":"Η τιμή και τα άτομα παραμένουν ίδια."
+				},
+				"move_nights":{
+					"title":"Move: a stay keeps its nights ( [count] )",
+					"value":"Ίδια διάρκεια: [count] νύχτες"
+				},
+				"move_yes":{
+					"title":"Move: confirm",
+					"value":"Μεταφορά σε αυτή την ώρα"
+				},
+				"move_done":{
+					"title":"Move: done ( [when] )",
+					"value":"Μεταφέρθηκε σε: [when]."
+				},
+				"move_price":{
+					"title":"Move: another price",
+					"value":"Αυτή η ώρα έχει άλλη τιμή. Επικοινωνήστε μαζί μας για τη μεταφορά."
+				},
+				"move_taken":{
+					"title":"Move: no longer free",
+					"value":"Αυτή η ώρα δεν είναι πλέον διαθέσιμη. Επιλέξτε άλλη."
+				},
+				"move_none":{
+					"title":"Move: a day with nothing open",
+					"value":"Δεν υπάρχει διαθεσιμότητα εκείνη την ημέρα."
+				},
+				"move_next":{
+					"title":"Move: the next open day ( [date] )",
+					"value":"Επόμενη διαθέσιμη ημέρα: [date]"
+				},
+				"account_title":{
+					"title":"My Account: the Bookings page and menu item",
+					"value":"Κρατήσεις"
+				},
+				"account_upcoming":{
+					"title":"My Account: bookings to come",
+					"value":"Προσεχείς"
+				},
+				"account_past":{
+					"title":"My Account: bookings that are over",
+					"value":"Παλαιότερες"
+				},
+				"account_none":{
+					"title":"My Account: no bookings to come",
+					"value":"Δεν έχετε προσεχείς κρατήσεις."
+				},
+				"account_none_past":{
+					"title":"My Account: no past bookings",
+					"value":"Δεν υπάρχουν ακόμη παλαιότερες κρατήσεις."
+				},
+				"account_paging":{
+					"title":"My Account: the bookings' page links ( for screen readers )",
+					"value":"Σελίδες κρατήσεων"
+				},
+				"email_intro_cancelled_you":{
+					"title":"Booking email: cancelled by the customer",
+					"value":"Η παρακάτω κράτησή σας ακυρώθηκε, όπως ζητήσατε."
+				},
+				"email_intro_cancelled_session":{
+					"title":"Booking email: the store cancelled the session",
+					"value":"Λυπούμαστε: αναγκαστήκαμε να ακυρώσουμε την παρακάτω συνεδρία."
+				},
+				"email_refund_back":{
+					"title":"Booking email: refunded ( [amount] )",
+					"value":"Τα [amount] επιστρέφονται με τον τρόπο που πληρώσατε."
+				},
+				"email_refund_due":{
+					"title":"Booking email: the store refunds ( [amount] )",
+					"value":"Θα σας επιστρέψουμε [amount] με τον τρόπο που πληρώσατε."
+				},
+				"email_refund_credit":{
+					"title":"Booking email: store credit ( [amount], [code] )",
+					"value":"Η πίστωση καταστήματος: [amount]. Χρησιμοποιήστε τον κωδικό [code] στο ταμείο."
+				},
+				"tickets_title":{
+					"title":"Tickets: the heading of an order's tickets ( the email, the tickets page )",
+					"value":"Τα εισιτήριά σας"
+				},
+				"tickets_view":{
+					"title":"Tickets: the link to an order's tickets page",
+					"value":"Δείτε τα εισιτήριά σας"
+				},
+				"tickets_pdf":{
+					"title":"Tickets: the link to the tickets as a PDF",
+					"value":"Λήψη ως PDF"
+				},
+				"ticket_label":{
+					"title":"Tickets: the word before a ticket's code",
+					"value":"Εισιτήριο"
+				},
+				"ticket_admits":{
+					"title":"Tickets: a booking's one ticket that lets several people in ( [count] )",
+					"value":"Ισχύει για [count]"
+				},
+				"ticket_show":{
+					"title":"Tickets: what to do with a ticket",
+					"value":"Δείξτε αυτόν τον κωδικό στην είσοδο, στο κινητό σας ή τυπωμένο."
+				},
+				"ticket_checked_in":{
+					"title":"Tickets: a ticket already used ( [time] )",
+					"value":"Έγινε check-in στις [time]"
+				},
+				"ticket_cancelled":{
+					"title":"Tickets: the ticket of a cancelled booking",
+					"value":"Η κράτηση ακυρώθηκε, οπότε αυτό το εισιτήριο δεν ισχύει πλέον."
+				},
+				"ticket_not_found":{
+					"title":"Tickets: a ticket address that matches no ticket",
+					"value":"Δεν βρέθηκε αυτό το εισιτήριο."
+				},
+				"question_required":{
+					"title":"Guest Question Required Mark",
+					"value":"( υποχρεωτικό )"
+				},
+				"answers_needed":{
+					"title":"Guest Answers Needed",
+					"value":"Απαντήστε στις ερωτήσεις για κάθε επισκέπτη."
+				},
+				"waiver_title":{
+					"title":"Waiver Title",
+					"value":"Δήλωση απαλλαγής ευθύνης"
+				},
+				"waiver_sign":{
+					"title":"Waiver Sign With Full Name",
+					"value":"Πληκτρολογήστε το πλήρες όνομα για να υπογράψετε"
+				},
+				"waiver_needed":{
+					"title":"Waiver Signature Needed",
+					"value":"Πληκτρολογήστε το πλήρες όνομα κάθε επισκέπτη για να υπογράψετε τη δήλωση απαλλαγής."
+				},
+				"deposit_line":{
+					"title":"Deposit Line",
+					"value":"Πληρώστε [now] τώρα και [later] έως τις [date]."
+				},
+				"deposit_line_auto":{
+					"title":"Deposit Line With Automatic Charge",
+					"value":"Πληρώστε [now] τώρα. Το υπόλοιπο, [later], οφείλεται στις [date]: αν πληρώσετε με κάρτα, θα χρεωθεί σε αυτήν την κάρτα εκείνη την ημέρα."
+				},
+				"deposit_due":{
+					"title":"Deposit Balance Due",
+					"value":"Το ποσό [amount] οφείλεται έως τις [date]."
+				},
+				"deposit_due_auto":{
+					"title":"Deposit Balance Charged Automatically",
+					"value":"Το ποσό [amount] θα χρεωθεί στην κάρτα σας στις [date]."
+				},
+				"deposit_order_total":{
+					"title":"Deposit Order Total",
+					"value":"Σύνολο παραγγελίας"
+				},
+				"deposit_due_later":{
+					"title":"Deposit Due Later",
+					"value":"Πληρωτέο αργότερα"
+				},
+				"deposit_due_today":{
+					"title":"Deposit Due Today",
+					"value":"Πληρωτέο σήμερα"
+				},
+				"deposit_pay_now":{
+					"title":"Deposit Pay Now",
+					"value":"Πληρωμή τώρα"
+				},
+				"damage_note":{
+					"title":"Damage Deposit Note",
+					"value":"Περιλαμβάνει επιστρέψιμη εγγύηση [amount], που επιστρέφεται μετά την κράτησή σας."
+				},
+				"damage_label":{
+					"title":"Damage Deposit Label",
+					"value":"Επιστρέψιμη εγγύηση"
+				},
+				"policy_no_show":{
+					"title":"Policy No Show Fee",
+					"value":"Η μη προσέλευση χωρίς ακύρωση κοστίζει [fee]."
+				},
+				"policy_late_cancel":{
+					"title":"Policy Late Cancellation Fee",
+					"value":"Η καθυστερημένη ακύρωση κοστίζει [fee]."
+				},
+				"email_heading_balance":{
+					"title":"Booking Email Heading Balance Due",
+					"value":"Το υπόλοιπο οφείλεται"
+				},
+				"email_heading_charge_failed":{
+					"title":"Booking Email Heading Charge Failed",
+					"value":"Απαιτείται πληρωμή"
+				},
+				"email_heading_fee":{
+					"title":"Booking Email Heading Fee",
+					"value":"Χρέωση για την κράτησή σας"
+				},
+				"email_heading_returned":{
+					"title":"Booking Email Heading Deposit Returned",
+					"value":"Η εγγύησή σας"
+				},
+				"email_subject_balance":{
+					"title":"Booking Email Subject Balance Due",
+					"value":"Πληρωμή οφειλόμενη για [title], [date]"
+				},
+				"email_subject_charge_failed":{
+					"title":"Booking Email Subject Charge Failed",
+					"value":"Απαιτείται πληρωμή για [title], [date]"
+				},
+				"email_subject_fee":{
+					"title":"Booking Email Subject Fee",
+					"value":"Χρέωση για [title], [date]"
+				},
+				"email_subject_returned":{
+					"title":"Booking Email Subject Deposit Returned",
+					"value":"Η εγγύησή σας για [title]"
+				},
+				"email_intro_balance":{
+					"title":"Booking Email Intro Balance Due",
+					"value":"Το υπόλοιπο της κράτησής σας, [amount], οφείλεται έως τις [date]. Πληρώστε το με το παρακάτω κουμπί."
+				},
+				"email_intro_balance_auto":{
+					"title":"Booking Email Intro Balance Charged Automatically",
+					"value":"Το υπόλοιπο της κράτησής σας, [amount], θα χρεωθεί στην κάρτα που χρησιμοποιήσατε στις [date]. Δεν χρειάζεται να κάνετε τίποτα. Για να πληρώσετε νωρίτερα με άλλον τρόπο, χρησιμοποιήστε το παρακάτω κουμπί."
+				},
+				"email_intro_charge_failed":{
+					"title":"Booking Email Intro Charge Failed",
+					"value":"Δεν μπορέσαμε να χρεώσουμε [amount] στην κάρτα σας. Πληρώστε με το παρακάτω κουμπί για να διατηρήσετε την κράτησή σας."
+				},
+				"email_intro_fee_no_show":{
+					"title":"Booking Email Intro No Show",
+					"value":"Σας περιμέναμε στην κράτησή σας."
+				},
+				"email_intro_fee_late":{
+					"title":"Booking Email Intro Late Cancellation",
+					"value":"Η κράτησή σας ακυρώθηκε καθυστερημένα."
+				},
+				"email_fee_charged":{
+					"title":"Booking Email Fee Charged",
+					"value":"Σύμφωνα με την πολιτική μας, χρεώθηκε το ποσό [amount] στην κάρτα σας."
+				},
+				"email_fee_pay":{
+					"title":"Booking Email Fee To Pay",
+					"value":"Σύμφωνα με την πολιτική μας, ισχύει χρέωση [amount]. Πληρώστε την με το παρακάτω κουμπί."
+				},
+				"email_intro_returned":{
+					"title":"Booking Email Intro Deposit Returned",
+					"value":"Η επιστρέψιμη εγγύησή σας ύψους [amount] επιστρέφεται σε εσάς."
+				},
+				"email_intro_returned_part":{
+					"title":"Booking Email Intro Deposit Part Returned",
+					"value":"Το ποσό [amount] της επιστρέψιμης εγγύησής σας επιστρέφεται σε εσάς. Κρατήσαμε [kept]."
+				},
+				"email_intro_returned_none":{
+					"title":"Booking Email Intro Deposit Kept",
+					"value":"Κρατήσαμε την επιστρέψιμη εγγύησή σας ύψους [kept]."
+				},
+				"email_returned_reason":{
+					"title":"Booking Email Deposit Reason",
+					"value":"Αιτία: [reason]"
+				},
+				"email_intro_expired_deposit":{
+					"title":"Booking Email Intro Expired Unpaid Rest",
+					"value":"Το υπόλοιπο της κράτησής σας δεν πληρώθηκε έως τις [date], οπότε την ακυρώσαμε."
+				},
+				"pass_title":{
+					"title":"Pass Title",
+					"value":"Οι κάρτες σας"
+				},
+				"pass_left":{
+					"title":"Pass Left",
+					"value":"Απομένουν [left] από [total]"
+				},
+				"pass_until":{
+					"title":"Pass Until",
+					"value":"Χρήση έως [date]"
+				},
+				"pass_no_end":{
+					"title":"Pass No End",
+					"value":"Χωρίς ημερομηνία λήξης"
+				},
+				"pass_any":{
+					"title":"Pass Any",
+					"value":"Για οποιαδήποτε κράτηση"
+				},
+				"pass_for":{
+					"title":"Pass For",
+					"value":"Για [products]"
+				},
+				"pass_pending":{
+					"title":"Pass Pending",
+					"value":"Η κάρτα σας θα είναι έτοιμη για χρήση μόλις ολοκληρωθεί η πληρωμή σας."
+				},
+				"pass_use":{
+					"title":"Pass Use",
+					"value":"Χρήση της κάρτας μου ( απομένουν [left] )"
+				},
+				"pass_line":{
+					"title":"Pass Line",
+					"value":"Πληρώθηκε με την κάρτα σας"
+				},
+				"pass_paid":{
+					"title":"Pass Paid",
+					"value":"Πληρώθηκε με την κάρτα σας: [title], μονάδες που χρησιμοποιήθηκαν: [count]"
+				},
+				"member_line":{
+					"title":"Member Line",
+					"value":"Τιμή μέλους"
+				},
+				"member_free":{
+					"title":"Member Free",
+					"value":"Δωρεάν με τη συνδρομή σας [plan]"
+				},
+				"member_paid":{
+					"title":"Member Paid",
+					"value":"Τιμή μέλους με τη συνδρομή σας [plan]"
+				},
+				"member_limit":{
+					"title":"Member Limit",
+					"value":"Η συνδρομή σας [plan] καλύπτει [limit] κρατήσεις τον μήνα. Αυτή χρεώνεται στην κανονική τιμή."
+				},
+				"member_sign_in":{
+					"title":"Member Sign In",
+					"value":"Τα μέλη του [plan] πληρώνουν λιγότερα. Συνδεθείτε για να χρησιμοποιήσετε τη συνδρομή σας."
+				},
+				"repeat_label":{
+					"title":"Repeat Label",
+					"value":"Επανάληψη"
+				},
+				"repeat_once":{
+					"title":"Repeat Once",
+					"value":"Μόνο μία φορά"
+				},
+				"repeat_every_week":{
+					"title":"Repeat Every Week",
+					"value":"Κάθε εβδομάδα"
+				},
+				"repeat_every_weeks":{
+					"title":"Repeat Every Weeks",
+					"value":"Κάθε [weeks] εβδομάδες"
+				},
+				"repeat_times":{
+					"title":"Repeat Times",
+					"value":"Πόσες φορές"
+				},
+				"repeat_dates":{
+					"title":"Repeat Dates",
+					"value":"[count] κρατήσεις: [dates]"
+				},
+				"repeat_position":{
+					"title":"Repeat Position",
+					"value":"[every] · [index] από [count]"
+				},
+				"repeat_taken":{
+					"title":"Repeat Taken",
+					"value":"Δεν είναι διαθέσιμο: [dates]. Επιλέξτε λιγότερες φορές ή άλλη ώρα."
+				},
+				"cancel_scope_one":{
+					"title":"Cancel Scope One",
+					"value":"Μόνο αυτή"
+				},
+				"cancel_scope_series":{
+					"title":"Cancel Scope Series",
+					"value":"Αυτή και οι [count] επόμενες"
+				},
+				"resource_any":{
+					"title":"Resource Any",
+					"value":"Όποιος είναι διαθέσιμος"
+				},
+				"resource_group_1":{
+					"title":"Resource Group 1",
+					"value":"Με"
+				},
+				"resource_group_2":{
+					"title":"Resource Group 2",
+					"value":"Επίσης με"
+				},
+				"waitlist_join":{
+					"title":"Waitlist Join",
+					"value":"Εγγραφή στη λίστα αναμονής"
+				},
+				"waitlist_full":{
+					"title":"Waitlist Full",
+					"value":"Πλήρες · Εγγραφή στη λίστα αναμονής"
+				},
+				"waitlist_for":{
+					"title":"Waitlist For",
+					"value":"Εγγραφή στη λίστα αναμονής για [when]"
+				},
+				"waitlist_email":{
+					"title":"Waitlist Email",
+					"value":"Email"
+				},
+				"waitlist_name":{
+					"title":"Waitlist Name",
+					"value":"Όνομα"
+				},
+				"waitlist_next_note":{
+					"title":"Waitlist Next Note",
+					"value":"Αν ελευθερωθεί θέση, θα την κρατήσουμε για εσάς και θα σας στείλουμε email με σύνδεσμο για κράτηση."
+				},
+				"waitlist_all_note":{
+					"title":"Waitlist All Note",
+					"value":"Αν ελευθερωθεί θέση, θα στείλουμε email σε όλους όσους περιμένουν. Την παίρνει όποιος κάνει πρώτος κράτηση."
+				},
+				"waitlist_joined":{
+					"title":"Waitlist Joined",
+					"value":"Είστε στη λίστα αναμονής. Θα σας στείλουμε email αν ελευθερωθεί θέση."
+				},
+				"waitlist_already":{
+					"title":"Waitlist Already",
+					"value":"Είστε ήδη στη λίστα αναμονής για αυτή την ώρα."
+				},
+				"waitlist_bookable":{
+					"title":"Waitlist Bookable",
+					"value":"Αυτή η ώρα έχει πλέον θέσεις. Επιλέξτε την για κράτηση."
+				},
+				"waitlist_closed":{
+					"title":"Waitlist Closed",
+					"value":"Η λίστα αναμονής για αυτή την ώρα έχει κλείσει."
+				},
+				"waitlist_left":{
+					"title":"Waitlist Left",
+					"value":"Αποχωρήσατε από τη λίστα αναμονής."
+				},
+				"waitlist_gone":{
+					"title":"Waitlist Gone",
+					"value":"Η προσφορά έληξε ή η θέση έχει ήδη κρατηθεί."
+				},
+				"waitlist_email_needed":{
+					"title":"Waitlist Email Needed",
+					"value":"Συμπληρώστε το email σας."
+				},
+				"waitlist_not_now":{
+					"title":"Waitlist Not Now",
+					"value":"Όχι τώρα"
+				},
+				"email_waitlist_joined_subject":{
+					"title":"Email Waitlist Joined Subject",
+					"value":"Είστε στη λίστα αναμονής για [title]"
+				},
+				"email_waitlist_joined_intro":{
+					"title":"Email Waitlist Joined Intro",
+					"value":"Θα σας στείλουμε email αν ελευθερωθεί θέση για [when]."
+				},
+				"email_waitlist_offer_subject":{
+					"title":"Email Waitlist Offer Subject",
+					"value":"Ελευθερώθηκε θέση για [title]"
+				},
+				"email_waitlist_offer_intro":{
+					"title":"Email Waitlist Offer Intro",
+					"value":"Ελευθερώθηκε θέση για [when]. Την κρατάμε για εσάς έως [until]."
+				},
+				"email_waitlist_open_intro":{
+					"title":"Email Waitlist Open Intro",
+					"value":"Ελευθερώθηκε θέση για [when]. Την παίρνει όποιος κάνει πρώτος κράτηση."
+				},
+				"email_waitlist_book":{
+					"title":"Email Waitlist Book",
+					"value":"Κράτηση της θέσης μου"
+				},
+				"email_waitlist_leave":{
+					"title":"Email Waitlist Leave",
+					"value":"Αποχώρηση από τη λίστα αναμονής"
+				}
+			}
+		},
+		"product_forms":{
+			"label":"Product forms",
+			"options":{
+				"edit_answers":{
+					"title":"Cart line: change a product form's answers",
+					"value":"Επεξεργασία απαντήσεων"
+				},
+				"update_cart":{
+					"title":"Product page button while answers are changed",
+					"value":"Ενημέρωση καλαθιού"
+				},
+				"editing_notice":{
+					"title":"Product page note while answers are changed",
+					"value":"Αλλάζετε τις απαντήσεις σας για αυτό το προϊόν στο καλάθι σας. Οι επιλογές και η ποσότητα παραμένουν ίδιες."
+				},
+				"back_to_cart":{
+					"title":"Link back to the cart",
+					"value":"Επιστροφή στο καλάθι"
+				},
+				"line_gone":{
+					"title":"The cart line being changed was removed",
+					"value":"Αυτό το προϊόν δεν βρίσκεται πλέον στο καλάθι σας."
+				},
+				"answers_updated":{
+					"title":"Cart note after the answers changed",
+					"value":"Οι απαντήσεις σας ενημερώθηκαν."
 				}
 			}
 		}

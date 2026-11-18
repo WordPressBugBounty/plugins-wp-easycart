@@ -694,7 +694,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				echo '</div>';
 				continue;
 			}
-			echo '<div class="ecdv2-media-slot-thumb" id="' . esc_attr( $name ) . '_preview"' . ( '' !== $url ? ' style="background-image:url(' . esc_url( $url ) . ');"' : '' ) . ' onclick="ecdv2.media_pick( \'' . esc_attr( $name ) . '\', false, \'image\' ); return false;" role="button" tabindex="0" aria-label="' . esc_attr( sprintf( __( 'Choose image %d', 'wp-easycart' ), $i ) ) . '">';
+			echo '<div class="ecdv2-media-slot-thumb" id="' . esc_attr( $name ) . '_preview"' . ( '' !== $url ? ' style="background-image:url(' . esc_url( $url ) . ');"' : '' ) . ' onclick="ecdv2.media_pick( \'' . esc_attr( $name ) . '\', false, \'image\' ); return false;" role="button" tabindex="0" aria-label="' . esc_attr( 1 === $i ? __( 'Main: choose image 1', 'wp-easycart' ) : sprintf( __( 'Choose image %d', 'wp-easycart' ), $i ) ) . '">'; /* 6.0.8: the name holds the Main tag's word */
 			echo '<svg class="ecdv2-media-slot-ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>';
 			if ( 1 === $i ) {
 				echo '<span class="ecdv2-media-slot-tag">' . esc_html__( 'Main', 'wp-easycart' ) . '</span>';
@@ -1605,6 +1605,214 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	}
 
 	/**
+	 * The Booking settings card ( 6.0.8, the bookings plan ): WP EasyCart PRO draws the real settings on
+	 * wp_easycart_admin_product_details_v2_booking while it is licensed and 6.0.8 or newer ( filter wp_easycart_admin_bookings_enabled );
+	 * otherwise a locked preview with the trial first, or Update for an older WP EasyCart PRO. Shown for a booking product only
+	 * ( admin-details-v2.css ). The card saves as section booking.
+	 *
+	 * @since 6.0.8
+	 */
+	public function print_booking_card_v2() {
+		if ( ! $this->id || ! class_exists( 'wp_easycart_bookings' ) || ! wp_easycart_bookings::ready() ) {
+			return;
+		}
+		if ( ! wp_easycart_bookings::enabled() && empty( $this->product->is_booking_type ) ) {
+			return; /* the bookings switch: a store that takes no bookings never sees the card ( a Custom product shows every type's ) */
+		}
+		$gate = class_exists( 'wp_easycart_admin_pro_gate' ) ? wp_easycart_admin_pro_gate::evaluate(
+			array(
+				'enabled_filter' => 'wp_easycart_admin_bookings_enabled',
+				'min_version'    => '6.0.8',
+			)
+		) : array(
+			'state' => 'upsell',
+			'desc'  => '',
+			'url'   => '',
+		);
+		$live = ( 'enabled' === $gate['state'] && has_action( 'wp_easycart_admin_product_details_v2_booking' ) );
+		echo '<div class="ecdv2-card ecdv2-booking-card" id="ecdv2_booking" data-ecdv2-section="booking">';
+		echo '<div class="ecdv2-card-saving"></div>';
+		echo '<div class="ecdv2-card-header"><h3 class="ecdv2-card-title">' . esc_html__( 'How customers book it', 'wp-easycart' ) . '</h3><span class="ecdv2-card-hint">' . esc_html__( 'Times, places, people, prices and the rules for changing a booking', 'wp-easycart' ) . '</span></div>';
+		echo '<div class="ecdv2-card-body">';
+		if ( $live ) {
+			/**
+			 * WP EasyCart PRO's Booking settings. They save with the editor's Save as section booking
+			 * ( ec_admin_ajax_save_product_details_booking ).
+			 *
+			 * @since 6.0.8
+			 * @param object $product The product.
+			 * @param object $editor  This editor.
+			 */
+			do_action( 'wp_easycart_admin_product_details_v2_booking', $this->product, $this );
+		} else {
+			$models = array(
+				array( __( 'Appointment', 'wp-easycart' ), __( 'A set length at a time they pick', 'wp-easycart' ) ),
+				array( __( 'Rental by time', 'wp-easycart' ), __( 'A start and how long', 'wp-easycart' ) ),
+				array( __( 'Stay by night', 'wp-easycart' ), __( 'Check-in and check-out dates', 'wp-easycart' ) ),
+				array( __( 'Sessions', 'wp-easycart' ), __( 'Dates and times you set', 'wp-easycart' ) ),
+			);
+			$mock   = '<div class="ecdv2-booking-mock-models">';
+			foreach ( $models as $i => $model ) {
+				$mock .= '<span class="ecdv2-booking-mock-model' . ( 0 === $i ? ' is-on' : '' ) . '"><strong>' . esc_html( $model[0] ) . '</strong>' . esc_html( $model[1] ) . '</span>';
+			}
+			$mock .= '</div><div class="ecdv2-booking-mock-times">';
+			foreach ( array( '9:00', '9:45', '10:30', '11:15', '1:00', '1:45' ) as $i => $time ) {
+				$mock .= '<span class="ecdv2-booking-mock-time' . ( 2 === $i ? ' is-on' : '' ) . '">' . esc_html( $time ) . '</span>';
+			}
+			$mock .= '</div>';
+			$this->print_pro_panel_preview(
+				array(
+					'gate'      => $gate,
+					'context'   => 'bookings',
+					'feature'   => 'models',
+					'headline'  => __( 'Sell times, places and stays from a calendar', 'wp-easycart' ),
+					'copy'      => __( 'Shoppers pick a time, dates or a session; places are held while they check out and never sold twice.', 'wp-easycart' ),
+					'tag'       => __( 'Preview', 'wp-easycart' ),
+					'veil'      => __( 'Take bookings', 'wp-easycart' ),
+					'mock_html' => $mock,
+					'features'  => array( 'places', 'holds', 'prices', 'changes' ),
+				)
+			);
+		}
+		echo '</div></div>';
+	}
+
+	/**
+	 * The Pass settings card ( 6.0.8, bookings PR 8 ): WP EasyCart PRO draws the real settings on
+	 * wp_easycart_admin_product_details_v2_booking_pass while bookings are on ( filter wp_easycart_admin_bookings_enabled ); otherwise a
+	 * locked preview. Shown for a class pass only ( admin-details-v2.css ). The card saves as section booking_pass.
+	 *
+	 * @since 6.0.8
+	 */
+	public function print_booking_pass_card_v2() {
+		if ( ! $this->id || ! class_exists( 'wp_easycart_booking_passes' ) || ! wp_easycart_booking_passes::ready() ) {
+			return;
+		}
+		if ( ! wp_easycart_bookings::enabled() && empty( $this->product->is_booking_pass ) ) {
+			return; /* the bookings switch */
+		}
+		$gate = class_exists( 'wp_easycart_admin_pro_gate' ) ? wp_easycart_admin_pro_gate::evaluate(
+			array(
+				'enabled_filter' => 'wp_easycart_admin_bookings_enabled',
+				'min_version'    => '6.0.8',
+			)
+		) : array(
+			'state' => 'upsell',
+			'desc'  => '',
+			'url'   => '',
+		);
+		$live = ( 'enabled' === $gate['state'] && has_action( 'wp_easycart_admin_product_details_v2_booking_pass' ) );
+		echo '<div class="ecdv2-card ecdv2-booking-pass-card" id="ecdv2_booking_pass" data-ecdv2-section="booking_pass">';
+		echo '<div class="ecdv2-card-saving"></div>';
+		echo '<div class="ecdv2-card-header"><h3 class="ecdv2-card-title">' . esc_html__( 'What the pass gives', 'wp-easycart' ) . '</h3><span class="ecdv2-card-hint">' . esc_html__( 'Credits, how long they last and the bookings they pay for', 'wp-easycart' ) . '</span></div>';
+		echo '<div class="ecdv2-card-body">';
+		if ( $live ) {
+			/**
+			 * WP EasyCart PRO's Pass settings. They save with the editor's Save as section booking_pass
+			 * ( ec_admin_ajax_save_product_details_booking_pass ).
+			 *
+			 * @since 6.0.8
+			 * @param object $product The product.
+			 * @param object $editor  This editor.
+			 */
+			do_action( 'wp_easycart_admin_product_details_v2_booking_pass', $this->product, $this );
+		} else {
+			$mock  = '<div class="ecdv2-booking-mock-models">';
+			$mock .= '<span class="ecdv2-booking-mock-model is-on"><strong>' . esc_html__( '10 credits', 'wp-easycart' ) . '</strong>' . esc_html__( 'Each pays for one place', 'wp-easycart' ) . '</span>';
+			$mock .= '<span class="ecdv2-booking-mock-model"><strong>' . esc_html__( '6 months', 'wp-easycart' ) . '</strong>' . esc_html__( 'From the day it is paid', 'wp-easycart' ) . '</span>';
+			$mock .= '<span class="ecdv2-booking-mock-model"><strong>' . esc_html__( 'Yoga, Pilates', 'wp-easycart' ) . '</strong>' . esc_html__( 'The bookings it pays for', 'wp-easycart' ) . '</span>';
+			$mock .= '</div>';
+			$this->print_pro_panel_preview(
+				array(
+					'gate'      => $gate,
+					'context'   => 'bookings',
+					'feature'   => 'passes',
+					'headline'  => __( 'Sell classes by the pack', 'wp-easycart' ),
+					'copy'      => __( 'Buyers book with their credits, and a credit comes back when a booking is cancelled in time.', 'wp-easycart' ),
+					'tag'       => __( 'Preview', 'wp-easycart' ),
+					'veil'      => __( 'Sell passes', 'wp-easycart' ),
+					'mock_html' => $mock,
+					'features'  => array( 'passes', 'members' ),
+				)
+			);
+		}
+		echo '</div></div>';
+	}
+
+	/**
+	 * The Sold out here card ( 6.0.8, the restaurant orders plan's 3c, D13 ): staff mark the item sold out at a location for today, or
+	 * until they turn it back on, without touching its stock count. WP EasyCart PRO draws the real card on
+	 * wp_easycart_admin_product_details_v2_sold_out while licensed and 6.0.8 or newer ( filter wp_easycart_admin_sold_out_enabled ); it
+	 * saves each change at once, never with the editor's Save. Otherwise a locked preview with the trial first, or Update for an older WP
+	 * EasyCart PRO. Shown for a restaurant or preorder item, a product picked up at locations, and anything marked now.
+	 *
+	 * @since 6.0.8
+	 */
+	public function print_sold_out_card_v2() {
+		if ( ! $this->id || ! class_exists( 'wp_easycart_sold_out' ) || ! wp_easycart_sold_out::ready() ) {
+			return;
+		}
+		$locations = class_exists( 'wp_easycart_locations' ) && wp_easycart_locations::enabled();
+		$linked    = $locations ? wp_easycart_locations::product_locations( array( (int) $this->id ) ) : array();
+		$shown     = ! empty( $this->product->is_restaurant_type ) || ! empty( $this->product->is_preorder_type ) || ! empty( $linked[ (int) $this->id ] ) || wp_easycart_sold_out::for_product( (int) $this->id );
+		/**
+		 * Whether the product editor shows the Sold out here card for this product.
+		 *
+		 * @since 6.0.8
+		 * @param bool   $shown   Shown.
+		 * @param object $product The product.
+		 */
+		if ( ! apply_filters( 'wp_easycart_admin_product_sold_out_card', (bool) $shown, $this->product ) ) {
+			return;
+		}
+		$gate = class_exists( 'wp_easycart_admin_pro_gate' ) ? wp_easycart_admin_pro_gate::evaluate(
+			array(
+				'enabled_filter' => 'wp_easycart_admin_sold_out_enabled',
+				'min_version'    => '6.0.8',
+			)
+		) : array(
+			'state' => 'upsell',
+			'desc'  => '',
+			'url'   => '',
+		);
+		$live = ( 'enabled' === $gate['state'] && has_action( 'wp_easycart_admin_product_details_v2_sold_out' ) );
+		echo '<div class="ecdv2-card ecdv2-sold-out-card" id="ecdv2_sold_out" data-ecdv2-nodirty>';
+		echo '<div class="ecdv2-card-header"><h3 class="ecdv2-card-title">' . esc_html__( 'Sold out here', 'wp-easycart' ) . '</h3><span class="ecdv2-card-hint">' . esc_html( $locations ? __( 'Ran out at one location? Shoppers there can’t order it until it’s back. The stock count stays as it is.', 'wp-easycart' ) : __( 'Ran out for today? Shoppers can’t order it until it’s back. The stock count stays as it is.', 'wp-easycart' ) ) . '</span></div>';
+		echo '<div class="ecdv2-card-body">';
+		if ( $live ) {
+			/**
+			 * WP EasyCart PRO's Sold out here card. Each change saves at once.
+			 *
+			 * @since 6.0.8
+			 * @param object $product The product.
+			 * @param object $editor  This editor.
+			 */
+			do_action( 'wp_easycart_admin_product_details_v2_sold_out', $this->product, $this );
+		} else {
+			$names = array( __( 'Easton', 'wp-easycart' ), __( 'Downtown', 'wp-easycart' ), __( 'Airport', 'wp-easycart' ) );
+			$mock  = '<div class="ecdv2-sold-out-mock">';
+			foreach ( $names as $i => $name ) {
+				$mock .= '<span class="ecdv2-sold-out-mock-row"><strong>' . esc_html( $name ) . '</strong><span class="ecdv2-sold-out-mock-seg"><span' . ( 1 === $i ? '' : ' class="is-on"' ) . '>' . esc_html__( 'Available', 'wp-easycart' ) . '</span><span' . ( 1 === $i ? ' class="is-on"' : '' ) . '>' . esc_html__( 'Sold out today', 'wp-easycart' ) . '</span><span>' . esc_html__( 'Until I turn it back on', 'wp-easycart' ) . '</span></span></span>';
+			}
+			$mock .= '</div>';
+			$this->print_pro_panel_preview(
+				array(
+					'gate'      => $gate,
+					'context'   => 'order_board',
+					'feature'   => 'sold_out',
+					'headline'  => __( 'Ran out? Mark it sold out where it ran out', 'wp-easycart' ),
+					'copy'      => __( 'Shoppers there see “Sold out” and can’t order it; it comes back by itself when the location opens again.', 'wp-easycart' ),
+					'tag'       => __( 'Preview', 'wp-easycart' ),
+					'veil'      => __( 'Mark sold out', 'wp-easycart' ),
+					'mock_html' => $mock,
+					'features'  => array( 'sold_out', 'board', 'ring' ),
+				)
+			);
+		}
+		echo '</div></div>';
+	}
+
+	/**
 	 * Locked PRO preview used by the stock history and offers panels: header copy with a
 	 * state-aware call to action, a soft-locked mock ( $mock_html, built from escaped
 	 * values by the caller ), and the matching feature bullets from the upsell catalog.
@@ -1835,6 +2043,62 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			)
 		);
 		echo '</div></div>';
+	}
+
+	/**
+	 * 6.0.8: Options & variations: a locked preview of the Product form card while a form plugin WP EasyCart PRO takes forms from
+	 * is active and WP EasyCart PRO does not draw the card ( the Free plan, a trial or license to buy or renew, an older WP EasyCart
+	 * PRO: Update ). Nothing on a store without such a form plugin.
+	 *
+	 * @since 6.0.8
+	 * @return bool Whether it printed.
+	 */
+	public function print_product_form_upsell_v2() {
+		if ( ! class_exists( 'wp_easycart_product_forms' ) || ! class_exists( 'wp_easycart_admin_edition' ) ) {
+			return false;
+		}
+		$plugins = array_intersect_key( wp_easycart_product_forms::active_plugins(), array_flip( wp_easycart_product_forms::offered() ) );
+		if ( ! $plugins ) {
+			return false;
+		}
+		$gate = class_exists( 'wp_easycart_admin_pro_gate' ) ? wp_easycart_admin_pro_gate::evaluate( array( 'min_version' => '6.0.8' ) ) : array(
+			'state' => 'upsell',
+			'desc'  => '',
+			'url'   => '',
+		);
+		if ( 'enabled' === $gate['state'] ) {
+			return false;
+		}
+		$label = (string) reset( $plugins );
+		$mock  = '<div class="ecdv2-gm-mock ecdv2-pf-mock"><dl class="ecdv2-gm-mock-fields">';
+		foreach ( array(
+			/* translators: %s: the form plugin's name, e.g. Gravity Forms. */
+			__( 'Form', 'wp-easycart' )               => sprintf( __( 'Engraving details ( %s )', 'wp-easycart' ), $label ),
+			__( 'Form price', 'wp-easycart' )         => __( 'Added to each item', 'wp-easycart' ),
+			__( 'Engraving text', 'wp-easycart' )     => __( 'Cart · Customer · Packing slip', 'wp-easycart' ),
+			__( 'Font', 'wp-easycart' )               => __( 'Cart · Customer · Packing slip', 'wp-easycart' ),
+			__( 'Gift box ( +4.00 )', 'wp-easycart' ) => __( 'Cart · Customer', 'wp-easycart' ),
+			__( 'Occasion', 'wp-easycart' )           => __( 'Staff only', 'wp-easycart' ),
+		) as $field => $where ) {
+			$mock .= '<div><dt>' . esc_html( $field ) . '</dt><dd>' . esc_html( $where ) . '</dd></div>';
+		}
+		$mock .= '</dl></div>';
+		$this->print_pro_panel_preview(
+			array(
+				'gate'      => $gate,
+				'context'   => 'product_forms',
+				'feature'   => 'pick',
+				/* translators: %s: the form plugin's name, e.g. Gravity Forms. */
+				'headline'  => sprintf( __( 'Add a %s form to this product', 'wp-easycart' ), $label ),
+				/* translators: 1: plan name ( Pro/Premium, Pro or Premium ), 2: the form plugin's name, e.g. Gravity Forms. */
+				'copy'      => sprintf( __( 'With %1$s, shoppers fill in your %2$s form with this product. Its answers and any price it adds go with the order: the cart, emails, My Account, the order screen and the packing slip.', 'wp-easycart' ), wp_easycart_admin_edition::plan_name(), $label ),
+				'tag'       => __( 'Preview with sample answers', 'wp-easycart' ),
+				'veil'      => __( 'Unlock product forms', 'wp-easycart' ),
+				'mock_html' => $mock,
+				'features'  => array( 'pick', 'price', 'orders', 'entries' ),
+			)
+		);
+		return true;
 	}
 
 	/**
@@ -2375,6 +2639,10 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				echo '<input type="text" name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"' . $sec . $placeholder . $validation . $onchange . ' />'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec, $placeholder, $validation and $onchange are built from esc_attr() above.
 				if ( $is_slug ) {
 					echo '<button type="button" class="ecdv2-slug-lock" id="ecdv2_slug_lock" title="' . esc_attr__( 'Lock slug (stop auto-generating from title)', 'wp-easycart' ) . '" onclick="ecdv2.slug_lock_toggle(); return false;"><span class="dashicons dashicons-unlock" style="font-size:15px;width:15px;height:15px;"></span></button></div>';
+					/* 6.0.8: whether shoppers can open the page, and its old addresses ( Store links ) */
+					if ( class_exists( 'wp_easycart_admin_store_links' ) && method_exists( 'wp_easycart_admin_store_links', 'page_address_html' ) && ! empty( $this->product->post_id ) ) {
+						echo wp_easycart_admin_store_links::page_address_html( (int) $this->product->post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part escaped in page_address_html().
+					}
 				}
 				echo $note . $msg . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $note is built from esc_html() and $msg from wp_kses_post() above.
 				break;
@@ -2561,6 +2829,8 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		$category_count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_categoryitem WHERE product_id = %d', $this->id ) );
 		$checks = array(
 			array( 'key' => 'image', 'label' => __( 'At least one product image', 'wp-easycart' ), 'done' => $has_image, 'tab' => 'media' ),
+			/* 6.0.8: no photo Diagnostics › Product photos says needs a look ( only once the photos were checked ) */
+			$this->photos_health_v2( $has_image ),
 			array( 'key' => 'description', 'label' => __( 'Description written', 'wp-easycart' ), 'done' => ( strlen( wp_strip_all_tags( (string) $p->description ) ) > 20 ), 'tab' => 'general' ),
 			array( 'key' => 'short_description', 'label' => __( 'Short description for listings', 'wp-easycart' ), 'done' => ( '' !== trim( (string) $p->short_description ) ), 'tab' => 'general' ),
 			array( 'key' => 'price', 'label' => __( 'Price set', 'wp-easycart' ), 'done' => ( (float) $p->price > 0 || $p->is_donation || $p->inquiry_mode ), 'tab' => 'pricing' ),
@@ -2576,7 +2846,29 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		if ( ! empty( $p->is_subscription_item ) && class_exists( 'wp_easycart_subscription_gateway' ) ) {
 			$checks[] = array( 'key' => 'subscription_gateway', 'label' => __( 'Stripe set up to bill this subscription', 'wp-easycart' ), 'done' => wp_easycart_subscription_gateway::ready(), 'tab' => 'behavior' );
 		}
+		$checks = array_values( array_filter( $checks ) ); /* 6.0.8: a check that doesn't apply ( photos_health_v2() ) is left out */
 		return apply_filters( 'wp_easycart_admin_v2_health_checks', $checks, $p );
+	}
+
+	/**
+	 * 6.0.8: Photos fit your store ( the product photos plan's PR 4 ): none of the product's photos needs a look in Diagnostics ›
+	 * Product photos. Left out until the store's photos were checked once, and for a product with no photo ( the image check says so ).
+	 * The editor's photo check updates it as photos change ( product-photo-check-v2.js, health rule photos ).
+	 *
+	 * @since 6.0.8
+	 * @param bool $has_image The product has a photo.
+	 * @return array A check, or an empty array.
+	 */
+	public function photos_health_v2( $has_image ) {
+		if ( ! $has_image || ! class_exists( 'wp_easycart_product_photo_scan' ) || ! wp_easycart_product_photo_scan::ready() || ! wp_easycart_product_photo_scan::state()['done'] || ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) {
+			return array();
+		}
+		return array(
+			'key'   => 'photos',
+			'label' => __( 'Photos fit your store', 'wp-easycart' ),
+			'done'  => ! wp_easycart_admin_product_photo_check::needs( (int) $this->id ),
+			'tab'   => 'media',
+		);
 	}
 
 	public function print_health() {
@@ -2631,6 +2923,8 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				'inquiry_mode'         => __( 'Inquiry only', 'wp-easycart' ),
 				'catalog_mode'         => __( 'Seasonal ( not for sale now )', 'wp-easycart' ),
 				'is_preorder_type'     => __( 'Preorder for pickup', 'wp-easycart' ),
+				'is_booking_type'      => __( 'Booking', 'wp-easycart' ),
+				'is_booking_pass'      => __( 'Class pass', 'wp-easycart' ),
 				'is_restaurant_type'   => __( 'Restaurant pickup', 'wp-easycart' ),
 				'is_deconetwork'       => __( 'Deconetwork', 'wp-easycart' ),
 			)
@@ -2721,6 +3015,8 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			'seasonal'     => array( __( 'Seasonal', 'wp-easycart' ), __( 'Seasonal settings', 'wp-easycart' ), __( 'What shows in place of the buy button while it is not for sale.', 'wp-easycart' ) ),
 			'preorder'     => array( __( 'Preorder', 'wp-easycart' ), __( 'Preorder settings', 'wp-easycart' ), __( 'Ordering it ahead for pickup at your store, and the rules for buying it.', 'wp-easycart' ) ),
 			'restaurant'   => array( __( 'Restaurant', 'wp-easycart' ), __( 'Restaurant settings', 'wp-easycart' ), __( 'Ordering it for pickup while you are open, and the rules for buying it.', 'wp-easycart' ) ),
+			'booking'      => array( __( 'Booking', 'wp-easycart' ), __( 'Booking settings', 'wp-easycart' ), __( 'How customers book it: the times, places, people and prices, and the rules for changing a booking.', 'wp-easycart' ) ),
+			'booking_pass' => array( __( 'Pass', 'wp-easycart' ), __( 'Pass settings', 'wp-easycart' ), __( 'How many credits it gives, how long they last and the bookings they pay for.', 'wp-easycart' ) ),
 			'deconetwork'  => array( __( 'Deconetwork', 'wp-easycart' ), __( 'Deconetwork settings', 'wp-easycart' ), __( 'Its Deconetwork design, and the rules for buying it.', 'wp-easycart' ) ),
 			'custom'       => array( __( 'Type settings', 'wp-easycart' ), __( 'Type settings', 'wp-easycart' ), __( 'Settings for the product type: subscription billing, the download, and purchase rules.', 'wp-easycart' ) ),
 		);
@@ -2929,9 +3225,19 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		echo '<div class="ecdv2-card-body">';
 		echo '<select class="ecdv2-side-select" id="ecdv2_type" aria-describedby="ecdv2_type_help">';
 		foreach ( $types as $key => $type ) {
-			$locked = ! empty( $type['pro'] ) && ! $is_pro && $key !== $current;
-			/* translators: 1: a product type, 2: the plan that includes it ( Pro ). */
-			$text = $locked && class_exists( 'wp_easycart_admin_edition' ) ? sprintf( __( '%1$s ( %2$s )', 'wp-easycart' ), $type['label'], wp_easycart_admin_edition::badge( 'pro' ) ) : $type['label'];
+			if ( $key !== $current && ! wp_easycart_admin_product_types::offered( $type ) ) {
+				continue; /* 6.0.8: Booking and Class pass wait until the store takes bookings */
+			}
+			/* 6.0.8: a type may need more than the plan ( gate = a filter that answers true while WP EasyCart PRO serves it: bookings ). */
+			$gated  = ! empty( $type['gate'] ) && ! apply_filters( $type['gate'], false );
+			$locked = ( ( ! empty( $type['pro'] ) && ! $is_pro ) || $gated ) && $key !== $current;
+			if ( $locked && $is_pro ) {
+				/* translators: %s: a product type. */
+				$text = sprintf( __( '%s ( update WP EasyCart PRO )', 'wp-easycart' ), $type['label'] );
+			} else {
+				/* translators: 1: a product type, 2: the plan that includes it ( Pro ). */
+				$text = $locked && class_exists( 'wp_easycart_admin_edition' ) ? sprintf( __( '%1$s ( %2$s )', 'wp-easycart' ), $type['label'], wp_easycart_admin_edition::badge( 'pro' ) ) : $type['label'];
+			}
 			echo '<option value="' . esc_attr( $key ) . '"' . selected( $current, $key, false ) . ( $locked ? ' disabled' : '' ) . '>' . esc_html( $text ) . '</option>';
 		}
 		echo '<option value="custom"' . selected( $current, 'custom', false ) . '>' . esc_html__( 'Custom: every type switch', 'wp-easycart' ) . '</option>';

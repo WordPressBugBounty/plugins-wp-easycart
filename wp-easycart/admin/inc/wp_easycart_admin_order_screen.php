@@ -77,6 +77,8 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 			add_action( 'wp_ajax_ecv2_order_screen_delivered', array( __CLASS__, 'ajax_delivered' ) );
 			/* 6.0.2 bug round 14: a paid order whose stock was never taken ( the Stock not taken notice ). */
 			add_action( 'wp_ajax_ecv2_order_screen_stock', array( __CLASS__, 'ajax_stock' ) );
+			/* 6.0.8: the pickup location of an order the customer collects ( restaurant, preorder, Local Pickup ). */
+			add_action( 'wp_ajax_ecv2_order_screen_location', array( __CLASS__, 'ajax_location' ) );
 			/* 6.0.7: a paid status on an order that still owes asks what was received; a payment recorded by mistake is corrected. */
 			add_action( 'wp_ajax_ecv2_order_screen_mark_paid', array( __CLASS__, 'ajax_mark_paid' ) );
 			add_action( 'wp_ajax_ecv2_order_screen_fix_payment', array( __CLASS__, 'ajax_fix_payment' ) );
@@ -949,10 +951,40 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 			if ( 'pickup' === $state || $ful['local_pickup'] ) {
 				$collected = ( 'fulfilled' === $state );
 				$kind      = isset( $ful['pickup_kind'] ) ? (string) $ful['pickup_kind'] : '';
+				$kind_sub  = ( 'restaurant' === $kind || ! empty( $order->includes_restaurant_type ) ) ? __( 'Restaurant order', 'wp-easycart' ) : ( 'preorder' === $kind ? __( 'Preorder pickup', 'wp-easycart' ) : __( 'Local pickup', 'wp-easycart' ) );
+				/* 6.0.8 ( the order board ): Accepted, then Ready, once the store uses the board or the order was accepted. */
+				$kitchen = ( class_exists( 'wp_easycart_order_kitchen' ) && wp_easycart_order_kitchen::ready() ) ? wp_easycart_order_kitchen::times( $order ) : null;
+				if ( $kitchen && ( $kitchen['accepted'] > 0 || wp_easycart_order_kitchen::in_use() ) ) {
+					$accepted   = $collected || $kitchen['accepted'] > 0 || in_array( $kitchen['stage'], array( 'preparing', 'ready', 'picked_up' ), true );
+					$is_ready   = $collected || $kitchen['ready'] > 0 || in_array( $kitchen['stage'], array( 'ready', 'picked_up' ), true );
+					$time_fmt   = (string) get_option( 'time_format', 'g:i a' );
+					$placed_ok  = $is_paid || ( isset( $order->payment_method ) && 'manual_bill' === (string) $order->payment_method );
+					$steps[]    = array(
+						'key'   => 'accepted',
+						'label' => $accepted ? __( 'Accepted', 'wp-easycart' ) : __( 'Waiting to be accepted', 'wp-easycart' ),
+						/* translators: %s: the time it was accepted. */
+						'sub'   => $kitchen['accepted'] > 0 ? sprintf( __( 'At %s', 'wp-easycart' ), wp_date( $time_fmt, $kitchen['accepted'] ) ) : $kind_sub,
+						'state' => $accepted ? 'done' : ( $placed_ok ? 'current' : 'todo' ),
+					);
+					$steps[]    = array(
+						'key'   => 'ready',
+						'label' => __( 'Ready for pickup', 'wp-easycart' ),
+						/* translators: %s: a time. */
+						'sub'   => $kitchen['ready'] > 0 ? sprintf( __( 'Since %s', 'wp-easycart' ), wp_date( $time_fmt, $kitchen['ready'] ) ) : ( $kitchen['due'] > 0 ? sprintf( __( 'Due %s', 'wp-easycart' ), wp_date( $time_fmt, $kitchen['due'] ) ) : '' ),
+						'state' => $is_ready ? 'done' : ( $accepted ? 'current' : 'todo' ),
+					);
+					$steps[]    = array(
+						'key'   => 'collected',
+						'label' => __( 'Picked up', 'wp-easycart' ),
+						'sub'   => '',
+						'state' => $collected ? 'done' : ( $is_ready ? 'current' : 'todo' ),
+					);
+					return (array) apply_filters( 'wp_easycart_ecv2_order_steps', $steps, $order, $ctx );
+				}
 				$steps[]   = array(
 					'key'   => 'ready',
 					'label' => __( 'Ready for pickup', 'wp-easycart' ),
-					'sub'   => ( 'restaurant' === $kind || ! empty( $order->includes_restaurant_type ) ) ? __( 'Restaurant order', 'wp-easycart' ) : ( 'preorder' === $kind ? __( 'Preorder pickup', 'wp-easycart' ) : __( 'Local pickup', 'wp-easycart' ) ),
+					'sub'   => $kind_sub,
 					'state' => $collected ? 'done' : ( $is_paid ? 'current' : 'todo' ),
 				);
 				$steps[]   = array(
@@ -2522,6 +2554,83 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 		}
 
 		/**
+		 * AJAX ecv2_order_screen_location ( 6.0.8, the restaurant orders plan's 0b ): the pickup location of an order the customer
+		 * collects ( a restaurant, preorder or Local Pickup order ). Posts order_id and location_id ( 0: none ). Writes an activity log
+		 * entry ( order-location-changed: from, from_name, to, to_name, user_id ) and fires wpeasycart_order_updated. A location
+		 * closed for pickups can still be chosen ( staff may move an order there ). Answers message, location_id, address ( one line ).
+		 * Before, only a preorder order offered the list, and only WP EasyCart PRO saved it, with no record of the change.
+		 *
+		 * @since 6.0.8
+		 */
+		public static function ajax_location() {
+			ecv2_order_screen_guard();
+			global $wpdb;
+			$order = self::request_order();
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- ecv2_order_screen_guard() above.
+			$to = isset( $_POST['location_id'] ) ? absint( wp_unslash( $_POST['location_id'] ) ) : 0;
+			if ( ! class_exists( 'wp_easycart_order_pickup' ) || '' === wp_easycart_order_pickup::kind( $order ) ) {
+				wp_send_json_error( array( 'message' => __( 'Only an order the customer collects has a pickup location.', 'wp-easycart' ) ) );
+			}
+			/* 6.0.8: a person who works at some locations moves an order only to one of them. */
+			if ( class_exists( 'wp_easycart_staff_locations' ) && ! wp_easycart_staff_locations::can_see_location( $to ) ) {
+				wp_send_json_error( array( 'message' => __( 'You can move an order only to a location you work at.', 'wp-easycart' ) ) );
+			}
+			$location = null;
+			if ( $to > 0 ) {
+				$location = class_exists( 'wp_easycart_locations' ) ? wp_easycart_locations::get( $to ) : null;
+				if ( ! $location ) {
+					wp_send_json_error( array( 'message' => __( 'That pickup location is no longer there. Reload the order and choose another.', 'wp-easycart' ) ) );
+				}
+			}
+			$order_id = (int) $order->order_id;
+			$from     = (int) $order->location_id;
+			$changed  = false;
+			if ( $from !== $to ) {
+				$changed = false !== $wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET location_id = %d WHERE order_id = %d', $to, $order_id ) );
+			}
+			if ( $changed ) {
+				$was = ( $from > 0 && class_exists( 'wp_easycart_locations' ) ) ? wp_easycart_locations::get( $from ) : null;
+				if ( function_exists( 'wp_easycart_order_log' ) ) {
+					wp_easycart_order_log(
+						$order_id,
+						'order-location-changed',
+						array(
+							'from'      => (string) $from,
+							'from_name' => $was ? (string) $was->location_label : '',
+							'to'        => (string) $to,
+							'to_name'   => $location ? (string) $location->location_label : '',
+							'user_id'   => (string) get_current_user_id(),
+						)
+					);
+				}
+				if ( class_exists( 'wp_easycart_cache' ) ) {
+					wp_easycart_cache::forget_order( $order_id );
+				}
+				do_action( 'wpeasycart_order_updated', $order_id );
+				/**
+				 * An order's pickup location changed on the order screen.
+				 *
+				 * @since 6.0.8
+				 * @param int $order_id The order.
+				 * @param int $to       The location now ( 0: none ).
+				 * @param int $from     The location before.
+				 */
+				do_action( 'wp_easycart_order_location_changed', $order_id, $to, $from );
+			}
+			wp_send_json_success(
+				array(
+					'changed'     => $changed,
+					'location_id' => $to,
+					'address'     => $location ? wp_easycart_order_pickup::address_text( $location ) : '',
+					'message'     => ! $changed ? __( 'Nothing to change: the order already has that location.', 'wp-easycart' ) : ( $location
+						/* translators: %s: the pickup location. */
+						? sprintf( __( 'Pickup location changed to %s.', 'wp-easycart' ), (string) $location->location_label )
+						: __( 'Pickup location removed.', 'wp-easycart' ) ),
+				)
+			);
+		}
+
+		/**
 		 * The activity log entry for Take stock now ( order-stock-taken ) or Already corrected ( order-stock-corrected ).
 		 *
 		 * @since 6.0.2 bug round 14
@@ -2571,6 +2680,26 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 		 * @return array|null
 		 */
 		public static function history_entry( $entry, $key = '', $meta = array() ) {
+			if ( null === $entry && 'order-location-changed' === (string) $key ) {
+				$to   = isset( $meta['to_name'] ) ? (string) $meta['to_name'] : '';
+				$from = isset( $meta['from_name'] ) ? (string) $meta['from_name'] : '';
+				$user = ( ! empty( $meta['user_id'] ) && function_exists( 'get_userdata' ) ) ? get_userdata( (int) $meta['user_id'] ) : false;
+				$sub  = array_filter(
+					array(
+						/* translators: %s: the location it was. */
+						'' !== $from ? sprintf( __( 'Was %s', 'wp-easycart' ), $from ) : '',
+						/* translators: %s: who did it. */
+						$user ? sprintf( __( 'By %s', 'wp-easycart' ), (string) $user->display_name ) : '',
+					)
+				);
+				return array(
+					/* translators: %s: the pickup location. */
+					'title'    => '' !== $to ? sprintf( __( 'Pickup location changed to %s', 'wp-easycart' ), $to ) : __( 'Pickup location removed', 'wp-easycart' ),
+					'subtitle' => esc_html( implode( ' · ', $sub ) ),
+					'icon'     => 'dashicons-location',
+					'category' => 'fulfillment',
+				);
+			}
 			if ( null === $entry && 'order-payment-corrected' === (string) $key ) {
 				$from = isset( $meta['from'] ) ? (float) $meta['from'] : 0.0;
 				$to   = isset( $meta['to'] ) ? (float) $meta['to'] : 0.0;
@@ -2741,15 +2870,16 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 
 		/**
 		 * Does a status that counts as paid, chosen on this order, ask what was received first? An order not paid yet whose
-		 * payments are recorded, that still owes, and that a payment could be taken on ( not a draft, a payment in progress,
-		 * or an order paid then put on hold: that one keeps the 6.0.2 balance reading ).
+		 * payments are recorded ( 6.0.8: or not recorded yet, wp_easycart_order_payments::takes_payment() ), that still owes, and
+		 * that a payment could be taken on ( not a draft, a payment in progress, or an order paid then put on hold: that one keeps
+		 * the 6.0.2 balance reading ).
 		 *
 		 * @param object $order   Order row ( ec_order.*, is_approved ).
 		 * @param array  $summary wp_easycart_order_payments::summary().
 		 * @return bool
 		 */
 		public static function paid_status_asks( $order, $summary ) {
-			return is_array( $summary ) && ! empty( $summary['recorded'] ) && empty( $order->is_approved ) && in_array( $summary['state'], array( 'unpaid', 'partial' ), true ) && $summary['due'] >= 0.005
+			return is_array( $summary ) && wp_easycart_order_payments::takes_payment( $summary ) && empty( $order->is_approved ) && in_array( $summary['state'], array( 'unpaid', 'partial' ), true ) && $summary['due'] >= 0.005
 				&& class_exists( 'wp_easycart_order_pay' ) && method_exists( 'wp_easycart_order_pay', 'mark_paid' ) && 'payable' === wp_easycart_order_pay::state( $order ) && ! wp_easycart_order_pay::is_balance( $order );
 		}
 
@@ -2769,7 +2899,21 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 				'paid'    => is_array( $summary ) ? round( (float) $summary['paid'], 2 ) : 0,
 				'deposit' => ( is_array( $summary ) && ! empty( $summary['deposit'] ) ) ? 1 : 0,
 				'part'    => self::records_part( $order ) ? 1 : 0,
+				/* 6.0.8 ( #810 ): units whose stock is not taken yet, so a deposit asks whether to take them. */
+				'stock'   => $asks ? self::stock_open_units( (int) $order->order_id ) : 0,
 			);
+		}
+
+		/**
+		 * Units on the order whose stock is not taken yet ( lines with stock_adjusted 0 whose product counts stock ).
+		 *
+		 * @since 6.0.8
+		 * @param int $order_id Order.
+		 * @return int
+		 */
+		public static function stock_open_units( $order_id ) {
+			global $wpdb;
+			return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE( SUM( d.quantity ), 0 ) FROM ec_orderdetail AS d INNER JOIN ec_product AS p ON p.product_id = d.product_id WHERE d.order_id = %d AND d.stock_adjusted = 0 AND ( p.show_stock_quantity = 1 OR p.use_optionitem_quantity_tracking = 1 )', (int) $order_id ) );
 		}
 
 		/**
@@ -2836,6 +2980,7 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 			</select></label>
 			<?php } ?>
 			<label class="ecodv2-pay-field"><span id="ecodv2_pay_note_label"></span><input type="text" class="ecv2-input" id="ecodv2_pay_note" maxlength="100" /></label>
+			<label class="ecodv2-pay-check" id="ecodv2_pay_stock_field" hidden><input type="checkbox" id="ecodv2_pay_stock" checked /> <?php esc_html_e( 'Take the items out of stock now', 'wp-easycart' ); ?></label>
 			<label class="ecodv2-pay-check" id="ecodv2_pay_receipt_field"><input type="checkbox" id="ecodv2_pay_receipt" /> <?php esc_html_e( 'Email the customer a receipt', 'wp-easycart' ); ?></label>
 		</div>
 		<p class="ecodv2-pay-says" id="ecodv2_pay_says" role="status" aria-live="polite"></p>
@@ -2866,6 +3011,8 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 			$amount  = ( isset( $_POST['amount'] ) && is_numeric( wp_unslash( $_POST['amount'] ) ) ) ? round( (float) wp_unslash( $_POST['amount'] ), 2 ) : 0.0; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- is_numeric() and a float cast.
 			$note    = isset( $_POST['note'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['note'] ) ), 0, 100 ) : '';
 			$receipt = ! empty( $_POST['receipt'] );
+			/* 6.0.8 ( #810 ): a deposit asks whether to take the stock ( sent only then ). */
+			$stock = isset( $_POST['stock'] ) ? ! empty( $_POST['stock'] ) : null;
 			// phpcs:enable WordPress.Security.NonceVerification.Missing
 			$summary = wp_easycart_order_payments::summary( $order );
 			if ( ! self::paid_status_asks( $order, $summary ) ) {
@@ -2888,6 +3035,9 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 					'reference'    => $note,
 					'date'         => current_time( 'Y-m-d' ),
 					'receipt'      => $receipt,
+					/* 6.0.8 ( #810 ): the status picked, also for a deposit; its stock as staff chose ( every store works differently ). */
+					'deposit_status' => true,
+					'take_stock'   => $deposit ? ( null === $stock ? true : $stock ) : null,
 				)
 			);
 			if ( is_wp_error( $done ) ) {
@@ -2896,10 +3046,13 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 			if ( true !== $done ) {
 				wp_send_json_error( array( 'message' => __( 'This order no longer owes anything. Reload the page.', 'wp-easycart' ) ) );
 			}
+			global $wpdb;
+			$status_row  = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_orderstatus WHERE status_id = %d', $status ) );
+			$status_name = $status_row ? wp_strip_all_tags( function_exists( 'wp_easycart_order_status_label' ) ? wp_easycart_order_status_label( $status_row ) : $status_row->order_status ) : '';
 			wp_send_json_success(
 				array(
-					/* translators: %s: amount. */
-					'message' => $deposit ? sprintf( __( 'Deposit of %s recorded. The order keeps its status.', 'wp-easycart' ), wp_strip_all_tags( self::money( $amount ) ) ) : __( 'Payment recorded. The order is paid.', 'wp-easycart' ),
+					/* translators: 1: amount, 2: order status name. */
+					'message' => $deposit ? sprintf( __( 'Deposit of %1$s recorded. The order is now %2$s.', 'wp-easycart' ), wp_strip_all_tags( self::money( $amount ) ), $status_name ) : __( 'Payment recorded. The order is paid.', 'wp-easycart' ),
 					'deposit' => $deposit,
 				)
 			);

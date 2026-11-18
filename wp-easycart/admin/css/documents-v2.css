@@ -80,6 +80,8 @@
 .ecdoc-grid-wrap.is-locked { opacity:.72; pointer-events:none; }
 .ecdoc-grid { width:100%; border-collapse:collapse; font-size:13px; }
 .ecdoc-grid th, .ecdoc-grid td { padding:10px 12px; border-bottom:1px solid var(--ecv2-g100, #f3f4f6); text-align:center; vertical-align:middle; }
+/* 6.0.8: a row and column that do not go together ( the credit note is the refund email's alone ). */
+.ecdoc-grid td.ecdoc-cell-none { color:var(--ecv2-g300, #d1d5db); }
 .ecdoc-grid thead th { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ecv2-g500, #6b7280); background:var(--ecv2-g50, #f9fafb); }
 .ecdoc-grid tbody th { text-align:left; font-weight:600; color:var(--ecv2-g800, #1f2937); }
 .ecdoc-grid tbody th small { display:block; font-weight:400; font-size:12px; color:var(--ecv2-g500, #6b7280); }

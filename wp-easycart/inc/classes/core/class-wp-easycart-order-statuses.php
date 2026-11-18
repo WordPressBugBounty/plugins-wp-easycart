@@ -59,6 +59,7 @@ if ( ! class_exists( 'wp_easycart_order_statuses' ) ) :
 				'ec_option_orderstatus_delivered' => array( 'Order Delivered' => __( 'Order Delivered', 'wp-easycart' ) ),
 				'ec_option_orderstatus_draft'     => array( 'Draft' => __( 'Draft', 'wp-easycart' ) ),
 				'ec_option_orderstatus_awaiting'  => array( 'Awaiting Payment' => __( 'Awaiting Payment', 'wp-easycart' ) ),
+				'ec_option_orderstatus_preparing' => array( 'Preparing' => __( 'Preparing', 'wp-easycart' ) ), /* 6.0.8: the order board */
 			);
 			foreach ( $made as $option => $name ) {
 				$id = (int) get_option( $option, 0 );

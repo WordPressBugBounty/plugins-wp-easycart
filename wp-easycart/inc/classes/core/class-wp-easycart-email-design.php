@@ -849,8 +849,10 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 			$width = self::$flat ? min( $width, 44 ) : $width;
 			$h     = '<tr><td valign="top" align="' . esc_attr( $c['start'] ) . '" style="padding:' . self::fit( 14, 6 ) . 'px 0;border-bottom:1px solid #e5e7eb;"><table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>';
 			if ( ! empty( $args['image_url'] ) ) {
+				/* 6.0.8: a JPEG or PNG copy about twice the width shown ( it was the 1024px copy the order saved ) */
+				$image_url = class_exists( 'wp_easycart_product_photos' ) ? wp_easycart_product_photos::src( (string) $args['image_url'], 'email', $width ) : (string) $args['image_url'];
 				$h .= '<td class="ec_receipt_item_image" valign="top" width="' . ( $width + 12 ) . '" style="width:' . ( $width + 12 ) . 'px;padding-' . esc_attr( $c['end'] ) . ':' . self::fit( 12, 10 ) . 'px;">'
-					. '<img src="' . esc_url( $args['image_url'] ) . '" width="' . $width . '" alt="' . esc_attr( isset( $args['image_alt'] ) ? wp_strip_all_tags( (string) $args['image_alt'] ) : '' ) . '" style="display:block;width:' . $width . 'px;max-width:' . $width . 'px;height:auto;border-radius:6px;border:1px solid #e5e7eb;" /></td>';
+					. '<img src="' . esc_url( $image_url ) . '" width="' . $width . '" alt="' . esc_attr( isset( $args['image_alt'] ) ? wp_strip_all_tags( (string) $args['image_alt'] ) : '' ) . '" style="display:block;width:' . $width . 'px;max-width:' . $width . 'px;height:auto;border-radius:6px;border:1px solid #e5e7eb;" /></td>';
 			}
 			$h .= '<td valign="top" align="' . esc_attr( $c['start'] ) . '" style="' . esc_attr( self::css( 'text' ) ) . 'word-wrap:break-word;overflow-wrap:anywhere;">';
 			$h .= '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="' . esc_attr( self::css( 'small' ) ) . '">';

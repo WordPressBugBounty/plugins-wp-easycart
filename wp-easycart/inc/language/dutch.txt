@@ -972,6 +972,74 @@
 				"product_unavailable_all_locations":{
 					"title":"Unavailable at all locations",
 					"value":"Dit product is momenteel niet op alle locaties beschikbaar."
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"[location] heeft [items] niet."
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"Verwijder ze en haal op bij [location]"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"Mijn winkelwagen behouden"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"Open · klaar over ongeveer [minutes] min"
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"Druk · klaar over ongeveer [minutes] min"
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"Bestellen gepauzeerd tot [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"Bestellen gepauzeerd tot [time] · bestel voor later"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"Open · vandaag geen afhaaltijden meer"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"Uitverkocht bij [location]"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"Vandaag uitverkocht"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"Uitverkocht"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"Opent [when]"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"Gesloten"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"Hier bestellen"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"Op deze locatie kunt u op dit moment niet ophalen. Kies een andere."
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"Geen enkele ophaallocatie heeft alle artikelen in uw winkelwagen."
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"Er zijn op dit moment geen ophaallocaties open."
 				}
             }
         },
@@ -2989,9 +3057,49 @@
 					"title": "Restaurant Closed, Order Now For Later",
 					"value": "Je kunt nu al bestellen en ophalen zodra we open zijn."
 				},
+				"restaurant_paused": {
+					"title": "Restaurant Ordering Paused Until ( [time] )",
+					"value": "Bestellen is gepauzeerd tot [time]."
+				},
+				"restaurant_paused_later": {
+					"title": "Restaurant Ordering Paused, Order For Later",
+					"value": "Je kunt nog wel bestellen voor een later ophaalmoment."
+				},
+				"restaurant_full": {
+					"title": "Restaurant Pickup Times Full For Today",
+					"value": "We kunnen vandaag geen afhaalbestellingen meer aannemen."
+				},
+				"restaurant_slot_full": {
+					"title": "Restaurant Pickup Time Just Filled Up",
+					"value": "Dat afhaaltijdstip is net vol geraakt. Kies een ander tijdstip."
+				},
+				"pickup_time_full": {
+					"title": "Pickup Time Full ( [time] )",
+					"value": "[time] ( vol )"
+				},
+				"pickup_asap_about": {
+					"title": "Pickup ASAP About ( [time] )",
+					"value": "( rond [time] )"
+				},
 				"restaurant_pickup_opening": {
 					"title": "Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value": "Zodra we opengaan ( [when] )"
+				},
+				"pickup_location_at": {
+					"title": "Cart, Pickup At The One Location ( [location] )",
+					"value": "Ophalen bij [location]"
+				},
+				"pickup_ready_about": {
+					"title": "Cart, Restaurant Order Ready About ( [time] )",
+					"value": "Klaar rond [time]"
+				},
+				"pickup_location_confirm": {
+					"title": "Cart, Confirm The Pickup Location ( [location] )",
+					"value": "Haal je op bij [location]?"
+				},
+				"pickup_location_confirm_yes": {
+					"title": "Cart, Confirm The Pickup Location Button ( [location] )",
+					"value": "Ja, [location]"
 				}
             }
         },
@@ -5133,6 +5241,14 @@
         "ec_errors": {
             "label": "Winkel - Foutmeldingen",
             "options": {
+                "product_form_unavailable": {
+                    "title": "Product Form, Product Cannot Be Ordered",
+                    "value": "Dit product kan op dit moment niet worden besteld."
+                },
+                "add_to_cart_refused": {
+                    "title": "Add to Cart, Refused",
+                    "value": "Dit product kon niet aan de winkelwagen worden toegevoegd. Controleer de gekozen opties."
+                },
                 "login_failed": {
                     "title": "Foutmelding: Account - Inloggen mislukt",
                     "value": "De opgegeven gebruikersnaam of het wachtwoord is onjuist."
@@ -5352,6 +5468,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"Deze download is niet beschikbaar. Downloads worden beschikbaar zodra een bestelling is betaald en stoppen als die wordt terugbetaald of geannuleerd."
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"Kies waar u uw bestelling wilt ophalen."
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"[location] heeft [items] niet. Kies een andere ophaallocatie of verwijder deze artikelen uit uw winkelwagen."
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"Bij [location] kunt u op dit moment niet ophalen. Kies een andere ophaallocatie."
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"Geen enkele ophaallocatie heeft alle artikelen in uw winkelwagen. Verwijder enkele artikelen en kies daarna een locatie."
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"Uitverkocht bij [location]: [items]. Verwijder deze artikelen uit uw winkelwagen of kies een andere ophaallocatie."
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"Uitverkocht: [items]. Verwijder deze artikelen uit uw winkelwagen om uw bestelling te plaatsen."
 				}
             }
         },
@@ -5919,6 +6059,322 @@
                 "gift_returns_note_no_number": {
                     "title": "Gift Receipt Exchanges Note ( no order number )",
                     "value": "Wil je iets ruilen? Neem contact met ons op en we helpen je je cadeau te vinden."
+                },
+                "refund_email_subject_full": {
+                    "title": "Refund Email: Subject, Full Refund ( [order_id] )",
+                    "value": "Je terugbetaling voor bestelling [order_id]"
+                },
+                "refund_email_subject_partial": {
+                    "title": "Refund Email: Subject, Partial Refund ( [order_id] )",
+                    "value": "Een gedeeltelijke terugbetaling voor bestelling [order_id]"
+                },
+                "refund_email_heading_full": {
+                    "title": "Refund Email: Heading, Full Refund",
+                    "value": "We hebben je bestelling terugbetaald"
+                },
+                "refund_email_heading_partial": {
+                    "title": "Refund Email: Heading, Partial Refund",
+                    "value": "We hebben een deel van je bestelling terugbetaald"
+                },
+                "refund_email_intro": {
+                    "title": "Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+                    "value": "Hallo [name], hier zijn de details van je terugbetaling voor bestelling [order_id]."
+                },
+                "refund_email_intro_no_name": {
+                    "title": "Refund Email: First Line Without a Name ( [order_id] )",
+                    "value": "Hier zijn de details van je terugbetaling voor bestelling [order_id]."
+                },
+                "refund_to_card": {
+                    "title": "Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+                    "value": "Terug naar je kaart [card]"
+                },
+                "refund_to_payment": {
+                    "title": "Refund Email: Back to How They Paid",
+                    "value": "Terug naar de manier waarop je hebt betaald"
+                },
+                "refund_to_paypal": {
+                    "title": "Refund Email: Back to PayPal",
+                    "value": "Terug naar je PayPal-account"
+                },
+                "refund_to_giftcard": {
+                    "title": "Refund Email: Back on a Gift Card",
+                    "value": "Terug op je cadeaubon"
+                },
+                "refund_time_card": {
+                    "title": "Refund Email: When a Card Refund Shows",
+                    "value": "Het is meestal binnen 5–10 werkdagen zichtbaar, afhankelijk van je bank."
+                },
+                "refund_time_paypal": {
+                    "title": "Refund Email: When a PayPal Refund Shows",
+                    "value": "PayPal toont het meestal binnen een paar dagen."
+                },
+                "refund_time_giftcard": {
+                    "title": "Refund Email: Gift Card Ready",
+                    "value": "Je kunt hem meteen weer gebruiken."
+                },
+                "refund_items_title": {
+                    "title": "Refund Email: What Was Refunded ( heading )",
+                    "value": "Wat is terugbetaald"
+                },
+                "refund_line_items": {
+                    "title": "Refund Email: Items ( total row )",
+                    "value": "Artikelen"
+                },
+                "refund_line_shipping": {
+                    "title": "Refund Email: Shipping ( total row )",
+                    "value": "Verzendkosten"
+                },
+                "refund_line_tax": {
+                    "title": "Refund Email: Tax ( total row )",
+                    "value": "Btw"
+                },
+                "refund_line_fees": {
+                    "title": "Refund Email: Fees ( total row )",
+                    "value": "Kosten"
+                },
+                "refund_total_label": {
+                    "title": "Refund Email: Refund Total",
+                    "value": "Totale terugbetaling"
+                },
+                "refund_so_far": {
+                    "title": "Refund Email: Refunded on the Order So Far ( [amount] )",
+                    "value": "Tot nu toe terugbetaald voor deze bestelling: [amount]"
+                },
+                "refund_reason_label": {
+                    "title": "Refund Email: Reason",
+                    "value": "Reden"
+                },
+                "refund_note_title": {
+                    "title": "Refund Email: The Store's Note ( heading; [store] the store name )",
+                    "value": "Een bericht van [store]"
+                },
+                "refund_returns_days": {
+                    "title": "Refund Email: Returns Line, Return Window ( [days] )",
+                    "value": "Wil je nog iets anders retourneren? Je hebt [days] dagen vanaf de levering."
+                },
+                "refund_returns_any": {
+                    "title": "Refund Email: Returns Line, Any Time",
+                    "value": "Wil je nog iets anders retourneren? Je kunt artikelen op elk moment terugsturen."
+                },
+                "refund_returns_link": {
+                    "title": "Refund Email: Return Policy Link",
+                    "value": "Ons retourbeleid"
+                },
+                "refund_view_order": {
+                    "title": "Refund Email: View Order Button",
+                    "value": "Bekijk je bestelling"
+                },
+                "refund_closing": {
+                    "title": "Refund Email: Closing Line",
+                    "value": "Vragen over deze terugbetaling? Beantwoord deze e-mail en we helpen je graag."
+                },
+                "refund_order_title": {
+                    "title": "Refund Email: Your Order ( heading above the whole order )",
+                    "value": "Je bestelling"
+                },
+                "return_email_subject": {
+                    "title": "Return Instructions: Subject ( [order_id] )",
+                    "value": "Zo stuur je artikelen van bestelling [order_id] terug"
+                },
+                "return_heading": {
+                    "title": "Return Instructions: Heading",
+                    "value": "Zo stuur je je artikelen terug"
+                },
+                "return_intro": {
+                    "title": "Return Instructions: Intro ( [name], [order_id] )",
+                    "value": "Hallo [name], zo stuur je artikelen van bestelling [order_id] naar ons terug."
+                },
+                "return_intro_no_name": {
+                    "title": "Return Instructions: Intro Without a Name ( [order_id] )",
+                    "value": "Zo stuur je artikelen van bestelling [order_id] naar ons terug."
+                },
+                "return_by_label": {
+                    "title": "Return Instructions: Send It Back By",
+                    "value": "Terugsturen vóór"
+                },
+                "return_window_days": {
+                    "title": "Return Instructions: Return Window ( [days] )",
+                    "value": "Binnen [days] dagen na levering"
+                },
+                "return_window_any": {
+                    "title": "Return Instructions: Any Time",
+                    "value": "Op elk moment"
+                },
+                "return_items_title": {
+                    "title": "Return Instructions: Items to Send Back",
+                    "value": "Terug te sturen artikelen"
+                },
+                "return_how_title": {
+                    "title": "Return Instructions: How to Send It Back",
+                    "value": "Zo stuur je het terug"
+                },
+                "return_how_mail": {
+                    "title": "Return Instructions: By Mail",
+                    "value": "Verpak de artikelen goed, doe een briefje met je bestelnummer in het pakket en stuur het naar het adres hieronder."
+                },
+                "return_how_store": {
+                    "title": "Return Instructions: In Store",
+                    "value": "Breng de artikelen en je bestelnummer naar onze winkel."
+                },
+                "return_address_title": {
+                    "title": "Return Instructions: Return Address",
+                    "value": "Retouradres"
+                },
+                "return_fees_free": {
+                    "title": "Return Instructions: Free Return Shipping",
+                    "value": "Terugsturen is gratis."
+                },
+                "return_fees_customer": {
+                    "title": "Return Instructions: Customer Pays Return Shipping",
+                    "value": "Je betaalt zelf de verzendkosten voor het terugsturen."
+                },
+                "return_fees_flat": {
+                    "title": "Return Instructions: Return Fee ( [amount] )",
+                    "value": "Er gaan [amount] retourkosten af van je terugbetaling."
+                },
+                "return_outcome_title": {
+                    "title": "Return Instructions: What You Get Back",
+                    "value": "Wat je terugkrijgt"
+                },
+                "return_outcome_full": {
+                    "title": "Return Instructions: Full Refund",
+                    "value": "Een terugbetaling op de manier waarop je betaalde, zodra de artikelen binnen zijn."
+                },
+                "return_outcome_exchange": {
+                    "title": "Return Instructions: Exchange",
+                    "value": "Een ruil voor een andere maat of een ander artikel."
+                },
+                "return_outcome_credit": {
+                    "title": "Return Instructions: Store Credit",
+                    "value": "Tegoed om bij ons te besteden."
+                },
+                "return_closing": {
+                    "title": "Return Instructions: Closing",
+                    "value": "Vragen over je retour? Beantwoord deze e-mail en we helpen je."
+                },
+                "pickup_ready_subject": {
+                    "title": "Ready for Pickup Email: Subject ( [order_id] )",
+                    "value": "Je bestelling [order_id] ligt klaar om op te halen"
+                },
+                "pickup_ready_heading": {
+                    "title": "Ready for Pickup Email: Heading",
+                    "value": "Je bestelling ligt klaar"
+                },
+                "pickup_ready_intro": {
+                    "title": "Ready for Pickup Email: Intro ( [name], [order_id] )",
+                    "value": "Hallo [name], je bestelling [order_id] ligt klaar om op te halen."
+                },
+                "pickup_ready_intro_no_name": {
+                    "title": "Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+                    "value": "Je bestelling [order_id] ligt klaar om op te halen."
+                },
+                "pickup_accepted_subject": {
+                    "title": "Making Your Order Email: Subject ( [order_id] )",
+                    "value": "We maken je bestelling [order_id] klaar"
+                },
+                "pickup_accepted_heading": {
+                    "title": "Making Your Order Email: Heading",
+                    "value": "We maken je bestelling klaar"
+                },
+                "pickup_accepted_intro": {
+                    "title": "Making Your Order Email: Intro ( [name], [order_id] )",
+                    "value": "Hallo [name], we zijn begonnen aan je bestelling [order_id]."
+                },
+                "pickup_accepted_intro_no_name": {
+                    "title": "Making Your Order Email: Intro Without a Name ( [order_id] )",
+                    "value": "We zijn begonnen aan je bestelling [order_id]."
+                },
+                "pickup_ready_since_label": {
+                    "title": "Ready for Pickup Email: Ready Since",
+                    "value": "Klaar sinds"
+                },
+                "pickup_ready_about_label": {
+                    "title": "Making Your Order Email: Ready About",
+                    "value": "Klaar rond"
+                },
+                "pickup_where_title": {
+                    "title": "Ready for Pickup Email: Where to Pick It Up",
+                    "value": "Ophaallocatie"
+                },
+                "pickup_bring_number": {
+                    "title": "Ready for Pickup Email: Bring Your Order Number",
+                    "value": "Laat deze e-mail zien of noem je bestelnummer bij het ophalen."
+                },
+                "pickup_to_pay": {
+                    "title": "Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+                    "value": "Te betalen bij het ophalen: [amount]"
+                },
+                "pickup_items_title": {
+                    "title": "Ready for Pickup Email: Your Order ( heading above the items )",
+                    "value": "Je bestelling"
+                },
+                "pickup_closing": {
+                    "title": "Ready for Pickup Email: Closing",
+                    "value": "Tot zo!"
+                },
+                "pickup_here_line": {
+                    "title": "I’m Here: When You Arrive",
+                    "value": "Tik bij aankomst op Ik ben er en vertel ons waar je bent."
+                },
+                "pickup_here_button": {
+                    "title": "I’m Here: Button",
+                    "value": "Ik ben er"
+                },
+                "pickup_here_heading": {
+                    "title": "I’m Here: Heading ( [order_id] )",
+                    "value": "Bestelling [order_id] ophalen"
+                },
+                "pickup_here_waiting": {
+                    "title": "I’m Here: Order Not Started",
+                    "value": "We hebben je bestelling ontvangen en gaan er snel mee aan de slag."
+                },
+                "pickup_here_making": {
+                    "title": "I’m Here: Order Being Made",
+                    "value": "We maken je bestelling klaar."
+                },
+                "pickup_here_ready": {
+                    "title": "I’m Here: Order Ready",
+                    "value": "Je bestelling is klaar."
+                },
+                "pickup_here_where": {
+                    "title": "I’m Here: Where Are You",
+                    "value": "Waar ben je?"
+                },
+                "pickup_here_where_hint": {
+                    "title": "I’m Here: Where Are You Hint",
+                    "value": "De kleur en het merk van je auto, of je parkeerplek. Je mag dit leeg laten."
+                },
+                "pickup_here_update": {
+                    "title": "I’m Here: Update Button",
+                    "value": "Bijwerken waar je bent"
+                },
+                "pickup_here_thanks": {
+                    "title": "I’m Here: Thanks",
+                    "value": "Bedankt, we weten dat je er bent. We brengen je bestelling naar je toe."
+                },
+                "pickup_here_since": {
+                    "title": "I’m Here: Arrived At ( [time] )",
+                    "value": "Je liet ons weten dat je om [time] aankwam."
+                },
+                "pickup_here_done": {
+                    "title": "I’m Here: Picked Up",
+                    "value": "Deze bestelling is opgehaald. Eet smakelijk!"
+                },
+                "pickup_here_closed": {
+                    "title": "I’m Here: Can’t Be Picked Up",
+                    "value": "Deze bestelling kan niet worden opgehaald."
+                },
+                "pickup_here_off": {
+                    "title": "I’m Here: Not Offered",
+                    "value": "Noem bij aankomst je bestelnummer aan de balie."
+                },
+                "pickup_here_busy": {
+                    "title": "I’m Here: Too Many Tries",
+                    "value": "Te veel pogingen. Wacht een minuut en probeer het dan opnieuw."
+                },
+                "pickup_here_link_bad": {
+                    "title": "I’m Here: Link Doesn’t Work",
+                    "value": "Deze link werkt niet. Open de link in je bestellingsmail opnieuw."
                 },
                 "pay_loading": {
                     "title": "Pay Page Loading Message",
@@ -6896,6 +7352,1064 @@
                 "bank_details_order": {
                     "title": "Bank Details, Payment Reference Value ( [order_id] = the order number )",
                     "value": "Bestelling [order_id]"
+                }
+            }
+        },
+        "booking": {
+            "label": "Bookings",
+            "options": {
+                "book_button": {
+                    "title": "Button: appointments",
+                    "value": "Boeken"
+                },
+                "reserve_button": {
+                    "title": "Button: rentals and stays",
+                    "value": "Reserveren"
+                },
+                "book_place_button": {
+                    "title": "Button: classes and events",
+                    "value": "Plaats boeken"
+                },
+                "tickets_button": {
+                    "title": "Button: tickets",
+                    "value": "Tickets kopen"
+                },
+                "card_from": {
+                    "title": "Store card price ( [price] )",
+                    "value": "Vanaf [price]"
+                },
+                "per_person": {
+                    "title": "Price for each person",
+                    "value": "/ persoon"
+                },
+                "per_night": {
+                    "title": "Price for each night",
+                    "value": "/ nacht"
+                },
+                "per_hour": {
+                    "title": "Price for each hour",
+                    "value": "/ uur"
+                },
+                "per_day": {
+                    "title": "Price for each day",
+                    "value": "/ dag"
+                },
+                "per_week": {
+                    "title": "Price for each week",
+                    "value": "/ week"
+                },
+                "per_minute": {
+                    "title": "Price for each minute",
+                    "value": "/ minuut"
+                },
+                "choose_date": {
+                    "title": "Picker: date",
+                    "value": "Kies een datum"
+                },
+                "choose_time": {
+                    "title": "Picker: time",
+                    "value": "Kies een tijd"
+                },
+                "choose_session": {
+                    "title": "Picker: date and time",
+                    "value": "Kies een datum en tijd"
+                },
+                "check_in": {
+                    "title": "Picker: check-in",
+                    "value": "Inchecken"
+                },
+                "check_out": {
+                    "title": "Picker: check-out",
+                    "value": "Uitchecken"
+                },
+                "who": {
+                    "title": "Picker: people",
+                    "value": "Wie komt er"
+                },
+                "places": {
+                    "title": "Picker: places",
+                    "value": "Plaatsen"
+                },
+                "how_long": {
+                    "title": "Picker: length",
+                    "value": "Hoe lang"
+                },
+                "how_many": {
+                    "title": "Picker: items",
+                    "value": "Hoeveel"
+                },
+                "left": {
+                    "title": "Picker: places left ( [count] )",
+                    "value": "Nog [count]"
+                },
+                "full": {
+                    "title": "Picker: full",
+                    "value": "Vol"
+                },
+                "few_left": {
+                    "title": "Picker: few left",
+                    "value": "Bijna vol"
+                },
+                "closed": {
+                    "title": "Picker: closed day",
+                    "value": "Gesloten"
+                },
+                "no_times": {
+                    "title": "Picker: a day with nothing left",
+                    "value": "Niets meer vrij op deze dag. Kies een andere dag."
+                },
+                "no_sessions": {
+                    "title": "Picker: no dates on sale",
+                    "value": "Er zijn nu geen data te boeken."
+                },
+                "total": {
+                    "title": "Picker: total",
+                    "value": "Totaal"
+                },
+                "previous_month": {
+                    "title": "Picker: previous month",
+                    "value": "Vorige maand"
+                },
+                "next_month": {
+                    "title": "Picker: next month",
+                    "value": "Volgende maand"
+                },
+                "loading": {
+                    "title": "Picker: loading",
+                    "value": "Laden…"
+                },
+                "attendee": {
+                    "title": "Picker: guest ( [number] )",
+                    "value": "Gast [number]"
+                },
+                "attendee_name": {
+                    "title": "Picker: guest name",
+                    "value": "Naam"
+                },
+                "attendee_email": {
+                    "title": "Picker: guest email",
+                    "value": "E-mail"
+                },
+                "held_until": {
+                    "title": "Cart: hold ( [time] )",
+                    "value": "Voor je vastgehouden tot [time]"
+                },
+                "hold_ended": {
+                    "title": "Cart: hold ended",
+                    "value": "Je reservering van deze tijd is verlopen. Reken af om hem te boeken als hij nog vrij is, of kies een andere tijd."
+                },
+                "request_note": {
+                    "title": "Cart: the store confirms",
+                    "value": "De winkel bevestigt deze boeking voordat ze definitief is."
+                },
+                "booking_choose": {
+                    "title": "Error: no time chosen",
+                    "value": "Kies een tijd voordat je dit aan je winkelwagen toevoegt."
+                },
+                "booking_unavailable": {
+                    "title": "Error: time no longer available",
+                    "value": "Een tijd in je winkelwagen is niet meer beschikbaar. Verwijder hem en kies een andere."
+                },
+                "booking_expired": {
+                    "title": "Error: time taken during checkout",
+                    "value": "Een tijd in je winkelwagen is door iemand anders geboekt terwijl je afrekende. Verwijder hem en kies een andere."
+                },
+                "booking_off": {
+                    "title": "Error: booking closed",
+                    "value": "Online boeken is op dit moment gesloten. Neem contact met ons op."
+                },
+                "booking_limit": {
+                    "title": "Error: too many holds",
+                    "value": "Je houdt al zoveel tijden vast als tegelijk mag. Reken eerst af of verwijder er een."
+                },
+                "your_bookings": {
+                    "title": "Order: heading",
+                    "value": "Je boekingen"
+                },
+                "status_booked": {
+                    "title": "Order: booked",
+                    "value": "Geboekt"
+                },
+                "status_requested": {
+                    "title": "Order: requested",
+                    "value": "Aangevraagd, de winkel bevestigt het"
+                },
+                "status_cancelled": {
+                    "title": "Order: cancelled",
+                    "value": "Geannuleerd"
+                },
+                "add_calendar": {
+                    "title": "Order: calendar file",
+                    "value": "Toevoegen aan agenda"
+                },
+                "schedule_empty": {
+                    "title": "Schedule: nothing on",
+                    "value": "Er staat nu niets op het programma."
+                },
+                "needs_script": {
+                    "title": "Picker: JavaScript off",
+                    "value": "Zet JavaScript aan in je browser om te boeken."
+                },
+                "request_pay_label": {
+                    "title": "Checkout: the way to pay when the store confirms bookings itself",
+                    "value": "Boeking aanvragen"
+                },
+                "request_pay_text": {
+                    "title": "Checkout: under Request to book",
+                    "value": "We bevestigen je boeking en mailen je daarna een betaallink. Er wordt nu niets afgeschreven."
+                },
+                "request_button": {
+                    "title": "Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+                    "value": "BOEKINGSAANVRAAG VERSTUREN"
+                },
+                "status_approved": {
+                    "title": "Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+                    "value": "Geaccepteerd: betaal vóór [time] om de boeking te behouden"
+                },
+                "status_expired": {
+                    "title": "Order page and email: a request that lapsed",
+                    "value": "Niet op tijd voltooid"
+                },
+                "email_hello": {
+                    "title": "Booking email: greeting ( [name] = the customer's first name )",
+                    "value": "Hoi [name],"
+                },
+                "email_hello_anon": {
+                    "title": "Booking email: greeting without a name",
+                    "value": "Hoi,"
+                },
+                "email_subject_approved": {
+                    "title": "Booking email subject: request accepted, to pay ( [title] = what was booked )",
+                    "value": "Je boeking is geaccepteerd: [title]"
+                },
+                "email_subject_confirmed": {
+                    "title": "Booking email subject: request accepted, nothing to pay",
+                    "value": "Je bent geboekt: [title]"
+                },
+                "email_subject_declined": {
+                    "title": "Booking email subject: request declined",
+                    "value": "Over je boekingsaanvraag: [title]"
+                },
+                "email_subject_reminder": {
+                    "title": "Booking email subject: reminder ( [date] = the day )",
+                    "value": "Herinnering: [title], [date]"
+                },
+                "email_subject_changed": {
+                    "title": "Booking email subject: moved or changed",
+                    "value": "Je boeking is gewijzigd: [title]"
+                },
+                "email_subject_cancelled": {
+                    "title": "Booking email subject: cancelled",
+                    "value": "Je boeking is geannuleerd: [title]"
+                },
+                "email_subject_expired": {
+                    "title": "Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+                    "value": "Je boeking is niet voltooid: [title]"
+                },
+                "email_heading_approved": {
+                    "title": "Booking email heading: request accepted, to pay",
+                    "value": "Je boeking is geaccepteerd"
+                },
+                "email_heading_confirmed": {
+                    "title": "Booking email heading: request accepted, nothing to pay",
+                    "value": "Je bent geboekt"
+                },
+                "email_heading_declined": {
+                    "title": "Booking email heading: request declined",
+                    "value": "We kunnen deze boeking niet aannemen"
+                },
+                "email_heading_reminder": {
+                    "title": "Booking email heading: reminder",
+                    "value": "Tot snel"
+                },
+                "email_heading_changed": {
+                    "title": "Booking email heading: moved or changed",
+                    "value": "Je boeking is gewijzigd"
+                },
+                "email_heading_cancelled": {
+                    "title": "Booking email heading: cancelled",
+                    "value": "Je boeking is geannuleerd"
+                },
+                "email_heading_expired": {
+                    "title": "Booking email heading: lapsed",
+                    "value": "Deze boeking is vervallen"
+                },
+                "email_intro_approved": {
+                    "title": "Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+                    "value": "We kunnen je boeking aannemen. Betaal vóór [time] om de boeking te behouden; daarna komt de tijd weer vrij."
+                },
+                "email_intro_confirmed": {
+                    "title": "Booking email: first line, request accepted, nothing to pay",
+                    "value": "We hebben je boeking bevestigd."
+                },
+                "email_intro_declined": {
+                    "title": "Booking email: first line, request declined, nothing paid",
+                    "value": "Sorry, we kunnen je boeking voor deze tijd niet aannemen. Er is niets afgeschreven."
+                },
+                "email_intro_declined_paid": {
+                    "title": "Booking email: first line, request declined, already paid",
+                    "value": "Sorry, we kunnen je boeking voor deze tijd niet aannemen. We betalen terug wat je hebt betaald."
+                },
+                "email_intro_reminder": {
+                    "title": "Booking email: first line, reminder",
+                    "value": "Hier is een herinnering aan je boeking."
+                },
+                "email_intro_changed": {
+                    "title": "Booking email: first line, moved or changed",
+                    "value": "Je boeking heeft nieuwe gegevens. Hier zijn ze."
+                },
+                "email_intro_cancelled": {
+                    "title": "Booking email: first line, cancelled",
+                    "value": "De onderstaande boeking is geannuleerd."
+                },
+                "email_intro_expired_unpaid": {
+                    "title": "Booking email: first line, not paid in time ( [time] = the deadline )",
+                    "value": "We hebben vóór [time] geen betaling ontvangen, dus de tijd is vrijgegeven."
+                },
+                "email_intro_expired_request": {
+                    "title": "Booking email: first line, the store could not confirm the request in time",
+                    "value": "We konden je boekingsaanvraag niet op tijd bevestigen. Er is niets afgeschreven."
+                },
+                "email_label_when": {
+                    "title": "Booking email: label for the date and time",
+                    "value": "Wanneer"
+                },
+                "email_label_who": {
+                    "title": "Booking email: label for the people booked",
+                    "value": "Wie"
+                },
+                "email_label_with": {
+                    "title": "Booking email: label for the staff member, room or resource",
+                    "value": "Met"
+                },
+                "email_label_where": {
+                    "title": "Booking email: label for the address",
+                    "value": "Waar"
+                },
+                "email_label_order": {
+                    "title": "Booking email: label for the order number",
+                    "value": "Bestelling"
+                },
+                "email_label_price": {
+                    "title": "Booking email: label for the price",
+                    "value": "Prijs"
+                },
+                "email_label_was": {
+                    "title": "Booking email: label for the time it had before it moved",
+                    "value": "Eerder"
+                },
+                "email_pay_button": {
+                    "title": "Booking email: button to the pay page",
+                    "value": "Nu betalen"
+                },
+                "email_pay_by": {
+                    "title": "Booking email: under the pay button ( [time] = the deadline )",
+                    "value": "Betaal vóór [time] om deze tijd te behouden."
+                },
+                "email_view": {
+                    "title": "Booking email: link to the order in the customer's account",
+                    "value": "Bekijk je boeking"
+                },
+                "email_note_title": {
+                    "title": "Booking email: above a note the store wrote ( [store] = the store's name )",
+                    "value": "Een bericht van [store]"
+                },
+                "email_refund_note": {
+                    "title": "Booking email: cancelled, under the details",
+                    "value": "Als er een terugbetaling verschuldigd is, sturen we die naar je."
+                },
+                "email_closing": {
+                    "title": "Booking email: last line",
+                    "value": "Vragen? Reageer op deze e-mail, dan helpen we je."
+                },
+                "pay_waiting": {
+                    "title": "Pay page: an order whose booking request the store hasn't answered yet",
+                    "value": "We zijn je boeking aan het bevestigen. Zodra dat gebeurd is, mailen we je een betaallink."
+                },
+                "with_name": {
+                    "title": "Booking card: the staff or resource booked ( [name] )",
+                    "value": "met [name]"
+                },
+                "status_done": {
+                    "title": "Booking card: a booking that took place",
+                    "value": "Afgerond"
+                },
+                "status_no_show": {
+                    "title": "Booking card: a booking the customer missed",
+                    "value": "Niet verschenen"
+                },
+                "policy_title": {
+                    "title": "Policy: heading",
+                    "value": "Wijzigen en annuleren"
+                },
+                "policy_until": {
+                    "title": "Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+                    "value": "Tot [when]: [what]."
+                },
+                "policy_before": {
+                    "title": "Policy: a time before the start ( [time] = '2 days' )",
+                    "value": "[time] van tevoren"
+                },
+                "policy_start": {
+                    "title": "Policy: the start itself ( 'Until it starts' )",
+                    "value": "de start"
+                },
+                "policy_full": {
+                    "title": "Policy: a full refund",
+                    "value": "volledige terugbetaling"
+                },
+                "policy_part": {
+                    "title": "Policy: part of the money back ( [percent] )",
+                    "value": "[percent]% terug"
+                },
+                "policy_none": {
+                    "title": "Policy: no money back",
+                    "value": "geen terugbetaling"
+                },
+                "policy_full_credit": {
+                    "title": "Policy: the whole amount as store credit",
+                    "value": "volledig tegoed"
+                },
+                "policy_part_credit": {
+                    "title": "Policy: part as store credit ( [percent] )",
+                    "value": "[percent]% als tegoed"
+                },
+                "policy_hour": {
+                    "title": "Policy: one hour",
+                    "value": "1 uur"
+                },
+                "policy_hours": {
+                    "title": "Policy: hours ( [count] )",
+                    "value": "[count] uur"
+                },
+                "policy_day": {
+                    "title": "Policy: one day",
+                    "value": "1 dag"
+                },
+                "policy_days": {
+                    "title": "Policy: days ( [count] )",
+                    "value": "[count] dagen"
+                },
+                "policy_week": {
+                    "title": "Policy: one week",
+                    "value": "1 week"
+                },
+                "policy_weeks": {
+                    "title": "Policy: weeks ( [count] )",
+                    "value": "[count] weken"
+                },
+                "policy_later": {
+                    "title": "Policy: after the last refund step",
+                    "value": "Daarna kun je niet meer online annuleren."
+                },
+                "policy_no_cancel": {
+                    "title": "Policy: no online cancellation",
+                    "value": "Je kunt niet online annuleren."
+                },
+                "policy_move": {
+                    "title": "Policy: moving it ( [when] = '12 hours before' )",
+                    "value": "Verzetten naar een ander moment voor dezelfde prijs: tot [when]."
+                },
+                "policy_no_move": {
+                    "title": "Policy: no online moves",
+                    "value": "Je kunt niet online verzetten."
+                },
+                "allows_cancel_full": {
+                    "title": "Booking card: free cancellation ( [time] )",
+                    "value": "Gratis annuleren tot [time]"
+                },
+                "allows_cancel_part": {
+                    "title": "Booking card: cancel for part of the money ( [time], [percent] )",
+                    "value": "Annuleer tot [time] en krijg [percent]% terug"
+                },
+                "allows_cancel_credit": {
+                    "title": "Booking card: cancel for store credit ( [time], [percent] )",
+                    "value": "Annuleer tot [time] en krijg [percent]% als tegoed"
+                },
+                "allows_cancel_none": {
+                    "title": "Booking card: cancel with no money back ( [time] )",
+                    "value": "Annuleer tot [time], zonder terugbetaling"
+                },
+                "allows_move": {
+                    "title": "Booking card: move it ( [time] )",
+                    "value": "Verzetten kan tot [time]"
+                },
+                "allows_request": {
+                    "title": "Booking card: a request not paid for",
+                    "value": "Je kunt deze aanvraag annuleren tot het moment dat hij begint"
+                },
+                "allows_closed": {
+                    "title": "Booking card: nothing can be changed online now",
+                    "value": "Online wijzigen kan nu niet meer. Neem contact met ons op."
+                },
+                "action_move": {
+                    "title": "Booking card: button",
+                    "value": "Verzetten"
+                },
+                "action_cancel": {
+                    "title": "Booking card: button",
+                    "value": "Boeking annuleren"
+                },
+                "action_cancel_request": {
+                    "title": "Booking card: button for a request",
+                    "value": "Aanvraag annuleren"
+                },
+                "action_order": {
+                    "title": "Booking card: link to the order",
+                    "value": "Bestelling bekijken"
+                },
+                "action_close": {
+                    "title": "Booking card: close a panel",
+                    "value": "Sluiten"
+                },
+                "cancel_question": {
+                    "title": "Cancel: question",
+                    "value": "Deze boeking annuleren?"
+                },
+                "cancel_request_question": {
+                    "title": "Cancel: question for a request",
+                    "value": "Deze aanvraag annuleren?"
+                },
+                "cancel_back": {
+                    "title": "Cancel: the money back ( [amount] )",
+                    "value": "Je krijgt [amount] terug via de manier waarop je betaalde."
+                },
+                "cancel_back_credit": {
+                    "title": "Cancel: store credit ( [amount] )",
+                    "value": "Je krijgt [amount] tegoed, dat we je als code mailen."
+                },
+                "cancel_no_refund": {
+                    "title": "Cancel: past the refund time",
+                    "value": "De termijn voor terugbetaling is voorbij, dus er wordt niets terugbetaald."
+                },
+                "cancel_nothing_paid": {
+                    "title": "Cancel: nothing was paid",
+                    "value": "Er is nog niets betaald, dus er valt niets terug te betalen."
+                },
+                "cancel_yes": {
+                    "title": "Cancel: confirm",
+                    "value": "Ja, annuleren"
+                },
+                "cancel_keep": {
+                    "title": "Cancel: keep it",
+                    "value": "Behouden"
+                },
+                "cancel_done": {
+                    "title": "Cancel: done",
+                    "value": "Geannuleerd."
+                },
+                "cancel_done_back": {
+                    "title": "Cancel: done, refunded ( [amount] )",
+                    "value": "Geannuleerd. [amount] is onderweg terug naar je."
+                },
+                "cancel_done_due": {
+                    "title": "Cancel: done, the store refunds ( [amount] )",
+                    "value": "Geannuleerd. We betalen [amount] terug via de manier waarop je betaalde."
+                },
+                "cancel_done_credit": {
+                    "title": "Cancel: done, store credit ( [code], [amount] )",
+                    "value": "Geannuleerd. Je tegoedcode is [code], voor [amount]."
+                },
+                "change_failed": {
+                    "title": "Booking card: a change that didn’t work",
+                    "value": "Dat is niet gelukt. Probeer het opnieuw of neem contact met ons op."
+                },
+                "move_question": {
+                    "title": "Move: heading",
+                    "value": "Kies een nieuw moment"
+                },
+                "move_question_stay": {
+                    "title": "Move: heading for a stay",
+                    "value": "Kies een nieuwe incheckdatum"
+                },
+                "move_note": {
+                    "title": "Move: what stays the same",
+                    "value": "De prijs en wie er komt blijven hetzelfde."
+                },
+                "move_nights": {
+                    "title": "Move: a stay keeps its nights ( [count] )",
+                    "value": "Zelfde lengte: [count] nachten"
+                },
+                "move_yes": {
+                    "title": "Move: confirm",
+                    "value": "Naar dit moment verzetten"
+                },
+                "move_done": {
+                    "title": "Move: done ( [when] )",
+                    "value": "Verzet naar [when]."
+                },
+                "move_price": {
+                    "title": "Move: another price",
+                    "value": "Dat moment heeft een andere prijs. Neem contact met ons op om ernaar te verzetten."
+                },
+                "move_taken": {
+                    "title": "Move: no longer free",
+                    "value": "Dat moment is niet meer vrij. Kies een ander."
+                },
+                "move_none": {
+                    "title": "Move: a day with nothing open",
+                    "value": "Er is die dag niets vrij."
+                },
+                "move_next": {
+                    "title": "Move: the next open day ( [date] )",
+                    "value": "Eerstvolgende vrije dag: [date]"
+                },
+                "account_title": {
+                    "title": "My Account: the Bookings page and menu item",
+                    "value": "Boekingen"
+                },
+                "account_upcoming": {
+                    "title": "My Account: bookings to come",
+                    "value": "Aankomend"
+                },
+                "account_past": {
+                    "title": "My Account: bookings that are over",
+                    "value": "Afgelopen"
+                },
+                "account_none": {
+                    "title": "My Account: no bookings to come",
+                    "value": "Je hebt geen aankomende boekingen."
+                },
+                "account_none_past": {
+                    "title": "My Account: no past bookings",
+                    "value": "Nog geen afgelopen boekingen."
+                },
+                "account_paging": {
+                    "title": "My Account: the bookings' page links ( for screen readers )",
+                    "value": "Boekingspagina’s"
+                },
+                "email_intro_cancelled_you": {
+                    "title": "Booking email: cancelled by the customer",
+                    "value": "Je boeking hieronder is geannuleerd, zoals je vroeg."
+                },
+                "email_intro_cancelled_session": {
+                    "title": "Booking email: the store cancelled the session",
+                    "value": "Het spijt ons: we moesten de sessie hieronder annuleren."
+                },
+                "email_refund_back": {
+                    "title": "Booking email: refunded ( [amount] )",
+                    "value": "[amount] is onderweg terug via de manier waarop je betaalde."
+                },
+                "email_refund_due": {
+                    "title": "Booking email: the store refunds ( [amount] )",
+                    "value": "We betalen [amount] terug via de manier waarop je betaalde."
+                },
+                "email_refund_credit": {
+                    "title": "Booking email: store credit ( [amount], [code] )",
+                    "value": "Je tegoed: [amount]. Gebruik de code [code] bij het afrekenen."
+                },
+                "tickets_title": {
+                    "title": "Tickets: the heading of an order's tickets ( the email, the tickets page )",
+                    "value": "Je tickets"
+                },
+                "tickets_view": {
+                    "title": "Tickets: the link to an order's tickets page",
+                    "value": "Bekijk je tickets"
+                },
+                "tickets_pdf": {
+                    "title": "Tickets: the link to the tickets as a PDF",
+                    "value": "Downloaden als pdf"
+                },
+                "ticket_label": {
+                    "title": "Tickets: the word before a ticket's code",
+                    "value": "Ticket"
+                },
+                "ticket_admits": {
+                    "title": "Tickets: a booking's one ticket that lets several people in ( [count] )",
+                    "value": "Toegang voor [count]"
+                },
+                "ticket_show": {
+                    "title": "Tickets: what to do with a ticket",
+                    "value": "Laat deze code bij de ingang zien, op je telefoon of geprint."
+                },
+                "ticket_checked_in": {
+                    "title": "Tickets: a ticket already used ( [time] )",
+                    "value": "Ingecheckt om [time]"
+                },
+                "ticket_cancelled": {
+                    "title": "Tickets: the ticket of a cancelled booking",
+                    "value": "Deze boeking is geannuleerd, dus dit ticket geeft geen toegang meer."
+                },
+                "ticket_not_found": {
+                    "title": "Tickets: a ticket address that matches no ticket",
+                    "value": "We konden dit ticket niet vinden."
+                },
+                "question_required": {
+                    "title": "Guest Question Required Mark",
+                    "value": "( verplicht )"
+                },
+                "answers_needed": {
+                    "title": "Guest Answers Needed",
+                    "value": "Beantwoord de vragen voor elke gast."
+                },
+                "waiver_title": {
+                    "title": "Waiver Title",
+                    "value": "Vrijwaringsverklaring"
+                },
+                "waiver_sign": {
+                    "title": "Waiver Sign With Full Name",
+                    "value": "Typ de volledige naam om te ondertekenen"
+                },
+                "waiver_needed": {
+                    "title": "Waiver Signature Needed",
+                    "value": "Typ de volledige naam van elke gast om de vrijwaringsverklaring te ondertekenen."
+                },
+                "deposit_line": {
+                    "title": "Deposit Line",
+                    "value": "Betaal nu [now] en [later] vóór [date]."
+                },
+                "deposit_line_auto": {
+                    "title": "Deposit Line With Automatic Charge",
+                    "value": "Betaal nu [now]. De rest, [later], moet op [date] betaald zijn: betaal je met een kaart, dan wordt het die dag van die kaart afgeschreven."
+                },
+                "deposit_due": {
+                    "title": "Deposit Balance Due",
+                    "value": "[amount] moet vóór [date] worden betaald."
+                },
+                "deposit_due_auto": {
+                    "title": "Deposit Balance Charged Automatically",
+                    "value": "[amount] wordt op [date] van je kaart afgeschreven."
+                },
+                "deposit_order_total": {
+                    "title": "Deposit Order Total",
+                    "value": "Totaal van de bestelling"
+                },
+                "deposit_due_later": {
+                    "title": "Deposit Due Later",
+                    "value": "Later te betalen"
+                },
+                "deposit_due_today": {
+                    "title": "Deposit Due Today",
+                    "value": "Vandaag te betalen"
+                },
+                "deposit_pay_now": {
+                    "title": "Deposit Pay Now",
+                    "value": "Nu betalen"
+                },
+                "damage_note": {
+                    "title": "Damage Deposit Note",
+                    "value": "Inclusief een terugbetaalbare borg van [amount], die na je boeking wordt teruggegeven."
+                },
+                "damage_label": {
+                    "title": "Damage Deposit Label",
+                    "value": "Terugbetaalbare borg"
+                },
+                "policy_no_show": {
+                    "title": "Policy No Show Fee",
+                    "value": "Niet komen opdagen zonder te annuleren kost [fee]."
+                },
+                "policy_late_cancel": {
+                    "title": "Policy Late Cancellation Fee",
+                    "value": "Een late annulering kost [fee]."
+                },
+                "email_heading_balance": {
+                    "title": "Booking Email Heading Balance Due",
+                    "value": "De rest is verschuldigd"
+                },
+                "email_heading_charge_failed": {
+                    "title": "Booking Email Heading Charge Failed",
+                    "value": "Betaling nodig"
+                },
+                "email_heading_fee": {
+                    "title": "Booking Email Heading Fee",
+                    "value": "Een kost voor je boeking"
+                },
+                "email_heading_returned": {
+                    "title": "Booking Email Heading Deposit Returned",
+                    "value": "Je borg"
+                },
+                "email_subject_balance": {
+                    "title": "Booking Email Subject Balance Due",
+                    "value": "Betaling verschuldigd voor [title], [date]"
+                },
+                "email_subject_charge_failed": {
+                    "title": "Booking Email Subject Charge Failed",
+                    "value": "Betaling nodig voor [title], [date]"
+                },
+                "email_subject_fee": {
+                    "title": "Booking Email Subject Fee",
+                    "value": "Een kost voor [title], [date]"
+                },
+                "email_subject_returned": {
+                    "title": "Booking Email Subject Deposit Returned",
+                    "value": "Je borg voor [title]"
+                },
+                "email_intro_balance": {
+                    "title": "Booking Email Intro Balance Due",
+                    "value": "De rest van je boeking, [amount], moet vóór [date] worden betaald. Betaal met de knop hieronder."
+                },
+                "email_intro_balance_auto": {
+                    "title": "Booking Email Intro Balance Charged Automatically",
+                    "value": "De rest van je boeking, [amount], wordt op [date] afgeschreven van de kaart die je hebt gebruikt. Je hoeft niets te doen. Wil je eerst op een andere manier betalen, gebruik dan de knop hieronder."
+                },
+                "email_intro_charge_failed": {
+                    "title": "Booking Email Intro Charge Failed",
+                    "value": "We konden [amount] niet van je kaart afschrijven. Betaal alsjeblieft met de knop hieronder om je boeking te behouden."
+                },
+                "email_intro_fee_no_show": {
+                    "title": "Booking Email Intro No Show",
+                    "value": "We hebben je gemist bij je boeking."
+                },
+                "email_intro_fee_late": {
+                    "title": "Booking Email Intro Late Cancellation",
+                    "value": "Je boeking is te laat geannuleerd."
+                },
+                "email_fee_charged": {
+                    "title": "Booking Email Fee Charged",
+                    "value": "Zoals ons beleid bepaalt, is [amount] van je kaart afgeschreven."
+                },
+                "email_fee_pay": {
+                    "title": "Booking Email Fee To Pay",
+                    "value": "Zoals ons beleid bepaalt, geldt een vergoeding van [amount]. Betaal alsjeblieft met de knop hieronder."
+                },
+                "email_intro_returned": {
+                    "title": "Booking Email Intro Deposit Returned",
+                    "value": "Je terugbetaalbare borg van [amount] is onderweg naar je terug."
+                },
+                "email_intro_returned_part": {
+                    "title": "Booking Email Intro Deposit Part Returned",
+                    "value": "[amount] van je terugbetaalbare borg is onderweg naar je terug. We hebben [kept] ingehouden."
+                },
+                "email_intro_returned_none": {
+                    "title": "Booking Email Intro Deposit Kept",
+                    "value": "We hebben je terugbetaalbare borg van [kept] ingehouden."
+                },
+                "email_returned_reason": {
+                    "title": "Booking Email Deposit Reason",
+                    "value": "Reden: [reason]"
+                },
+                "email_intro_expired_deposit": {
+                    "title": "Booking Email Intro Expired Unpaid Rest",
+                    "value": "De rest van je boeking is niet vóór [date] betaald, dus hebben we deze geannuleerd."
+                },
+                "pass_title": {
+                    "title": "Pass Title",
+                    "value": "Je strippenkaarten"
+                },
+                "pass_left": {
+                    "title": "Pass Left",
+                    "value": "[left] van [total] over"
+                },
+                "pass_until": {
+                    "title": "Pass Until",
+                    "value": "Te gebruiken tot [date]"
+                },
+                "pass_no_end": {
+                    "title": "Pass No End",
+                    "value": "Geen einddatum"
+                },
+                "pass_any": {
+                    "title": "Pass Any",
+                    "value": "Voor elke boeking"
+                },
+                "pass_for": {
+                    "title": "Pass For",
+                    "value": "Voor [products]"
+                },
+                "pass_pending": {
+                    "title": "Pass Pending",
+                    "value": "Je strippenkaart is te gebruiken zodra je betaling is voltooid."
+                },
+                "pass_use": {
+                    "title": "Pass Use",
+                    "value": "Mijn strippenkaart gebruiken ( nog [left] )"
+                },
+                "pass_line": {
+                    "title": "Pass Line",
+                    "value": "Betaald met je strippenkaart"
+                },
+                "pass_paid": {
+                    "title": "Pass Paid",
+                    "value": "Betaald met je strippenkaart: [title], gebruikte strippen: [count]"
+                },
+                "member_line": {
+                    "title": "Member Line",
+                    "value": "Ledenprijs"
+                },
+                "member_free": {
+                    "title": "Member Free",
+                    "value": "Gratis met je [plan]-lidmaatschap"
+                },
+                "member_paid": {
+                    "title": "Member Paid",
+                    "value": "Ledenprijs met je [plan]-lidmaatschap"
+                },
+                "member_limit": {
+                    "title": "Member Limit",
+                    "value": "Je [plan]-lidmaatschap dekt [limit] boekingen per maand. Deze is tegen de gewone prijs."
+                },
+                "member_sign_in": {
+                    "title": "Member Sign In",
+                    "value": "Leden van [plan] betalen minder. Log in om je lidmaatschap te gebruiken."
+                },
+                "repeat_label": {
+                    "title": "Repeat Label",
+                    "value": "Herhalen"
+                },
+                "repeat_once": {
+                    "title": "Repeat Once",
+                    "value": "Eenmalig"
+                },
+                "repeat_every_week": {
+                    "title": "Repeat Every Week",
+                    "value": "Elke week"
+                },
+                "repeat_every_weeks": {
+                    "title": "Repeat Every Weeks",
+                    "value": "Elke [weeks] weken"
+                },
+                "repeat_times": {
+                    "title": "Repeat Times",
+                    "value": "Hoe vaak"
+                },
+                "repeat_dates": {
+                    "title": "Repeat Dates",
+                    "value": "[count] boekingen: [dates]"
+                },
+                "repeat_position": {
+                    "title": "Repeat Position",
+                    "value": "[every] · [index] van [count]"
+                },
+                "repeat_taken": {
+                    "title": "Repeat Taken",
+                    "value": "Niet vrij: [dates]. Kies minder keren of een ander tijdstip."
+                },
+                "cancel_scope_one": {
+                    "title": "Cancel Scope One",
+                    "value": "Alleen deze"
+                },
+                "cancel_scope_series": {
+                    "title": "Cancel Scope Series",
+                    "value": "Deze en de [count] daarna"
+                },
+                "resource_any": {
+                    "title": "Resource Any",
+                    "value": "Wie er vrij is"
+                },
+                "resource_group_1": {
+                    "title": "Resource Group 1",
+                    "value": "Met"
+                },
+                "resource_group_2": {
+                    "title": "Resource Group 2",
+                    "value": "Ook met"
+                },
+                "waitlist_join": {
+                    "title": "Waitlist Join",
+                    "value": "Op de wachtlijst"
+                },
+                "waitlist_full": {
+                    "title": "Waitlist Full",
+                    "value": "Vol · Op de wachtlijst"
+                },
+                "waitlist_for": {
+                    "title": "Waitlist For",
+                    "value": "Op de wachtlijst voor [when]"
+                },
+                "waitlist_email": {
+                    "title": "Waitlist Email",
+                    "value": "E-mail"
+                },
+                "waitlist_name": {
+                    "title": "Waitlist Name",
+                    "value": "Naam"
+                },
+                "waitlist_next_note": {
+                    "title": "Waitlist Next Note",
+                    "value": "Komt er een plek vrij, dan houden we die voor je vast en mailen we je een link om te boeken."
+                },
+                "waitlist_all_note": {
+                    "title": "Waitlist All Note",
+                    "value": "Komt er een plek vrij, dan mailen we iedereen op de wachtlijst. Wie het eerst boekt, krijgt hem."
+                },
+                "waitlist_joined": {
+                    "title": "Waitlist Joined",
+                    "value": "Je staat op de wachtlijst. We mailen je als er een plek vrijkomt."
+                },
+                "waitlist_already": {
+                    "title": "Waitlist Already",
+                    "value": "Je staat al op de wachtlijst voor dit tijdstip."
+                },
+                "waitlist_bookable": {
+                    "title": "Waitlist Bookable",
+                    "value": "Dit tijdstip heeft nu plekken. Kies het om te boeken."
+                },
+                "waitlist_closed": {
+                    "title": "Waitlist Closed",
+                    "value": "De wachtlijst voor dit tijdstip is gesloten."
+                },
+                "waitlist_left": {
+                    "title": "Waitlist Left",
+                    "value": "Je staat niet meer op de wachtlijst."
+                },
+                "waitlist_gone": {
+                    "title": "Waitlist Gone",
+                    "value": "Dit aanbod is verlopen, of de plek is al bezet."
+                },
+                "waitlist_email_needed": {
+                    "title": "Waitlist Email Needed",
+                    "value": "Vul je e-mailadres in."
+                },
+                "waitlist_not_now": {
+                    "title": "Waitlist Not Now",
+                    "value": "Niet nu"
+                },
+                "email_waitlist_joined_subject": {
+                    "title": "Email Waitlist Joined Subject",
+                    "value": "Je staat op de wachtlijst voor [title]"
+                },
+                "email_waitlist_joined_intro": {
+                    "title": "Email Waitlist Joined Intro",
+                    "value": "We mailen je als er een plek vrijkomt voor [when]."
+                },
+                "email_waitlist_offer_subject": {
+                    "title": "Email Waitlist Offer Subject",
+                    "value": "Er is een plek vrijgekomen voor [title]"
+                },
+                "email_waitlist_offer_intro": {
+                    "title": "Email Waitlist Offer Intro",
+                    "value": "Er is een plek vrijgekomen voor [when]. We houden hem voor je vast tot [until]."
+                },
+                "email_waitlist_open_intro": {
+                    "title": "Email Waitlist Open Intro",
+                    "value": "Er is een plek vrijgekomen voor [when]. Wie het eerst boekt, krijgt hem."
+                },
+                "email_waitlist_book": {
+                    "title": "Email Waitlist Book",
+                    "value": "Mijn plek boeken"
+                },
+                "email_waitlist_leave": {
+                    "title": "Email Waitlist Leave",
+                    "value": "Van de wachtlijst af"
+                }
+            }
+        },
+        "product_forms": {
+            "label": "Product forms",
+            "options": {
+                "edit_answers": {
+                    "title": "Cart line: change a product form's answers",
+                    "value": "Antwoorden bewerken"
+                },
+                "update_cart": {
+                    "title": "Product page button while answers are changed",
+                    "value": "Winkelwagen bijwerken"
+                },
+                "editing_notice": {
+                    "title": "Product page note while answers are changed",
+                    "value": "Je wijzigt je antwoorden voor dit artikel in je winkelwagen. De keuzes en het aantal blijven hetzelfde."
+                },
+                "back_to_cart": {
+                    "title": "Link back to the cart",
+                    "value": "Terug naar winkelwagen"
+                },
+                "line_gone": {
+                    "title": "The cart line being changed was removed",
+                    "value": "Dat artikel staat niet meer in je winkelwagen."
+                },
+                "answers_updated": {
+                    "title": "Cart note after the answers changed",
+                    "value": "Je antwoorden zijn bijgewerkt."
                 }
             }
         }

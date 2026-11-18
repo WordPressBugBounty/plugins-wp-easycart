@@ -97,7 +97,7 @@ if ( ! class_exists( 'wp_easycart_abilities_orders' ) ) :
 				return new WP_Error( 'wp_easycart_orders', __( 'The orders list is not available.', 'wp-easycart' ) );
 			}
 			$limit = isset( $in['limit'] ) ? max( 1, min( 50, (int) $in['limit'] ) ) : 20;
-			$where = wp_easycart_admin_order_table::unfulfilled_where();
+			$where = wp_easycart_admin_order_table::unfulfilled_where() . ( class_exists( 'wp_easycart_staff_locations' ) ? wp_easycart_staff_locations::sql( 'ec_order' ) : '' ); // 6.0.8: only the locations the person works at.
 			$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_order LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id ) WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- unfulfilled_where() is a fixed fragment.
 			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT ec_order.*, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id ) WHERE {$where} ORDER BY ec_order.order_date ASC LIMIT %d", $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- as above.
 			$ship  = array();

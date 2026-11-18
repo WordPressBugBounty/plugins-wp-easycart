@@ -129,6 +129,8 @@ $wpec_screen_data = array(
 		'pay_says_full'     => __( 'The order is paid in full and becomes %s.', 'wp-easycart' ),
 		/* translators: %s: amount. */
 		'pay_says_deposit'  => __( 'A deposit: the order keeps its status and still owes %s.', 'wp-easycart' ),
+		/* translators: 1: order status name, 2: amount. */
+		'pay_says_deposit_status' => __( 'A deposit: the order becomes %1$s and still owes %2$s.', 'wp-easycart' ),
 		/* translators: %s: amount. */
 		'pay_says_over'     => __( 'That’s %s more than the order owes, so it will show a refund due.', 'wp-easycart' ),
 		'pay_need_amount'   => __( 'Enter the amount received.', 'wp-easycart' ),
@@ -413,43 +415,55 @@ $wpec_screen_data = array(
 			<?php
 			/* One dialog for every order email. pro = WP EasyCart PRO fills its document sections, otherwise they show locked. */
 			$wpec_send_strings = array(
-				'order_id'          => (int) $this->order->order_id,
-				'nonce'             => wp_create_nonce( 'wp-easycart-ecv2-order-email-' . (int) $this->order->order_id ),
-				'pro'               => class_exists( 'wp_easycart_documents' ) && wp_easycart_documents::pro_enabled(),
-				'pro_badge'         => class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::badge_for( 'documents' ) : ( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : 'Pro' ),
-				'pro_update'        => class_exists( 'wp_easycart_admin_upsell' ) && 'is-update' === wp_easycart_admin_upsell::chip_state( wp_easycart_admin_upsell::badge_for( 'documents' ) ), /* 6.0.7: an Update chip keeps its own look */
-				'send_title'        => __( 'Send email', 'wp-easycart' ),
-				'kind_label'        => __( 'Email', 'wp-easycart' ),
-				'kind_receipt'      => __( 'Order receipt', 'wp-easycart' ),
-				'kind_shipped'      => __( 'Order shipped', 'wp-easycart' ),
-				'kind_packing_slip' => __( 'Packing slip', 'wp-easycart' ),
-				'receipt_button'    => __( 'Send receipt', 'wp-easycart' ),
-				'shipped_button'    => __( 'Send shipped email', 'wp-easycart' ),
-				'more_title'        => __( 'Attachments, content and items', 'wp-easycart' ),
-				'more_desc'         => __( 'Attach the packing slip as a PDF, leave prices off for this send, or list only the items in this box.', 'wp-easycart' ),
-				'preview'           => __( 'Preview', 'wp-easycart' ),
-				'preview_failed'    => __( 'The preview could not be loaded for this order.', 'wp-easycart' ),
-				'to'                => __( 'To', 'wp-easycart' ),
-				'cc'                => __( 'Cc', 'wp-easycart' ),
-				'bcc'               => __( 'Bcc', 'wp-easycart' ),
-				'optional'          => __( 'optional', 'wp-easycart' ),
-				'hint'              => __( 'Separate several addresses with commas.', 'wp-easycart' ),
-				'desc_receipt'      => __( 'The order confirmation with the receipt', 'wp-easycart' ),
-				'desc_shipped'      => __( 'Tracking and what was shipped', 'wp-easycart' ),
-				'desc_packing_slip' => __( 'The packing slip for this order', 'wp-easycart' ),
-				'desc_invoice'      => __( 'The invoice, with a way to pay when something is due', 'wp-easycart' ),
-				'desc_gift_receipt' => __( 'A receipt without prices, for the gift recipient', 'wp-easycart' ),
-				'desc_message'      => __( 'A message you write, with documents attached if you like', 'wp-easycart' ),
-				'choose_email'      => __( 'Choose the email to send', 'wp-easycart' ),
-				'edit'              => __( 'Edit', 'wp-easycart' ),
-				'add_cc'            => __( 'Cc', 'wp-easycart' ),
-				'add_bcc'           => __( 'Bcc', 'wp-easycart' ),
-				'no_address'        => __( 'Add an email address', 'wp-easycart' ),
-				'cancel'            => __( 'Cancel', 'wp-easycart' ),
-				'sending'           => __( 'Sending…', 'wp-easycart' ),
-				'need_to'           => __( 'Enter at least one email address to send to.', 'wp-easycart' ),
-				'failed'            => __( 'The email could not be sent.', 'wp-easycart' ),
-				'close'             => __( 'Close', 'wp-easycart' ),
+				'order_id'                 => (int) $this->order->order_id,
+				'nonce'                    => wp_create_nonce( 'wp-easycart-ecv2-order-email-' . (int) $this->order->order_id ),
+				'pro'                      => class_exists( 'wp_easycart_documents' ) && wp_easycart_documents::pro_enabled(),
+				'pro_badge'                => class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::badge_for( 'documents' ) : ( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : 'Pro' ),
+				'pro_update'               => class_exists( 'wp_easycart_admin_upsell' ) && 'is-update' === wp_easycart_admin_upsell::chip_state( wp_easycart_admin_upsell::badge_for( 'documents' ) ), /* 6.0.7: an Update chip keeps its own look */
+				'send_title'               => __( 'Send email', 'wp-easycart' ),
+				'kind_label'               => __( 'Email', 'wp-easycart' ),
+				'kind_receipt'             => __( 'Order receipt', 'wp-easycart' ),
+				'kind_shipped'             => __( 'Order shipped', 'wp-easycart' ),
+				'kind_packing_slip'        => __( 'Packing slip', 'wp-easycart' ),
+				'receipt_button'           => __( 'Send receipt', 'wp-easycart' ),
+				'shipped_button'           => __( 'Send shipped email', 'wp-easycart' ),
+				'more_title'               => __( 'Attachments, content and items', 'wp-easycart' ),
+				'more_desc'                => __( 'Attach the packing slip as a PDF, leave prices off for this send, or list only the items in this box.', 'wp-easycart' ),
+				'preview'                  => __( 'Preview', 'wp-easycart' ),
+				'preview_failed'           => __( 'The preview could not be loaded for this order.', 'wp-easycart' ),
+				'to'                       => __( 'To', 'wp-easycart' ),
+				'cc'                       => __( 'Cc', 'wp-easycart' ),
+				'bcc'                      => __( 'Bcc', 'wp-easycart' ),
+				'optional'                 => __( 'optional', 'wp-easycart' ),
+				'hint'                     => __( 'Separate several addresses with commas.', 'wp-easycart' ),
+				'desc_receipt'             => __( 'The order confirmation with the receipt', 'wp-easycart' ),
+				'desc_shipped'             => __( 'Tracking and what was shipped', 'wp-easycart' ),
+				'desc_packing_slip'        => __( 'The packing slip for this order', 'wp-easycart' ),
+				'desc_invoice'             => __( 'The invoice, with a way to pay when something is due', 'wp-easycart' ),
+				'desc_gift_receipt'        => __( 'A receipt without prices, for the gift recipient', 'wp-easycart' ),
+				'desc_message'             => __( 'A message you write, with documents attached if you like', 'wp-easycart' ),
+				'choose_email'             => __( 'Choose the email to send', 'wp-easycart' ),
+				'edit'                     => __( 'Edit', 'wp-easycart' ),
+				'add_cc'                   => __( 'Cc', 'wp-easycart' ),
+				'add_bcc'                  => __( 'Bcc', 'wp-easycart' ),
+				'no_address'               => __( 'Add an email address', 'wp-easycart' ),
+				'cancel'                   => __( 'Cancel', 'wp-easycart' ),
+				'sending'                  => __( 'Sending…', 'wp-easycart' ),
+				'need_to'                  => __( 'Enter at least one email address to send to.', 'wp-easycart' ),
+				'failed'                   => __( 'The email could not be sent.', 'wp-easycart' ),
+				'close'                    => __( 'Close', 'wp-easycart' ),
+				/* 6.0.8: Send Email › Refund, once the order has a refund ( wp_easycart_refund_email::choices() ). */
+				'refunds'                  => class_exists( 'wp_easycart_refund_email' ) && method_exists( 'wp_easycart_refund_email', 'choices' ) ? wp_easycart_refund_email::choices( (int) $this->order->order_id ) : array(),
+				'kind_refund'              => __( 'Refund', 'wp-easycart' ),
+				'desc_refund'              => __( 'What a refund covered and where the money went', 'wp-easycart' ),
+				'refund_button'            => __( 'Send refund email', 'wp-easycart' ),
+				'refund_sent'              => __( 'Refund email sent.', 'wp-easycart' ),
+				'refund_which'             => __( 'Which refund', 'wp-easycart' ),
+				'refund_note'              => __( 'Note to the customer', 'wp-easycart' ),
+				'refund_note_ph'           => __( 'Optional. Shown in the email as a note from you.', 'wp-easycart' ),
+				/* 6.0.8: WP EasyCart PRO's return instructions ( locked on Free ). */
+				'kind_return_instructions' => __( 'Return instructions', 'wp-easycart' ),
+				'desc_return_instructions' => __( 'How to send items back, from your return policy', 'wp-easycart' ),
 			);
 			?>
 			<script type="application/json" id="ecodv2_email_i18n"><?php echo wp_json_encode( $wpec_send_strings, JSON_HEX_TAG | JSON_HEX_AMP ); ?></script>
@@ -1386,22 +1400,7 @@ $wpec_screen_data = array(
 								<option value="<?php echo esc_attr( date( 'H:i', strtotime( date( 'Y-m-d ' . $hour . ':00' ) ) ) ); ?>"<?php if ( date( 'H:i', strtotime( date( 'Y-m-d ' . $hour . ':00' ) ) ) == $selected_pickup_date_time ) { ?> selected="selected"<?php } ?>><?php echo esc_html( date( get_option( 'time_format' ), strtotime( date( 'Y-m-d ' . $hour . ':00' ) ) ) ); ?> - <?php echo esc_html( date( get_option( 'time_format' ), strtotime( date( 'Y-m-d ' . $hour . ':00' ) . ' + 1 hour' ) ) ); ?></option>
 								<?php } ?>
 							</select>
-							<?php
-							if ( get_option( 'ec_option_pickup_enable_locations' ) ) {
-								$locations = $wpdb->get_results( 'SELECT * FROM ec_location ORDER BY location_label ASC' );
-								if ( is_array( $locations ) && count( $locations ) > 0 ) {
-									?>
-							<label class="screen-reader-text" for="ec_order_location_id"><?php esc_html_e( 'Pickup location', 'wp-easycart' ); ?></label>
-							<select class="select2" name="ec_order_location_id" id="ec_order_location_id">
-								<option value="0"><?php echo esc_html__( 'Choose Pickup Location', 'wp-easycart' ); ?></option>
-									<?php foreach ( $locations as $location ) { ?>
-								<option value="<?php echo esc_attr( $location->location_id ); ?>"<?php selected( $location->location_id, $this->order->location_id ); ?>><?php echo esc_html( $location->location_label ); ?></option>
-									<?php } ?>
-							</select>
-									<?php
-								}
-							}
-							?>
+							<?php /* 6.0.8: the pickup location is its own row below, for every order the customer collects. */ ?>
 						</div>
 						<?php } ?>
 						<?php if ( $this->order->includes_restaurant_type ) { ?>
@@ -1433,8 +1432,40 @@ $wpec_screen_data = array(
 									<?php } ?>
 								<?php } ?>
 							</select>
+							<?php if ( ! empty( $this->order->pickup_asap ) ) { /* 6.0.8: the customer asked for it as soon as possible; the time is the one promised */ ?>
+							<span class="ecodv2-chip ecodv2-pickup-asap"><?php echo esc_html( wp_strip_all_tags( wp_easycart_language()->get_text( 'cart_onepage', 'pickup_asap' ) ) ); ?></span>
+							<?php } ?>
 						</div>
 						<?php } ?>
+						<?php
+						/* 6.0.8 ( the restaurant orders plan's 0b ): where the customer collects a restaurant, preorder or Local Pickup order. Staff
+						   change it here at once ( ecv2_order_screen_location, an activity log entry ); before, only a preorder order had the list,
+						   and only WP EasyCart PRO saved it. A location closed for pickups stays a choice and says so. */
+						$ecodv2_pickup_kind = class_exists( 'wp_easycart_order_pickup' ) ? wp_easycart_order_pickup::kind( $this->order ) : '';
+						$ecodv2_locations   = ( '' !== $ecodv2_pickup_kind && get_option( 'ec_option_pickup_enable_locations' ) ) ? $wpdb->get_results( 'SELECT * FROM ec_location ORDER BY location_label ASC' ) : array();
+						if ( $ecodv2_locations ) {
+							$ecodv2_location = wp_easycart_order_pickup::location( $this->order );
+							?>
+						<div class="ecodv2-pickup ecodv2-pickup-location" id="ecodv2_pickup_location_wrap">
+							<label class="ecodv2-eyebrow" for="ecodv2_pickup_location"><?php esc_html_e( 'Pickup location', 'wp-easycart' ); ?></label>
+							<select id="ecodv2_pickup_location" data-saved="<?php echo (int) $this->order->location_id; ?>">
+								<?php if ( ! class_exists( 'wp_easycart_staff_locations' ) || ! wp_easycart_staff_locations::limited() ) { /* 6.0.8: someone who works at some locations chooses one of them */ ?>
+								<option value="0"><?php esc_html_e( 'No location chosen', 'wp-easycart' ); ?></option>
+								<?php } ?>
+								<?php foreach ( $ecodv2_locations as $ecodv2_loc ) { ?>
+									<?php
+									if ( class_exists( 'wp_easycart_staff_locations' ) && ! wp_easycart_staff_locations::can_see_location( (int) $ecodv2_loc->location_id ) ) {
+										continue;
+									}
+									?>
+								<option value="<?php echo (int) $ecodv2_loc->location_id; ?>"<?php selected( (int) $ecodv2_loc->location_id, (int) $this->order->location_id ); ?>><?php echo esc_html( $ecodv2_loc->location_label . ( wp_easycart_locations::is_open( $ecodv2_loc ) ? '' : ' ' . __( '( closed for pickups )', 'wp-easycart' ) ) ); ?></option>
+								<?php } ?>
+							</select>
+							<span class="ecodv2-pickup-location-address" id="ecodv2_pickup_location_address"><?php echo esc_html( $ecodv2_location ? wp_easycart_order_pickup::address_text( $ecodv2_location ) : '' ); ?></span>
+						</div>
+							<?php
+						}
+						?>
 						<?php if ( $this->order->includes_preorder_items || $this->order->includes_restaurant_type ) { ?>
 						<script>
 							jQuery( '.ec_admin_datepicker' ).datepicker( {

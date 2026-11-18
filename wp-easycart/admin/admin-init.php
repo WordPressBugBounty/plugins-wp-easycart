@@ -77,11 +77,15 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_orders.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_packages.php' ); /* 6.0.2: Settings › Shipping › Boxes and the order screen's Packages */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_shipping_receipts.php' ); /* 6.0.6: shipping receipts on the order screen */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_order_screen.php' ); /* 6.0.2: the order screen's helpers and actions */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_order_board.php' ); /* 6.0.8: Orders › Order board ( the menu link, its styles, the locked preview ) */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_staff_locations.php' ); /* 6.0.8: Works at on profiles, the Kitchen staff role, the location gate */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_policy_drafts.php' ); /* 6.0.7: terms, privacy and returns drafted from the store's answers ( D22 ) */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_withdrawals.php' ); /* 6.0.4: the EU withdrawal button's settings, order notice, orders list tile and product switch */
 include_once( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_direct_affirm.php' ); /* 6.0.6: direct Affirm retired: the notice for a store that had it on */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_cart_fit.php' ); /* 6.0.5: Settings › Design's Fit the cart to your theme's content area: the measurement and the recommendation */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_page_access.php' ); /* 6.0.5: Limit Access: the editor box, Users › Limit Access, the Access column */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_features.php' ); /* 6.0.8: features a store turns on ( bookings ), the Settings home's More features */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_bookings.php' ); /* 6.0.8: EasyCart › Bookings ( WP EasyCart PRO draws it ), the order screen's Booking card */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_search.php' ); /* 6.0.5: one admin search: pages, settings, help, orders, products, customers */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_payments.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_preloader.php' );
@@ -119,7 +123,12 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_import.php' ); /* 6
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_online_docs.php' ); 
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_abandon_cart.php' ); 
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_store_status.php' ); 
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_store_links.php' ); /* 6.0.8: Diagnostics › Store links */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_photos.php' ); /* 6.0.8: Diagnostics › Product photos */
+wp_easycart_admin_product_photos::init();
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_photo_check.php' ); /* 6.0.8: photo checks where products are edited, the products list's Photos panel */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_registration.php' ); 
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_trial_ended.php' ); /* 6.0.8: the ended Pro trial's window */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_coupons.php' ); 
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_promotions.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_offers.php' );

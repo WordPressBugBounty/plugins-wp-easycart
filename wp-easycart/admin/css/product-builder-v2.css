@@ -91,6 +91,11 @@
 .ecpb-note.is-gap { background:#fff; border-style:dashed; color:var(--ecv2-g600); }
 .ecpb-note.is-lock { background:#faf5ff; border-color:#e9d5ff; color:#4c1d95; }
 .ecpb-note.is-lock > span:not(.ecpb-chip-plan) { flex:1 1 200px; }
+/* 6.0.8: the bookings switch: a booking kind on a store that takes no bookings offers Turn on bookings. */
+.ecpb-note.is-book { background:#eff6ff; border-color:#bfdbfe; color:#1e3a8a; }
+.ecpb-note.is-book > span:not(.ecpb-book-ico):not(.ecpb-book-err):not(.ecpb-muted) { flex:1 1 220px; }
+.ecpb-book-ico { display:inline-flex; color:#1d4ed8; }
+.ecpb-book-err { flex-basis:100%; color:#b91c1c; font-weight:600; }
 
 /* versions */
 .ecpb-opt { padding:10px 12px; border:1px solid var(--ecv2-g200); border-radius:8px; display:flex; flex-direction:column; gap:8px; }

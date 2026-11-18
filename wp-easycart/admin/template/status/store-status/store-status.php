@@ -720,6 +720,11 @@ ob_start();
 			wp_easycart_admin_setup::store_status_rows();
 		}
 
+		/* 6.0.8: bookings run on time ( WP-Cron for reminders, the store's clock ), once the store takes bookings. */
+		if ( class_exists( 'wp_easycart_admin_setup_bookings' ) ) {
+			wp_easycart_admin_setup_bookings::store_status_rows();
+		}
+
 		/* 6.0.4: Stripe test-mode customers, and a test mode chosen without test keys. */
 		if ( class_exists( 'wp_easycart_stripe_mode' ) ) {
 			wp_easycart_stripe_mode::store_status_rows();
@@ -728,6 +733,11 @@ ob_start();
 		/* 6.0.4: the EU withdrawal button ( Settings › Checkout › Withdrawal button ). */
 		if ( class_exists( 'wp_easycart_admin_withdrawals' ) ) {
 			wp_easycart_admin_withdrawals::store_status_rows();
+		}
+
+		/* 6.0.8: pickup orders nobody accepted in time on the order board ( D9 ). */
+		if ( class_exists( 'wp_easycart_admin_order_board' ) ) {
+			wp_easycart_admin_order_board::store_status_rows();
 		}
 
 		/* 6.0.2: checkout protection ( card testing ). */
@@ -761,6 +771,30 @@ ob_start();
 		////////////////////////////
 		?>
 
+		<?php if ( class_exists( 'wp_easycart_admin_store_links' ) ) { /* 6.0.8 */ ?>
+		<div class="ec_status_success">
+			<div class="dashicons-before dashicons-yes"></div>
+			<span class="ec_status_label"><?php esc_html_e( 'A product, category or brand page says Page not found?', 'wp-easycart' ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-easycart-status&subpage=store-links' ) ); ?>"><?php esc_html_e( 'Store links finds why and fixes it', 'wp-easycart' ); ?></a></span>
+		</div>
+		<?php } ?>
+		<?php
+		if ( class_exists( 'wp_easycart_admin_product_photos' ) ) { /* 6.0.8 */
+			$wpeasycart_ph_tab = wp_easycart_admin_product_photos::tab_count();
+			?>
+		<div class="<?php echo $wpeasycart_ph_tab['count'] ? 'ec_status_warning' : 'ec_status_success'; ?>">
+			<div class="dashicons-before <?php echo $wpeasycart_ph_tab['count'] ? 'dashicons-warning' : 'dashicons-yes'; ?>"></div>
+			<span class="ec_status_label">
+			<?php
+			if ( $wpeasycart_ph_tab['count'] ) {
+				/* translators: %s: number of photos */
+				echo esc_html( sprintf( _n( '%s product photo needs you ( broken, small, very large or not in the media library ).', '%s product photos need you ( broken, small, very large or not in the media library ).', $wpeasycart_ph_tab['count'], 'wp-easycart' ), number_format_i18n( $wpeasycart_ph_tab['count'] ) ) );
+			} else {
+				esc_html_e( 'Product photos blurry, slow or out of line on your store page?', 'wp-easycart' );
+			}
+			?>
+			<a href="<?php echo esc_url( wp_easycart_admin_product_photos::url() ); ?>"><?php esc_html_e( 'Product photos checks each one and fixes it', 'wp-easycart' ); ?></a></span>
+		</div>
+		<?php } ?>
 		<div class="ec_status_success">
 			<div class="dashicons-before dashicons-yes"></div>
 			<span class="ec_status_label"><?php esc_attr_e( 'If you are having problems with store links', 'wp-easycart' ); ?>,
@@ -860,6 +894,10 @@ $ecds_ok   = ( 0 === $ecds_fail );
 			<button type="button" class="ecv2-btn ecv2-btn-sm" id="ecds_toggle_passed" onclick="ecds_toggle_passed();"><?php esc_html_e( 'Show passed checks', 'wp-easycart' ); ?></button>
 		</div>
 	</div>
+
+	<?php if ( class_exists( 'wp_easycart_admin_store_links' ) ) { wp_easycart_admin_store_links::print_tabs( 'store-status' ); } /* 6.0.8 */ ?>
+	<?php if ( class_exists( 'wp_easycart_admin_store_links' ) && method_exists( 'wp_easycart_admin_store_links', 'print_checks_callout' ) ) { wp_easycart_admin_store_links::print_checks_callout(); } /* 6.0.8: what Store links found, so its tab isn't missed */ ?>
+	<?php if ( class_exists( 'wp_easycart_admin_product_photos' ) ) { wp_easycart_admin_product_photos::print_checks_callout(); } /* 6.0.8: what the photo check found */ ?>
 
 	<div class="ecds-summary <?php echo $ecds_ok ? ( $ecds_warn ? 'is-warn' : 'is-ok' ) : 'is-bad'; ?>">
 		<span class="ecds-summary-icon"><span class="dashicons <?php echo $ecds_ok ? ( $ecds_warn ? 'dashicons-warning' : 'dashicons-yes' ) : 'dashicons-no'; ?>"></span></span>

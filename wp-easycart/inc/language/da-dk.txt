@@ -972,6 +972,74 @@
 				"product_unavailable_all_locations":{
 					"title":"Unavailable at all locations",
 					"value":"Dette produkt er i øjeblikket ikke tilgængeligt på alle lokationer."
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"[location] har ikke [items]."
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"Fjern dem, og afhent hos [location]"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"Behold min kurv"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"Åben · klar om ca. [minutes] min."
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"Travlt · klar om ca. [minutes] min."
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"Bestilling sat på pause til [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"Bestilling sat på pause til [time] · bestil til senere"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"Åben · ingen afhentningstider tilbage i dag"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"Udsolgt i [location]"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"Udsolgt i dag"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"Udsolgt"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"Åbner [when]"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"Lukket"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"Bestil her"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"Det sted tager ikke imod afhentninger lige nu. Vælg et andet."
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"Intet afhentningssted har alle varerne i din kurv."
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"Ingen afhentningssteder er åbne lige nu."
 				}
             }
         },
@@ -2989,9 +3057,49 @@
 					"title": "Restaurant Closed, Order Now For Later",
 					"value": "Du kan bestille nu og hente, når vi åbner."
 				},
+				"restaurant_paused": {
+					"title": "Restaurant Ordering Paused Until ( [time] )",
+					"value": "Bestilling er sat på pause til [time]."
+				},
+				"restaurant_paused_later": {
+					"title": "Restaurant Ordering Paused, Order For Later",
+					"value": "Du kan stadig bestille til et senere afhentningstidspunkt."
+				},
+				"restaurant_full": {
+					"title": "Restaurant Pickup Times Full For Today",
+					"value": "Vi kan ikke tage imod flere afhentningsordrer i dag."
+				},
+				"restaurant_slot_full": {
+					"title": "Restaurant Pickup Time Just Filled Up",
+					"value": "Det afhentningstidspunkt er lige blevet fyldt op. Vælg venligst et andet tidspunkt."
+				},
+				"pickup_time_full": {
+					"title": "Pickup Time Full ( [time] )",
+					"value": "[time] ( fuldt booket )"
+				},
+				"pickup_asap_about": {
+					"title": "Pickup ASAP About ( [time] )",
+					"value": "( ca. kl. [time] )"
+				},
 				"restaurant_pickup_opening": {
 					"title": "Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value": "Så snart vi åbner ( [when] )"
+				},
+				"pickup_location_at": {
+					"title": "Cart, Pickup At The One Location ( [location] )",
+					"value": "Afhentning hos [location]"
+				},
+				"pickup_ready_about": {
+					"title": "Cart, Restaurant Order Ready About ( [time] )",
+					"value": "Klar ca. [time]"
+				},
+				"pickup_location_confirm": {
+					"title": "Cart, Confirm The Pickup Location ( [location] )",
+					"value": "Afhenter du i [location]?"
+				},
+				"pickup_location_confirm_yes": {
+					"title": "Cart, Confirm The Pickup Location Button ( [location] )",
+					"value": "Ja, [location]"
 				}
             }
         },
@@ -5133,6 +5241,14 @@
         "ec_errors": {
             "label": "Store Error Text",
             "options": {
+                "product_form_unavailable": {
+                    "title": "Product Form, Product Cannot Be Ordered",
+                    "value": "Dette produkt kan ikke bestilles lige nu."
+                },
+                "add_to_cart_refused": {
+                    "title": "Add to Cart, Refused",
+                    "value": "Produktet kunne ikke lægges i kurven. Tjek dine valg."
+                },
                 "login_failed": {
                     "title": "Account, User Login Failed",
                     "value": "Det angivne brugernavn og password er ukorrekt."
@@ -5352,6 +5468,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"Denne download er ikke tilgængelig. Downloads åbner, når en ordre er betalt, og lukker, hvis den refunderes eller annulleres."
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"Vælg, hvor du vil afhente din ordre."
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"[location] har ikke [items]. Vælg et andet afhentningssted, eller fjern dem fra din kurv."
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"[location] tager ikke imod afhentninger lige nu. Vælg et andet afhentningssted."
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"Intet afhentningssted har alle varerne i din kurv. Fjern nogle varer, og vælg derefter et sted."
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"Udsolgt i [location]: [items]. Fjern dem fra din kurv, eller vælg et andet afhentningssted."
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"Udsolgt: [items]. Fjern dem fra din kurv for at afgive din ordre."
 				}
             }
         },
@@ -5919,6 +6059,322 @@
                 "gift_returns_note_no_number": {
                     "title": "Gift Receipt Exchanges Note ( no order number )",
                     "value": "Vil du bytte noget? Kontakt os, så hjælper vi dig med at finde din gave."
+                },
+                "refund_email_subject_full": {
+                    "title": "Refund Email: Subject, Full Refund ( [order_id] )",
+                    "value": "Din refusion for ordre [order_id]"
+                },
+                "refund_email_subject_partial": {
+                    "title": "Refund Email: Subject, Partial Refund ( [order_id] )",
+                    "value": "En delvis refusion for ordre [order_id]"
+                },
+                "refund_email_heading_full": {
+                    "title": "Refund Email: Heading, Full Refund",
+                    "value": "Vi har refunderet din ordre"
+                },
+                "refund_email_heading_partial": {
+                    "title": "Refund Email: Heading, Partial Refund",
+                    "value": "Vi har refunderet en del af din ordre"
+                },
+                "refund_email_intro": {
+                    "title": "Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+                    "value": "Hej [name], her er oplysningerne om din refusion for ordre [order_id]."
+                },
+                "refund_email_intro_no_name": {
+                    "title": "Refund Email: First Line Without a Name ( [order_id] )",
+                    "value": "Her er oplysningerne om din refusion for ordre [order_id]."
+                },
+                "refund_to_card": {
+                    "title": "Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+                    "value": "Tilbage til dit kort [card]"
+                },
+                "refund_to_payment": {
+                    "title": "Refund Email: Back to How They Paid",
+                    "value": "Tilbage til den betalingsmåde, du brugte"
+                },
+                "refund_to_paypal": {
+                    "title": "Refund Email: Back to PayPal",
+                    "value": "Tilbage til din PayPal-konto"
+                },
+                "refund_to_giftcard": {
+                    "title": "Refund Email: Back on a Gift Card",
+                    "value": "Tilbage på dit gavekort"
+                },
+                "refund_time_card": {
+                    "title": "Refund Email: When a Card Refund Shows",
+                    "value": "Det vises normalt inden for 5–10 hverdage, afhængigt af din bank."
+                },
+                "refund_time_paypal": {
+                    "title": "Refund Email: When a PayPal Refund Shows",
+                    "value": "PayPal viser det normalt inden for få dage."
+                },
+                "refund_time_giftcard": {
+                    "title": "Refund Email: Gift Card Ready",
+                    "value": "Du kan bruge det igen med det samme."
+                },
+                "refund_items_title": {
+                    "title": "Refund Email: What Was Refunded ( heading )",
+                    "value": "Hvad der er refunderet"
+                },
+                "refund_line_items": {
+                    "title": "Refund Email: Items ( total row )",
+                    "value": "Varer"
+                },
+                "refund_line_shipping": {
+                    "title": "Refund Email: Shipping ( total row )",
+                    "value": "Forsendelse"
+                },
+                "refund_line_tax": {
+                    "title": "Refund Email: Tax ( total row )",
+                    "value": "Skat"
+                },
+                "refund_line_fees": {
+                    "title": "Refund Email: Fees ( total row )",
+                    "value": "Gebyrer"
+                },
+                "refund_total_label": {
+                    "title": "Refund Email: Refund Total",
+                    "value": "Refusion i alt"
+                },
+                "refund_so_far": {
+                    "title": "Refund Email: Refunded on the Order So Far ( [amount] )",
+                    "value": "Refunderet på denne ordre indtil nu: [amount]"
+                },
+                "refund_reason_label": {
+                    "title": "Refund Email: Reason",
+                    "value": "Årsag"
+                },
+                "refund_note_title": {
+                    "title": "Refund Email: The Store's Note ( heading; [store] the store name )",
+                    "value": "En besked fra [store]"
+                },
+                "refund_returns_days": {
+                    "title": "Refund Email: Returns Line, Return Window ( [days] )",
+                    "value": "Vil du returnere noget andet? Du har [days] dage fra levering."
+                },
+                "refund_returns_any": {
+                    "title": "Refund Email: Returns Line, Any Time",
+                    "value": "Vil du returnere noget andet? Du kan sende varer retur når som helst."
+                },
+                "refund_returns_link": {
+                    "title": "Refund Email: Return Policy Link",
+                    "value": "Vores returpolitik"
+                },
+                "refund_view_order": {
+                    "title": "Refund Email: View Order Button",
+                    "value": "Se din ordre"
+                },
+                "refund_closing": {
+                    "title": "Refund Email: Closing Line",
+                    "value": "Har du spørgsmål til denne refusion? Svar på denne e-mail, så hjælper vi dig."
+                },
+                "refund_order_title": {
+                    "title": "Refund Email: Your Order ( heading above the whole order )",
+                    "value": "Din ordre"
+                },
+                "return_email_subject": {
+                    "title": "Return Instructions: Subject ( [order_id] )",
+                    "value": "Sådan returnerer du varer fra ordre [order_id]"
+                },
+                "return_heading": {
+                    "title": "Return Instructions: Heading",
+                    "value": "Sådan returnerer du dine varer"
+                },
+                "return_intro": {
+                    "title": "Return Instructions: Intro ( [name], [order_id] )",
+                    "value": "Hej [name], sådan sender du varer fra ordre [order_id] tilbage til os."
+                },
+                "return_intro_no_name": {
+                    "title": "Return Instructions: Intro Without a Name ( [order_id] )",
+                    "value": "Sådan sender du varer fra ordre [order_id] tilbage til os."
+                },
+                "return_by_label": {
+                    "title": "Return Instructions: Send It Back By",
+                    "value": "Send det retur senest"
+                },
+                "return_window_days": {
+                    "title": "Return Instructions: Return Window ( [days] )",
+                    "value": "Inden for [days] dage efter levering"
+                },
+                "return_window_any": {
+                    "title": "Return Instructions: Any Time",
+                    "value": "Når som helst"
+                },
+                "return_items_title": {
+                    "title": "Return Instructions: Items to Send Back",
+                    "value": "Varer, der skal sendes retur"
+                },
+                "return_how_title": {
+                    "title": "Return Instructions: How to Send It Back",
+                    "value": "Sådan sender du det retur"
+                },
+                "return_how_mail": {
+                    "title": "Return Instructions: By Mail",
+                    "value": "Pak varerne godt ind, læg en seddel med dit ordrenummer i pakken, og send den til adressen nedenfor."
+                },
+                "return_how_store": {
+                    "title": "Return Instructions: In Store",
+                    "value": "Tag varerne og dit ordrenummer med i vores butik."
+                },
+                "return_address_title": {
+                    "title": "Return Instructions: Return Address",
+                    "value": "Returadresse"
+                },
+                "return_fees_free": {
+                    "title": "Return Instructions: Free Return Shipping",
+                    "value": "Returforsendelsen er gratis."
+                },
+                "return_fees_customer": {
+                    "title": "Return Instructions: Customer Pays Return Shipping",
+                    "value": "Du betaler selv for returforsendelsen."
+                },
+                "return_fees_flat": {
+                    "title": "Return Instructions: Return Fee ( [amount] )",
+                    "value": "Et returgebyr på [amount] trækkes fra din refusion."
+                },
+                "return_outcome_title": {
+                    "title": "Return Instructions: What You Get Back",
+                    "value": "Det får du tilbage"
+                },
+                "return_outcome_full": {
+                    "title": "Return Instructions: Full Refund",
+                    "value": "En refusion til den betalingsmåde, du brugte, når varerne er kommet frem."
+                },
+                "return_outcome_exchange": {
+                    "title": "Return Instructions: Exchange",
+                    "value": "Et bytte til en anden størrelse eller vare."
+                },
+                "return_outcome_credit": {
+                    "title": "Return Instructions: Store Credit",
+                    "value": "Et tilgodehavende, du kan bruge hos os."
+                },
+                "return_closing": {
+                    "title": "Return Instructions: Closing",
+                    "value": "Spørgsmål om din returnering? Svar på denne e-mail, så hjælper vi."
+                },
+                "pickup_ready_subject": {
+                    "title": "Ready for Pickup Email: Subject ( [order_id] )",
+                    "value": "Din ordre [order_id] er klar til afhentning"
+                },
+                "pickup_ready_heading": {
+                    "title": "Ready for Pickup Email: Heading",
+                    "value": "Din ordre er klar"
+                },
+                "pickup_ready_intro": {
+                    "title": "Ready for Pickup Email: Intro ( [name], [order_id] )",
+                    "value": "Hej [name], din ordre [order_id] er klar til afhentning."
+                },
+                "pickup_ready_intro_no_name": {
+                    "title": "Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+                    "value": "Din ordre [order_id] er klar til afhentning."
+                },
+                "pickup_accepted_subject": {
+                    "title": "Making Your Order Email: Subject ( [order_id] )",
+                    "value": "Vi er i gang med din ordre [order_id]"
+                },
+                "pickup_accepted_heading": {
+                    "title": "Making Your Order Email: Heading",
+                    "value": "Vi er i gang med din ordre"
+                },
+                "pickup_accepted_intro": {
+                    "title": "Making Your Order Email: Intro ( [name], [order_id] )",
+                    "value": "Hej [name], vi er gået i gang med din ordre [order_id]."
+                },
+                "pickup_accepted_intro_no_name": {
+                    "title": "Making Your Order Email: Intro Without a Name ( [order_id] )",
+                    "value": "Vi er gået i gang med din ordre [order_id]."
+                },
+                "pickup_ready_since_label": {
+                    "title": "Ready for Pickup Email: Ready Since",
+                    "value": "Klar siden"
+                },
+                "pickup_ready_about_label": {
+                    "title": "Making Your Order Email: Ready About",
+                    "value": "Klar cirka"
+                },
+                "pickup_where_title": {
+                    "title": "Ready for Pickup Email: Where to Pick It Up",
+                    "value": "Afhentningssted"
+                },
+                "pickup_bring_number": {
+                    "title": "Ready for Pickup Email: Bring Your Order Number",
+                    "value": "Vis denne e-mail, eller oplys dit ordrenummer, når du henter den."
+                },
+                "pickup_to_pay": {
+                    "title": "Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+                    "value": "Betales ved afhentning: [amount]"
+                },
+                "pickup_items_title": {
+                    "title": "Ready for Pickup Email: Your Order ( heading above the items )",
+                    "value": "Din ordre"
+                },
+                "pickup_closing": {
+                    "title": "Ready for Pickup Email: Closing",
+                    "value": "Vi ses snart!"
+                },
+                "pickup_here_line": {
+                    "title": "I’m Here: When You Arrive",
+                    "value": "Når du ankommer, så tryk på Jeg er her og fortæl os, hvor du er."
+                },
+                "pickup_here_button": {
+                    "title": "I’m Here: Button",
+                    "value": "Jeg er her"
+                },
+                "pickup_here_heading": {
+                    "title": "I’m Here: Heading ( [order_id] )",
+                    "value": "Afhentning af ordre [order_id]"
+                },
+                "pickup_here_waiting": {
+                    "title": "I’m Here: Order Not Started",
+                    "value": "Vi har modtaget din ordre og går snart i gang med den."
+                },
+                "pickup_here_making": {
+                    "title": "I’m Here: Order Being Made",
+                    "value": "Vi laver din ordre."
+                },
+                "pickup_here_ready": {
+                    "title": "I’m Here: Order Ready",
+                    "value": "Din ordre er klar."
+                },
+                "pickup_here_where": {
+                    "title": "I’m Here: Where Are You",
+                    "value": "Hvor er du?"
+                },
+                "pickup_here_where_hint": {
+                    "title": "I’m Here: Where Are You Hint",
+                    "value": "Din bils farve og mærke eller din parkeringsplads. Du kan lade feltet være tomt."
+                },
+                "pickup_here_update": {
+                    "title": "I’m Here: Update Button",
+                    "value": "Opdater, hvor du er"
+                },
+                "pickup_here_thanks": {
+                    "title": "I’m Here: Thanks",
+                    "value": "Tak, vi ved, at du er her. Vi bringer din ordre til dig."
+                },
+                "pickup_here_since": {
+                    "title": "I’m Here: Arrived At ( [time] )",
+                    "value": "Du fortalte os, at du ankom kl. [time]."
+                },
+                "pickup_here_done": {
+                    "title": "I’m Here: Picked Up",
+                    "value": "Denne ordre er afhentet. God fornøjelse!"
+                },
+                "pickup_here_closed": {
+                    "title": "I’m Here: Can’t Be Picked Up",
+                    "value": "Denne ordre kan ikke afhentes."
+                },
+                "pickup_here_off": {
+                    "title": "I’m Here: Not Offered",
+                    "value": "Når du ankommer, så oplys dit ordrenummer ved disken."
+                },
+                "pickup_here_busy": {
+                    "title": "I’m Here: Too Many Tries",
+                    "value": "For mange forsøg. Vent et minut, og prøv så igen."
+                },
+                "pickup_here_link_bad": {
+                    "title": "I’m Here: Link Doesn’t Work",
+                    "value": "Dette link virker ikke. Åbn linket i din ordremail igen."
                 },
                 "pay_loading": {
                     "title": "Pay Page Loading Message",
@@ -6896,6 +7352,1064 @@
                 "bank_details_order": {
                     "title": "Bank Details, Payment Reference Value ( [order_id] = the order number )",
                     "value": "Ordre [order_id]"
+                }
+            }
+        },
+        "booking": {
+            "label": "Bookings",
+            "options": {
+                "book_button": {
+                    "title": "Button: appointments",
+                    "value": "Book"
+                },
+                "reserve_button": {
+                    "title": "Button: rentals and stays",
+                    "value": "Reservér"
+                },
+                "book_place_button": {
+                    "title": "Button: classes and events",
+                    "value": "Book en plads"
+                },
+                "tickets_button": {
+                    "title": "Button: tickets",
+                    "value": "Køb billetter"
+                },
+                "card_from": {
+                    "title": "Store card price ( [price] )",
+                    "value": "Fra [price]"
+                },
+                "per_person": {
+                    "title": "Price for each person",
+                    "value": "/ person"
+                },
+                "per_night": {
+                    "title": "Price for each night",
+                    "value": "/ nat"
+                },
+                "per_hour": {
+                    "title": "Price for each hour",
+                    "value": "/ time"
+                },
+                "per_day": {
+                    "title": "Price for each day",
+                    "value": "/ dag"
+                },
+                "per_week": {
+                    "title": "Price for each week",
+                    "value": "/ uge"
+                },
+                "per_minute": {
+                    "title": "Price for each minute",
+                    "value": "/ minut"
+                },
+                "choose_date": {
+                    "title": "Picker: date",
+                    "value": "Vælg en dato"
+                },
+                "choose_time": {
+                    "title": "Picker: time",
+                    "value": "Vælg et tidspunkt"
+                },
+                "choose_session": {
+                    "title": "Picker: date and time",
+                    "value": "Vælg dato og tidspunkt"
+                },
+                "check_in": {
+                    "title": "Picker: check-in",
+                    "value": "Indtjekning"
+                },
+                "check_out": {
+                    "title": "Picker: check-out",
+                    "value": "Udtjekning"
+                },
+                "who": {
+                    "title": "Picker: people",
+                    "value": "Hvem kommer"
+                },
+                "places": {
+                    "title": "Picker: places",
+                    "value": "Pladser"
+                },
+                "how_long": {
+                    "title": "Picker: length",
+                    "value": "Hvor længe"
+                },
+                "how_many": {
+                    "title": "Picker: items",
+                    "value": "Hvor mange"
+                },
+                "left": {
+                    "title": "Picker: places left ( [count] )",
+                    "value": "[count] tilbage"
+                },
+                "full": {
+                    "title": "Picker: full",
+                    "value": "Fuldt"
+                },
+                "few_left": {
+                    "title": "Picker: few left",
+                    "value": "Få tilbage"
+                },
+                "closed": {
+                    "title": "Picker: closed day",
+                    "value": "Lukket"
+                },
+                "no_times": {
+                    "title": "Picker: a day with nothing left",
+                    "value": "Intet ledigt denne dag. Vælg en anden dag."
+                },
+                "no_sessions": {
+                    "title": "Picker: no dates on sale",
+                    "value": "Der er ingen datoer til salg lige nu."
+                },
+                "total": {
+                    "title": "Picker: total",
+                    "value": "I alt"
+                },
+                "previous_month": {
+                    "title": "Picker: previous month",
+                    "value": "Forrige måned"
+                },
+                "next_month": {
+                    "title": "Picker: next month",
+                    "value": "Næste måned"
+                },
+                "loading": {
+                    "title": "Picker: loading",
+                    "value": "Indlæser…"
+                },
+                "attendee": {
+                    "title": "Picker: guest ( [number] )",
+                    "value": "Gæst [number]"
+                },
+                "attendee_name": {
+                    "title": "Picker: guest name",
+                    "value": "Navn"
+                },
+                "attendee_email": {
+                    "title": "Picker: guest email",
+                    "value": "E-mail"
+                },
+                "held_until": {
+                    "title": "Cart: hold ( [time] )",
+                    "value": "Holdes til dig indtil [time]"
+                },
+                "hold_ended": {
+                    "title": "Cart: hold ended",
+                    "value": "Din reservation af tidspunktet er udløbet. Gå til kassen for at booke det, hvis det stadig er ledigt, eller vælg et andet tidspunkt."
+                },
+                "request_note": {
+                    "title": "Cart: the store confirms",
+                    "value": "Butikken bekræfter bookingen, før den er endelig."
+                },
+                "booking_choose": {
+                    "title": "Error: no time chosen",
+                    "value": "Vælg et tidspunkt, før du lægger det i kurven."
+                },
+                "booking_unavailable": {
+                    "title": "Error: time no longer available",
+                    "value": "Et tidspunkt i din kurv er ikke længere ledigt. Fjern det, og vælg et andet."
+                },
+                "booking_expired": {
+                    "title": "Error: time taken during checkout",
+                    "value": "Et tidspunkt i din kurv blev booket af en anden, mens du var ved kassen. Fjern det, og vælg et andet."
+                },
+                "booking_off": {
+                    "title": "Error: booking closed",
+                    "value": "Onlinebooking er lukket lige nu. Kontakt os venligst."
+                },
+                "booking_limit": {
+                    "title": "Error: too many holds",
+                    "value": "Du holder allerede så mange tidspunkter, som du kan ad gangen. Gå til kassen, eller fjern et først."
+                },
+                "your_bookings": {
+                    "title": "Order: heading",
+                    "value": "Dine bookinger"
+                },
+                "status_booked": {
+                    "title": "Order: booked",
+                    "value": "Booket"
+                },
+                "status_requested": {
+                    "title": "Order: requested",
+                    "value": "Anmodet, butikken bekræfter den"
+                },
+                "status_cancelled": {
+                    "title": "Order: cancelled",
+                    "value": "Annulleret"
+                },
+                "add_calendar": {
+                    "title": "Order: calendar file",
+                    "value": "Tilføj til kalender"
+                },
+                "schedule_empty": {
+                    "title": "Schedule: nothing on",
+                    "value": "Der er intet på programmet lige nu."
+                },
+                "needs_script": {
+                    "title": "Picker: JavaScript off",
+                    "value": "Slå JavaScript til i din browser for at booke."
+                },
+                "request_pay_label": {
+                    "title": "Checkout: the way to pay when the store confirms bookings itself",
+                    "value": "Anmod om booking"
+                },
+                "request_pay_text": {
+                    "title": "Checkout: under Request to book",
+                    "value": "Vi bekræfter din booking og sender dig derefter et link til betaling på e-mail. Der trækkes ingen penge nu."
+                },
+                "request_button": {
+                    "title": "Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+                    "value": "SEND BOOKINGANMODNING"
+                },
+                "status_approved": {
+                    "title": "Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+                    "value": "Accepteret: betal senest [time] for at beholde den"
+                },
+                "status_expired": {
+                    "title": "Order page and email: a request that lapsed",
+                    "value": "Ikke gennemført i tide"
+                },
+                "email_hello": {
+                    "title": "Booking email: greeting ( [name] = the customer's first name )",
+                    "value": "Hej [name],"
+                },
+                "email_hello_anon": {
+                    "title": "Booking email: greeting without a name",
+                    "value": "Hej,"
+                },
+                "email_subject_approved": {
+                    "title": "Booking email subject: request accepted, to pay ( [title] = what was booked )",
+                    "value": "Din booking er accepteret: [title]"
+                },
+                "email_subject_confirmed": {
+                    "title": "Booking email subject: request accepted, nothing to pay",
+                    "value": "Du er booket: [title]"
+                },
+                "email_subject_declined": {
+                    "title": "Booking email subject: request declined",
+                    "value": "Angående din bookinganmodning: [title]"
+                },
+                "email_subject_reminder": {
+                    "title": "Booking email subject: reminder ( [date] = the day )",
+                    "value": "Påmindelse: [title], [date]"
+                },
+                "email_subject_changed": {
+                    "title": "Booking email subject: moved or changed",
+                    "value": "Din booking er ændret: [title]"
+                },
+                "email_subject_cancelled": {
+                    "title": "Booking email subject: cancelled",
+                    "value": "Din booking er annulleret: [title]"
+                },
+                "email_subject_expired": {
+                    "title": "Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+                    "value": "Din booking blev ikke gennemført: [title]"
+                },
+                "email_heading_approved": {
+                    "title": "Booking email heading: request accepted, to pay",
+                    "value": "Din booking er accepteret"
+                },
+                "email_heading_confirmed": {
+                    "title": "Booking email heading: request accepted, nothing to pay",
+                    "value": "Du er booket"
+                },
+                "email_heading_declined": {
+                    "title": "Booking email heading: request declined",
+                    "value": "Vi kan desværre ikke tage imod denne booking"
+                },
+                "email_heading_reminder": {
+                    "title": "Booking email heading: reminder",
+                    "value": "Vi ses snart"
+                },
+                "email_heading_changed": {
+                    "title": "Booking email heading: moved or changed",
+                    "value": "Din booking er ændret"
+                },
+                "email_heading_cancelled": {
+                    "title": "Booking email heading: cancelled",
+                    "value": "Din booking er annulleret"
+                },
+                "email_heading_expired": {
+                    "title": "Booking email heading: lapsed",
+                    "value": "Denne booking er udløbet"
+                },
+                "email_intro_approved": {
+                    "title": "Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+                    "value": "Vi kan tage imod din booking. Betal senest [time] for at beholde den – derefter frigives tidspunktet."
+                },
+                "email_intro_confirmed": {
+                    "title": "Booking email: first line, request accepted, nothing to pay",
+                    "value": "Vi har bekræftet din booking."
+                },
+                "email_intro_declined": {
+                    "title": "Booking email: first line, request declined, nothing paid",
+                    "value": "Beklager, vi kan ikke tage imod din booking på dette tidspunkt. Der er ikke trukket penge."
+                },
+                "email_intro_declined_paid": {
+                    "title": "Booking email: first line, request declined, already paid",
+                    "value": "Beklager, vi kan ikke tage imod din booking på dette tidspunkt. Vi refunderer det, du har betalt."
+                },
+                "email_intro_reminder": {
+                    "title": "Booking email: first line, reminder",
+                    "value": "Her er en påmindelse om din booking."
+                },
+                "email_intro_changed": {
+                    "title": "Booking email: first line, moved or changed",
+                    "value": "Din booking har fået nye oplysninger. Her er de."
+                },
+                "email_intro_cancelled": {
+                    "title": "Booking email: first line, cancelled",
+                    "value": "Nedenstående booking er annulleret."
+                },
+                "email_intro_expired_unpaid": {
+                    "title": "Booking email: first line, not paid in time ( [time] = the deadline )",
+                    "value": "Vi modtog ikke betaling senest [time], så tidspunktet er frigivet."
+                },
+                "email_intro_expired_request": {
+                    "title": "Booking email: first line, the store could not confirm the request in time",
+                    "value": "Vi kunne ikke nå at bekræfte din bookinganmodning i tide. Der er ikke trukket penge."
+                },
+                "email_label_when": {
+                    "title": "Booking email: label for the date and time",
+                    "value": "Hvornår"
+                },
+                "email_label_who": {
+                    "title": "Booking email: label for the people booked",
+                    "value": "Hvem"
+                },
+                "email_label_with": {
+                    "title": "Booking email: label for the staff member, room or resource",
+                    "value": "Med"
+                },
+                "email_label_where": {
+                    "title": "Booking email: label for the address",
+                    "value": "Hvor"
+                },
+                "email_label_order": {
+                    "title": "Booking email: label for the order number",
+                    "value": "Ordre"
+                },
+                "email_label_price": {
+                    "title": "Booking email: label for the price",
+                    "value": "Pris"
+                },
+                "email_label_was": {
+                    "title": "Booking email: label for the time it had before it moved",
+                    "value": "Før"
+                },
+                "email_pay_button": {
+                    "title": "Booking email: button to the pay page",
+                    "value": "Betal nu"
+                },
+                "email_pay_by": {
+                    "title": "Booking email: under the pay button ( [time] = the deadline )",
+                    "value": "Betal senest [time] for at beholde tidspunktet."
+                },
+                "email_view": {
+                    "title": "Booking email: link to the order in the customer's account",
+                    "value": "Se din booking"
+                },
+                "email_note_title": {
+                    "title": "Booking email: above a note the store wrote ( [store] = the store's name )",
+                    "value": "En besked fra [store]"
+                },
+                "email_refund_note": {
+                    "title": "Booking email: cancelled, under the details",
+                    "value": "Hvis du har penge til gode, sender vi dem til dig."
+                },
+                "email_closing": {
+                    "title": "Booking email: last line",
+                    "value": "Spørgsmål? Svar på denne e-mail, så hjælper vi dig."
+                },
+                "pay_waiting": {
+                    "title": "Pay page: an order whose booking request the store hasn't answered yet",
+                    "value": "Vi er ved at bekræfte din booking. Vi sender dig et link til betaling på e-mail, så snart vi har gjort det."
+                },
+                "with_name": {
+                    "title": "Booking card: the staff or resource booked ( [name] )",
+                    "value": "med [name]"
+                },
+                "status_done": {
+                    "title": "Booking card: a booking that took place",
+                    "value": "Gennemført"
+                },
+                "status_no_show": {
+                    "title": "Booking card: a booking the customer missed",
+                    "value": "Udeblevet"
+                },
+                "policy_title": {
+                    "title": "Policy: heading",
+                    "value": "Ændringer og afbestilling"
+                },
+                "policy_until": {
+                    "title": "Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+                    "value": "Indtil [when]: [what]."
+                },
+                "policy_before": {
+                    "title": "Policy: a time before the start ( [time] = '2 days' )",
+                    "value": "[time] før"
+                },
+                "policy_start": {
+                    "title": "Policy: the start itself ( 'Until it starts' )",
+                    "value": "start"
+                },
+                "policy_full": {
+                    "title": "Policy: a full refund",
+                    "value": "fuld refusion"
+                },
+                "policy_part": {
+                    "title": "Policy: part of the money back ( [percent] )",
+                    "value": "[percent] % tilbage"
+                },
+                "policy_none": {
+                    "title": "Policy: no money back",
+                    "value": "ingen refusion"
+                },
+                "policy_full_credit": {
+                    "title": "Policy: the whole amount as store credit",
+                    "value": "fuldt tilgodehavende"
+                },
+                "policy_part_credit": {
+                    "title": "Policy: part as store credit ( [percent] )",
+                    "value": "[percent] % som tilgodehavende"
+                },
+                "policy_hour": {
+                    "title": "Policy: one hour",
+                    "value": "1 time"
+                },
+                "policy_hours": {
+                    "title": "Policy: hours ( [count] )",
+                    "value": "[count] timer"
+                },
+                "policy_day": {
+                    "title": "Policy: one day",
+                    "value": "1 dag"
+                },
+                "policy_days": {
+                    "title": "Policy: days ( [count] )",
+                    "value": "[count] dage"
+                },
+                "policy_week": {
+                    "title": "Policy: one week",
+                    "value": "1 uge"
+                },
+                "policy_weeks": {
+                    "title": "Policy: weeks ( [count] )",
+                    "value": "[count] uger"
+                },
+                "policy_later": {
+                    "title": "Policy: after the last refund step",
+                    "value": "Derefter kan den ikke afbestilles online."
+                },
+                "policy_no_cancel": {
+                    "title": "Policy: no online cancellation",
+                    "value": "Den kan ikke afbestilles online."
+                },
+                "policy_move": {
+                    "title": "Policy: moving it ( [when] = '12 hours before' )",
+                    "value": "Flytning til et andet tidspunkt til samme pris: indtil [when]."
+                },
+                "policy_no_move": {
+                    "title": "Policy: no online moves",
+                    "value": "Den kan ikke flyttes online."
+                },
+                "allows_cancel_full": {
+                    "title": "Booking card: free cancellation ( [time] )",
+                    "value": "Gratis afbestilling indtil [time]"
+                },
+                "allows_cancel_part": {
+                    "title": "Booking card: cancel for part of the money ( [time], [percent] )",
+                    "value": "Afbestil indtil [time] og få [percent] % tilbage"
+                },
+                "allows_cancel_credit": {
+                    "title": "Booking card: cancel for store credit ( [time], [percent] )",
+                    "value": "Afbestil indtil [time] og få [percent] % som tilgodehavende"
+                },
+                "allows_cancel_none": {
+                    "title": "Booking card: cancel with no money back ( [time] )",
+                    "value": "Afbestil indtil [time], uden refusion"
+                },
+                "allows_move": {
+                    "title": "Booking card: move it ( [time] )",
+                    "value": "Flyt den indtil [time]"
+                },
+                "allows_request": {
+                    "title": "Booking card: a request not paid for",
+                    "value": "Du kan afbestille denne anmodning når som helst før start"
+                },
+                "allows_closed": {
+                    "title": "Booking card: nothing can be changed online now",
+                    "value": "Ændringer er ikke mulige online nu. Kontakt os."
+                },
+                "action_move": {
+                    "title": "Booking card: button",
+                    "value": "Flyt"
+                },
+                "action_cancel": {
+                    "title": "Booking card: button",
+                    "value": "Afbestil booking"
+                },
+                "action_cancel_request": {
+                    "title": "Booking card: button for a request",
+                    "value": "Afbestil anmodning"
+                },
+                "action_order": {
+                    "title": "Booking card: link to the order",
+                    "value": "Se ordre"
+                },
+                "action_close": {
+                    "title": "Booking card: close a panel",
+                    "value": "Luk"
+                },
+                "cancel_question": {
+                    "title": "Cancel: question",
+                    "value": "Afbestil denne booking?"
+                },
+                "cancel_request_question": {
+                    "title": "Cancel: question for a request",
+                    "value": "Afbestil denne anmodning?"
+                },
+                "cancel_back": {
+                    "title": "Cancel: the money back ( [amount] )",
+                    "value": "Du får [amount] tilbage på den måde, du betalte."
+                },
+                "cancel_back_credit": {
+                    "title": "Cancel: store credit ( [amount] )",
+                    "value": "Du får [amount] som tilgodehavende, sendt til dig som en kode på e-mail."
+                },
+                "cancel_no_refund": {
+                    "title": "Cancel: past the refund time",
+                    "value": "Fristen for refusion er overskredet, så intet refunderes."
+                },
+                "cancel_nothing_paid": {
+                    "title": "Cancel: nothing was paid",
+                    "value": "Der er ikke betalt noget, så der er intet at refundere."
+                },
+                "cancel_yes": {
+                    "title": "Cancel: confirm",
+                    "value": "Ja, afbestil"
+                },
+                "cancel_keep": {
+                    "title": "Cancel: keep it",
+                    "value": "Behold den"
+                },
+                "cancel_done": {
+                    "title": "Cancel: done",
+                    "value": "Afbestilt."
+                },
+                "cancel_done_back": {
+                    "title": "Cancel: done, refunded ( [amount] )",
+                    "value": "Afbestilt. [amount] er på vej tilbage til dig."
+                },
+                "cancel_done_due": {
+                    "title": "Cancel: done, the store refunds ( [amount] )",
+                    "value": "Afbestilt. Vi refunderer [amount] på den måde, du betalte."
+                },
+                "cancel_done_credit": {
+                    "title": "Cancel: done, store credit ( [code], [amount] )",
+                    "value": "Afbestilt. Din kode til tilgodehavende er [code] på [amount]."
+                },
+                "change_failed": {
+                    "title": "Booking card: a change that didn’t work",
+                    "value": "Det lykkedes ikke. Prøv igen, eller kontakt os."
+                },
+                "move_question": {
+                    "title": "Move: heading",
+                    "value": "Vælg et nyt tidspunkt"
+                },
+                "move_question_stay": {
+                    "title": "Move: heading for a stay",
+                    "value": "Vælg en ny ankomstdato"
+                },
+                "move_note": {
+                    "title": "Move: what stays the same",
+                    "value": "Pris og deltagere forbliver de samme."
+                },
+                "move_nights": {
+                    "title": "Move: a stay keeps its nights ( [count] )",
+                    "value": "Samme længde: [count] nætter"
+                },
+                "move_yes": {
+                    "title": "Move: confirm",
+                    "value": "Flyt til dette tidspunkt"
+                },
+                "move_done": {
+                    "title": "Move: done ( [when] )",
+                    "value": "Flyttet til [when]."
+                },
+                "move_price": {
+                    "title": "Move: another price",
+                    "value": "Det tidspunkt har en anden pris. Kontakt os for at flytte til det."
+                },
+                "move_taken": {
+                    "title": "Move: no longer free",
+                    "value": "Det tidspunkt er ikke længere ledigt. Vælg et andet."
+                },
+                "move_none": {
+                    "title": "Move: a day with nothing open",
+                    "value": "Der er intet ledigt den dag."
+                },
+                "move_next": {
+                    "title": "Move: the next open day ( [date] )",
+                    "value": "Næste ledige dag: [date]"
+                },
+                "account_title": {
+                    "title": "My Account: the Bookings page and menu item",
+                    "value": "Bookinger"
+                },
+                "account_upcoming": {
+                    "title": "My Account: bookings to come",
+                    "value": "Kommende"
+                },
+                "account_past": {
+                    "title": "My Account: bookings that are over",
+                    "value": "Tidligere"
+                },
+                "account_none": {
+                    "title": "My Account: no bookings to come",
+                    "value": "Du har ingen kommende bookinger."
+                },
+                "account_none_past": {
+                    "title": "My Account: no past bookings",
+                    "value": "Ingen tidligere bookinger endnu."
+                },
+                "account_paging": {
+                    "title": "My Account: the bookings' page links ( for screen readers )",
+                    "value": "Bookingsider"
+                },
+                "email_intro_cancelled_you": {
+                    "title": "Booking email: cancelled by the customer",
+                    "value": "Din booking nedenfor er afbestilt, som du bad om."
+                },
+                "email_intro_cancelled_session": {
+                    "title": "Booking email: the store cancelled the session",
+                    "value": "Vi beklager: Vi har været nødt til at aflyse nedenstående."
+                },
+                "email_refund_back": {
+                    "title": "Booking email: refunded ( [amount] )",
+                    "value": "[amount] er på vej tilbage på den måde, du betalte."
+                },
+                "email_refund_due": {
+                    "title": "Booking email: the store refunds ( [amount] )",
+                    "value": "Vi refunderer [amount] på den måde, du betalte."
+                },
+                "email_refund_credit": {
+                    "title": "Booking email: store credit ( [amount], [code] )",
+                    "value": "Dit tilgodehavende: [amount]. Brug koden [code] ved betaling."
+                },
+                "tickets_title": {
+                    "title": "Tickets: the heading of an order's tickets ( the email, the tickets page )",
+                    "value": "Dine billetter"
+                },
+                "tickets_view": {
+                    "title": "Tickets: the link to an order's tickets page",
+                    "value": "Se dine billetter"
+                },
+                "tickets_pdf": {
+                    "title": "Tickets: the link to the tickets as a PDF",
+                    "value": "Hent som PDF"
+                },
+                "ticket_label": {
+                    "title": "Tickets: the word before a ticket's code",
+                    "value": "Billet"
+                },
+                "ticket_admits": {
+                    "title": "Tickets: a booking's one ticket that lets several people in ( [count] )",
+                    "value": "Gælder for [count]"
+                },
+                "ticket_show": {
+                    "title": "Tickets: what to do with a ticket",
+                    "value": "Vis koden ved indgangen, på din telefon eller udskrevet."
+                },
+                "ticket_checked_in": {
+                    "title": "Tickets: a ticket already used ( [time] )",
+                    "value": "Tjekket ind kl. [time]"
+                },
+                "ticket_cancelled": {
+                    "title": "Tickets: the ticket of a cancelled booking",
+                    "value": "Bookingen er annulleret, så billetten giver ikke længere adgang."
+                },
+                "ticket_not_found": {
+                    "title": "Tickets: a ticket address that matches no ticket",
+                    "value": "Vi kunne ikke finde billetten."
+                },
+                "question_required": {
+                    "title": "Guest Question Required Mark",
+                    "value": "( påkrævet )"
+                },
+                "answers_needed": {
+                    "title": "Guest Answers Needed",
+                    "value": "Besvar spørgsmålene for hver gæst."
+                },
+                "waiver_title": {
+                    "title": "Waiver Title",
+                    "value": "Ansvarsfraskrivelse"
+                },
+                "waiver_sign": {
+                    "title": "Waiver Sign With Full Name",
+                    "value": "Skriv det fulde navn for at underskrive"
+                },
+                "waiver_needed": {
+                    "title": "Waiver Signature Needed",
+                    "value": "Skriv hver gæsts fulde navn for at underskrive ansvarsfraskrivelsen."
+                },
+                "deposit_line": {
+                    "title": "Deposit Line",
+                    "value": "Betal [now] nu og [later] senest [date]."
+                },
+                "deposit_line_auto": {
+                    "title": "Deposit Line With Automatic Charge",
+                    "value": "Betal [now] nu. Resten, [later], forfalder den [date]: betaler du med kort, trækkes det på kortet den dag."
+                },
+                "deposit_due": {
+                    "title": "Deposit Balance Due",
+                    "value": "[amount] forfalder senest [date]."
+                },
+                "deposit_due_auto": {
+                    "title": "Deposit Balance Charged Automatically",
+                    "value": "[amount] trækkes på dit kort den [date]."
+                },
+                "deposit_order_total": {
+                    "title": "Deposit Order Total",
+                    "value": "Ordretotal"
+                },
+                "deposit_due_later": {
+                    "title": "Deposit Due Later",
+                    "value": "Forfalder senere"
+                },
+                "deposit_due_today": {
+                    "title": "Deposit Due Today",
+                    "value": "Forfalder i dag"
+                },
+                "deposit_pay_now": {
+                    "title": "Deposit Pay Now",
+                    "value": "Betal nu"
+                },
+                "damage_note": {
+                    "title": "Damage Deposit Note",
+                    "value": "Inkluderer et refunderbart depositum på [amount], som returneres efter din booking."
+                },
+                "damage_label": {
+                    "title": "Damage Deposit Label",
+                    "value": "Refunderbart depositum"
+                },
+                "policy_no_show": {
+                    "title": "Policy No Show Fee",
+                    "value": "Hvis du ikke kommer uden at aflyse, koster det [fee]."
+                },
+                "policy_late_cancel": {
+                    "title": "Policy Late Cancellation Fee",
+                    "value": "En sen aflysning koster [fee]."
+                },
+                "email_heading_balance": {
+                    "title": "Booking Email Heading Balance Due",
+                    "value": "Resten forfalder"
+                },
+                "email_heading_charge_failed": {
+                    "title": "Booking Email Heading Charge Failed",
+                    "value": "Betaling påkrævet"
+                },
+                "email_heading_fee": {
+                    "title": "Booking Email Heading Fee",
+                    "value": "En opkrævning for din booking"
+                },
+                "email_heading_returned": {
+                    "title": "Booking Email Heading Deposit Returned",
+                    "value": "Dit depositum"
+                },
+                "email_subject_balance": {
+                    "title": "Booking Email Subject Balance Due",
+                    "value": "Betaling forfalder for [title], [date]"
+                },
+                "email_subject_charge_failed": {
+                    "title": "Booking Email Subject Charge Failed",
+                    "value": "Betaling påkrævet for [title], [date]"
+                },
+                "email_subject_fee": {
+                    "title": "Booking Email Subject Fee",
+                    "value": "En opkrævning for [title], [date]"
+                },
+                "email_subject_returned": {
+                    "title": "Booking Email Subject Deposit Returned",
+                    "value": "Dit depositum for [title]"
+                },
+                "email_intro_balance": {
+                    "title": "Booking Email Intro Balance Due",
+                    "value": "Resten af din booking, [amount], forfalder senest [date]. Betal med knappen nedenfor."
+                },
+                "email_intro_balance_auto": {
+                    "title": "Booking Email Intro Balance Charged Automatically",
+                    "value": "Resten af din booking, [amount], trækkes på det kort, du brugte, den [date]. Du skal ikke gøre noget. Vil du betale på en anden måde først, så brug knappen nedenfor."
+                },
+                "email_intro_charge_failed": {
+                    "title": "Booking Email Intro Charge Failed",
+                    "value": "Vi kunne ikke trække [amount] på dit kort. Betal venligst med knappen nedenfor for at beholde din booking."
+                },
+                "email_intro_fee_no_show": {
+                    "title": "Booking Email Intro No Show",
+                    "value": "Vi savnede dig til din booking."
+                },
+                "email_intro_fee_late": {
+                    "title": "Booking Email Intro Late Cancellation",
+                    "value": "Din booking blev aflyst for sent."
+                },
+                "email_fee_charged": {
+                    "title": "Booking Email Fee Charged",
+                    "value": "Som vores politik siger, er [amount] trukket på dit kort."
+                },
+                "email_fee_pay": {
+                    "title": "Booking Email Fee To Pay",
+                    "value": "Som vores politik siger, gælder et gebyr på [amount]. Betal venligst med knappen nedenfor."
+                },
+                "email_intro_returned": {
+                    "title": "Booking Email Intro Deposit Returned",
+                    "value": "Dit refunderbare depositum på [amount] er på vej tilbage til dig."
+                },
+                "email_intro_returned_part": {
+                    "title": "Booking Email Intro Deposit Part Returned",
+                    "value": "[amount] af dit refunderbare depositum er på vej tilbage til dig. Vi beholdt [kept]."
+                },
+                "email_intro_returned_none": {
+                    "title": "Booking Email Intro Deposit Kept",
+                    "value": "Vi beholdt dit refunderbare depositum på [kept]."
+                },
+                "email_returned_reason": {
+                    "title": "Booking Email Deposit Reason",
+                    "value": "Hvorfor: [reason]"
+                },
+                "email_intro_expired_deposit": {
+                    "title": "Booking Email Intro Expired Unpaid Rest",
+                    "value": "Resten af din booking blev ikke betalt senest [date], så vi har aflyst den."
+                },
+                "pass_title": {
+                    "title": "Pass Title",
+                    "value": "Dine klippekort"
+                },
+                "pass_left": {
+                    "title": "Pass Left",
+                    "value": "[left] af [total] tilbage"
+                },
+                "pass_until": {
+                    "title": "Pass Until",
+                    "value": "Brug senest [date]"
+                },
+                "pass_no_end": {
+                    "title": "Pass No End",
+                    "value": "Ingen slutdato"
+                },
+                "pass_any": {
+                    "title": "Pass Any",
+                    "value": "Til enhver booking"
+                },
+                "pass_for": {
+                    "title": "Pass For",
+                    "value": "Til [products]"
+                },
+                "pass_pending": {
+                    "title": "Pass Pending",
+                    "value": "Dit klippekort kan bruges, så snart din betaling er gennemført."
+                },
+                "pass_use": {
+                    "title": "Pass Use",
+                    "value": "Brug mit klippekort ( [left] tilbage )"
+                },
+                "pass_line": {
+                    "title": "Pass Line",
+                    "value": "Betalt med dit klippekort"
+                },
+                "pass_paid": {
+                    "title": "Pass Paid",
+                    "value": "Betalt med dit klippekort: [title], klip brugt: [count]"
+                },
+                "member_line": {
+                    "title": "Member Line",
+                    "value": "Medlemspris"
+                },
+                "member_free": {
+                    "title": "Member Free",
+                    "value": "Gratis med dit [plan]-medlemskab"
+                },
+                "member_paid": {
+                    "title": "Member Paid",
+                    "value": "Medlemspris med dit [plan]-medlemskab"
+                },
+                "member_limit": {
+                    "title": "Member Limit",
+                    "value": "Dit [plan]-medlemskab dækker [limit] bookinger om måneden. Denne er til normal pris."
+                },
+                "member_sign_in": {
+                    "title": "Member Sign In",
+                    "value": "Medlemmer af [plan] betaler mindre. Log ind for at bruge dit medlemskab."
+                },
+                "repeat_label": {
+                    "title": "Repeat Label",
+                    "value": "Gentag"
+                },
+                "repeat_once": {
+                    "title": "Repeat Once",
+                    "value": "Kun én gang"
+                },
+                "repeat_every_week": {
+                    "title": "Repeat Every Week",
+                    "value": "Hver uge"
+                },
+                "repeat_every_weeks": {
+                    "title": "Repeat Every Weeks",
+                    "value": "Hver [weeks]. uge"
+                },
+                "repeat_times": {
+                    "title": "Repeat Times",
+                    "value": "Hvor mange gange"
+                },
+                "repeat_dates": {
+                    "title": "Repeat Dates",
+                    "value": "[count] bookinger: [dates]"
+                },
+                "repeat_position": {
+                    "title": "Repeat Position",
+                    "value": "[every] · [index] af [count]"
+                },
+                "repeat_taken": {
+                    "title": "Repeat Taken",
+                    "value": "Ikke ledig: [dates]. Vælg færre gange eller et andet tidspunkt."
+                },
+                "cancel_scope_one": {
+                    "title": "Cancel Scope One",
+                    "value": "Kun denne"
+                },
+                "cancel_scope_series": {
+                    "title": "Cancel Scope Series",
+                    "value": "Denne og de [count] efter den"
+                },
+                "resource_any": {
+                    "title": "Resource Any",
+                    "value": "Hvem som helst ledig"
+                },
+                "resource_group_1": {
+                    "title": "Resource Group 1",
+                    "value": "Med"
+                },
+                "resource_group_2": {
+                    "title": "Resource Group 2",
+                    "value": "Også med"
+                },
+                "waitlist_join": {
+                    "title": "Waitlist Join",
+                    "value": "Skriv dig på ventelisten"
+                },
+                "waitlist_full": {
+                    "title": "Waitlist Full",
+                    "value": "Fuldt · Skriv dig på ventelisten"
+                },
+                "waitlist_for": {
+                    "title": "Waitlist For",
+                    "value": "Skriv dig på ventelisten til [when]"
+                },
+                "waitlist_email": {
+                    "title": "Waitlist Email",
+                    "value": "E-mail"
+                },
+                "waitlist_name": {
+                    "title": "Waitlist Name",
+                    "value": "Navn"
+                },
+                "waitlist_next_note": {
+                    "title": "Waitlist Next Note",
+                    "value": "Hvis der bliver en plads ledig, holder vi den til dig og sender dig et link, så du kan booke den."
+                },
+                "waitlist_all_note": {
+                    "title": "Waitlist All Note",
+                    "value": "Hvis der bliver en plads ledig, skriver vi til alle på ventelisten. Den første, der booker, får den."
+                },
+                "waitlist_joined": {
+                    "title": "Waitlist Joined",
+                    "value": "Du er på ventelisten. Vi skriver til dig, hvis der bliver en plads ledig."
+                },
+                "waitlist_already": {
+                    "title": "Waitlist Already",
+                    "value": "Du er allerede på ventelisten til dette tidspunkt."
+                },
+                "waitlist_bookable": {
+                    "title": "Waitlist Bookable",
+                    "value": "Der er ledige pladser på dette tidspunkt nu. Vælg det for at booke."
+                },
+                "waitlist_closed": {
+                    "title": "Waitlist Closed",
+                    "value": "Ventelisten til dette tidspunkt er lukket."
+                },
+                "waitlist_left": {
+                    "title": "Waitlist Left",
+                    "value": "Du er nu fjernet fra ventelisten."
+                },
+                "waitlist_gone": {
+                    "title": "Waitlist Gone",
+                    "value": "Tilbuddet er udløbet, eller pladsen er taget."
+                },
+                "waitlist_email_needed": {
+                    "title": "Waitlist Email Needed",
+                    "value": "Skriv din e-mail."
+                },
+                "waitlist_not_now": {
+                    "title": "Waitlist Not Now",
+                    "value": "Ikke nu"
+                },
+                "email_waitlist_joined_subject": {
+                    "title": "Email Waitlist Joined Subject",
+                    "value": "Du er på ventelisten til [title]"
+                },
+                "email_waitlist_joined_intro": {
+                    "title": "Email Waitlist Joined Intro",
+                    "value": "Vi skriver til dig, hvis der bliver en plads ledig [when]."
+                },
+                "email_waitlist_offer_subject": {
+                    "title": "Email Waitlist Offer Subject",
+                    "value": "Der er en ledig plads til [title]"
+                },
+                "email_waitlist_offer_intro": {
+                    "title": "Email Waitlist Offer Intro",
+                    "value": "Der er blevet en plads ledig [when]. Vi holder den til dig indtil [until]."
+                },
+                "email_waitlist_open_intro": {
+                    "title": "Email Waitlist Open Intro",
+                    "value": "Der er blevet en plads ledig [when]. Den første, der booker, får den."
+                },
+                "email_waitlist_book": {
+                    "title": "Email Waitlist Book",
+                    "value": "Book min plads"
+                },
+                "email_waitlist_leave": {
+                    "title": "Email Waitlist Leave",
+                    "value": "Fjern mig fra ventelisten"
+                }
+            }
+        },
+        "product_forms": {
+            "label": "Product forms",
+            "options": {
+                "edit_answers": {
+                    "title": "Cart line: change a product form's answers",
+                    "value": "Rediger svar"
+                },
+                "update_cart": {
+                    "title": "Product page button while answers are changed",
+                    "value": "Opdater kurv"
+                },
+                "editing_notice": {
+                    "title": "Product page note while answers are changed",
+                    "value": "Du ændrer dine svar for denne vare i din kurv. Dens valg og antal forbliver de samme."
+                },
+                "back_to_cart": {
+                    "title": "Link back to the cart",
+                    "value": "Tilbage til kurven"
+                },
+                "line_gone": {
+                    "title": "The cart line being changed was removed",
+                    "value": "Den vare er ikke længere i din kurv."
+                },
+                "answers_updated": {
+                    "title": "Cart note after the answers changed",
+                    "value": "Dine svar er opdateret."
                 }
             }
         }

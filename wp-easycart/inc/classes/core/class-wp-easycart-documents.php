@@ -88,6 +88,18 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 					'desc'    => __( 'The email a customer gets when their order is marked shipped.', 'wp-easycart' ),
 					'outputs' => array( 'email' ),
 				),
+				/* 6.0.8: the refund email, about one refund ( wp_easycart_refund_email ). */
+				'refund'       => array(
+					'label'   => __( 'Refund email', 'wp-easycart' ),
+					'desc'    => __( 'The email a customer gets when you refund some or all of an order.', 'wp-easycart' ),
+					'outputs' => array( 'email' ),
+				),
+				/* 6.0.8: the restaurant orders plan's 2c ( D8 ): sent when an order reaches Ready for Pickup ( wp_easycart_pickup_ready ). */
+				'pickup_ready' => array(
+					'label'   => __( 'Ready for pickup', 'wp-easycart' ),
+					'desc'    => __( 'The email a customer gets when their order is ready to collect, with where to pick it up.', 'wp-easycart' ),
+					'outputs' => array( 'email' ),
+				),
 				'packing_slip' => array(
 					'label'   => __( 'Packing slip', 'wp-easycart' ),
 					'desc'    => __( 'The page that goes in the box. Printed from the orders list or an order.', 'wp-easycart' ),
@@ -118,6 +130,20 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 					'label'   => __( 'Credit note', 'wp-easycart' ),
 					'desc'    => __( 'Issued when an invoiced order is refunded, with its own number and a link to the invoice.', 'wp-easycart' ),
 					'outputs' => array( 'pdf' ),
+					'pro'     => true,
+				),
+				/* 6.0.8: how to send items back, from the store's return policy ( WP EasyCart PRO sends it from an order ). */
+				'return_instructions' => array(
+					'label'   => __( 'Return instructions', 'wp-easycart' ),
+					'desc'    => __( 'Emailed from an order: how to send items back, by when, where to, and what the customer gets back.', 'wp-easycart' ),
+					'outputs' => array( 'email' ),
+					'pro'     => true,
+				),
+				/* 6.0.8: what a booking gets after it is placed ( wp_easycart_booking_emails ). */
+				'booking_email' => array(
+					'label'   => __( 'Booking emails', 'wp-easycart' ),
+					'desc'    => __( 'Sent when you accept or decline a booking request, before each booking ( a reminder ), and when a booking is moved, cancelled or lapses.', 'wp-easycart' ),
+					'outputs' => array( 'email' ),
 					'pro'     => true,
 				),
 			);
@@ -153,6 +179,11 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 		public static function groups() {
 			return array(
 				'branding' => __( 'Branding', 'wp-easycart' ),
+				/* 6.0.8: the refund email's own parts, and how to send items back. */
+				'refund'   => __( 'This refund', 'wp-easycart' ),
+				'return'   => __( 'Sending it back', 'wp-easycart' ),
+				'booking'  => __( 'The booking', 'wp-easycart' ), /* 6.0.8 */
+				'pickup'   => __( 'Pickup', 'wp-easycart' ), /* 6.0.8: the Ready for pickup email */
 				'order'    => __( 'Order', 'wp-easycart' ),
 				'people'   => __( 'Customer', 'wp-easycart' ),
 				'items'    => __( 'Items', 'wp-easycart' ),
@@ -205,14 +236,35 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 				/* 6.0.1: the shipping method line ( with the coupon and the customer's email, when those show ). */
 				$fields['shipping_method'] = array( 'group' => 'order', 'label' => __( 'Shipping method', 'wp-easycart' ), 'default' => 1 );
 				$fields['email']['sync']   = true;
-				$fields['email']['desc']   = __( 'Also used on refund emails.', 'wp-easycart' );
 				$fields['image']['sync']   = true;
-				$fields['image']['desc']   = __( 'Also used on invoice, gift card and refund emails and the printed receipt.', 'wp-easycart' );
+				$fields['image']['desc']   = __( 'Also used on invoice and gift card emails and the printed receipt.', 'wp-easycart' );
 				/* 6.0.2: invoicing details, printed when the order has them. */
 				$fields['po_number']       = array( 'group' => 'order', 'label' => __( 'PO number', 'wp-easycart' ), 'desc' => __( 'When the customer or you added one.', 'wp-easycart' ), 'default' => 1, 'pro' => true );
 				$fields['due_date']        = array( 'group' => 'order', 'label' => __( 'Payment terms and due date', 'wp-easycart' ), 'desc' => __( 'Manual-payment orders with payment terms.', 'wp-easycart' ), 'default' => 1, 'pro' => true );
 			} elseif ( 'shipping' === $type ) {
 				$fields = $email;
+			} elseif ( 'refund' === $type ) {
+				/* 6.0.8: about one refund ( wp_easycart_refund_email ); the whole order only when asked for, as it looked before. */
+				$fields = array(
+					'logo'          => $email['logo'],
+					'footer_image'  => $email['footer_image'],
+					'store_address' => $email['store_address'],
+					'seller'        => $email['seller'],
+					'refund_to'     => array( 'group' => 'refund', 'label' => __( 'Where the money goes and when', 'wp-easycart' ), 'desc' => __( 'The card, PayPal account or gift card it went back to, and when it usually shows. Nothing for a refund you recorded yourself.', 'wp-easycart' ), 'default' => 1 ),
+					'refund_items'  => array( 'group' => 'refund', 'label' => __( 'Items refunded', 'wp-easycart' ), 'desc' => __( 'Each item this refund covered, with its quantity and amount, then its shipping, tax and fees.', 'wp-easycart' ), 'default' => 1 ),
+					'so_far'        => array( 'group' => 'refund', 'label' => __( 'Refunded so far', 'wp-easycart' ), 'desc' => __( 'On an order refunded more than once, the total refunded until now.', 'wp-easycart' ), 'default' => 1 ),
+					'reason'        => array( 'group' => 'refund', 'label' => __( 'Reason', 'wp-easycart' ), 'desc' => __( 'The reason chosen when the refund was made.', 'wp-easycart' ), 'default' => 0 ),
+					'note'          => array( 'group' => 'refund', 'label' => __( 'Your note', 'wp-easycart' ), 'desc' => __( 'What you write to the customer when you refund or send the email, when you write something.', 'wp-easycart' ), 'default' => 1 ),
+					'whole_order'   => array( 'group' => 'order', 'label' => __( 'The whole order, for reference', 'wp-easycart' ), 'desc' => __( 'Every item and the order’s totals under the refund, as the refund email looked before.', 'wp-easycart' ), 'default' => 0, 'master' => true ),
+					'order_notes'   => array( 'group' => 'order', 'label' => __( 'Customer’s order notes', 'wp-easycart' ), 'default' => 1, 'parent' => 'whole_order' ),
+					'billing'       => array( 'group' => 'people', 'label' => __( 'Billing address', 'wp-easycart' ), 'default' => 0 ),
+					'shipping'      => array( 'group' => 'people', 'label' => __( 'Shipping address', 'wp-easycart' ), 'default' => 0 ),
+					'image'         => array( 'group' => 'items', 'label' => __( 'Product images', 'wp-easycart' ), 'default' => 1 ),
+					'sku'           => array( 'group' => 'items', 'label' => __( 'SKU / model number', 'wp-easycart' ), 'default' => 0 ),
+					'options'       => array( 'group' => 'items', 'label' => __( 'Product options', 'wp-easycart' ), 'default' => 1 ),
+					'returns'       => array( 'group' => 'text', 'label' => __( 'Returns line', 'wp-easycart' ), 'desc' => __( 'How long customers have to return items, and a link to your returns page.', 'wp-easycart' ), 'default' => 1, 'edit' => array( 'page' => 'search-ai', 'option' => 'ec_option_returns_policy' ) ),
+					'closing'       => array( 'group' => 'text', 'label' => __( 'Closing line', 'wp-easycart' ), 'desc' => __( 'Inviting questions about the refund ( Edit wording ).', 'wp-easycart' ), 'default' => 1 ),
+				);
 			} elseif ( 'packing_slip' === $type ) {
 				$ps     = 'ec_option_packing_slip_show_';
 				$fields = array(
@@ -314,6 +366,57 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 					'vat_number'    => array( 'group' => 'people', 'label' => __( 'Customer VAT number', 'wp-easycart' ), 'default' => 1 ),
 					'items'         => array( 'group' => 'items', 'label' => __( 'The order’s items, for reference', 'wp-easycart' ), 'default' => 0 ),
 				);
+			} elseif ( 'return_instructions' === $type ) {
+				/* 6.0.8: from Settings › Search & AI › Returns ( wp_easycart_return_instructions ). */
+				$fields = array(
+					'logo'          => array( 'group' => 'branding', 'label' => __( 'Logo', 'wp-easycart' ), 'desc' => __( 'The store’s logo, or this profile’s own from Logo & footer.', 'wp-easycart' ), 'default' => 1 ),
+					'footer_image'  => array( 'group' => 'branding', 'label' => __( 'Footer image', 'wp-easycart' ), 'desc' => __( 'The store’s signature image, or this profile’s own from Logo & footer.', 'wp-easycart' ), 'default' => 1 ),
+					'store_address' => array( 'group' => 'branding', 'label' => __( 'Store address', 'wp-easycart' ), 'desc' => __( 'Your store’s address, in the footer.', 'wp-easycart' ), 'default' => 0, 'edit' => array( 'page' => 'email-setup', 'option' => 'ec_option_store_address' ) ),
+					'deadline'      => array( 'group' => 'return', 'label' => __( 'Send it back by', 'wp-easycart' ), 'desc' => __( 'The last day, from your return window and when the order shipped; else the window in days.', 'wp-easycart' ), 'default' => 1 ),
+					'methods'       => array( 'group' => 'return', 'label' => __( 'How to send it back', 'wp-easycart' ), 'desc' => __( 'By mail, in store or both, as your return policy says.', 'wp-easycart' ), 'default' => 1 ),
+					'address'       => array( 'group' => 'return', 'label' => __( 'Return address', 'wp-easycart' ), 'desc' => __( 'Where to post it: the return address below, else your business address.', 'wp-easycart' ), 'default' => 1 ),
+					'fees'          => array( 'group' => 'return', 'label' => __( 'Who pays the return shipping', 'wp-easycart' ), 'default' => 1 ),
+					'outcome'       => array( 'group' => 'return', 'label' => __( 'What they get back', 'wp-easycart' ), 'desc' => __( 'A refund, an exchange or store credit, as your return policy says.', 'wp-easycart' ), 'default' => 1 ),
+					'policy_link'   => array( 'group' => 'return', 'label' => __( 'Link to your returns page', 'wp-easycart' ), 'default' => 1 ),
+					'note'          => array( 'group' => 'return', 'label' => __( 'Your note', 'wp-easycart' ), 'desc' => __( 'What you write when you send it, when you write something.', 'wp-easycart' ), 'default' => 1 ),
+					'order_number'  => array( 'group' => 'order', 'label' => __( 'Order number and date', 'wp-easycart' ), 'desc' => __( 'What the customer writes on the parcel.', 'wp-easycart' ), 'default' => 1 ),
+					'items'         => array( 'group' => 'items', 'label' => __( 'Items to send back', 'wp-easycart' ), 'desc' => __( 'The items you pick when you send it, else the whole order.', 'wp-easycart' ), 'default' => 1, 'master' => true ),
+					'image'         => array( 'group' => 'items', 'label' => __( 'Product images', 'wp-easycart' ), 'default' => 1, 'parent' => 'items' ),
+					'sku'           => array( 'group' => 'items', 'label' => __( 'SKU / model number', 'wp-easycart' ), 'default' => 0, 'parent' => 'items' ),
+					'options'       => array( 'group' => 'items', 'label' => __( 'Product options', 'wp-easycart' ), 'default' => 1, 'parent' => 'items' ),
+				);
+			} elseif ( 'booking_email' === $type ) {
+				/* 6.0.8: wp_easycart_booking_emails; the time is always there. */
+				$fields = array(
+					'logo'          => array( 'group' => 'branding', 'label' => __( 'Logo', 'wp-easycart' ), 'desc' => __( 'The store’s logo, or this profile’s own from Logo & footer.', 'wp-easycart' ), 'default' => 1 ),
+					'footer_image'  => array( 'group' => 'branding', 'label' => __( 'Footer image', 'wp-easycart' ), 'desc' => __( 'The store’s signature image, or this profile’s own from Logo & footer.', 'wp-easycart' ), 'default' => 1 ),
+					'store_address' => array( 'group' => 'branding', 'label' => __( 'Store address', 'wp-easycart' ), 'desc' => __( 'Your store’s address, in the footer.', 'wp-easycart' ), 'default' => 0, 'edit' => array( 'page' => 'email-setup', 'option' => 'ec_option_store_address' ) ),
+					'people'        => array( 'group' => 'booking', 'label' => __( 'Who’s coming', 'wp-easycart' ), 'desc' => __( 'The people or places booked.', 'wp-easycart' ), 'default' => 1 ),
+					'with'          => array( 'group' => 'booking', 'label' => __( 'Staff member or resource', 'wp-easycart' ), 'desc' => __( 'Who or what the booking is with, when it has one.', 'wp-easycart' ), 'default' => 1 ),
+					'where'         => array( 'group' => 'booking', 'label' => __( 'Address', 'wp-easycart' ), 'desc' => __( 'The product’s location, when it has one.', 'wp-easycart' ), 'default' => 1 ),
+					'price'         => array( 'group' => 'booking', 'label' => __( 'Price', 'wp-easycart' ), 'default' => 1 ),
+					'calendar'      => array( 'group' => 'booking', 'label' => __( 'Add to calendar button', 'wp-easycart' ), 'desc' => __( 'On accepted, reminder and moved emails.', 'wp-easycart' ), 'default' => 1 ),
+					'tickets'       => array( 'group' => 'booking', 'label' => __( 'Tickets', 'wp-easycart' ), 'desc' => __( 'Each ticket’s code and QR code, on confirmed, reminder and moved emails of products that give tickets.', 'wp-easycart' ), 'default' => 1 ),
+					'view_link'     => array( 'group' => 'booking', 'label' => __( 'Link to the booking', 'wp-easycart' ), 'desc' => __( 'The order in the customer’s account, or its guest link.', 'wp-easycart' ), 'default' => 1 ),
+					'order_number'  => array( 'group' => 'order', 'label' => __( 'Order number', 'wp-easycart' ), 'default' => 1 ),
+					'note'          => array( 'group' => 'text', 'label' => __( 'Your message', 'wp-easycart' ), 'desc' => __( 'What you write when you accept, decline, move or cancel a booking, when you write something.', 'wp-easycart' ), 'default' => 1 ),
+				);
+			} elseif ( 'pickup_ready' === $type ) {
+				/* 6.0.8: where and when to collect the order ( wp_easycart_pickup_ready ). */
+				$fields = array(
+					'logo'          => array( 'group' => 'branding', 'label' => __( 'Logo', 'wp-easycart' ), 'desc' => __( 'The store’s logo, or this profile’s own from Logo & footer.', 'wp-easycart' ), 'default' => 1 ),
+					'footer_image'  => array( 'group' => 'branding', 'label' => __( 'Footer image', 'wp-easycart' ), 'desc' => __( 'The store’s signature image, or this profile’s own from Logo & footer.', 'wp-easycart' ), 'default' => 1 ),
+					'store_address' => array( 'group' => 'branding', 'label' => __( 'Store address', 'wp-easycart' ), 'desc' => __( 'Your store’s address, in the footer.', 'wp-easycart' ), 'default' => 0, 'edit' => array( 'page' => 'email-setup', 'option' => 'ec_option_store_address' ) ),
+					'where'         => array( 'group' => 'pickup', 'label' => __( 'Where to pick it up', 'wp-easycart' ), 'desc' => __( 'The pickup location’s name, address and phone number, when the order has one.', 'wp-easycart' ), 'default' => 1 ),
+					'ready_time'    => array( 'group' => 'pickup', 'label' => __( 'Ready time', 'wp-easycart' ), 'desc' => __( 'When it was ready, or when it will be ready on the We’re making your order email.', 'wp-easycart' ), 'default' => 1 ),
+					'to_pay'        => array( 'group' => 'pickup', 'label' => __( 'What’s left to pay', 'wp-easycart' ), 'desc' => __( 'For an order paid at pickup, the amount still to pay.', 'wp-easycart' ), 'default' => 1 ),
+					/* 6.0.8 ( 4b ): the I'm here button ( wp_easycart_pickup_arrival ), shown while the store offers it. */
+					'here'          => array( 'group' => 'pickup', 'label' => __( 'I’m here button', 'wp-easycart' ), 'desc' => __( 'A button the customer taps when they arrive, to tell you where they are. Your kitchen display shows them as here.', 'wp-easycart' ), 'default' => 1, 'pro' => true ),
+					'order_number'  => array( 'group' => 'order', 'label' => __( 'Order number', 'wp-easycart' ), 'desc' => __( 'What the customer gives at the counter.', 'wp-easycart' ), 'default' => 1 ),
+					'items'         => array( 'group' => 'items', 'label' => __( 'Items', 'wp-easycart' ), 'desc' => __( 'What is in the order, without prices.', 'wp-easycart' ), 'default' => 1, 'master' => true ),
+					'image'         => array( 'group' => 'items', 'label' => __( 'Product images', 'wp-easycart' ), 'default' => 1, 'parent' => 'items' ),
+					'options'       => array( 'group' => 'items', 'label' => __( 'Product options', 'wp-easycart' ), 'default' => 1, 'parent' => 'items' ),
+				);
 			}
 			return (array) apply_filters( 'wp_easycart_document_fields', $fields, $type );
 		}
@@ -336,6 +439,25 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 					'name'   => __( 'Minimal', 'wp-easycart' ),
 					'desc'   => __( 'No images or SKUs.', 'wp-easycart' ),
 					'fields' => array( 'image' => 0, 'sku' => 0 ),
+				);
+			} elseif ( 'refund' === $type ) {
+				/* 6.0.8 */
+				$builtins['full_order'] = array(
+					'name'   => __( 'Full order', 'wp-easycart' ),
+					'desc'   => __( 'This refund, then the whole order with its addresses, as the refund email looked before.', 'wp-easycart' ),
+					'fields' => array( 'whole_order' => 1, 'billing' => 1, 'shipping' => 1 ),
+				);
+				$builtins['brief']      = array(
+					'name'   => __( 'Brief', 'wp-easycart' ),
+					'desc'   => __( 'The amount, where it went and your note: no items or returns line.', 'wp-easycart' ),
+					'fields' => array( 'refund_items' => 0, 'so_far' => 0, 'returns' => 0, 'image' => 0 ),
+				);
+			} elseif ( 'booking_email' === $type ) {
+				/* 6.0.8 */
+				$builtins['brief'] = array(
+					'name'   => __( 'Brief', 'wp-easycart' ),
+					'desc'   => __( 'When, who and where: no price, order number or links.', 'wp-easycart' ),
+					'fields' => array( 'price' => 0, 'order_number' => 0, 'view_link' => 0 ),
 				);
 			} elseif ( 'shipping' === $type ) {
 				$builtins['gift'] = array(
@@ -1160,11 +1282,15 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 			$files = array(
 				'receipt'      => 'ec_cart_email_receipt.php',
 				'shipping'     => 'ec_shipping_email.php',
+				'refund'       => 'ec_cart_email_refund.php', /* 6.0.8 */
 				'packing_slip' => 'ec_admin_packaging_slip.php',
 				'invoice'      => 'ec_invoice_pdf.php',
 				'invoice_email' => 'ec_invoice_email.php', /* 6.0.2 */
 				'gift_receipt' => 'ec_gift_receipt.php',
 				'credit_note'  => 'ec_credit_note_pdf.php',
+				'return_instructions' => 'ec_return_instructions_email.php', /* 6.0.8 */
+				'booking_email'       => 'ec_booking_email.php', /* 6.0.8 */
+				'pickup_ready'        => 'ec_pickup_ready_email.php', /* 6.0.8 */
 			);
 			return isset( $files[ $type ] ) ? $files[ $type ] : '';
 		}
@@ -1226,7 +1352,7 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 					$args['invoice'] = self::invoice_for_order( (int) $order_id );
 				}
 			}
-			if ( in_array( $type, array( 'packing_slip', 'invoice', 'invoice_email', 'gift_receipt', 'credit_note' ), true ) ) {
+			if ( in_array( $type, array( 'packing_slip', 'invoice', 'invoice_email', 'gift_receipt', 'credit_note', 'return_instructions', 'pickup_ready' ), true ) ) {
 				wp_easycart_order_currency::push( (int) $order_id ); /* 6.0.5: the order's currency */
 				$doc  = new wp_easycart_document( $type, $order_id, $fields, $args );
 				$html = $doc->order ? $doc->capture( self::locate( self::template_file( $type ) ) ) : '';

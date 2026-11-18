@@ -26,6 +26,9 @@
 <?php $this->display_account_payment_methods( ); /* 6.0.6 */ ?>
 
 
+<?php $this->display_account_bookings( ); /* 6.0.8 */ ?>
+
+
 <?php $this->display_account_order_details( ); ?>
 
 

@@ -25,14 +25,35 @@ if ( ! class_exists( 'wp_easycart_admin_setup_documents' ) && class_exists( 'wp_
 
 		/** The documents: section => type, plan, when it goes out. */
 		const DOCUMENTS = array(
-			'receipt'       => array( 'receipt', '' ),
-			'shipping'      => array( 'shipping', '' ),
-			'packing-slip'  => array( 'packing_slip', '' ),
-			'invoice'       => array( 'invoice', 'pro' ),
-			'invoice-email' => array( 'invoice_email', 'pro' ),
-			'gift-receipt'  => array( 'gift_receipt', 'pro' ),
-			'credit-note'   => array( 'credit_note', 'pro' ),
+			'receipt'             => array( 'receipt', '' ),
+			'shipping'            => array( 'shipping', '' ),
+			'refund'              => array( 'refund', '' ), /* 6.0.8 */
+			'pickup-ready'        => array( 'pickup_ready', '' ), /* 6.0.8 */
+			'packing-slip'        => array( 'packing_slip', '' ),
+			'invoice'             => array( 'invoice', 'pro' ),
+			'invoice-email'       => array( 'invoice_email', 'pro' ),
+			'gift-receipt'        => array( 'gift_receipt', 'pro' ),
+			'credit-note'         => array( 'credit_note', 'pro' ),
+			'return-instructions' => array( 'return_instructions', 'pro' ), /* 6.0.8 */
+			'booking-emails'      => array( 'booking_email', 'pro' ), /* 6.0.8 */
 		);
+
+		/**
+		 * The documents shown ( 6.0.8: Booking emails wait until the store takes bookings, wp_easycart_admin_features::SECTIONS ).
+		 *
+		 * @return array DOCUMENTS without the documents of features that are off.
+		 */
+		private static function documents() {
+			$docs = self::DOCUMENTS;
+			if ( class_exists( 'wp_easycart_admin_features' ) && isset( wp_easycart_admin_features::SECTIONS['documents'] ) ) {
+				foreach ( wp_easycart_admin_features::SECTIONS['documents'] as $section => $feature ) {
+					if ( ! wp_easycart_admin_features::on( $feature ) ) {
+						unset( $docs[ $section ] );
+					}
+				}
+			}
+			return $docs;
+		}
 
 		/** The parts: id => the declared sections its box holds. */
 		const PARTS = array(
@@ -117,13 +138,17 @@ if ( ! class_exists( 'wp_easycart_admin_setup_documents' ) && class_exists( 'wp_
 		/** The words for each document: name, when it goes out. */
 		private static function words() {
 			return array(
-				'receipt'       => array( __( 'Order receipt', 'wp-easycart' ), __( 'Every paid order, to the customer and your store', 'wp-easycart' ) ),
-				'shipping'      => array( __( 'Shipped email', 'wp-easycart' ), __( 'When you add tracking and tell the customer', 'wp-easycart' ) ),
-				'packing-slip'  => array( __( 'Packing slip', 'wp-easycart' ), __( 'Printed from the order screen', 'wp-easycart' ) ),
-				'invoice'       => array( __( 'Invoice PDF', 'wp-easycart' ), __( 'Attached to the receipt, or printed', 'wp-easycart' ) ),
-				'invoice-email' => array( __( 'Invoice email', 'wp-easycart' ), __( 'When you send an invoice', 'wp-easycart' ) ),
-				'gift-receipt'  => array( __( 'Gift receipt', 'wp-easycart' ), __( 'For gift orders, with no prices', 'wp-easycart' ) ),
-				'credit-note'   => array( __( 'Credit note', 'wp-easycart' ), __( 'For each refund', 'wp-easycart' ) ),
+				'receipt'             => array( __( 'Order receipt', 'wp-easycart' ), __( 'Every paid order, to the customer and your store', 'wp-easycart' ) ),
+				'shipping'            => array( __( 'Shipped email', 'wp-easycart' ), __( 'When you add tracking and tell the customer', 'wp-easycart' ) ),
+				'refund'              => array( __( 'Refund email', 'wp-easycart' ), __( 'When you refund some or all of an order', 'wp-easycart' ) ),
+				'pickup-ready'        => array( __( 'Ready for pickup', 'wp-easycart' ), __( 'When an order is ready to collect', 'wp-easycart' ) ), /* 6.0.8 */
+				'packing-slip'        => array( __( 'Packing slip', 'wp-easycart' ), __( 'Printed from the order screen', 'wp-easycart' ) ),
+				'invoice'             => array( __( 'Invoice PDF', 'wp-easycart' ), __( 'Attached to the receipt, or printed', 'wp-easycart' ) ),
+				'invoice-email'       => array( __( 'Invoice email', 'wp-easycart' ), __( 'When you send an invoice', 'wp-easycart' ) ),
+				'gift-receipt'        => array( __( 'Gift receipt', 'wp-easycart' ), __( 'For gift orders, with no prices', 'wp-easycart' ) ),
+				'credit-note'         => array( __( 'Credit note', 'wp-easycart' ), __( 'For each refund', 'wp-easycart' ) ),
+				'return-instructions' => array( __( 'Return instructions', 'wp-easycart' ), __( 'When you send a customer how to return items', 'wp-easycart' ) ), /* 6.0.8 */
+				'booking-emails'      => array( __( 'Booking emails', 'wp-easycart' ), __( 'When you accept, decline, move or cancel a booking, and before each one', 'wp-easycart' ) ), /* 6.0.8 */
 			);
 		}
 
@@ -155,7 +180,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_documents' ) && class_exists( 'wp_
 				);
 			}
 			$count = 0;
-			foreach ( self::DOCUMENTS as $section => $doc ) {
+			foreach ( self::documents() as $section => $doc ) {
 				$count += ( '' === $doc[1] || self::pro() ) ? 1 : 0;
 			}
 			return array(
@@ -175,7 +200,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_documents' ) && class_exists( 'wp_
 		public function fine_tune() {
 			$words  = self::words();
 			$groups = array();
-			foreach ( self::DOCUMENTS as $section => $doc ) {
+			foreach ( self::documents() as $section => $doc ) {
 				$locked   = 'pro' === $doc[1] && ! self::pro();
 				$groups[] = array(
 					'id'       => 'doc_' . sanitize_key( $section ),
@@ -282,13 +307,13 @@ if ( ! class_exists( 'wp_easycart_admin_setup_documents' ) && class_exists( 'wp_
 		/** A tile per document. */
 		private function print_documents() {
 			$words   = self::words();
-			$preview = array( 'receipt', 'shipping', 'packing_slip', 'invoice' );
+			$preview = array( 'receipt', 'shipping', 'refund', 'packing_slip', 'invoice' );
 			$order   = class_exists( 'wp_easycart_documents' ) ? (int) wp_easycart_documents::preview_order_id() : 0;
 			?>
 			<section class="ecsd2-card" id="dc_documents" aria-labelledby="dc_documents_title">
 				<div class="ecsd2-head ecsd2-head-flat"><span class="ecsd2-ic" aria-hidden="true"><?php echo class_exists( 'wp_easycart_admin_settings_icons' ) ? wp_easycart_admin_settings_icons::svg( 'file-text' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span><div class="ecsd2-head-text"><h2 id="dc_documents_title"><?php esc_html_e( 'Your documents', 'wp-easycart' ); ?></h2><p><?php esc_html_e( 'Each one has profiles: sets of what it shows, chosen per order by your rules or by hand.', 'wp-easycart' ); ?></p></div></div>
 				<ul class="ecdc-tiles">
-					<?php foreach ( self::DOCUMENTS as $section => $doc ) : ?>
+					<?php foreach ( self::documents() as $section => $doc ) : ?>
 						<?php
 						$locked   = 'pro' === $doc[1] && ! self::pro();
 						$profiles = self::profiles( $doc[0] );

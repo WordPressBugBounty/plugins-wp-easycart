@@ -66,8 +66,8 @@ $ssl_badge = $env['https']
 
 	<div class="ecwz-body">
 		<h2><?php esc_html_e( 'How will customers pay?', 'wp-easycart' ); ?></h2>
-		<?php /* translators: %s: a link to Store setup › Payments. */ ?>
-		<p class="ecwz-lede"><?php echo sprintf( esc_html__( 'Choose who takes your card payments, then the other ways to pay. You can change any of it later in %s.', 'wp-easycart' ), '<a href="' . esc_url( $setup_payments ) . '">' . esc_html__( 'Store setup › Payments', 'wp-easycart' ) . '</a>' ); ?></p>
+		<?php /* translators: %s: a link to Settings › Payments. */ ?>
+		<p class="ecwz-lede"><?php echo sprintf( esc_html__( 'Choose who takes your card payments, then the other ways to pay. You can change any of it later in %s.', 'wp-easycart' ), '<a href="' . esc_url( $setup_payments ) . '">' . esc_html__( 'Settings › Payments', 'wp-easycart' ) . '</a>' ); ?></p>
 
 		<?php if ( $flash ) { ?>
 		<div class="ecwz-note <?php echo isset( $_GET['error'] ) ? 'ecwz-note-amber' : 'ecwz-note-brand'; ?>">

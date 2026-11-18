@@ -98,7 +98,7 @@ foreach ( array( 10, 25, 50, 100, 250, 500 ) as $wp_easycart_settings_admin_size
 return array(
 	'slug'        => 'admin',
 	'title'       => __( 'Admin', 'wp-easycart' ),
-	'description' => __( 'How the EasyCart admin behaves: the quick-add panel, order lists, mobile apps, diagnostics and a few store-wide switches.', 'wp-easycart' ),
+	'description' => __( 'How the EasyCart admin behaves: the Quick edit panel, order lists, mobile apps, diagnostics and a few store-wide switches.', 'wp-easycart' ),
 	'group'       => 'advanced',
 	'order'       => 10,
 	'icon'        => 'admin-tools',
@@ -107,41 +107,20 @@ return array(
 	'upsell'      => 'default',
 	'sections'    => array(
 
+		/* 6.0.8 ( #805 ): Add product opens the product builder since 6.0.7, so the panel is Quick edit only. Its stock, shipping and
+		   option set switches only shaped the panel's create mode ( it always shows them when editing ) and are gone; the tax
+		   switch still adds the tax fields to Quick edit. */
 		'quick-add' => array(
-			'title'  => __( 'Quick add panel', 'wp-easycart' ),
-			'hint'   => __( 'Extra fields on the Products › Add product slide-out', 'wp-easycart' ),
+			'title'  => __( 'Quick edit panel', 'wp-easycart' ),
+			'hint'   => __( 'Extra fields on the products list\'s Quick edit', 'wp-easycart' ),
 			'fields' => array(
-				'ec_option_admin_product_show_stock_option' => array(
-					'type'     => 'toggle',
-					'label'    => __( 'Stock fields', 'wp-easycart' ),
-					'desc'     => __( 'Adds stock tracking and quantity to the quick-add panel so new products start with inventory set.', 'wp-easycart' ),
-					'default'  => 0,
-					'keywords' => array( 'inventory', 'quantity', 'new product' ),
-					'legacy'   => array( 'page' => 'miscellaneous', 'section' => 'Product Quick Add Options', 'label' => 'Show Stock Options' ),
-				),
-				'ec_option_admin_product_show_shipping_option' => array(
-					'type'     => 'toggle',
-					'label'    => __( 'Shipping fields', 'wp-easycart' ),
-					'desc'     => __( 'Adds weight and shipping settings to the quick-add panel.', 'wp-easycart' ),
-					'default'  => 0,
-					'keywords' => array( 'weight', 'dimensions', 'new product' ),
-					'legacy'   => array( 'page' => 'miscellaneous', 'section' => 'Product Quick Add Options', 'label' => 'Show Shipping Options' ),
-				),
 				'ec_option_admin_product_show_tax_option' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Tax fields', 'wp-easycart' ),
-					'desc'     => __( 'Adds the taxable switch and tax class to the quick-add and quick-edit panels.', 'wp-easycart' ),
+					'desc'     => __( 'Adds the taxable switch and tax class to the Quick edit panel.', 'wp-easycart' ),
 					'default'  => 0,
-					'keywords' => array( 'taxable', 'vat', 'new product' ),
+					'keywords' => array( 'taxable', 'vat', 'quick edit' ),
 					'legacy'   => array( 'page' => 'miscellaneous', 'section' => 'Product Quick Add Options', 'label' => 'Show Tax Options' ),
-				),
-				'ec_option_admin_product_show_variant_option' => array(
-					'type'     => 'toggle',
-					'label'    => __( 'Option set fields', 'wp-easycart' ),
-					'desc'     => __( 'Adds the option set picker to the Quick add panel so option sets can be added while creating a product.', 'wp-easycart' ),
-					'default'  => 1,
-					'keywords' => array( 'options', 'option set', 'variations', 'new product' ),
-					'legacy'   => array( 'page' => 'miscellaneous', 'section' => 'Product Quick Add Options', 'label' => 'Show Variants' ),
 				),
 			),
 		),

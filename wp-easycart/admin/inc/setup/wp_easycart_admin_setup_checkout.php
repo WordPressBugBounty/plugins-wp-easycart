@@ -44,6 +44,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_checkout' ) && class_exists( 'wp_e
 			'ec_option_enable_tips',
 			'ec_option_default_tips',
 			'ec_option_minimum_order_total',
+			'ec_option_cart_item_order',
 			'ec_option_collect_user_phone',
 			'ec_option_user_phone_required',
 			'ec_option_enable_company_name',
@@ -893,6 +894,22 @@ if ( ! class_exists( 'wp_easycart_admin_setup_checkout' ) && class_exists( 'wp_e
 						<div class="ecpr-group ecco-sub" data-ecsu-part="ec_option_show_giftcards"<?php echo $this->on( 'ec_option_show_giftcards' ) ? '' : ' hidden'; ?>>
 							<?php $this->switch_row( 'ec_option_gift_card_shipping_allowed', __( 'Gift cards pay for shipping and tax too', 'wp-easycart' ), __( 'Off: a gift card pays for products only.', 'wp-easycart' ) ); ?>
 						</div>
+						<div class="ecpr-group" data-co-key="ec_option_cart_item_order">
+							<span class="ecsd2-label" id="co_cart_order"><?php esc_html_e( 'Items are listed', 'wp-easycart' ); ?></span>
+							<?php
+							/* 6.0.8 ( #906 ): the order of the cart's lines ( ec_db::cart_order_sql() ). */
+							$this->seg(
+								'ec_option_cart_item_order',
+								array(
+									'added'  => __( 'In the order added', 'wp-easycart' ),
+									'newest' => __( 'Newest first', 'wp-easycart' ),
+									'title'  => __( 'A to Z', 'wp-easycart' ),
+								),
+								(string) get_option( 'ec_option_cart_item_order', 'added' ),
+								'co_cart_order'
+							);
+							?>
+						</div>
 						<div class="ecpr-group" data-co-key="ec_option_minimum_order_total">
 							<div class="ecpr-sw">
 								<label class="ecst-toggle<?php echo $min_on ? ' is-on' : ''; ?>"><input type="checkbox" role="switch" id="ecsu_chk_min_on" data-ecsu-chk="minimum_on" data-saved="<?php echo $min_on ? '1' : '0'; ?>" aria-controls="ecsu_chk_min_box" aria-describedby="ecsu_chk_min_tip"<?php checked( $min_on ); ?>><span class="ecst-toggle-track"></span><span class="ecst-toggle-knob"></span></label>
@@ -1436,8 +1453,12 @@ if ( ! class_exists( 'wp_easycart_admin_setup_checkout' ) && class_exists( 'wp_e
 							'co_renew_q'
 						);
 						?>
-						<span class="ecac-tick ecco-consent"<?php echo '0' === $renew ? ' hidden' : ''; ?> data-ecsu-when="ec_option_subscription_renewal_consent=1" aria-hidden="true"><span class="ecac-box"></span><?php echo esc_html( $text ); ?></span>
-						<span class="ecac-tick ecco-consent"<?php echo 'auto' === $renew ? '' : ' hidden'; ?> data-ecsu-when="ec_option_subscription_renewal_consent=auto" aria-hidden="true"><span class="ecac-box"></span><?php echo esc_html( $text ); ?></span>
+						<?php
+						/* 6.0.8 ( #805 ): one example, shown while the box is asked for ( On, or For a US store on a US store ); it printed twice for For a US store. */
+						$renew_us = ( 'US' === $this->country() );
+						$renew_on = ( '1' === $renew || ( 'auto' === $renew && $renew_us ) );
+						?>
+						<span class="ecac-tick ecco-consent"<?php echo $renew_on ? '' : ' hidden'; ?> <?php echo $renew_us ? 'data-ecsu-when-not="ec_option_subscription_renewal_consent=0"' : 'data-ecsu-when="ec_option_subscription_renewal_consent=1"'; ?> aria-hidden="true"><span class="ecac-box"></span><?php echo esc_html( $text ); ?></span>
 						<p class="ecpr-note"><?php echo esc_html( 'US' === $this->country() ? __( 'Under the terms box, kept with the order. California’s auto-renewal law asks for it.', 'wp-easycart' ) : __( 'Under the terms box, kept with the order.', 'wp-easycart' ) ); ?></p>
 					</div>
 				<?php endif; ?>
@@ -1582,7 +1603,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_checkout' ) && class_exists( 'wp_e
 			}
 			$words  = array(
 				'withdrawal' => array( __( 'Withdrawal button ( EU )', 'wp-easycart' ), __( 'A “withdraw from contract here” button on EU orders, a form and a receipt, as the law asks from June 2026.', 'wp-easycart' ), 'withdrawal' ),
-				'pickup'     => array( __( 'Pickup and restaurant orders', 'wp-easycart' ), __( 'Pickup times for restaurant and pre-order products, preparation time and pickup locations.', 'wp-easycart' ), '' ),
+				'pickup'     => array( __( 'Pickup and restaurant orders', 'wp-easycart' ), __( 'Pickup times for restaurant and pre-order products, preparation time, pickup locations and a kitchen display.', 'wp-easycart' ), '' ),
 				'texts'      => array( __( 'Text messages about orders', 'wp-easycart' ), __( 'Shoppers get a text as their order moves: confirmed, shipped, ready for pickup.', 'wp-easycart' ), '' ),
 			);
 			$groups = array();

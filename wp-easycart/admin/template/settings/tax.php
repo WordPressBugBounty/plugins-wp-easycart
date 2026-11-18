@@ -1418,16 +1418,6 @@ $ecst_tax_page = array(
 					'keywords' => array( 'taxjar', 'sandbox', 'test' ),
 					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Enable Sandbox' ),
 				),
-				'ec_option_tax_jar_live_token' => array(
-					'drawer'   => 'taxjar',
-					'type'     => 'password',
-					'label'    => __( 'TaxJar live token', 'wp-easycart' ),
-					'desc'     => __( 'From your TaxJar account. Used while sandbox mode is off.', 'wp-easycart' ),
-					'parent'   => 'ec_option_tax_jar_enable',
-					'pro'      => true,
-					'keywords' => array( 'taxjar', 'token', 'api' ),
-					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Live Token' ),
-				),
 				'ec_option_tax_jar_sandbox_token' => array(
 					'drawer'   => 'taxjar',
 					'type'     => 'password',
@@ -1450,12 +1440,22 @@ $ecst_tax_page = array(
 					'keywords' => array( 'taxjar', 'address', 'validation' ),
 					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Enable Address Verification' ),
 				),
+				/* 6.0.8: the live token and the origin show whether or not TaxJar is switched on ( as TaxCloud's do ), so they can be
+				   filled in first: the switch says it works "once a token is entered", and the drawer showed only the switch. */
+				'ec_option_tax_jar_live_token' => array(
+					'drawer'   => 'taxjar',
+					'type'     => 'password',
+					'label'    => __( 'TaxJar live token', 'wp-easycart' ),
+					'desc'     => __( 'From your TaxJar account. Used while sandbox mode is off.', 'wp-easycart' ),
+					'pro'      => true,
+					'keywords' => array( 'taxjar', 'token', 'api' ),
+					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Live Token' ),
+				),
 				'ec_option_tax_jar_address' => array(
 					'drawer'   => 'taxjar',
 					'type'     => 'text',
 					'label'    => __( 'TaxJar origin address', 'wp-easycart' ),
 					'desc'     => __( 'Street address you ship from.', 'wp-easycart' ),
-					'parent'   => 'ec_option_tax_jar_enable',
 					'pro'      => true,
 					'keywords' => array( 'taxjar', 'origin', 'ship from' ),
 					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Origin Address' ),
@@ -1465,7 +1465,6 @@ $ecst_tax_page = array(
 					'type'     => 'text',
 					'label'    => __( 'TaxJar origin city', 'wp-easycart' ),
 					'desc'     => __( 'City you ship from.', 'wp-easycart' ),
-					'parent'   => 'ec_option_tax_jar_enable',
 					'pro'      => true,
 					'keywords' => array( 'taxjar', 'origin', 'city' ),
 					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Origin City' ),
@@ -1476,7 +1475,6 @@ $ecst_tax_page = array(
 					'label'       => __( 'TaxJar origin state', 'wp-easycart' ),
 					'desc'        => __( 'Two-letter state or province code you ship from.', 'wp-easycart' ),
 					'placeholder' => 'CA',
-					'parent'      => 'ec_option_tax_jar_enable',
 					'pro'         => true,
 					'keywords'    => array( 'taxjar', 'origin', 'state' ),
 					'legacy'      => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Origin State' ),
@@ -1486,7 +1484,6 @@ $ecst_tax_page = array(
 					'type'     => 'text',
 					'label'    => __( 'TaxJar origin ZIP', 'wp-easycart' ),
 					'desc'     => __( 'ZIP or postal code you ship from.', 'wp-easycart' ),
-					'parent'   => 'ec_option_tax_jar_enable',
 					'pro'      => true,
 					'keywords' => array( 'taxjar', 'origin', 'zip', 'postal' ),
 					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Origin Zip' ),
@@ -1500,7 +1497,6 @@ $ecst_tax_page = array(
 					'options'  => function () use ( $ecst_tax_taxjar_countries ) {
 						return ecst_tax_country_options( __( 'Select a country', 'wp-easycart' ), $ecst_tax_taxjar_countries );
 					},
-					'parent'   => 'ec_option_tax_jar_enable',
 					'pro'      => true,
 					'keywords' => array( 'taxjar', 'origin', 'country' ),
 					'legacy'   => array( 'page' => 'tax', 'section' => 'TaxJar', 'label' => 'Origin Country Code' ),

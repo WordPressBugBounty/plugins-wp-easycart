@@ -1558,6 +1558,10 @@ a.ecdv2-offer-name:hover { color:var(--ecv2-primary-hover); }
 .ecdv2-product[data-ecdv2-type]:not([data-ecdv2-type="subscription"]):not([data-ecdv2-type="custom"]) .ecdv2-card[data-ecdv2-section="subscription"],
 .ecdv2-product[data-ecdv2-type]:not([data-ecdv2-type="download"]):not([data-ecdv2-type="custom"]) .ecdv2-card[data-ecdv2-section="downloads"],
 .ecdv2-product[data-ecdv2-type]:not([data-ecdv2-type="deconetwork"]):not([data-ecdv2-type="custom"]) .ecdv2-card[data-ecdv2-section="deconetwork"] { display:none; }
+/* 6.0.8: the Booking settings card shows for a booking product ( and Custom ) only. */
+.ecdv2-product[data-ecdv2-type]:not([data-ecdv2-type="booking"]):not([data-ecdv2-type="custom"]) .ecdv2-card[data-ecdv2-section="booking"] { display:none; }
+/* 6.0.8 bookings PR 8: the Pass settings card shows for a class pass ( and Custom ) only. */
+.ecdv2-product[data-ecdv2-type]:not([data-ecdv2-type="booking_pass"]):not([data-ecdv2-type="custom"]) .ecdv2-card[data-ecdv2-section="booking_pass"] { display:none; }
 .ecdv2-product .ecdv2-panel.is-unused { display:none !important; }
 .ecdv2-rail-group.ecdv2-rail-unused { margin-top:6px; padding-top:12px; border-top:1px solid var(--ecv2-g200); }
 .ecdv2-tab.is-unused { color:var(--ecv2-g500); }
@@ -1941,6 +1945,11 @@ a.ecdv2-offer-name:hover { color:var(--ecv2-primary-hover); }
 	.ecdv2-gm-mock { grid-template-columns:1fr; }
 	.ecdv2-gm-mock-tile { max-width:220px; }
 }
+/* 6.0.8: the locked Product form card's sample ( each field of the form and where its answer shows ): no picture tile, so the fields
+   take the width, and the words wrap */
+.ecdv2-pf-mock { grid-template-columns:minmax(0, 1fr); }
+.ecdv2-pf-mock .ecdv2-gm-mock-fields { grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); }
+.ecdv2-pf-mock .ecdv2-gm-mock-fields dd { white-space:normal; }
 /* 6.0.4: the locked previews' header ( Offers, Stock history, Google Shopping ) wraps on a narrow column instead of squeezing its words to one per line */
 .ecdv2-media-upsell-head { flex-wrap:wrap; }
 .ecdv2-media-upsell-copy { flex-basis:240px; }
@@ -2006,6 +2015,14 @@ html.ecdv2-side-locked .select2-container--open { z-index:100001; }
 .ecdv2-prior-card .ecdv2-prior-form[hidden] { display:none; }
 .ecdv2-prior-card .ecdv2-prior-actions { flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px; }
 .ecdv2-prior-card .ecdv2-prior-msg.is-error { color:var(--ecv2-danger); }
+/* 6.0.8: the note as shoppers will see it, and a sale put aside ( Not now ) as one quiet line */
+.ecdv2-prior-card .ecdv2-prior-status:focus { outline:none; }
+.ecdv2-prior-card .ecdv2-prior-status:focus-visible { outline:2px solid var(--ecv2-primary); outline-offset:4px; border-radius:4px; }
+.ecdv2-prior-card .ecdv2-prior-preview { margin:0; padding:10px 12px; border:1px dashed var(--ecv2-g300); border-radius:var(--ecv2-r); background:var(--ecv2-g50); font-size:13px; line-height:1.5; color:var(--ecv2-g600); }
+.ecdv2-prior-card .ecdv2-prior-preview-note { color:var(--ecv2-g900); font-weight:600; }
+.ecdv2-prior-card .ecdv2-prior-preview.is-empty .ecdv2-prior-preview-note { color:var(--ecv2-g500); font-weight:400; }
+.ecdv2-prior-card .ecdv2-prior-aside { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin:0; color:var(--ecv2-g600); }
+.ecdv2-prior-card .ecdv2-prior-back { font-size:13px; }
 
 /* ==================================================================
    6.0.5 ( Matt: the type lived only in the summary column ): the type section opens with a bar that says what the product is
@@ -2042,3 +2059,19 @@ html.ecdv2-side-locked .select2-container--open { z-index:100001; }
 .ecdv2-safety .ecdv2-safety-rep > summary { cursor:pointer; font-weight:600; color:var(--ecv2-g800, #1f2937); padding:6px 0; }
 .ecdv2-safety .ecdv2-safety-rep[open] > summary { margin-bottom:6px; }
 .ecdv2-safety textarea { width:100%; }
+
+/* 6.0.8: the Booking settings card's locked preview ( WP EasyCart PRO draws the real settings ). */
+.ecdv2-booking-mock-models { display:grid; grid-template-columns:repeat( auto-fit, minmax( 150px, 1fr ) ); gap:8px; padding:12px 12px 4px; }
+.ecdv2-booking-mock-model { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:8px; background:#fff; font-size:12px; line-height:1.4; color:var(--ecv2-g600, #4b5563); }
+.ecdv2-booking-mock-model strong { font-size:13px; color:var(--ecv2-g900, #111827); }
+.ecdv2-booking-mock-model.is-on { border-color:var(--ecv2-primary, #2271b1); box-shadow:inset 0 0 0 1px var(--ecv2-primary, #2271b1); }
+.ecdv2-booking-mock-times { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px 12px; }
+.ecdv2-booking-mock-time { padding:6px 12px; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:999px; background:#fff; font-size:12.5px; font-variant-numeric:tabular-nums; color:var(--ecv2-g800, #1f2937); }
+.ecdv2-booking-mock-time.is-on { border-color:var(--ecv2-primary, #2271b1); background:var(--ecv2-primary, #2271b1); color:#fff; }
+/* 6.0.8 ( the restaurant orders plan's 3c ): the Sold out here card's locked preview ( WP EasyCart PRO draws the real card ). */
+.ecdv2-sold-out-mock { display:flex; flex-direction:column; gap:8px; padding:12px; }
+.ecdv2-sold-out-mock-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; font-size:13px; color:var(--ecv2-g900, #111827); }
+.ecdv2-sold-out-mock-seg { display:inline-flex; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:8px; overflow:hidden; font-size:12px; }
+.ecdv2-sold-out-mock-seg > span { padding:6px 10px; color:var(--ecv2-g600, #4b5563); background:#fff; }
+.ecdv2-sold-out-mock-seg > span + span { border-left:1px solid var(--ecv2-g200, #e5e7eb); }
+.ecdv2-sold-out-mock-seg > span.is-on { background:var(--ecv2-g900, #111827); color:#fff; }

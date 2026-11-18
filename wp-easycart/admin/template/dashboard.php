@@ -98,6 +98,21 @@ if ( ! $ecv2_rp_license ) {
 
 global $wpdb;
 $ecv2_rp_countries = $wpdb->get_results( 'SELECT iso2_cnt, name_cnt FROM ec_country ORDER BY sort_order ASC' );
+/* 6.0.8 ( the restaurant orders plan's 0c ): the pickup location filter. Reports always read location_id, but WP EasyCart PRO drew the
+   list on wp_easycart_admin_reports_filters_post, a hook this page never fired, so no store could pick a location. */
+$ecv2_rp_locations = get_option( 'ec_option_pickup_enable_locations' ) ? $wpdb->get_results( 'SELECT location_id, location_label FROM ec_location ORDER BY location_label ASC' ) : array();
+/* 6.0.8: someone who works at some locations chooses among theirs. */
+$ecv2_rp_staff = ( class_exists( 'wp_easycart_staff_locations' ) && wp_easycart_staff_locations::limited() );
+if ( $ecv2_rp_staff ) {
+	$ecv2_rp_locations = array_values(
+		array_filter(
+			(array) $ecv2_rp_locations,
+			function ( $row ) {
+				return wp_easycart_staff_locations::can_see_location( (int) $row->location_id );
+			}
+		)
+	);
+}
 $ecv2_rp_card      = ( class_exists( 'wp_easycart_order_source' ) && wp_easycart_order_source::pro() );
 ?>
 <div id="ec_admin_chart" class="ec_admin_chart_holder ec_admin_chart_holder_active ecv2-wrap ecrp ecrp3">
@@ -194,6 +209,14 @@ $ecv2_rp_card      = ( class_exists( 'wp_easycart_order_source' ) && wp_easycart
 				<option value="<?php echo esc_attr( $ecv2_rp_country->iso2_cnt ); ?>"><?php echo esc_html( $ecv2_rp_country->name_cnt ); ?></option>
 				<?php endforeach; ?>
 			</select>
+			<?php if ( $ecv2_rp_locations ) { ?>
+			<select id="location_filter" class="ecv2-select ecv2-select-sm" aria-label="<?php esc_attr_e( 'Pickup location', 'wp-easycart' ); ?>">
+				<option value="0" selected="selected"><?php echo $ecv2_rp_staff ? esc_html__( 'All your locations', 'wp-easycart' ) : esc_html__( 'Every location', 'wp-easycart' ); ?></option>
+				<?php foreach ( (array) $ecv2_rp_locations as $ecv2_rp_location ) : ?>
+				<option value="<?php echo (int) $ecv2_rp_location->location_id; ?>"><?php echo esc_html( $ecv2_rp_location->location_label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<?php } ?>
 			<?php do_action( 'wp_easycart_reports_filters_post' ); ?>
 		</div>
 	</div>

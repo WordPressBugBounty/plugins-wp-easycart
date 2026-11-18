@@ -483,11 +483,14 @@ if( $admin_access || $use_quickview ){ ?>
 						<?php }else if( $product->is_catalog_mode ){ ?>
 						<div class="ec_seasonal_mode"><?php echo esc_attr( $product->catalog_mode_phrase ); ?></div>	
 
+						<?php }else if( '' !== $product->sold_out_here( ) ){ /* 6.0.8: sold out where the shopper picks up */ ?>
+						<div class="ec_out_of_stock ec_sold_out_here"><?php echo esc_html( $product->sold_out_here( ) ); ?></div>
+
 						<?php }else if( $product->is_deconetwork ){ ?>
 						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_deconetwork_link( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_design_now' ); ?></a></div>
 
 						<?php }else if( ( $product->in_stock( ) || $product->allow_backorders ) && ( $product->has_options( ) || $product->is_giftcard || $product->is_inquiry_mode || $product->is_donation || apply_filters( 'wp_easycart_product_force_select_options', false, $product->product_id ) ) ){ ?>
-						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ); ?></a></div>
+						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>"><?php echo ( function_exists( 'wp_easycart_booking_button_text' ) ? wp_easycart_booking_button_text( $product, wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ); ?></a></div>
 
 						<?php }else if( $product->in_stock( ) && $product->is_subscription_item ){ // && !class_exists( "ec_stripe" ) ){ ?>
 						<div class="ec_product_quickview_content_add_to_cart"><a href="<?php echo esc_attr( $product->get_subscription_link( ) ); ?>"<?php do_action( 'wp_easycart_product_subscription_qv_button', $product ); ?>><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_sign_up_now' ); ?></a></div>
@@ -642,7 +645,7 @@ if( $admin_access || $use_quickview ){ ?>
 	<div style="padding:0px; margin:auto; vertical-align:middle;<?php if( $product_type == 0 ){ ?> display:none;<?php }?><?php if( isset( $product_rounded_corners ) && $product_rounded_corners ){ 
 					echo 'border-top-left-radius:' . esc_attr( ( isset( $product_rounded_corners_tl ) ) ? ( (int) $product_rounded_corners_tl ) . 'px' : '0px' ) . ' !important;';
 					echo 'border-top-right-radius:' . esc_attr( ( isset( $product_rounded_corners_tr ) ) ? ( (int) $product_rounded_corners_tr ) . 'px' : '0px' ) . ' !important;';
-				}?>" class="ec_product_type<?php echo esc_attr( $product_type ); ?><?php echo esc_attr( ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) && 3 == get_option( 'ec_option_pickup_location_unavailable' ) && ! $product->at_current_location() ) ? ' ec_product_unavailable' : '' ); ?>" id="ec_product_image_<?php echo esc_attr( $product->model_number ); ?>">
+				}?>" class="ec_product_type<?php echo esc_attr( $product_type ); ?><?php echo esc_attr( ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) && 3 == get_option( 'ec_option_pickup_location_unavailable' ) && ! $product->at_current_location() ) ? ' ec_product_unavailable' : '' ); ?><?php echo ( '' !== $product->sold_out_here( ) ) ? ' ec_product_sold_out_here' : ''; ?>" id="ec_product_image_<?php echo esc_attr( $product->model_number ); ?>">
 
 		<?php ///////////////// IMAGE HOLDER///////////// ?>
 		<div id="ec_product_image_effect_<?php echo esc_attr( $product->model_number ); ?>" class="ec_image_container_<?php echo esc_attr( $product->image_effect_type ); ?> ec_dynamic_image_height<?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"<?php echo ( isset( $product_rounded_corners ) && $product_rounded_corners ) ? ' style="border-radius:0px;"' : ''; ?>>
@@ -995,7 +998,7 @@ if( $admin_access || $use_quickview ){ ?>
 				}?>>
 
 					<?php if( $admin_access || $product->image_hover_type == 9 ){ ?>
-					<img src="<?php 
+					<?php ob_start(); 
 						if ( $product->use_optionitem_images ) {
 							$first_image_found = false;
 							if ( $first_optionitem_id ) {
@@ -1105,10 +1108,11 @@ if( $admin_access || $use_quickview ){ ?>
 									echo esc_attr( $product->get_first_image_url( ) );
 								}
 							} // close check for video
-						} // close check for option item images ?>" class="ec_image_auto_sizer skip-lazy" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" />
+						} // close check for option item images
+						$wpec_card_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_card( $wpec_card_photo, false ); ?> class="ec_image_auto_sizer skip-lazy" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" />
 					<?php }?>
 
-					<div class="ec_dynamic_image_height ec_product_image_1 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><img src="<?php 
+					<div class="ec_dynamic_image_height ec_product_image_1 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><?php ob_start(); 
 						if ( $product->use_optionitem_images ) {
 							$first_image_found = false;
 							if ( $first_optionitem_id ) {
@@ -1218,10 +1222,11 @@ if( $admin_access || $use_quickview ){ ?>
 									echo esc_attr( $product->get_first_image_url( ) );
 								}
 							} // close check for video
-						} // close check for option item images ?>" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
+						} // close check for option item images
+						$wpec_card_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_card( $wpec_card_photo, true ); ?> alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
 
 					<?php if( $admin_access || $product->image_hover_type == 1 || $product->image_hover_type == 2 || $product->image_hover_type == 9 ){ ?>
-					<div class="ec_dynamic_image_height ec_product_image_2 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><img src="<?php 
+					<div class="ec_dynamic_image_height ec_product_image_2 <?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"><?php ob_start(); 
 						if( $product->use_optionitem_images ){
 							$first_image_found = false;
 							if( $first_optionitem_id ) {
@@ -1331,7 +1336,8 @@ if( $admin_access || $use_quickview ){ ?>
 									echo esc_attr( $product->get_second_image_url( ) );
 								}
 							} // close check for video
-						} // close check for option item images ?>" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
+						} // close check for option item images
+						$wpec_card_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_card( $wpec_card_photo, false ); ?> alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" /></div>
 					<?php }?>
 
 				</div>
@@ -1445,12 +1451,15 @@ if( $admin_access || $use_quickview ){ ?>
 			<?php }else if( $product->is_catalog_mode ){ ?>
 			<div class="ec_seasonal_mode"><?php echo esc_attr( $product->catalog_mode_phrase ); ?></div>	
 
+			<?php }else if( '' !== $product->sold_out_here( ) ){ /* 6.0.8: sold out where the shopper picks up */ ?>
+			<div class="ec_out_of_stock ec_oos_type_6 ec_sold_out_here"<?php echo ( isset( $product_align ) && $product_type != 5 && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? 'style="text-align:' . esc_attr( $product_align ) . '"' : ''; ?>><?php echo esc_html( $product->sold_out_here( ) ); ?></div>
+
 			<?php }else if( $product->is_deconetwork ){ ?>
 			<div class="ec_product_quickview_content_add_to_cart ec_product_addtocart_no_margin"><a href="<?php echo esc_attr( $product->get_deconetwork_link( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_design_now' ); ?></a></div>
 
 			<?php }else if( ( $product->in_stock( ) || $product->allow_backorders ) && ( $product->has_options( ) || $product->is_giftcard || $product->is_inquiry_mode || $product->is_donation || $product->min_purchase_quantity > 1 || apply_filters( 'wp_easycart_product_force_select_options', false, $product->product_id ) ) ){ ?>
 			<?php if( in_array( 'cart', $visible_options ) ){ ?>
-			<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>"><span class="ec_product_addtocart ec_product_addtocart_no_margin"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" target="_self"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ); ?></a></span></div>
+			<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>"><span class="ec_product_addtocart ec_product_addtocart_no_margin"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" target="_self"><?php echo ( function_exists( 'wp_easycart_booking_button_text' ) ? wp_easycart_booking_button_text( $product, wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ); ?></a></span></div>
 			<?php }?>
 
 			<?php }else if( $product->in_stock( ) && $product->is_subscription_item ){ // && !class_exists( "ec_stripe" ) ){ ?>
@@ -1626,6 +1635,9 @@ if( $admin_access || $use_quickview ){ ?>
 		<?php }else if( $product->is_catalog_mode ){ ?>
 		<div class="ec_seasonal_mode<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_note_align_' . esc_attr( $product_align ) : ''; ?>"><?php echo esc_attr( $product->catalog_mode_phrase ); ?></div>	
 
+		<?php }else if( '' !== $product->sold_out_here( ) ){ /* 6.0.8: sold out where the shopper picks up */ ?>
+		<div class="ec_out_of_stock ec_oos_type_1 ec_sold_out_here<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_note_align_' . esc_attr( $product_align ) : ''; ?>"><?php echo esc_html( $product->sold_out_here( ) ); ?></div>
+
 		<?php }else if( $product->is_deconetwork ){ ?>
 		<?php if( in_array( 'cart', $visible_options ) ){ ?>
 		<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>"><span class="ec_product_addtocart ec_product_addtocart_no_margin"><a href="<?php echo esc_attr( $product->get_deconetwork_link( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_design_now' ); ?></a></span></div>
@@ -1640,7 +1652,7 @@ if( $admin_access || $use_quickview ){ ?>
 		if( $show_add_to_cart_button ){
 		?>
 		<?php if( in_array( 'cart', $visible_options ) ){ ?>
-		<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>"><span class="ec_product_addtocart ec_product_addtocart_no_margin"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>"><?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ); ?></a></span></div>
+		<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>"><span class="ec_product_addtocart ec_product_addtocart_no_margin"><a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>"><?php echo ( function_exists( 'wp_easycart_booking_button_text' ) ? wp_easycart_booking_button_text( $product, wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ) : wp_easycart_language( )->get_text( 'product_details', 'product_details_select_options' ) ); ?></a></span></div>
 		<?php }?>
 		<?php }?>
 

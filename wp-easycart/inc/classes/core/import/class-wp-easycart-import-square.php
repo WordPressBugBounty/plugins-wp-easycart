@@ -235,6 +235,69 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 		}
 
 		/**
+		 * The store's products a Square item could be linked to by SKU ( 6.0.8, #907 ), read once for the preview: lower-cased SKU =>
+		 * the products linked to no Square item that have it, the products with variation rows, and the Square items already linked.
+		 *
+		 * @since 6.0.8
+		 * @return array free, rows, linked.
+		 */
+		private function sku_map() {
+			global $wpdb;
+			$map = array(
+				'free'   => array(),
+				'rows'   => array(),
+				'linked' => array(),
+			);
+			foreach ( (array) $wpdb->get_results( "SELECT product_id, model_number FROM ec_product WHERE ( square_id = '' OR square_id IS NULL ) AND model_number != ''" ) as $row ) {
+				$map['free'][ strtolower( trim( (string) $row->model_number ) ) ][] = (int) $row->product_id;
+			}
+			foreach ( (array) $wpdb->get_col( 'SELECT DISTINCT product_id FROM ec_optionitemquantity' ) as $product_id ) {
+				$map['rows'][ (int) $product_id ] = true;
+			}
+			foreach ( (array) $wpdb->get_col( "SELECT square_id FROM ec_product WHERE square_id != ''" ) as $square_id ) {
+				$map['linked'][ (string) $square_id ] = true;
+			}
+			return $map;
+		}
+
+		/**
+		 * One item counted for the preview as ec_square::sku_match() decides it: linked ( sku_link ), or matching a SKU and still coming
+		 * in as a new product ( sku_skip; a SKU on two or more products is listed in sku_shared ).
+		 *
+		 * @since 6.0.8
+		 * @param object $client ec_square.
+		 * @param object $object Square ITEM.
+		 * @param array  $map    sku_map().
+		 * @param array  $out    The counts.
+		 */
+		private function count_sku( $client, $object, $map, &$out ) {
+			if ( ! isset( $object->id ) || isset( $map['linked'][ (string) $object->id ] ) ) {
+				return;
+			}
+			$item = $client->item_skus( $object );
+			$hits = array();
+			foreach ( $item['skus'] as $sku ) {
+				$key = strtolower( $sku );
+				if ( ! empty( $map['free'][ $key ] ) ) {
+					$hits[ $sku ] = $map['free'][ $key ];
+				}
+			}
+			if ( ! $hits ) {
+				return;
+			}
+			$sku = (string) key( $hits );
+			$ids = reset( $hits );
+			if ( $item['variations'] > 1 || isset( $map['rows'][ $ids[0] ] ) ) {
+				++$out['sku_skip'];
+			} elseif ( count( $ids ) > 1 ) {
+				$out['sku_shared'][] = $sku;
+				++$out['sku_skip'];
+			} else {
+				++$out['sku_link'];
+			}
+		}
+
+		/**
 		 * How many items, categories and modifier lists the account has ( kept ten minutes ).
 		 *
 		 * @param bool $fresh Ask again.
@@ -257,7 +320,11 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 				'more'       => false,
 				'location'   => '',
 				'existing'   => 0,
+				'sku_link'   => 0,
+				'sku_shared' => array(),
+				'sku_skip'   => 0,
 			);
+			$sku_map = $this->sku_map();
 			foreach ( array(
 				'ITEM'          => 'items',
 				'CATEGORY'      => 'categories',
@@ -281,6 +348,9 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 						if ( 'ITEM' === $type && isset( $object->item_data->variations ) ) {
 							$out['variations'] += count( (array) $object->item_data->variations );
 						}
+						if ( 'ITEM' === $type && $client && method_exists( $client, 'item_skus' ) ) {
+							$this->count_sku( $client, $object, $sku_map, $out );
+						}
 					}
 					$cursor = ! empty( $page->cursor ) ? (string) $page->cursor : null;
 				} while ( $cursor && ++$pages < 20 );
@@ -296,7 +366,8 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 				}
 			}
 			global $wpdb;
-			$out['existing'] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_product WHERE square_id != ''" );
+			$out['existing']   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_product WHERE square_id != ''" );
+			$out['sku_shared'] = array_slice( array_values( array_unique( $out['sku_shared'] ) ), 0, 10 );
 			set_transient( $key, $out, 10 * MINUTE_IN_SECONDS );
 			return $out;
 		}
@@ -403,6 +474,27 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 				/* translators: %d: number of products. */
 				$checks[] = array( 'info', __( 'Imported before', 'wp-easycart' ), sprintf( _n( '%d product in your store came from Square. Choose below whether to update it.', '%d products in your store came from Square. Choose below whether to update them.', $counts['existing'], 'wp-easycart' ), $counts['existing'] ) );
 			}
+			if ( class_exists( 'ec_square' ) && ec_square::link_by_sku_on() && ( ! empty( $counts['sku_link'] ) || ! empty( $counts['sku_skip'] ) ) ) {
+				$sku_link = isset( $counts['sku_link'] ) ? (int) $counts['sku_link'] : 0;
+				$sku_skip = isset( $counts['sku_skip'] ) ? (int) $counts['sku_skip'] : 0;
+				$sku_text = $sku_link ? sprintf(
+					/* translators: %d: number of Square items. */
+					_n( '%d item has the SKU of one of your products: it will be linked to that product, not added again.', '%d items have the SKU of one of your products: they will be linked to those products, not added again.', $sku_link, 'wp-easycart' ),
+					$sku_link
+				) : '';
+				if ( ! empty( $counts['sku_shared'] ) ) {
+					/* translators: %s: a list of SKUs. */
+					$sku_text .= ( '' !== $sku_text ? ' ' : '' ) . sprintf( __( 'On more than one of your products, so not linked: %s.', 'wp-easycart' ), implode( ', ', (array) $counts['sku_shared'] ) );
+				}
+				if ( $sku_skip ) {
+					$sku_text .= ( '' !== $sku_text ? ' ' : '' ) . sprintf(
+						/* translators: %d: number of Square items. */
+						_n( '%d item that matches a SKU comes in as a new product ( the SKU is on several products, or one side has variations ); the report says which.', '%d items that match a SKU come in as new products ( the SKU is on several products, or one side has variations ); the report says which.', $sku_skip, 'wp-easycart' ),
+						$sku_skip
+					);
+				}
+				$checks[] = array( 'info', __( 'Your products with the same SKU', 'wp-easycart' ), $sku_text );
+			}
 			if ( get_option( 'ec_option_square_auto_product_sync' ) ) {
 				$checks[] = array( 'info', __( 'Hourly sync is on', 'wp-easycart' ), __( 'WP EasyCart PRO keeps these products in step with Square every hour after the import.', 'wp-easycart' ) );
 			}
@@ -475,6 +567,27 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 						'skip'   => __( 'Leave them as they are', 'wp-easycart' ),
 					),
 					'default' => 'update',
+				),
+				/* 6.0.8 ( #907 ): a store that had its products before Square links them by SKU instead of getting copies. */
+				'link'     => array(
+					'type'    => 'select',
+					'label'   => __( 'Your products with the same SKU', 'wp-easycart' ),
+					'desc'    => __( 'A Square item whose SKU one of your products already has, and that product is not linked to Square yet. Also what the hourly sync does.', 'wp-easycart' ),
+					'options' => array(
+						'sku' => __( 'Link them to the Square item', 'wp-easycart' ),
+						'off' => __( 'Add the item as a new product', 'wp-easycart' ),
+					),
+					'default' => ( ! class_exists( 'ec_square' ) || ec_square::link_by_sku_on() ) ? 'sku' : 'off',
+				),
+				'takes'    => array(
+					'type'    => 'select',
+					'label'   => __( 'A linked product takes from Square', 'wp-easycart' ),
+					'desc'    => __( 'Stock only keeps your titles, descriptions, prices, pictures and categories.', 'wp-easycart' ),
+					'options' => array(
+						'stock' => __( 'Stock only', 'wp-easycart' ),
+						'all'   => __( 'Everything, as an imported item', 'wp-easycart' ),
+					),
+					'default' => ( class_exists( 'ec_square' ) && 'all' === ec_square::link_takes() ) ? 'all' : 'stock',
 				),
 				'stock'    => array(
 					'type'    => 'select',
@@ -834,7 +947,24 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 			}
 			$detect = $this->detect();
 			$stock  = ( 'import' === $this->field( $job['settings'], 'stock', 'skip' ) ) && ! empty( $detect['stock'] );
-			$this->client()->insert_product( $object, true, $stock, false );
+			$link_sku   = ( 'off' !== $this->field( $job['settings'], 'link', 'sku' ) );
+			$link_takes = ( 'all' === $this->field( $job['settings'], 'takes', 'stock' ) ) ? 'all' : 'stock';
+			if ( empty( $job['state']['sku_link_saved'] ) ) {
+				/* 6.0.8: the store's choice from now on, so WP EasyCart PRO's hourly product sync links the same way. */
+				update_option( 'ec_option_square_link_by_sku', $link_sku ? '1' : '0' );
+				update_option( 'ec_option_square_link_takes', $link_takes );
+				$job['state']['sku_link_saved'] = 1;
+			}
+			$answer = $this->client()->insert_product(
+				$object,
+				true,
+				$stock,
+				false,
+				array(
+					'link_sku'   => $link_sku,
+					'link_takes' => $link_takes,
+				)
+			);
 			$after = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT product_id FROM ec_product WHERE square_id = %s LIMIT 1', $id ) );
 			if ( ! $after ) {
 				$this->record(
@@ -863,8 +993,28 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 					$notes['options'] = __( 'A product has at most five choices: the sixth item option was left out.', 'wp-easycart' );
 				}
 			}
+			$linked = ( ! $before && is_array( $answer ) && isset( $answer['success'] ) && 'product-linked' === $answer['success'] );
+			if ( $linked ) {
+				$linked_title = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT title FROM ec_product WHERE product_id = %d', $after ) );
+				$notes['sku'] = ( 'all' === $answer['takes'] )
+					/* translators: 1: a SKU, 2: the store's product name. */
+					? sprintf( __( 'Linked by SKU %1$s to your product “%2$s”, which now takes everything from Square.', 'wp-easycart' ), $answer['sku'], $linked_title )
+					/* translators: 1: a SKU, 2: the store's product name. */
+					: sprintf( __( 'Linked by SKU %1$s to your product “%2$s”: it takes its stock from Square and keeps its own title, description, price and pictures.', 'wp-easycart' ), $answer['sku'], $linked_title );
+			} elseif ( is_array( $answer ) && ! empty( $answer['note'] ) ) {
+				if ( 'conflict' === $answer['note'] ) {
+					/* translators: 1: a SKU, 2: how many products have it. */
+					$notes['sku'] = sprintf( __( 'SKU %1$s is on %2$d of your products, so none was linked: added as a new product.', 'wp-easycart' ), $answer['sku'], (int) $answer['count'] );
+				} elseif ( 'variations' === $answer['note'] ) {
+					/* translators: %s: a SKU. */
+					$notes['sku'] = sprintf( __( 'Your product with SKU %s has variations, so it was not linked: added as a new product.', 'wp-easycart' ), $answer['sku'] );
+				} else {
+					/* translators: %s: a SKU. */
+					$notes['sku'] = sprintf( __( 'Your product with SKU %s was not linked, since this item has several variations: added as a new product.', 'wp-easycart' ), $answer['sku'] );
+				}
+			}
 			$model = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT model_number FROM ec_product WHERE product_id = %d', $after ) );
-			if ( $before ) {
+			if ( $before || $linked ) {
 				wp_easycart_product_writer::updated( $after, $model );
 			} else {
 				/* ec_square writes the product itself: tell listeners as the product writer does ( Google feed, Zapier ). */
@@ -874,11 +1024,12 @@ if ( ! class_exists( 'wp_easycart_import_square' ) ) :
 				$job,
 				'product',
 				$id,
-				$before ? 'updated' : 'imported',
+				( $before || $linked ) ? 'updated' : 'imported',
 				array(
 					'target_id' => $after,
 					'label'     => $label,
 					'message'   => implode( ' ', $notes ),
+					'created'   => ! ( $before || $linked ), /* 6.0.8: undoing the run never deletes a product of the store's that was linked */
 				)
 			);
 		}

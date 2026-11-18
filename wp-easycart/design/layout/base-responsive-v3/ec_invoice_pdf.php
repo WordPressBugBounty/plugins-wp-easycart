@@ -169,8 +169,13 @@ if ( ! empty( $ec_in_order->includes_preorder_items ) && '' !== wp_easycart_pick
 	$ed::notice( esc_html( str_replace( '[pickup_date]', $ec_in_pickup_open . ' - ' . $ec_in_pickup_close, $ec_in_lang->get_text( 'ec_errors', 'preorder_message' ) ) ), 'success' );
 }
 if ( ! empty( $ec_in_order->includes_restaurant_type ) && '' !== wp_easycart_pickup::text( $ec_in_order->pickup_time, 'Y' ) ) {
-	$ec_in_pickup_time = wp_easycart_pickup::text( $ec_in_order->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
+	$ec_in_pickup_time = wp_easycart_order_pickup::time_text( $ec_in_order, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) ); /* 6.0.8: ( ASAP ) when the customer asked for it */
 	$ed::notice( esc_html( str_replace( '[pickup_time]', $ec_in_pickup_time, $ec_in_lang->get_text( 'ec_errors', 'restaurant_message' ) ) ), 'success' );
+}
+/* 6.0.8: where the order is collected ( restaurant, preorder and Local Pickup orders ), with ASAP above. */
+$ec_in_pickup_where = wp_easycart_order_pickup::location_text( $ec_in_order );
+if ( '' !== $ec_in_pickup_where ) {
+	$ed::notice( esc_html( $ec_in_pickup_where ), 'success' );
 }
 
 /* Greeting */

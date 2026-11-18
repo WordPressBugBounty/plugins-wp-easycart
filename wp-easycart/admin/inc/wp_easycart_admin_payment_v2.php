@@ -726,18 +726,20 @@ class wp_easycart_admin_payment_v2 {
 
 	/**
 	 * Whether Stripe offers Amazon Pay to this Stripe account: its business country and currency ( Settings › Payment › Stripe ).
+	 * 6.0.8 ( #805 ): checkout's own rule, WP EasyCart PRO's, so the switch shows only where checkout asks Stripe for Amazon Pay
+	 * ( this fell back to the store's country and the country's currency, which checkout never does ).
 	 *
 	 * @since 6.0.7
 	 * @return bool
 	 */
 	public static function stripe_amazon_pay_fits() {
+		if ( function_exists( 'wp_easycart_pro_stripe_amazon_pay_fits' ) ) {
+			return (bool) wp_easycart_pro_stripe_amazon_pay_fits();
+		}
 		$rules    = self::stripe_amazon_pay_rules();
 		$country  = strtoupper( (string) get_option( 'ec_option_stripe_company_country', '' ) );
 		$currency = strtoupper( (string) get_option( 'ec_option_stripe_currency', '' ) );
-		if ( '' === $country ) {
-			$country = self::store_country();
-		}
-		return isset( $rules[ $country ] ) && in_array( '' !== $currency ? $currency : ( isset( $rules[ $country ][0] ) ? $rules[ $country ][0] : '' ), $rules[ $country ], true );
+		return isset( $rules[ $country ] ) && in_array( $currency, $rules[ $country ], true );
 	}
 
 	/**
@@ -954,8 +956,11 @@ class wp_easycart_admin_payment_v2 {
 				return add_query_arg( array( 'ec_admin_form_action' => ( 'test' === $env ) ? 'stripe-connect-sandbox-disconnect' : 'stripe-connect-production-disconnect', 'wp_easycart_nonce' => wp_create_nonce( 'wp-easycart-stripe' ) ), $page );
 			case 'square':
 				$args = array( 'ec_admin_form_action' => 'square-disconnect' );
+				/* 6.0.8: each link names its account ( one that names neither means the account in use ). */
 				if ( 'test' === $env ) {
 					$args['sandbox'] = '1';
+				} else {
+					$args['live'] = '1';
 				}
 				return wp_nonce_url( add_query_arg( $args, $page ), 'wp-easycart-payment-square-disconnect' );
 			case 'paypal':
@@ -2316,13 +2321,22 @@ class wp_easycart_admin_payment_v2 {
 		$tone    = 'success';
 		$actions = array();
 		if ( 'square-connected' === $success ) {
-			$text = __( 'Square is connected and set as your live gateway.', 'wp-easycart' );
+			$text = get_option( 'ec_option_square_is_sandbox' ) ? __( 'Your Square sandbox account is connected and set as your gateway, for test payments.', 'wp-easycart' ) : __( 'Square is connected and set as your live gateway.', 'wp-easycart' );
 			/* 6.0.3: a store that just connected Square is one click from bringing its Square items in. */
 			$actions[] = array(
 				'label' => __( 'Bring your Square items into your store', 'wp-easycart' ),
 				'url'   => admin_url( 'admin.php?page=wp-easycart-products&subpage=import&source=square' ),
 				'link'  => true,
 			);
+		} elseif ( 'square-disconnected' === $success ) {
+			$text = __( 'Your live Square account is disconnected.', 'wp-easycart' );
+		} elseif ( 'square-sandbox-disconnected' === $success ) {
+			$text = __( 'Your Square sandbox account is disconnected. Connect a sandbox account again to take test payments.', 'wp-easycart' );
+		} elseif ( 'square-renewed' === $success ) {
+			$text = get_option( 'ec_option_square_is_sandbox' ) ? __( 'Square renewed your sandbox account\'s access.', 'wp-easycart' ) : __( 'Square renewed your access.', 'wp-easycart' );
+		} elseif ( 'square-renew-failed' === $error ) {
+			$text = __( 'Square did not renew your access. Disconnect the account, then connect it again.', 'wp-easycart' );
+			$tone = 'warning';
 		} elseif ( 'connected' === $success ) {
 			$text = __( 'Connected.', 'wp-easycart' );
 		} elseif ( 'square-failed-to-connect' === $error ) {

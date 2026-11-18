@@ -187,6 +187,19 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 					'desc'  => __( 'Tax collected by type and by place', 'wp-easycart' ),
 				),
 			);
+			/* 6.0.8 PR 9b: Bookings, before Taxes, while the booking tables are there ( WP EasyCart PRO 6.0.8 draws it ). */
+			if ( class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::ready() && wp_easycart_bookings::enabled() ) { /* and while the store takes bookings */
+				$taxes = $tabs['taxes'];
+				unset( $tabs['taxes'] );
+				$tabs['bookings'] = array(
+					'label'       => __( 'Bookings', 'wp-easycart' ),
+					'plan'        => 'pro',
+					'feature'     => 'bookings',
+					'min_version' => '6.0.8',
+					'desc'        => __( 'Booked share, no-shows and how far ahead customers book, by product and resource', 'wp-easycart' ),
+				);
+				$tabs['taxes']    = $taxes;
+			}
 			/**
 			 * The Reports tabs ( id => label, plan, feature, desc ).
 			 *
@@ -235,7 +248,8 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 			if ( ! class_exists( 'wp_easycart_admin_pro_gate' ) ) {
 				return 'upsell';
 			}
-			$gate = wp_easycart_admin_pro_gate::evaluate( array( 'min_version' => self::MIN_PRO ) );
+			/* 6.0.8: a tab added later names the WP EasyCart PRO it needs. */
+			$gate = wp_easycart_admin_pro_gate::evaluate( array( 'min_version' => isset( $tabs[ $tab ]['min_version'] ) ? $tabs[ $tab ]['min_version'] : self::MIN_PRO ) );
 			/* Licensed and new enough but not serving the tab: an older build of PRO 6.0.2, or a tab added later. */
 			return ( 'enabled' === $gate['state'] ) ? 'update' : $gate['state'];
 		}
@@ -341,7 +355,8 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 		 * at most ten years; the compare range is '' or a checked range.
 		 *
 		 * @param array $source Raw values.
-		 * @return array tab, start, end, start2, end2, range, product_id, country, billing_country, location_id.
+		 * @return array tab, start, end, start2, end2, range, product_id, country, billing_country, location_id, staff ( 6.0.8: the
+		 *               locations the signed-in person works at, null = every location ).
 		 */
 		public static function args( $source ) {
 			$today = self::today();
@@ -384,6 +399,7 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 				'country'         => ( '0' === $country ) ? '' : substr( preg_replace( '/[^A-Z]/', '', $country ), 0, 3 ),
 				'billing_country' => ( '0' === $billing ) ? '' : substr( preg_replace( '/[^A-Z]/', '', $billing ), 0, 3 ),
 				'location_id'     => isset( $source['location_id'] ) ? max( 0, (int) $source['location_id'] ) : 0,
+				'staff'           => class_exists( 'wp_easycart_staff_locations' ) ? wp_easycart_staff_locations::for_user() : null,
 			);
 		}
 
@@ -394,7 +410,7 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 		 * @return bool
 		 */
 		public static function filtered( $args ) {
-			return ! empty( $args['product_id'] ) || '' !== $args['country'] || '' !== $args['billing_country'] || ! empty( $args['location_id'] ) || '' !== self::filter_sql( $args, 'o', true );
+			return ! empty( $args['product_id'] ) || '' !== $args['country'] || '' !== $args['billing_country'] || ! empty( $args['location_id'] ) || ( isset( $args['staff'] ) && is_array( $args['staff'] ) ) || '' !== self::filter_sql( $args, 'o', true );
 		}
 
 		// ------------------------------------------------------------------
@@ -461,6 +477,11 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 				if ( ! empty( $args['location_id'] ) ) {
 					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $alias is a fixed table alias.
 					$sql .= $wpdb->prepare( " AND {$alias}.location_id = %d", (int) $args['location_id'] );
+				}
+				/* 6.0.8: a person who works at some locations sees only their orders ( no locations left: none ). */
+				if ( isset( $args['staff'] ) && is_array( $args['staff'] ) ) {
+					$staff = array_values( array_filter( array_map( 'intval', $args['staff'] ) ) );
+					$sql  .= $staff ? " AND {$alias}.location_id IN ( " . implode( ', ', $staff ) . ' )' : ' AND 1 = 0';
 				}
 			}
 			/**
@@ -1501,6 +1522,22 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 					/* translators: %s: number of plans. */
 					$more = _n( 'and %s more plan', 'and %s more plans', max( 0, $count - 1 ), 'wp-easycart' );
 					break;
+
+				case 'bookings':
+					/* 6.0.8 PR 9b: the product with the most bookings taking place in the range. */
+					$columns = array( __( 'Product', 'wp-easycart' ), __( 'Bookings', 'wp-easycart' ), __( 'Value', 'wp-easycart' ), __( 'No-shows', 'wp-easycart' ) );
+					if ( class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::ready() ) {
+						list( $utc_from, $utc_to ) = self::bounds( $args['start'], $args['end'], 'utc' );
+						$only                      = ! empty( $args['product_id'] ) ? $wpdb->prepare( ' AND b.product_id = %d', (int) $args['product_id'] ) : '';
+						$row                       = $wpdb->get_row( $wpdb->prepare( "SELECT b.product_id, MAX( p.title ) AS title, COUNT(*) AS n, COALESCE( SUM( b.price ), 0 ) AS value, COALESCE( SUM( b.status = 'no_show' ), 0 ) AS no_show FROM ec_booking b LEFT JOIN ec_product p ON p.product_id = b.product_id WHERE b.starts_at >= %s AND b.starts_at < %s AND b.status IN ( 'booked', 'done', 'no_show' )" . $only . ' GROUP BY b.product_id ORDER BY n DESC LIMIT 1', $utc_from, $utc_to ) );
+						$count                     = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT( DISTINCT b.product_id ) FROM ec_booking b WHERE b.starts_at >= %s AND b.starts_at < %s AND b.status IN ( 'booked', 'done', 'no_show' )" . $only, $utc_from, $utc_to ) );
+						if ( $row ) {
+							$cells = array( wp_unslash( (string) $row->title ), number_format_i18n( (int) $row->n ), self::money( $row->value ), number_format_i18n( (int) $row->no_show ) );
+						}
+					}
+					/* translators: %s: number of products. */
+					$more = _n( 'and %s more product', 'and %s more products', max( 0, $count - 1 ), 'wp-easycart' );
+					break;
 			}
 			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 			return array(
@@ -1532,7 +1569,9 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 			$admin = function_exists( 'wp_easycart_admin' ) ? wp_easycart_admin() : null;
 			/* Bug round 7: the Pro tabs' notes name a Cookie consent setting nothing can answer, so a change of it starts a new payload. */
 			$block = ( class_exists( 'wp_easycart_store_activity' ) && method_exists( 'wp_easycart_store_activity', 'consent_block' ) && wp_easycart_store_activity::consent_block() ) ? 1 : 0;
-			$key   = 'reports|' . md5( wp_json_encode( array( $args, $state, self::rollup_version(), $block ) ) );
+			/* 6.0.8 PR 9b: a booking made, moved, cancelled or marked a no-show draws the Bookings tab again ( no order changes then ). */
+			$moved = ( 'bookings' === $tab && class_exists( 'wp_easycart_bookings' ) ) ? (string) get_option( wp_easycart_bookings::CHANGED_OPTION, '' ) : '';
+			$key   = 'reports|' . md5( wp_json_encode( array( $args, $state, self::rollup_version(), $block, $moved ) ) );
 			$cache = ( $admin && method_exists( $admin, 'report_cache_get' ) ) ? null : self::core_cache_key( $key );
 			if ( null === $cache && $admin ) {
 				$cached = $admin->report_cache_get( $key );
@@ -1626,6 +1665,10 @@ if ( ! class_exists( 'wp_easycart_reports' ) ) :
 					$lock['button'] = ( 'update' === $state ) ? __( 'Update WP EasyCart PRO', 'wp-easycart' ) : __( 'Activate WP EasyCart PRO', 'wp-easycart' );
 					$lock['url']    = self_admin_url( 'plugins.php' );
 					$lock['text']   = ( 'update' === $state ) ? __( 'This report comes with WP EasyCart PRO 6.0.2. Update the plugin to open it.', 'wp-easycart' ) : __( 'WP EasyCart PRO is installed but not active.', 'wp-easycart' );
+					if ( 'update' === $state && ! empty( $tabs[ $tab ]['min_version'] ) && self::MIN_PRO !== $tabs[ $tab ]['min_version'] ) {
+						/* translators: %s: version number. */
+						$lock['text'] = sprintf( __( 'This report comes with WP EasyCart PRO %s. Update the plugin to open it.', 'wp-easycart' ), $tabs[ $tab ]['min_version'] );
+					}
 					break;
 				case 'license':
 					$lock['button'] = __( 'Check your license', 'wp-easycart' );

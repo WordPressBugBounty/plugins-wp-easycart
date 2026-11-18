@@ -198,6 +198,7 @@ function wp_easycart_shell_breadcrumb() {
 		'wp-easycart-license-status' => __( 'Store Status', 'wp-easycart' ),
 		'wp-easycart-products'       => __( 'Products', 'wp-easycart' ),
 		'wp-easycart-orders'         => __( 'Orders', 'wp-easycart' ),
+		'wp-easycart-bookings'       => __( 'Bookings', 'wp-easycart' ),
 		'wp-easycart-users'          => __( 'Users', 'wp-easycart' ),
 		'wp-easycart-rates'          => __( 'Marketing', 'wp-easycart' ),
 		'wp-easycart-settings'       => __( 'Settings', 'wp-easycart' ),
@@ -230,8 +231,14 @@ function wp_easycart_shell_breadcrumb() {
 			'subscriptionplans' => __( 'Subscription Plans', 'wp-easycart' ),
 		),
 		'wp-easycart-orders' => array(
+			'board'         => __( 'Kitchen display', 'wp-easycart' ), /* 6.0.8 */
 			'subscriptions' => __( 'Subscriptions', 'wp-easycart' ),
 			'downloads'     => __( 'Manage Downloads', 'wp-easycart' ),
+		),
+		'wp-easycart-bookings' => array(
+			'list'      => __( 'All bookings', 'wp-easycart' ),
+			'checkin'   => __( 'Check-in', 'wp-easycart' ),
+			'resources' => __( 'Staff and resources', 'wp-easycart' ),
 		),
 		'wp-easycart-users' => array(
 			'accounts'    => __( 'Customers', 'wp-easycart' ), /* 6.0.5 ( admin review M12 ): the list's own title */

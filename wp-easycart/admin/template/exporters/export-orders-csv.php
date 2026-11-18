@@ -365,6 +365,10 @@ $order_id_filter_sql = '';
 if ( count( $order_id_array ) > 0 ) {
 	$order_id_filter_sql = ' AND ec_order.order_id IN ( ' . implode( ', ', array_fill( 0, count( $order_id_array ), '%d' ) ) . ' )';
 }
+/* 6.0.8: a person who works at some locations exports only their orders. */
+if ( class_exists( 'wp_easycart_staff_locations' ) ) {
+	$order_id_filter_sql .= wp_easycart_staff_locations::sql( 'ec_order' );
+}
 
 $detail_sql = 'SELECT
 			orderdetail_id,
@@ -457,6 +461,12 @@ while ( true ) {
 		if ( $option_rows ) {
 			foreach ( $option_rows as $option_row ) {
 				$options_by_detail[ (int) $option_row->orderdetail_id ][] = htmlspecialchars_decode( $option_row->option_value );
+			}
+		}
+		/* 6.0.8: and the answers a product form gave each line ( "Label: answer" ). */
+		if ( class_exists( 'wp_easycart_product_forms' ) ) {
+			foreach ( wp_easycart_product_forms::export_options( $chunk_detail_ids ) as $wp_easycart_form_detail_id => $wp_easycart_form_answers ) {
+				$options_by_detail[ $wp_easycart_form_detail_id ] = array_merge( isset( $options_by_detail[ $wp_easycart_form_detail_id ] ) ? $options_by_detail[ $wp_easycart_form_detail_id ] : array(), $wp_easycart_form_answers );
 			}
 		}
 	}

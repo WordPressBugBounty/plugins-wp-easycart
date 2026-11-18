@@ -126,12 +126,24 @@ if ( ! class_exists( 'wp_easycart_admin_setup_area' ) ) :
 		}
 
 		/**
-		 * The breadcrumb's second link ( null = Store setup on the Settings home ).
+		 * The breadcrumb's second link ( null = Store setup on the Settings home ). 6.0.8 ( #805 ): a page drawn in place of a
+		 * settings page ( page_slug() ) names that page's Settings group, as the sidebar does ( Email read Store setup ).
 		 *
 		 * @return array|null label, url
 		 */
 		public function crumb() {
-			return null;
+			$page = $this->page_slug();
+			if ( '' === $page || ! class_exists( 'wp_easycart_admin_settings_home' ) || ! method_exists( 'wp_easycart_admin_settings_home', 'group_of' ) ) {
+				return null;
+			}
+			$group = wp_easycart_admin_settings_home::group_of( $page );
+			if ( empty( $group['label'] ) || empty( $group['slug'] ) ) {
+				return null;
+			}
+			return array(
+				'label' => $group['label'],
+				'url'   => admin_url( 'admin.php?page=wp-easycart-settings&subpage=home' ) . '#ecst-group-' . $group['slug'],
+			);
 		}
 
 		/**

@@ -147,7 +147,7 @@ if ( ! class_exists( 'wp_easycart_admin_inventory_table' ) ) :
 
 		/** Where a merchant changes that number. @since 6.0.0 */
 		public static function low_stock_threshold_url() {
-			return admin_url( 'admin.php?page=wp-easycart-settings&subpage=checkout&highlight=ec_option_low_stock_trigger_total' );
+			return admin_url( 'admin.php?page=wp-easycart-settings&subpage=products&highlight=ec_option_low_stock_trigger_total' );
 		}
 
 		/**
@@ -427,7 +427,7 @@ if ( ! class_exists( 'wp_easycart_admin_inventory_table' ) ) :
 
 			/* Low stock threshold ( free ). One store-wide number, edited in Settings: it
 			   drives the Low badge, stat card and filters here and the low stock emails. */
-			echo '<a href="' . esc_url( self::low_stock_threshold_url() ) . '" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2i-threshold-link" title="' . esc_attr__( 'Change the low stock threshold in Settings > Checkout > Stock alerts', 'wp-easycart' ) . '">';
+			echo '<a href="' . esc_url( self::low_stock_threshold_url() ) . '" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2i-threshold-link" title="' . esc_attr__( 'Change the low stock threshold in Settings › Products › Stock', 'wp-easycart' ) . '">';
 			echo '<span class="dashicons dashicons-admin-settings"></span> ' . esc_html__( 'Low Stock at', 'wp-easycart' ) . ' <strong>' . esc_html( self::low_stock_threshold() ) . '</strong>';
 			echo '</a>';
 

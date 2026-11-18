@@ -202,7 +202,7 @@ if ( ! class_exists( 'wp_easycart_admin_edition' ) ) :
 			if ( $view['lapsed'] ) {
 				return array(
 					'level' => 'danger',
-					'text'  => __( 'Expired', 'wp-easycart' ),
+					'text'  => $view['trial'] ? __( 'Ended', 'wp-easycart' ) : __( 'Expired', 'wp-easycart' ), /* 6.0.8: a trial ends, a license expires */
 					'label' => $view['trial'] ? __( 'Your Pro trial has ended', 'wp-easycart' ) : __( 'Your license has expired', 'wp-easycart' ),
 				);
 			}

@@ -135,6 +135,14 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 					'tokens' => 60,
 					'temp'   => 0.5,
 				),
+				/* 6.0.8: a product photo's alt text ( the photo check's Write with AI ) */
+				'photo_alt'         => array(
+					'rules'  => 'You write the alt text of a product photo in an online shop: what the photo shows, for people using a screen reader and '
+						. 'for search engines. ' . $plain . ' One phrase or short sentence, at most 125 characters, naming the product and what can be '
+						. 'seen. Never start with "image of" or "photo of". ' . $facts_only,
+					'tokens' => 80,
+					'temp'   => 0.4,
+				),
 				'seo_keywords'      => array(
 					'rules'  => 'You write the search phrases a shopper would type to find a product. Answer only with 5 to 10 short phrases in '
 						. 'lower case, separated by commas, the most likely first. No other words. ' . $facts_only,
@@ -215,7 +223,7 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 		 */
 		public static function clean( $text, $kind ) {
 			$text = trim( preg_replace( "/\n{3,}/", "\n\n", str_replace( "\r", '', wp_strip_all_tags( (string) $text ) ) ) );
-			if ( in_array( $kind, array( 'short_description', 'excerpt', 'seo_description', 'seo_title', 'seo_keywords' ), true ) ) {
+			if ( in_array( $kind, array( 'short_description', 'excerpt', 'seo_description', 'seo_title', 'seo_keywords', 'photo_alt' ), true ) ) {
 				$text = trim( preg_replace( '/\s+/u', ' ', $text ) );
 				$text = trim( $text, " \t\"'“”‘’«»" );
 			}
@@ -238,6 +246,7 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 				'excerpt'           => 360,
 				'seo_description'   => 160,
 				'seo_title'         => 70,
+				'photo_alt'         => 125,
 			);
 			if ( isset( $limits[ $kind ] ) ) {
 				$text = self::clip_words( $text, $limits[ $kind ] );

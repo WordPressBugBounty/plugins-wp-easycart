@@ -310,8 +310,11 @@
 @media ( max-width:600px ) { .ecst-action:has( .ecst-action-input ) { flex-wrap:wrap; } .ecst-action-input { flex:1 1 100%; margin-left:0; } }
 .ecst-btn-danger { border-color:#fca5a5; color:#b91c1c; background:#fff; }
 .ecst-btn-danger:hover { background:#fee2e2; }
-.ecst-btn-ghost { border-color:transparent; background:transparent; color:#e5e7eb; }
-.ecst-btn-ghost:hover { background:rgba(255,255,255,.08); }
+/* 6.0.8: a drawer's Done is a ghost button on white ( its words were the dark save bar's #e5e7eb, 1.2:1 ). */
+.ecst-btn-ghost { border-color:transparent; background:transparent; color:var(--ecv2-g700); }
+.ecst-btn-ghost:hover, .ecst-btn-ghost:focus-visible { background:var(--ecv2-g100); color:var(--ecv2-g900); }
+.ecst-savebar .ecst-btn-ghost { color:#e5e7eb; }
+.ecst-savebar .ecst-btn-ghost:hover, .ecst-savebar .ecst-btn-ghost:focus-visible { background:rgba(255,255,255,.08); color:#fff; }
 .ecst-empty { padding:30px; text-align:center; color:var(--ecv2-g500); background:#fff; border:1px dashed var(--ecv2-g300); border-radius:var(--ecv2-r); }
 .ecst-empty a { color:var(--ecst-accent); font-weight:600; }
 

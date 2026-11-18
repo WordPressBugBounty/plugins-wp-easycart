@@ -1989,7 +1989,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 				'ec_option_search_manufacturer'      => __( 'Manufacturers', 'wp-easycart' ),
 				'ec_option_search_description'       => __( 'Descriptions', 'wp-easycart' ),
 				'ec_option_search_short_description' => __( 'Short descriptions', 'wp-easycart' ),
-				'ec_option_search_menu'              => __( 'Category names', 'wp-easycart' ),
+				'ec_option_search_menu'              => __( 'Store menu names', 'wp-easycart' ),
 			);
 			$on     = array();
 			foreach ( $fields as $key => $label ) {

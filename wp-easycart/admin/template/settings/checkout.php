@@ -84,6 +84,23 @@ if ( ! function_exists( 'wp_easycart_settings_render_subscription_short_status' 
 	}
 }
 
+if ( ! function_exists( 'wp_easycart_settings_render_kitchen_display_link' ) ) {
+	/**
+	 * 6.0.8: under Use a kitchen display while it is on: where the display is ( Orders › Kitchen display ) and the address for a tablet.
+	 *
+	 * @param array $field Field.
+	 * @param array $page  Page.
+	 */
+	function wp_easycart_settings_render_kitchen_display_link( $field, $page = array() ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- settings render callable signature.
+		if ( ! function_exists( 'admin_url' ) ) {
+			return;
+		}
+		$url     = admin_url( 'admin.php?page=wp-easycart-orders&subpage=board' );
+		$kitchen = add_query_arg( 'kitchen', '1', $url );
+		echo '<p class="ecst-row-desc">' . esc_html__( 'It’s under Orders › Kitchen display. On a kitchen tablet, open it in kitchen mode: the screen stays awake and wp-admin’s menus are hidden.', 'wp-easycart' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Open the kitchen display', 'wp-easycart' ) . '</a> · <a href="' . esc_url( $kitchen ) . '">' . esc_html__( 'Kitchen mode', 'wp-easycart' ) . '</a></p>';
+	}
+}
+
 if ( ! function_exists( 'ecv2_checkout_link_target_label' ) ) {
 	/**
 	 * Title and type hint for a page or post a legal link points at.
@@ -396,6 +413,18 @@ return array(
 					},
 					'keywords'    => array( 'minimum purchase', 'min order', 'order minimum' ),
 					'legacy'      => array( 'page' => 'checkout', 'section' => 'Cart Settings', 'label' => 'Minimum Order Total' ),
+				),
+				'ec_option_cart_item_order' => array(
+					'type'     => 'pills',
+					'label'    => __( 'Order of items in the cart', 'wp-easycart' ),
+					'desc'     => __( 'How the cart and checkout list what a shopper added. Orders keep the same order.', 'wp-easycart' ),
+					'default'  => 'added',
+					'options'  => array(
+						'added'  => __( 'In the order added', 'wp-easycart' ),
+						'newest' => __( 'Newest first', 'wp-easycart' ),
+						'title'  => __( 'A to Z', 'wp-easycart' ),
+					),
+					'keywords' => array( 'sort', 'cart order', 'alphabetical', 'shuffle', 'line order' ),
 				),
 				'ec_option_return_to_store_page_url' => array(
 					'type'        => 'url',
@@ -1090,7 +1119,7 @@ return array(
 
 		'pickup-schedule' => array(
 			'title'  => __( 'Pickup scheduling', 'wp-easycart' ),
-			'hint'   => __( 'Pickup times for restaurant and pre-order products, and multiple locations', 'wp-easycart' ),
+			'hint'   => __( 'Pickup times for restaurant and pre-order products, multiple locations and a kitchen display', 'wp-easycart' ),
 			'fields' => array(
 				'ec_option_restaurant_allow_scheduling' => array(
 					'type'     => 'toggle',
@@ -1125,6 +1154,112 @@ return array(
 					'options'  => $wp_easycart_checkout_prep_times,
 					'keywords' => array( 'prep time', 'asap', 'ready in', 'restaurant' ),
 					'legacy'   => array( 'page' => 'checkout', 'section' => 'Checkout Schedule Settings', 'label' => 'Restaurant Orders: Expected Prep Time' ),
+				),
+				/* 6.0.8 ( the restaurant orders plan's 3b, D12 ): orders per pickup slot ( each pickup location can set its own ). */
+				'ec_option_restaurant_slot_orders' => array(
+					'type'     => 'number',
+					'label'    => __( 'Orders per pickup time', 'wp-easycart' ),
+					'desc'     => __( 'The most restaurant orders your kitchen takes for each pickup time. ASAP moves to the next time with room, and full times are greyed out at checkout. 0 takes any number. Each pickup location can set its own.', 'wp-easycart' ),
+					'default'  => 0,
+					'min'      => 0,
+					'max'      => 9999,
+					'step'     => 1,
+					'unit'     => __( 'orders', 'wp-easycart' ),
+					'pro'      => true,
+					'keywords' => array( 'capacity', 'throttle', 'slot', 'limit', 'orders per hour', 'kitchen', 'restaurant', 'busy', 'pickup time' ),
+					'legacy'   => array( 'page' => 'checkout', 'section' => 'Pickup scheduling', 'label' => 'Orders per pickup time ( new in 6.0.8 )' ),
+				),
+				'ec_option_restaurant_slot_items' => array(
+					'type'     => 'number',
+					'label'    => __( 'Items per pickup time', 'wp-easycart' ),
+					'desc'     => __( 'The most restaurant items your kitchen makes for each pickup time, counting each item of an order. 0 takes any number.', 'wp-easycart' ),
+					'default'  => 0,
+					'min'      => 0,
+					'max'      => 9999,
+					'step'     => 1,
+					'unit'     => __( 'items', 'wp-easycart' ),
+					'pro'      => true,
+					'keywords' => array( 'capacity', 'throttle', 'slot', 'limit', 'items', 'kitchen', 'restaurant', 'pickup time' ),
+					'legacy'   => array( 'page' => 'checkout', 'section' => 'Pickup scheduling', 'label' => 'Items per pickup time ( new in 6.0.8 )' ),
+				),
+				'ec_option_restaurant_slot_free_categories' => array(
+					'type'              => 'multiselect',
+					'separator'         => ',',
+					'label'             => __( 'Items that don’t count', 'wp-easycart' ),
+					'desc'              => __( 'Items in these categories never count toward the items per pickup time, such as drinks the kitchen doesn’t make. Type to find a category.', 'wp-easycart' ),
+					'placeholder'       => __( 'Search categories…', 'wp-easycart' ),
+					'default'           => '',
+					'pro'               => true,
+					'display'           => 'remote',
+					'search_callback'   => function ( $term, $field, $limit ) {
+						return function_exists( 'wp_easycart_settings_products_picker_search' ) ? wp_easycart_settings_products_picker_search( 'categories', $term, $limit ) : array();
+					},
+					'validate_callback' => function ( $values, $field ) {
+						return function_exists( 'wp_easycart_settings_products_picker_lookup' ) ? wp_easycart_settings_products_picker_lookup( 'categories', $values ) : $values;
+					},
+					'keywords'          => array( 'drinks', 'slot', 'items', 'kitchen', 'restaurant', 'capacity' ),
+					'legacy'            => array( 'page' => 'checkout', 'section' => 'Pickup scheduling', 'label' => 'Items that don’t count ( new in 6.0.8 )' ),
+				),
+				/* 6.0.8 ( the restaurant orders plan's Phase 2, Matt: most stores never need it ): the kitchen display ( WP EasyCart PRO's
+				   order board ), off until switched on. The rows after it only apply while it is on. */
+				'ec_option_order_board_enabled' => array(
+					'type'            => 'toggle',
+					'label'           => __( 'Use a kitchen display', 'wp-easycart' ),
+					'desc'            => __( 'A screen for your kitchen or counter: new pickup orders chime until someone accepts them, then move to preparing, ready and picked up. Leave it off if you work from the orders list.', 'wp-easycart' ),
+					'default'         => 0,
+					'pro'             => true,
+					'pro_min_version' => '6.0.8',
+					'keywords'        => array( 'kitchen display', 'kds', 'order board', 'kitchen screen', 'tablet', 'restaurant', 'cafe', 'pickup orders', 'chime', 'accept orders' ),
+					'legacy'          => array( 'page' => 'checkout', 'section' => 'Pickup scheduling', 'label' => 'Kitchen display ( new in 6.0.8 )' ),
+				),
+				'ecst_order_board_open' => array(
+					'type'      => 'html',
+					'label'     => __( 'Kitchen display', 'wp-easycart' ),
+					'parent'    => 'ec_option_order_board_enabled',
+					'show_when' => '1',
+					'render'    => 'wp_easycart_settings_render_kitchen_display_link',
+				),
+				/* 6.0.8 ( the restaurant orders plan's 2b / 2c, D9 ). */
+				'ec_option_order_board_alert_minutes' => array(
+					'type'            => 'number',
+					'label'           => __( 'Email the location when nobody accepts an order', 'wp-easycart' ),
+					'desc'            => __( 'Minutes a new pickup order can wait on the kitchen display before its location’s alert addresses get an email. 0 sends none.', 'wp-easycart' ),
+					'default'         => 3,
+					'min'             => 0,
+					'max'             => 60,
+					'step'            => 1,
+					'unit'            => __( 'minutes', 'wp-easycart' ),
+					'parent'          => 'ec_option_order_board_enabled',
+					'show_when'       => '1',
+					'pro'             => true,
+					'pro_min_version' => '6.0.8',
+					'keywords'        => array( 'kitchen display', 'order board', 'kitchen', 'missed order', 'not accepted', 'alert', 'restaurant', 'ring' ),
+					'legacy'          => array( 'page' => 'checkout', 'section' => 'Pickup scheduling', 'label' => 'Kitchen display alert ( new in 6.0.8 )' ),
+				),
+				'ec_option_order_board_accept_email' => array(
+					'type'            => 'toggle',
+					'label'           => __( 'Email customers when their order is accepted', 'wp-easycart' ),
+					'desc'            => __( 'The We’re making your order email, with when it will be ready, sent when an order is accepted on the kitchen display. The Ready for pickup email goes out either way.', 'wp-easycart' ),
+					'default'         => 0,
+					'parent'          => 'ec_option_order_board_enabled',
+					'show_when'       => '1',
+					'pro'             => true,
+					'pro_min_version' => '6.0.8',
+					'keywords'        => array( 'kitchen display', 'order board', 'accepted', 'order confirmed', 'ready time', 'restaurant', 'customer email' ),
+					'legacy'          => array( 'page' => 'checkout', 'section' => 'Pickup scheduling', 'label' => 'Order accepted email ( new in 6.0.8 )' ),
+				),
+				/* 6.0.8 ( the restaurant orders plan's 4b ): I'm here ( wp_easycart_pickup_arrival ), shown to staff on the kitchen display. */
+				'ec_option_pickup_arrival' => array(
+					'type'            => 'toggle',
+					'label'           => __( 'Let customers tell you they’re here', 'wp-easycart' ),
+					'desc'            => __( 'The Ready for pickup email and the order’s page get an I’m here button. The customer says where they are, such as their car or parking spot, and the kitchen display shows them as here until you hand the order over.', 'wp-easycart' ),
+					'default'         => 1,
+					'parent'          => 'ec_option_order_board_enabled',
+					'show_when'       => '1',
+					'pro'             => true,
+					'pro_min_version' => '6.0.8',
+					'keywords'        => array( 'curbside', 'i am here', 'arrived', 'parking', 'car', 'kitchen display', 'order board', 'restaurant', 'pickup' ),
+					'legacy'          => array( 'page' => 'checkout', 'section' => 'Pickup scheduling', 'label' => 'I’m here ( new in 6.0.8 )' ),
 				),
 				'ec_option_shedule_pickup_preorder' => array(
 					'type'        => 'textarea',

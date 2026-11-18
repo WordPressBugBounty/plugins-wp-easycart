@@ -693,7 +693,8 @@ if ( ! class_exists( 'wp_easycart_admin_setup_payments' ) && class_exists( 'wp_e
 				}
 				$rules[] = array(
 					'label'  => '' !== trim( (string) $row->fee_label ) ? (string) $row->fee_label : __( 'Fee', 'wp-easycart' ),
-					'amount' => 1 === (int) $row->fee_type ? rtrim( rtrim( number_format( (float) $row->fee_rate, 3, '.', '' ), '0' ), '.' ) . '%' : self::money_text( (float) $row->fee_price ),
+					/* translators: %s: an amount of money, the subtotal a small order fee tops the cart up to ( 6.0.8 ). */
+					'amount' => 1 === (int) $row->fee_type ? rtrim( rtrim( number_format( (float) $row->fee_rate, 3, '.', '' ), '0' ), '.' ) . '%' : ( 3 === (int) $row->fee_type ? sprintf( __( 'Up to %s', 'wp-easycart' ), self::money_text( isset( $row->fee_top_up ) ? (float) $row->fee_top_up : 0 ) ) : self::money_text( (float) $row->fee_price ) ),
 					'for'    => array_values( array_unique( $for ) ),
 				);
 			}
@@ -1279,17 +1280,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_payments' ) && class_exists( 'wp_e
 					$steps[] = $this->step( 'items', $sync ? 'done' : 'optional', __( 'Do you keep your items in Square?', 'wp-easycart' ), $text, ! empty( $s['connected'] ) ? $html : '' );
 					if ( $pro ) {
 						$steps[] = $this->step( 'stock', $stock ? 'done' : 'optional', __( 'Stock follows Square', 'wp-easycart' ), $stock ? __( 'On: stock counts come from Square every hour.', 'wp-easycart' ) : __( 'Stock counts come from Square every hour.', 'wp-easycart' ), ! empty( $s['connected'] ) ? $this->drawer_button( 'square', __( 'Sync settings', 'wp-easycart' ) ) : '' );
-						$redeem  = (bool) get_option( 'ec_option_square_giftcards_redeem' );
-						$sell    = (bool) get_option( 'ec_option_square_giftcards_sell' );
-						$cards   = array();
-						if ( $redeem ) {
-							$cards[] = __( 'customers pay with them', 'wp-easycart' );
-						}
-						if ( $sell ) {
-							$cards[] = __( 'the cards you sell are Square cards', 'wp-easycart' );
-						}
-						/* translators: %s: what is on, such as "customers pay with them" */
-						$steps[] = $this->step( 'giftcards', $cards ? 'done' : 'optional', __( 'Do you sell Square gift cards?', 'wp-easycart' ), $cards ? sprintf( __( 'On: %s.', 'wp-easycart' ), $this->join( $cards ) ) : __( 'Customers can pay with the gift cards you sell at your register, and the cards you sell online can be Square gift cards.', 'wp-easycart' ), ! empty( $s['connected'] ) ? $this->drawer_button( 'square', __( 'Gift card settings', 'wp-easycart' ) ) : '' );
+						$steps[] = $this->giftcard_step( $s );
 					} else {
 						$steps[] = $this->step( 'giftcards', 'optional', __( 'Stock and Square gift cards', 'wp-easycart' ), __( 'Stock that follows Square, and paying with the gift cards you sell at your register. Part of Pro.', 'wp-easycart' ), $this->pro_button( 'square' ) );
 					}
@@ -1425,6 +1416,103 @@ if ( ! class_exists( 'wp_easycart_admin_setup_payments' ) && class_exists( 'wp_e
 					'ecsu-link'
 				)
 			);
+		}
+
+		/**
+		 * Whether Square gift cards really work now ( 6.0.8, #852 ). The two switches say what the store chose; WP EasyCart PRO stands
+		 * them down while the Square connection may not read and make gift cards ( a store connected before 6.0.4 ), while Square is
+		 * not connected, or without an active license ( wp_easycart_square_giftcards_pro::redeem_on() / sell_on(), 6.0.4 on ). Asks
+		 * those checks, so it answers with any WP EasyCart PRO that sells Square gift cards; filter wp_easycart_square_giftcards_status
+		 * lets WP EasyCart PRO answer for itself. Kept for the request ( the Square checks ask Square at most every 12 hours ).
+		 *
+		 * @param bool $fresh Ask again.
+		 * @return array redeem, sell ( the switches ), redeem_on, sell_on ( what WP EasyCart PRO does ), state off ( both switches off )
+		 *               | active | connect ( Square not connected ) | reconnect ( Square has not allowed gift cards ) | update ( no WP EasyCart
+		 *               PRO that sells them ) | paused ( on, but WP EasyCart PRO is not using them for another reason ).
+		 */
+		public static function square_giftcards( $fresh = false ) {
+			static $kept = null;
+			if ( null !== $kept && ! $fresh ) {
+				return $kept;
+			}
+			$redeem = '1' === (string) get_option( 'ec_option_square_giftcards_redeem' );
+			$sell   = '1' === (string) get_option( 'ec_option_square_giftcards_sell' );
+			$out    = array(
+				'redeem'    => $redeem,
+				'sell'      => $sell,
+				'redeem_on' => false,
+				'sell_on'   => false,
+				'state'     => 'off',
+			);
+			if ( $redeem || $sell ) {
+				$pro = 'wp_easycart_square_giftcards_pro';
+				if ( ! class_exists( $pro ) || ! method_exists( $pro, 'redeem_on' ) || ! method_exists( $pro, 'sell_on' ) ) {
+					$out['state'] = 'update';
+				} else {
+					$out['redeem_on'] = $redeem && call_user_func( array( $pro, 'redeem_on' ) );
+					$out['sell_on']   = $sell && call_user_func( array( $pro, 'sell_on' ) );
+					if ( $redeem === $out['redeem_on'] && $sell === $out['sell_on'] ) {
+						$out['state'] = 'active';
+					} elseif ( method_exists( $pro, 'connected' ) && ! call_user_func( array( $pro, 'connected' ) ) ) {
+						$out['state'] = 'connect';
+					} elseif ( method_exists( $pro, 'has_scopes' ) && false === call_user_func( array( $pro, 'has_scopes' ) ) ) {
+						$out['state'] = 'reconnect';
+					} else {
+						$out['state'] = 'paused';
+					}
+				}
+			}
+			$answer = apply_filters( 'wp_easycart_square_giftcards_status', $out );
+			$kept   = is_array( $answer ) ? array_merge( $out, array_intersect_key( $answer, $out ) ) : $out;
+			return $kept;
+		}
+
+		/**
+		 * Square gift cards ( Pro ): done only while WP EasyCart PRO really uses them, else what stops them and its fix ( 6.0.8, #852:
+		 * the step said On from the switches alone while WP EasyCart PRO had them off ).
+		 *
+		 * @param array $s Square's status.
+		 * @return array Step.
+		 */
+		private function giftcard_step( $s ) {
+			$title = __( 'Do you sell Square gift cards?', 'wp-easycart' );
+			$gc    = self::square_giftcards();
+			$open  = ! empty( $s['connected'] ) ? $this->drawer_button( 'square', __( 'Gift card settings', 'wp-easycart' ) ) : '';
+			if ( 'off' === $gc['state'] ) {
+				return $this->step( 'giftcards', 'optional', $title, __( 'Customers can pay with the gift cards you sell at your register, and the cards you sell online can be Square gift cards.', 'wp-easycart' ), $open );
+			}
+			$cards = array();
+			if ( $gc['redeem'] ) {
+				$cards[] = __( 'customers pay with them', 'wp-easycart' );
+			}
+			if ( $gc['sell'] ) {
+				$cards[] = __( 'the cards you sell are Square cards', 'wp-easycart' );
+			}
+			if ( 'active' === $gc['state'] ) {
+				/* translators: %s: what is on, such as "customers pay with them" */
+				return $this->step( 'giftcards', 'done', $title, sprintf( __( 'On: %s.', 'wp-easycart' ), $this->join( $cards ) ), $open );
+			}
+			if ( 'connect' === $gc['state'] ) {
+				/* translators: %s: what is on, such as "customers pay with them" */
+				return $this->step( 'giftcards', 'optional', $title, sprintf( __( 'On once Square is connected: %s.', 'wp-easycart' ), $this->join( $cards ) ) );
+			}
+			if ( 'update' === $gc['state'] ) {
+				return $this->step( 'giftcards', 'warn', __( 'Update WP EasyCart PRO', 'wp-easycart' ), __( 'Square gift cards need a newer WP EasyCart PRO. Until then, checkout doesn’t take them and the gift cards you sell are WP EasyCart gift cards.', 'wp-easycart' ), '<a class="ecv2-btn" href="' . esc_url( admin_url( 'plugins.php' ) ) . '">' . esc_html__( 'Plugins', 'wp-easycart' ) . '</a>' );
+			}
+			$meanwhile = array();
+			if ( $gc['sell'] && ! $gc['sell_on'] ) {
+				$meanwhile[] = __( 'the gift cards you sell are WP EasyCart gift cards', 'wp-easycart' );
+			}
+			if ( $gc['redeem'] && ! $gc['redeem_on'] ) {
+				$meanwhile[] = __( 'checkout doesn’t take Square gift card numbers', 'wp-easycart' );
+			}
+			/* translators: %s: what happens meanwhile, such as "checkout doesn't take Square gift card numbers" */
+			$until = $meanwhile ? ' ' . sprintf( __( 'Until then, %s.', 'wp-easycart' ), $this->join( $meanwhile ) ) : '';
+			if ( 'reconnect' === $gc['state'] ) {
+				$again = $this->connect_link( 'square', __( 'Connect Square again', 'wp-easycart' ), ! empty( $s['test'] ) );
+				return $this->step( 'giftcards', 'warn', __( 'Connect Square again for gift cards', 'wp-easycart' ), __( 'Your Square connection was made before your store could use gift cards. Connect Square again and allow gift cards when Square asks.', 'wp-easycart' ) . $until, '<div class="ecsu-actions">' . $again . $this->drawer_button( 'square', __( 'Gift card settings', 'wp-easycart' ), 'ecsu-link' ) . '</div>' );
+			}
+			return $this->step( 'giftcards', 'warn', __( 'Square gift cards aren’t working', 'wp-easycart' ), __( 'Their switches are on, but WP EasyCart PRO isn’t using them right now. Check that Square takes your card payments and your license is active.', 'wp-easycart' ) . $until, $open );
 		}
 
 		/**
@@ -1913,9 +2001,19 @@ if ( ! class_exists( 'wp_easycart_admin_setup_payments' ) && class_exists( 'wp_e
 			} else {
 				$via = '';
 			}
+			$note = '';
+			if ( 'country' === $lock ) {
+				$note = sprintf(
+					/* translators: 1: a country code, 2: a currency code, both from the Stripe settings. */
+					__( 'Stripe offers Amazon Pay to accounts in the US ( USD ), the UK ( GBP ) and 11 euro countries ( EUR ). Your Stripe settings say %1$s, charging %2$s.', 'wp-easycart' ),
+					'' !== (string) get_option( 'ec_option_stripe_company_country', '' ) ? strtoupper( (string) get_option( 'ec_option_stripe_company_country', '' ) ) : '—',
+					'' !== (string) get_option( 'ec_option_stripe_currency', '' ) ? strtoupper( (string) get_option( 'ec_option_stripe_currency', '' ) ) : '—'
+				);
+			}
 			return array(
 				'key'     => 'amazonpay',
 				'label'   => 'Amazon Pay',
+				'note'    => $note,
 				'via'     => $via,
 				'state'   => ( $stripe || $own ) ? 'on' : ( $parts ? 'off' : 'na' ),
 				'control' => '<div class="ecsu-actions">' . implode( '', $parts ) . '</div>',
@@ -2032,7 +2130,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_payments' ) && class_exists( 'wp_e
 						echo '<p class="ecsu-paypv-lab">' . esc_html__( 'Other ways', 'wp-easycart' ) . '</p><div class="ecsu-paypv-opt">' . esc_html( $this->join( array_slice( $local, 0, 3 ) ) ) . '<small>' . esc_html__( 'Shown where the shopper qualifies', 'wp-easycart' ) . '</small></div>';
 					}
 				}
-				if ( 'square' === $live && get_option( 'ec_option_square_giftcards_redeem' ) && wp_easycart_admin_payment_v2::pro_active() ) {
+				if ( 'square' === $live && wp_easycart_admin_payment_v2::pro_active() && self::square_giftcards()['redeem_on'] ) {
 					echo '<p class="ecsu-paypv-lab">' . esc_html__( 'Gift card', 'wp-easycart' ) . '</p><div class="ecsu-paypv-card is-one"><span>' . esc_html__( 'Square gift card number', 'wp-easycart' ) . '</span></div>';
 				}
 			}

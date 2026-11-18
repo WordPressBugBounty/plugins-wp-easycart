@@ -28,7 +28,7 @@ $wpec_line_max = (int) $cartitem->max_quantity;
 ?>
 <div class="ec_cart_price_row_v2 ec_cart_summary_line ec_cartitem_<?php echo esc_attr( $cartitem->cartitem_id ); ?> ec_cart_price_row_cartitem_<?php echo esc_attr( $cartitem_index ); ?><?php echo ( $wpec_line_editable ) ? ' ec_cart_summary_line_editable' : ''; ?><?php echo ( $wpec_line_editable || $wpec_line_removable ) ? ' ec_cart_summary_line_has_controls' : ''; ?>" data-cartitem="<?php echo esc_attr( $cartitem->cartitem_id ); ?>">
 	<div class="ec_cart_image_row_v2">
-		<img src="<?php echo esc_attr( $cartitem->get_image_url() ); ?>" alt="" />
+		<img src="<?php echo esc_attr( wp_easycart_product_photos::src( $cartitem->get_image_url(), 'summary' ) ); ?>" alt="" />
 		<?php if ( ! $wpec_line_editable && $wpec_line_quantity > 1 ) { ?>
 		<span class="ec_cart_summary_badge"><span class="ec_cart_summary_sr"><?php echo esc_html( wp_strip_all_tags( wp_easycart_language()->get_text( 'cart', 'cart_header_column4' ) ) ); ?>: </span><?php echo esc_html( (string) $wpec_line_quantity ); ?></span>
 		<?php } ?>

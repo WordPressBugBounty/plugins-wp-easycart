@@ -199,7 +199,7 @@ $ecv2_design_columns_1_5 = array(
 return array(
 	'slug'        => 'design',
 	'title'       => __( 'Design', 'wp-easycart' ),
-	'description' => __( 'Colors, fonts, product grid layout, columns per screen size, the cart icon, the newsletter popup and your own CSS.', 'wp-easycart' ),
+	'description' => __( 'Colors, fonts, product grid layout, columns per screen size, the cart icon and your own CSS.', 'wp-easycart' ),
 	'group'       => 'appearance',
 	'order'       => 10,
 	'icon'        => 'admin-appearance',
@@ -332,9 +332,10 @@ return array(
 				'ec_option_card_photo_shape' => array(
 					'type'     => 'pills',
 					'label'    => __( 'Card photo shape', 'wp-easycart' ),
-					'desc'     => __( 'Every product card shows its photo in the same frame, filled edge to edge. Original keeps each photo’s own shape and the photo heights below.', 'wp-easycart' ),
+					'desc'     => __( 'Every product card shows its photo in the same frame. Automatic takes the shape most of your photos share. Original keeps each photo’s own shape and the photo heights below.', 'wp-easycart' ),
 					'default'  => 'original',
 					'options'  => array(
+						'auto'      => __( 'Automatic', 'wp-easycart' ), /* 6.0.8: the shape most of the store's photos share ( wp_easycart_product_photo_display ) */
 						'original'  => __( 'Original', 'wp-easycart' ),
 						'square'    => __( 'Square', 'wp-easycart' ),
 						'portrait'  => __( 'Portrait ( 4:5 )', 'wp-easycart' ),
@@ -342,6 +343,35 @@ return array(
 					),
 					'keywords' => array( 'image shape', 'aspect ratio', 'square photos', 'crop', 'thumbnail' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => '( new in 6.0.7 )' ),
+				),
+				/* 6.0.8: how each photo fills the card's frame ( wp_easycart_product_photo_display::fit(); never saved = fill, 6.0.7's look ). */
+				'ec_option_card_photo_fit' => array(
+					'type'      => 'pills',
+					'label'     => __( 'How photos fill the frame', 'wp-easycart' ),
+					'desc'      => __( 'Best fit fills the frame with photos close to its shape and shows the whole of the others, so no product loses its top or sides.', 'wp-easycart' ),
+					'default'   => 'fill',
+					'options'   => array(
+						'best'  => __( 'Best fit', 'wp-easycart' ),
+						'whole' => __( 'Show the whole photo', 'wp-easycart' ),
+						'fill'  => __( 'Fill the frame', 'wp-easycart' ),
+					),
+					'parent'    => 'ec_option_card_photo_shape',
+					'show_when' => array( 'auto', 'square', 'portrait', 'landscape' ),
+					'keywords'  => array( 'crop', 'letterbox', 'contain', 'cover', 'whole photo', 'best fit' ),
+					'legacy'    => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => '( new in 6.0.8 )' ),
+				),
+				/* 6.0.8 ( Pro ): new photos fitted to the store's shape as they're added ( WP EasyCart PRO's wp_easycart_product_photos_pro ). */
+				'ec_option_photo_frame_on_upload' => array(
+					'type'            => 'toggle',
+					'label'           => __( 'Fit new photos to the card shape as they’re added', 'wp-easycart' ),
+					'desc'            => __( 'A new photo much wider or taller than your cards gets a copy in their shape, the way Diagnostics › Product photos recommends. The original is kept.', 'wp-easycart' ),
+					'default'         => '0',
+					'pro'             => true,
+					'pro_min_version' => '6.0.8',
+					'parent'          => 'ec_option_card_photo_shape',
+					'show_when'       => array( 'auto', 'square', 'portrait', 'landscape' ),
+					'keywords'        => array( 'frame on upload', 'resize new photos', 'square photos' ),
+					'legacy'          => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => '( new in 6.0.8 )' ),
 				),
 				'ec_option_default_product_align' => array(
 					'type'     => 'pills',

@@ -232,6 +232,74 @@
 				"product_details_reviews_for_text":{
 					"title":"Reviews for",
 					"value":"Отзывы о"
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"В пункте «[location]» нет: [items]."
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"Удалить их и забрать в пункте «[location]»"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"Оставить корзину как есть"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"Открыто · будет готово примерно через [minutes] мин"
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"Много заказов · будет готово примерно через [minutes] мин"
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"Приём заказов приостановлен до [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"Приём заказов приостановлен до [time] · закажите на более позднее время"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"Открыто · на сегодня свободного времени самовывоза нет"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"Закончилось в [location]"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"Сегодня закончилось"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"Закончилось"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"Откроется [when]"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"Закрыто"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"Заказать здесь"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"Этот пункт сейчас не выдаёт заказы. Выберите другой."
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"Ни в одном месте получения нет всех товаров из вашей корзины."
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"Сейчас нет открытых мест получения."
 				}
 			}
 		},
@@ -956,9 +1024,49 @@
 					"title":"Restaurant Closed, Order Now For Later",
 					"value":"Вы можете заказать сейчас и забрать заказ, когда мы откроемся."
 				},
+				"restaurant_paused":{
+					"title":"Restaurant Ordering Paused Until ( [time] )",
+					"value":"Приём заказов приостановлен до [time]."
+				},
+				"restaurant_paused_later":{
+					"title":"Restaurant Ordering Paused, Order For Later",
+					"value":"Вы по-прежнему можете заказать на более позднее время получения."
+				},
+				"restaurant_full":{
+					"title":"Restaurant Pickup Times Full For Today",
+					"value":"Сегодня мы больше не можем принимать заказы на самовывоз."
+				},
+				"restaurant_slot_full":{
+					"title":"Restaurant Pickup Time Just Filled Up",
+					"value":"Это время самовывоза только что заполнилось. Пожалуйста, выберите другое время."
+				},
+				"pickup_time_full":{
+					"title":"Pickup Time Full ( [time] )",
+					"value":"[time] ( мест нет )"
+				},
+				"pickup_asap_about":{
+					"title":"Pickup ASAP About ( [time] )",
+					"value":"( около [time] )"
+				},
 				"restaurant_pickup_opening":{
 					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value":"Как только откроемся ( [when] )"
+				},
+				"pickup_location_at":{
+					"title":"Cart, Pickup At The One Location ( [location] )",
+					"value":"Получение: [location]"
+				},
+				"pickup_ready_about":{
+					"title":"Cart, Restaurant Order Ready About ( [time] )",
+					"value":"Будет готов примерно к [time]"
+				},
+				"pickup_location_confirm":{
+					"title":"Cart, Confirm The Pickup Location ( [location] )",
+					"value":"Забираете заказ в [location]?"
+				},
+				"pickup_location_confirm_yes":{
+					"title":"Cart, Confirm The Pickup Location Button ( [location] )",
+					"value":"Да, [location]"
 				}
 			}
 		},
@@ -1745,7 +1853,7 @@
 				}
 			}
 		},
-		"ec_errors":{"label":"Store Error Text","options":{"login_failed":{"title":"Account, User Login Failed","value":"\u041d\u0435\u0432\u0435\u0440\u043d\u043e\u0435 \u0438\u043c\u044f \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f \u0438\u043b\u0438 \u043f\u0430\u0440\u043e\u043b\u044c."},"register_email_error":{"title":"Account Registration Email In Use Error","value":"\u0414\u0430\u043d\u043d\u0430\u044f \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u0430\u044f \u043f\u043e\u0447\u0442\u0430 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442."},"no_reset_email_found":{"title":"No Email Found Error","value":"\u0412\u0432\u0435\u0434\u0435\u043d\u043d\u044b\u0439 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u043f\u043e\u0447\u0442\u044b \u043d\u0435 \u0431\u044b\u043b \u043d\u0430\u0439\u0434\u0435\u043d."},"personal_information_update_error":{"title":"Account, updating personal info error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u0432\u0430\u0448\u0435\u0439 \u043b\u0438\u0447\u043d\u043e\u0439 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u0438."},"password_wrong_current":{"title":"Wrong password entered Error","value":"\u0412\u0432\u0435\u0434\u0435\u043d\u043d\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 \u0441 \u043f\u0430\u0440\u043e\u043b\u0435\u043c \u0443\u0447\u0435\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438."},"password_no_match":{"title":"Passwords do not match Error","value":"\u041f\u0430\u0440\u043e\u043b\u0438 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0442"},"password_update_error":{"title":"password update error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u043f\u0430\u0440\u043e\u043b\u044f."},"billing_information_error":{"title":"Account, billing information update error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u043f\u043b\u0430\u0442\u0435\u0436\u043d\u043e\u0439 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u0438."},"shipping_information_error":{"title":"Account, shipping information update error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u0438 \u043f\u043e \u0442\u0440\u0430\u043d\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u043a\u0435."},"email_exists_error":{"title":"Cart, create account on checkout, email exists","value":"\u042d\u0442\u043e\u0442 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u0443\u0436\u0435 \u0435\u0441\u0442\u044c. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u043e\u0439\u0434\u0438\u0442\u0435 \u0438\u043b\u0438 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u0434\u0440\u0443\u0433\u043e\u0439 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u043f\u043e\u0447\u0442\u044b, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c."},"3dsecure_failed":{"title":"Cart, Optional, Error message when 3D Secure Fails, Gateway Dependent","value":"\u0412\u0430\u0448 \u043f\u043b\u0430\u0442\u0435\u0436 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437. \u0415\u0441\u043b\u0438 \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0430 \u043d\u0435 \u0443\u0441\u0442\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f, \u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0441\u0432\u044f\u0436\u0438\u0442\u0435\u0441\u044c \u0441 \u043d\u0430\u043c\u0438."},"manualbill_failed":{"title":"Cart, Optional, Manual billing failed, Gateway Dependent","value":"\u0412\u0430\u0448 \u043f\u043b\u0430\u0442\u0435\u0436 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437."},"thirdparty_failed":{"title":"Cart, Optional, Third Party Failed, Gateway Dependent","value":"\u0412\u0430\u0448 \u043f\u043b\u0430\u0442\u0435\u0436 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437."},
+		"ec_errors":{"label":"Store Error Text","options":{"product_form_unavailable":{"title":"Product Form, Product Cannot Be Ordered","value":"Этот товар сейчас нельзя заказать."},"add_to_cart_refused":{"title":"Add to Cart, Refused","value":"Не удалось добавить этот товар в корзину. Проверьте выбранные параметры."},"login_failed":{"title":"Account, User Login Failed","value":"\u041d\u0435\u0432\u0435\u0440\u043d\u043e\u0435 \u0438\u043c\u044f \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f \u0438\u043b\u0438 \u043f\u0430\u0440\u043e\u043b\u044c."},"register_email_error":{"title":"Account Registration Email In Use Error","value":"\u0414\u0430\u043d\u043d\u0430\u044f \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u0430\u044f \u043f\u043e\u0447\u0442\u0430 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442."},"no_reset_email_found":{"title":"No Email Found Error","value":"\u0412\u0432\u0435\u0434\u0435\u043d\u043d\u044b\u0439 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u043f\u043e\u0447\u0442\u044b \u043d\u0435 \u0431\u044b\u043b \u043d\u0430\u0439\u0434\u0435\u043d."},"personal_information_update_error":{"title":"Account, updating personal info error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u0432\u0430\u0448\u0435\u0439 \u043b\u0438\u0447\u043d\u043e\u0439 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u0438."},"password_wrong_current":{"title":"Wrong password entered Error","value":"\u0412\u0432\u0435\u0434\u0435\u043d\u043d\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 \u0441 \u043f\u0430\u0440\u043e\u043b\u0435\u043c \u0443\u0447\u0435\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438."},"password_no_match":{"title":"Passwords do not match Error","value":"\u041f\u0430\u0440\u043e\u043b\u0438 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0442"},"password_update_error":{"title":"password update error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u043f\u0430\u0440\u043e\u043b\u044f."},"billing_information_error":{"title":"Account, billing information update error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u043f\u043b\u0430\u0442\u0435\u0436\u043d\u043e\u0439 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u0438."},"shipping_information_error":{"title":"Account, shipping information update error","value":"\u041f\u0440\u043e\u0438\u0437\u043e\u0448\u043b\u0430 \u043e\u0448\u0438\u0431\u043a\u0430 \u043f\u0440\u0438 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u0438 \u043f\u043e \u0442\u0440\u0430\u043d\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u043a\u0435."},"email_exists_error":{"title":"Cart, create account on checkout, email exists","value":"\u042d\u0442\u043e\u0442 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u0443\u0436\u0435 \u0435\u0441\u0442\u044c. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u043e\u0439\u0434\u0438\u0442\u0435 \u0438\u043b\u0438 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u0434\u0440\u0443\u0433\u043e\u0439 \u0430\u0434\u0440\u0435\u0441 \u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u043d\u043e\u0439 \u043f\u043e\u0447\u0442\u044b, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c."},"3dsecure_failed":{"title":"Cart, Optional, Error message when 3D Secure Fails, Gateway Dependent","value":"\u0412\u0430\u0448 \u043f\u043b\u0430\u0442\u0435\u0436 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437. \u0415\u0441\u043b\u0438 \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0430 \u043d\u0435 \u0443\u0441\u0442\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f, \u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0441\u0432\u044f\u0436\u0438\u0442\u0435\u0441\u044c \u0441 \u043d\u0430\u043c\u0438."},"manualbill_failed":{"title":"Cart, Optional, Manual billing failed, Gateway Dependent","value":"\u0412\u0430\u0448 \u043f\u043b\u0430\u0442\u0435\u0436 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437."},"thirdparty_failed":{"title":"Cart, Optional, Third Party Failed, Gateway Dependent","value":"\u0412\u0430\u0448 \u043f\u043b\u0430\u0442\u0435\u0436 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437."},
 				"payment_failed":{
 					"title":"Cart, Optional, Credit Card Failed, Gateway Dependent",
 					"value":"\u0412\u0430\u0448 \u043f\u043b\u0430\u0442\u0435\u0436 \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d, \u043f\u043e\u0442\u043e\u043c\u0443 \u0447\u0442\u043e \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044f \u0441 \u0432\u0430\u0448\u0435\u0439 \u043a\u0440\u0435\u0434\u0438\u0442\u043d\u043e\u0439 \u043a\u0430\u0440\u0442\u044b \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0431\u044b\u0442\u044c \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u0430. \u041f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044e \u043e \u043a\u0440\u0435\u0434\u0438\u0442\u043d\u043e\u0439 \u043a\u0430\u0440\u0442\u0435 \u0438 \u043f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u043f\u043e\u043f\u044b\u0442\u043a\u0443. \u0415\u0441\u043b\u0438 \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0430 \u043d\u0435 \u0443\u0441\u0442\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f, \u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0441\u0432\u044f\u0436\u0438\u0442\u0435\u0441\u044c \u0441 \u043d\u0430\u043c\u0438, \u0447\u0442\u043e\u0431\u044b \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044c \u043f\u043b\u0430\u0442\u0435\u0436."
@@ -1846,6 +1954,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"\u042d\u0442\u0430 \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430. \u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0438 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u043f\u043e\u0441\u043b\u0435 \u043e\u043f\u043b\u0430\u0442\u044b \u0437\u0430\u043a\u0430\u0437\u0430 \u0438 \u043f\u0440\u0435\u043a\u0440\u0430\u0449\u0430\u044e\u0442\u0441\u044f, \u0435\u0441\u043b\u0438 \u0437\u0430\u043a\u0430\u0437 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0451\u043d \u0438\u043b\u0438 \u043e\u0442\u043c\u0435\u043d\u0451\u043d."
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"Выберите, где вы заберёте заказ."
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"В пункте «[location]» нет: [items]. Выберите другое место получения или удалите эти товары из корзины."
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"Пункт «[location]» сейчас не выдаёт заказы. Выберите другое место получения."
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"Ни в одном месте получения нет всех товаров из вашей корзины. Удалите часть товаров, а затем выберите место."
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"Закончилось в [location]: [items]. Удалите эти товары из корзины или выберите другое место самовывоза."
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"Закончилось: [items]. Удалите эти товары из корзины, чтобы оформить заказ."
 				}
 			}
 		},
@@ -2226,6 +2358,322 @@
 				"gift_returns_note_no_number":{
 					"title":"Gift Receipt Exchanges Note ( no order number )",
 					"value":"Хотите что-то обменять? Свяжитесь с нами, и мы поможем найти ваш подарок."
+				},
+				"refund_email_subject_full":{
+					"title":"Refund Email: Subject, Full Refund ( [order_id] )",
+					"value":"Возврат средств по вашему заказу [order_id]"
+				},
+				"refund_email_subject_partial":{
+					"title":"Refund Email: Subject, Partial Refund ( [order_id] )",
+					"value":"Частичный возврат средств по заказу [order_id]"
+				},
+				"refund_email_heading_full":{
+					"title":"Refund Email: Heading, Full Refund",
+					"value":"Мы вернули деньги за ваш заказ"
+				},
+				"refund_email_heading_partial":{
+					"title":"Refund Email: Heading, Partial Refund",
+					"value":"Мы вернули деньги за часть вашего заказа"
+				},
+				"refund_email_intro":{
+					"title":"Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+					"value":"Здравствуйте, [name], вот подробности возврата средств по заказу [order_id]."
+				},
+				"refund_email_intro_no_name":{
+					"title":"Refund Email: First Line Without a Name ( [order_id] )",
+					"value":"Вот подробности возврата средств по заказу [order_id]."
+				},
+				"refund_to_card":{
+					"title":"Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+					"value":"Возврат на вашу карту [card]"
+				},
+				"refund_to_payment":{
+					"title":"Refund Email: Back to How They Paid",
+					"value":"Возврат тем же способом, которым вы оплатили"
+				},
+				"refund_to_paypal":{
+					"title":"Refund Email: Back to PayPal",
+					"value":"Возврат на ваш счёт PayPal"
+				},
+				"refund_to_giftcard":{
+					"title":"Refund Email: Back on a Gift Card",
+					"value":"Возврат на вашу подарочную карту"
+				},
+				"refund_time_card":{
+					"title":"Refund Email: When a Card Refund Shows",
+					"value":"Обычно средства поступают в течение 5–10 рабочих дней, в зависимости от вашего банка."
+				},
+				"refund_time_paypal":{
+					"title":"Refund Email: When a PayPal Refund Shows",
+					"value":"В PayPal средства обычно появляются в течение нескольких дней."
+				},
+				"refund_time_giftcard":{
+					"title":"Refund Email: Gift Card Ready",
+					"value":"Вы можете снова воспользоваться ею прямо сейчас."
+				},
+				"refund_items_title":{
+					"title":"Refund Email: What Was Refunded ( heading )",
+					"value":"Что возвращено"
+				},
+				"refund_line_items":{
+					"title":"Refund Email: Items ( total row )",
+					"value":"Товары"
+				},
+				"refund_line_shipping":{
+					"title":"Refund Email: Shipping ( total row )",
+					"value":"Доставка"
+				},
+				"refund_line_tax":{
+					"title":"Refund Email: Tax ( total row )",
+					"value":"Налог"
+				},
+				"refund_line_fees":{
+					"title":"Refund Email: Fees ( total row )",
+					"value":"Сборы"
+				},
+				"refund_total_label":{
+					"title":"Refund Email: Refund Total",
+					"value":"Сумма возврата"
+				},
+				"refund_so_far":{
+					"title":"Refund Email: Refunded on the Order So Far ( [amount] )",
+					"value":"Всего возвращено по этому заказу: [amount]"
+				},
+				"refund_reason_label":{
+					"title":"Refund Email: Reason",
+					"value":"Причина"
+				},
+				"refund_note_title":{
+					"title":"Refund Email: The Store's Note ( heading; [store] the store name )",
+					"value":"Сообщение от [store]"
+				},
+				"refund_returns_days":{
+					"title":"Refund Email: Returns Line, Return Window ( [days] )",
+					"value":"Хотите вернуть что-то ещё? Это можно сделать в течение [days] дн. с момента доставки."
+				},
+				"refund_returns_any":{
+					"title":"Refund Email: Returns Line, Any Time",
+					"value":"Хотите вернуть что-то ещё? Вы можете отправить товары обратно в любое время."
+				},
+				"refund_returns_link":{
+					"title":"Refund Email: Return Policy Link",
+					"value":"Наши правила возврата"
+				},
+				"refund_view_order":{
+					"title":"Refund Email: View Order Button",
+					"value":"Посмотреть заказ"
+				},
+				"refund_closing":{
+					"title":"Refund Email: Closing Line",
+					"value":"Есть вопросы об этом возврате? Ответьте на это письмо, и мы поможем."
+				},
+				"refund_order_title":{
+					"title":"Refund Email: Your Order ( heading above the whole order )",
+					"value":"Ваш заказ"
+				},
+				"return_email_subject":{
+					"title":"Return Instructions: Subject ( [order_id] )",
+					"value":"Как вернуть товары из заказа [order_id]"
+				},
+				"return_heading":{
+					"title":"Return Instructions: Heading",
+					"value":"Как вернуть ваши товары"
+				},
+				"return_intro":{
+					"title":"Return Instructions: Intro ( [name], [order_id] )",
+					"value":"Здравствуйте, [name]! Вот как вернуть нам товары из заказа [order_id]."
+				},
+				"return_intro_no_name":{
+					"title":"Return Instructions: Intro Without a Name ( [order_id] )",
+					"value":"Вот как вернуть нам товары из заказа [order_id]."
+				},
+				"return_by_label":{
+					"title":"Return Instructions: Send It Back By",
+					"value":"Вернуть до"
+				},
+				"return_window_days":{
+					"title":"Return Instructions: Return Window ( [days] )",
+					"value":"В течение [days] дней после доставки"
+				},
+				"return_window_any":{
+					"title":"Return Instructions: Any Time",
+					"value":"В любое время"
+				},
+				"return_items_title":{
+					"title":"Return Instructions: Items to Send Back",
+					"value":"Товары для возврата"
+				},
+				"return_how_title":{
+					"title":"Return Instructions: How to Send It Back",
+					"value":"Как отправить обратно"
+				},
+				"return_how_mail":{
+					"title":"Return Instructions: By Mail",
+					"value":"Надёжно упакуйте товары, вложите записку с номером заказа и отправьте их по адресу ниже."
+				},
+				"return_how_store":{
+					"title":"Return Instructions: In Store",
+					"value":"Принесите товары и номер заказа в наш магазин."
+				},
+				"return_address_title":{
+					"title":"Return Instructions: Return Address",
+					"value":"Адрес для возврата"
+				},
+				"return_fees_free":{
+					"title":"Return Instructions: Free Return Shipping",
+					"value":"Обратная доставка бесплатна."
+				},
+				"return_fees_customer":{
+					"title":"Return Instructions: Customer Pays Return Shipping",
+					"value":"Обратную доставку оплачиваете вы."
+				},
+				"return_fees_flat":{
+					"title":"Return Instructions: Return Fee ( [amount] )",
+					"value":"Из суммы возврата удерживается плата за возврат [amount]."
+				},
+				"return_outcome_title":{
+					"title":"Return Instructions: What You Get Back",
+					"value":"Что вы получите"
+				},
+				"return_outcome_full":{
+					"title":"Return Instructions: Full Refund",
+					"value":"Возврат денег тем же способом оплаты, как только товары придут к нам."
+				},
+				"return_outcome_exchange":{
+					"title":"Return Instructions: Exchange",
+					"value":"Обмен на другой размер или товар."
+				},
+				"return_outcome_credit":{
+					"title":"Return Instructions: Store Credit",
+					"value":"Средства на счёте магазина для следующих покупок."
+				},
+				"return_closing":{
+					"title":"Return Instructions: Closing",
+					"value":"Вопросы о возврате? Ответьте на это письмо, и мы поможем."
+				},
+				"pickup_ready_subject":{
+					"title":"Ready for Pickup Email: Subject ( [order_id] )",
+					"value":"Ваш заказ [order_id] готов к выдаче"
+				},
+				"pickup_ready_heading":{
+					"title":"Ready for Pickup Email: Heading",
+					"value":"Ваш заказ готов"
+				},
+				"pickup_ready_intro":{
+					"title":"Ready for Pickup Email: Intro ( [name], [order_id] )",
+					"value":"Здравствуйте, [name]! Ваш заказ [order_id] готов к выдаче."
+				},
+				"pickup_ready_intro_no_name":{
+					"title":"Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+					"value":"Ваш заказ [order_id] готов к выдаче."
+				},
+				"pickup_accepted_subject":{
+					"title":"Making Your Order Email: Subject ( [order_id] )",
+					"value":"Мы готовим ваш заказ [order_id]"
+				},
+				"pickup_accepted_heading":{
+					"title":"Making Your Order Email: Heading",
+					"value":"Мы готовим ваш заказ"
+				},
+				"pickup_accepted_intro":{
+					"title":"Making Your Order Email: Intro ( [name], [order_id] )",
+					"value":"Здравствуйте, [name]! Мы начали готовить ваш заказ [order_id]."
+				},
+				"pickup_accepted_intro_no_name":{
+					"title":"Making Your Order Email: Intro Without a Name ( [order_id] )",
+					"value":"Мы начали готовить ваш заказ [order_id]."
+				},
+				"pickup_ready_since_label":{
+					"title":"Ready for Pickup Email: Ready Since",
+					"value":"Готов с"
+				},
+				"pickup_ready_about_label":{
+					"title":"Making Your Order Email: Ready About",
+					"value":"Будет готов примерно в"
+				},
+				"pickup_where_title":{
+					"title":"Ready for Pickup Email: Where to Pick It Up",
+					"value":"Где забрать"
+				},
+				"pickup_bring_number":{
+					"title":"Ready for Pickup Email: Bring Your Order Number",
+					"value":"При получении покажите это письмо или назовите номер заказа."
+				},
+				"pickup_to_pay":{
+					"title":"Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+					"value":"К оплате при получении: [amount]"
+				},
+				"pickup_items_title":{
+					"title":"Ready for Pickup Email: Your Order ( heading above the items )",
+					"value":"Ваш заказ"
+				},
+				"pickup_closing":{
+					"title":"Ready for Pickup Email: Closing",
+					"value":"До скорой встречи!"
+				},
+				"pickup_here_line":{
+					"title":"I’m Here: When You Arrive",
+					"value":"Когда приедете, нажмите «Я на месте» и скажите, где вы."
+				},
+				"pickup_here_button":{
+					"title":"I’m Here: Button",
+					"value":"Я на месте"
+				},
+				"pickup_here_heading":{
+					"title":"I’m Here: Heading ( [order_id] )",
+					"value":"Получение заказа [order_id]"
+				},
+				"pickup_here_waiting":{
+					"title":"I’m Here: Order Not Started",
+					"value":"Мы получили ваш заказ и скоро начнём его готовить."
+				},
+				"pickup_here_making":{
+					"title":"I’m Here: Order Being Made",
+					"value":"Мы готовим ваш заказ."
+				},
+				"pickup_here_ready":{
+					"title":"I’m Here: Order Ready",
+					"value":"Ваш заказ готов."
+				},
+				"pickup_here_where":{
+					"title":"I’m Here: Where Are You",
+					"value":"Где вы?"
+				},
+				"pickup_here_where_hint":{
+					"title":"I’m Here: Where Are You Hint",
+					"value":"Цвет и марка вашей машины или место парковки. Можно оставить пустым."
+				},
+				"pickup_here_update":{
+					"title":"I’m Here: Update Button",
+					"value":"Обновить, где вы"
+				},
+				"pickup_here_thanks":{
+					"title":"I’m Here: Thanks",
+					"value":"Спасибо, мы знаем, что вы на месте. Мы принесём вам заказ."
+				},
+				"pickup_here_since":{
+					"title":"I’m Here: Arrived At ( [time] )",
+					"value":"Вы сообщили, что приехали в [time]."
+				},
+				"pickup_here_done":{
+					"title":"I’m Here: Picked Up",
+					"value":"Этот заказ уже получен. Приятного аппетита!"
+				},
+				"pickup_here_closed":{
+					"title":"I’m Here: Can’t Be Picked Up",
+					"value":"Этот заказ нельзя получить."
+				},
+				"pickup_here_off":{
+					"title":"I’m Here: Not Offered",
+					"value":"Когда приедете, назовите номер заказа на кассе."
+				},
+				"pickup_here_busy":{
+					"title":"I’m Here: Too Many Tries",
+					"value":"Слишком много попыток. Подождите минуту и попробуйте снова."
+				},
+				"pickup_here_link_bad":{
+					"title":"I’m Here: Link Doesn’t Work",
+					"value":"Эта ссылка не работает. Снова откройте ссылку из письма с заказом."
 				},
 				"pay_loading":{
 					"title":"Pay Page Loading Message",
@@ -3236,6 +3684,1064 @@
 				"bank_details_order":{
 					"title":"Bank Details, Payment Reference Value ( [order_id] = the order number )",
 					"value":"\u0417\u0430\u043a\u0430\u0437 [order_id]"
+				}
+			}
+		},
+		"booking":{
+			"label":"Bookings",
+			"options":{
+				"book_button":{
+					"title":"Button: appointments",
+					"value":"Забронировать"
+				},
+				"reserve_button":{
+					"title":"Button: rentals and stays",
+					"value":"Зарезервировать"
+				},
+				"book_place_button":{
+					"title":"Button: classes and events",
+					"value":"Забронировать место"
+				},
+				"tickets_button":{
+					"title":"Button: tickets",
+					"value":"Купить билеты"
+				},
+				"card_from":{
+					"title":"Store card price ( [price] )",
+					"value":"От [price]"
+				},
+				"per_person":{
+					"title":"Price for each person",
+					"value":"/ чел."
+				},
+				"per_night":{
+					"title":"Price for each night",
+					"value":"/ ночь"
+				},
+				"per_hour":{
+					"title":"Price for each hour",
+					"value":"/ час"
+				},
+				"per_day":{
+					"title":"Price for each day",
+					"value":"/ день"
+				},
+				"per_week":{
+					"title":"Price for each week",
+					"value":"/ неделю"
+				},
+				"per_minute":{
+					"title":"Price for each minute",
+					"value":"/ минуту"
+				},
+				"choose_date":{
+					"title":"Picker: date",
+					"value":"Выберите дату"
+				},
+				"choose_time":{
+					"title":"Picker: time",
+					"value":"Выберите время"
+				},
+				"choose_session":{
+					"title":"Picker: date and time",
+					"value":"Выберите дату и время"
+				},
+				"check_in":{
+					"title":"Picker: check-in",
+					"value":"Заезд"
+				},
+				"check_out":{
+					"title":"Picker: check-out",
+					"value":"Выезд"
+				},
+				"who":{
+					"title":"Picker: people",
+					"value":"Кто придёт"
+				},
+				"places":{
+					"title":"Picker: places",
+					"value":"Места"
+				},
+				"how_long":{
+					"title":"Picker: length",
+					"value":"Длительность"
+				},
+				"how_many":{
+					"title":"Picker: items",
+					"value":"Сколько"
+				},
+				"left":{
+					"title":"Picker: places left ( [count] )",
+					"value":"Осталось: [count]"
+				},
+				"full":{
+					"title":"Picker: full",
+					"value":"Мест нет"
+				},
+				"few_left":{
+					"title":"Picker: few left",
+					"value":"Осталось мало"
+				},
+				"closed":{
+					"title":"Picker: closed day",
+					"value":"Закрыто"
+				},
+				"no_times":{
+					"title":"Picker: a day with nothing left",
+					"value":"На этот день мест нет. Выберите другой день."
+				},
+				"no_sessions":{
+					"title":"Picker: no dates on sale",
+					"value":"Сейчас нет доступных дат."
+				},
+				"total":{
+					"title":"Picker: total",
+					"value":"Итого"
+				},
+				"previous_month":{
+					"title":"Picker: previous month",
+					"value":"Предыдущий месяц"
+				},
+				"next_month":{
+					"title":"Picker: next month",
+					"value":"Следующий месяц"
+				},
+				"loading":{
+					"title":"Picker: loading",
+					"value":"Загрузка…"
+				},
+				"attendee":{
+					"title":"Picker: guest ( [number] )",
+					"value":"Гость [number]"
+				},
+				"attendee_name":{
+					"title":"Picker: guest name",
+					"value":"Имя"
+				},
+				"attendee_email":{
+					"title":"Picker: guest email",
+					"value":"Эл. почта"
+				},
+				"held_until":{
+					"title":"Cart: hold ( [time] )",
+					"value":"Забронировано для вас до [time]"
+				},
+				"hold_ended":{
+					"title":"Cart: hold ended",
+					"value":"Время удержания истекло. Оформите заказ, чтобы забронировать его, если оно ещё свободно, или выберите другое время."
+				},
+				"request_note":{
+					"title":"Cart: the store confirms",
+					"value":"Магазин подтвердит бронирование, прежде чем оно станет окончательным."
+				},
+				"booking_choose":{
+					"title":"Error: no time chosen",
+					"value":"Выберите время, прежде чем добавить в корзину."
+				},
+				"booking_unavailable":{
+					"title":"Error: time no longer available",
+					"value":"Одно из времён в корзине больше недоступно. Удалите его и выберите другое."
+				},
+				"booking_expired":{
+					"title":"Error: time taken during checkout",
+					"value":"Пока вы оформляли заказ, кто-то другой забронировал время из вашей корзины. Удалите его и выберите другое."
+				},
+				"booking_off":{
+					"title":"Error: booking closed",
+					"value":"Онлайн-бронирование сейчас закрыто. Пожалуйста, свяжитесь с нами."
+				},
+				"booking_limit":{
+					"title":"Error: too many holds",
+					"value":"Вы уже удерживаете максимум времени одновременно. Сначала оформите заказ или удалите одно."
+				},
+				"your_bookings":{
+					"title":"Order: heading",
+					"value":"Ваши бронирования"
+				},
+				"status_booked":{
+					"title":"Order: booked",
+					"value":"Забронировано"
+				},
+				"status_requested":{
+					"title":"Order: requested",
+					"value":"Запрошено, магазин подтвердит"
+				},
+				"status_cancelled":{
+					"title":"Order: cancelled",
+					"value":"Отменено"
+				},
+				"add_calendar":{
+					"title":"Order: calendar file",
+					"value":"Добавить в календарь"
+				},
+				"schedule_empty":{
+					"title":"Schedule: nothing on",
+					"value":"Сейчас ничего не запланировано."
+				},
+				"needs_script":{
+					"title":"Picker: JavaScript off",
+					"value":"Включите JavaScript в браузере, чтобы забронировать."
+				},
+				"request_pay_label":{
+					"title":"Checkout: the way to pay when the store confirms bookings itself",
+					"value":"Запрос на бронирование"
+				},
+				"request_pay_text":{
+					"title":"Checkout: under Request to book",
+					"value":"Мы подтвердим ваше бронирование и затем отправим вам по электронной почте ссылку для оплаты. Сейчас ничего не списывается."
+				},
+				"request_button":{
+					"title":"Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+					"value":"ОТПРАВИТЬ ЗАПРОС НА БРОНИРОВАНИЕ"
+				},
+				"status_approved":{
+					"title":"Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+					"value":"Принято: оплатите до [time], чтобы сохранить его"
+				},
+				"status_expired":{
+					"title":"Order page and email: a request that lapsed",
+					"value":"Не завершено вовремя"
+				},
+				"email_hello":{
+					"title":"Booking email: greeting ( [name] = the customer's first name )",
+					"value":"Здравствуйте, [name],"
+				},
+				"email_hello_anon":{
+					"title":"Booking email: greeting without a name",
+					"value":"Здравствуйте,"
+				},
+				"email_subject_approved":{
+					"title":"Booking email subject: request accepted, to pay ( [title] = what was booked )",
+					"value":"Ваше бронирование принято: [title]"
+				},
+				"email_subject_confirmed":{
+					"title":"Booking email subject: request accepted, nothing to pay",
+					"value":"Вы забронировали: [title]"
+				},
+				"email_subject_declined":{
+					"title":"Booking email subject: request declined",
+					"value":"По вашему запросу на бронирование: [title]"
+				},
+				"email_subject_reminder":{
+					"title":"Booking email subject: reminder ( [date] = the day )",
+					"value":"Напоминание: [title], [date]"
+				},
+				"email_subject_changed":{
+					"title":"Booking email subject: moved or changed",
+					"value":"Ваше бронирование изменено: [title]"
+				},
+				"email_subject_cancelled":{
+					"title":"Booking email subject: cancelled",
+					"value":"Ваше бронирование отменено: [title]"
+				},
+				"email_subject_expired":{
+					"title":"Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+					"value":"Ваше бронирование не завершено: [title]"
+				},
+				"email_heading_approved":{
+					"title":"Booking email heading: request accepted, to pay",
+					"value":"Ваше бронирование принято"
+				},
+				"email_heading_confirmed":{
+					"title":"Booking email heading: request accepted, nothing to pay",
+					"value":"Вы забронировали"
+				},
+				"email_heading_declined":{
+					"title":"Booking email heading: request declined",
+					"value":"Мы не можем принять это бронирование"
+				},
+				"email_heading_reminder":{
+					"title":"Booking email heading: reminder",
+					"value":"До скорой встречи"
+				},
+				"email_heading_changed":{
+					"title":"Booking email heading: moved or changed",
+					"value":"Ваше бронирование изменено"
+				},
+				"email_heading_cancelled":{
+					"title":"Booking email heading: cancelled",
+					"value":"Ваше бронирование отменено"
+				},
+				"email_heading_expired":{
+					"title":"Booking email heading: lapsed",
+					"value":"Срок этого бронирования истёк"
+				},
+				"email_intro_approved":{
+					"title":"Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+					"value":"Мы можем принять ваше бронирование. Оплатите до [time], чтобы сохранить его: после этого время освободится."
+				},
+				"email_intro_confirmed":{
+					"title":"Booking email: first line, request accepted, nothing to pay",
+					"value":"Мы подтвердили ваше бронирование."
+				},
+				"email_intro_declined":{
+					"title":"Booking email: first line, request declined, nothing paid",
+					"value":"К сожалению, мы не можем принять ваше бронирование на это время. Ничего не списано."
+				},
+				"email_intro_declined_paid":{
+					"title":"Booking email: first line, request declined, already paid",
+					"value":"К сожалению, мы не можем принять ваше бронирование на это время. Мы вернём вам оплаченную сумму."
+				},
+				"email_intro_reminder":{
+					"title":"Booking email: first line, reminder",
+					"value":"Напоминаем о вашем бронировании."
+				},
+				"email_intro_changed":{
+					"title":"Booking email: first line, moved or changed",
+					"value":"В вашем бронировании изменились данные. Вот они."
+				},
+				"email_intro_cancelled":{
+					"title":"Booking email: first line, cancelled",
+					"value":"Бронирование, указанное ниже, отменено."
+				},
+				"email_intro_expired_unpaid":{
+					"title":"Booking email: first line, not paid in time ( [time] = the deadline )",
+					"value":"Мы не получили оплату до [time], поэтому время было освобождено."
+				},
+				"email_intro_expired_request":{
+					"title":"Booking email: first line, the store could not confirm the request in time",
+					"value":"Мы не смогли вовремя подтвердить ваш запрос на бронирование. Ничего не списано."
+				},
+				"email_label_when":{
+					"title":"Booking email: label for the date and time",
+					"value":"Когда"
+				},
+				"email_label_who":{
+					"title":"Booking email: label for the people booked",
+					"value":"Кто"
+				},
+				"email_label_with":{
+					"title":"Booking email: label for the staff member, room or resource",
+					"value":"С кем"
+				},
+				"email_label_where":{
+					"title":"Booking email: label for the address",
+					"value":"Где"
+				},
+				"email_label_order":{
+					"title":"Booking email: label for the order number",
+					"value":"Заказ"
+				},
+				"email_label_price":{
+					"title":"Booking email: label for the price",
+					"value":"Цена"
+				},
+				"email_label_was":{
+					"title":"Booking email: label for the time it had before it moved",
+					"value":"Было"
+				},
+				"email_pay_button":{
+					"title":"Booking email: button to the pay page",
+					"value":"Оплатить сейчас"
+				},
+				"email_pay_by":{
+					"title":"Booking email: under the pay button ( [time] = the deadline )",
+					"value":"Оплатите до [time], чтобы сохранить это время."
+				},
+				"email_view":{
+					"title":"Booking email: link to the order in the customer's account",
+					"value":"Посмотреть бронирование"
+				},
+				"email_note_title":{
+					"title":"Booking email: above a note the store wrote ( [store] = the store's name )",
+					"value":"Сообщение от [store]"
+				},
+				"email_refund_note":{
+					"title":"Booking email: cancelled, under the details",
+					"value":"Если полагается возврат средств, мы его отправим."
+				},
+				"email_closing":{
+					"title":"Booking email: last line",
+					"value":"Есть вопросы? Ответьте на это письмо, и мы поможем."
+				},
+				"pay_waiting":{
+					"title":"Pay page: an order whose booking request the store hasn't answered yet",
+					"value":"Мы подтверждаем ваше бронирование. Как только закончим, отправим вам по электронной почте ссылку для оплаты."
+				},
+				"with_name":{
+					"title":"Booking card: the staff or resource booked ( [name] )",
+					"value":"с [name]"
+				},
+				"status_done":{
+					"title":"Booking card: a booking that took place",
+					"value":"Состоялось"
+				},
+				"status_no_show":{
+					"title":"Booking card: a booking the customer missed",
+					"value":"Неявка"
+				},
+				"policy_title":{
+					"title":"Policy: heading",
+					"value":"Изменения и отмена"
+				},
+				"policy_until":{
+					"title":"Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+					"value":"До [when]: [what]."
+				},
+				"policy_before":{
+					"title":"Policy: a time before the start ( [time] = '2 days' )",
+					"value":"[time] до начала"
+				},
+				"policy_start":{
+					"title":"Policy: the start itself ( 'Until it starts' )",
+					"value":"начала"
+				},
+				"policy_full":{
+					"title":"Policy: a full refund",
+					"value":"полный возврат"
+				},
+				"policy_part":{
+					"title":"Policy: part of the money back ( [percent] )",
+					"value":"возврат [percent]%"
+				},
+				"policy_none":{
+					"title":"Policy: no money back",
+					"value":"без возврата"
+				},
+				"policy_full_credit":{
+					"title":"Policy: the whole amount as store credit",
+					"value":"полная сумма на баланс магазина"
+				},
+				"policy_part_credit":{
+					"title":"Policy: part as store credit ( [percent] )",
+					"value":"[percent]% на баланс магазина"
+				},
+				"policy_hour":{
+					"title":"Policy: one hour",
+					"value":"1 час"
+				},
+				"policy_hours":{
+					"title":"Policy: hours ( [count] )",
+					"value":"[count] ч"
+				},
+				"policy_day":{
+					"title":"Policy: one day",
+					"value":"1 день"
+				},
+				"policy_days":{
+					"title":"Policy: days ( [count] )",
+					"value":"[count] дн."
+				},
+				"policy_week":{
+					"title":"Policy: one week",
+					"value":"1 неделю"
+				},
+				"policy_weeks":{
+					"title":"Policy: weeks ( [count] )",
+					"value":"[count] нед."
+				},
+				"policy_later":{
+					"title":"Policy: after the last refund step",
+					"value":"После этого отменить онлайн нельзя."
+				},
+				"policy_no_cancel":{
+					"title":"Policy: no online cancellation",
+					"value":"Отменить онлайн нельзя."
+				},
+				"policy_move":{
+					"title":"Policy: moving it ( [when] = '12 hours before' )",
+					"value":"Перенос на другое время по той же цене: до [when]."
+				},
+				"policy_no_move":{
+					"title":"Policy: no online moves",
+					"value":"Перенести онлайн нельзя."
+				},
+				"allows_cancel_full":{
+					"title":"Booking card: free cancellation ( [time] )",
+					"value":"Бесплатная отмена до [time]"
+				},
+				"allows_cancel_part":{
+					"title":"Booking card: cancel for part of the money ( [time], [percent] )",
+					"value":"Отмена до [time] с возвратом [percent]%"
+				},
+				"allows_cancel_credit":{
+					"title":"Booking card: cancel for store credit ( [time], [percent] )",
+					"value":"Отмена до [time] с зачислением [percent]% на баланс магазина"
+				},
+				"allows_cancel_none":{
+					"title":"Booking card: cancel with no money back ( [time] )",
+					"value":"Отмена до [time], без возврата"
+				},
+				"allows_move":{
+					"title":"Booking card: move it ( [time] )",
+					"value":"Перенос до [time]"
+				},
+				"allows_request":{
+					"title":"Booking card: a request not paid for",
+					"value":"Этот запрос можно отменить в любое время до начала"
+				},
+				"allows_closed":{
+					"title":"Booking card: nothing can be changed online now",
+					"value":"Изменить онлайн уже нельзя. Свяжитесь с нами."
+				},
+				"action_move":{
+					"title":"Booking card: button",
+					"value":"Перенести"
+				},
+				"action_cancel":{
+					"title":"Booking card: button",
+					"value":"Отменить бронирование"
+				},
+				"action_cancel_request":{
+					"title":"Booking card: button for a request",
+					"value":"Отменить запрос"
+				},
+				"action_order":{
+					"title":"Booking card: link to the order",
+					"value":"Посмотреть заказ"
+				},
+				"action_close":{
+					"title":"Booking card: close a panel",
+					"value":"Закрыть"
+				},
+				"cancel_question":{
+					"title":"Cancel: question",
+					"value":"Отменить это бронирование?"
+				},
+				"cancel_request_question":{
+					"title":"Cancel: question for a request",
+					"value":"Отменить этот запрос?"
+				},
+				"cancel_back":{
+					"title":"Cancel: the money back ( [amount] )",
+					"value":"Вам вернут [amount] тем же способом, которым вы платили."
+				},
+				"cancel_back_credit":{
+					"title":"Cancel: store credit ( [amount] )",
+					"value":"Вы получите [amount] на баланс магазина, код придёт по электронной почте."
+				},
+				"cancel_no_refund":{
+					"title":"Cancel: past the refund time",
+					"value":"Срок возврата прошёл, поэтому деньги не возвращаются."
+				},
+				"cancel_nothing_paid":{
+					"title":"Cancel: nothing was paid",
+					"value":"Оплаты не было, поэтому возвращать нечего."
+				},
+				"cancel_yes":{
+					"title":"Cancel: confirm",
+					"value":"Да, отменить"
+				},
+				"cancel_keep":{
+					"title":"Cancel: keep it",
+					"value":"Оставить"
+				},
+				"cancel_done":{
+					"title":"Cancel: done",
+					"value":"Отменено."
+				},
+				"cancel_done_back":{
+					"title":"Cancel: done, refunded ( [amount] )",
+					"value":"Отменено. [amount] возвращаются вам."
+				},
+				"cancel_done_due":{
+					"title":"Cancel: done, the store refunds ( [amount] )",
+					"value":"Отменено. Мы вернём [amount] тем же способом, которым вы платили."
+				},
+				"cancel_done_credit":{
+					"title":"Cancel: done, store credit ( [code], [amount] )",
+					"value":"Отменено. Ваш код баланса магазина: [code], на [amount]."
+				},
+				"change_failed":{
+					"title":"Booking card: a change that didn’t work",
+					"value":"Не получилось. Попробуйте ещё раз или свяжитесь с нами."
+				},
+				"move_question":{
+					"title":"Move: heading",
+					"value":"Выберите новое время"
+				},
+				"move_question_stay":{
+					"title":"Move: heading for a stay",
+					"value":"Выберите новую дату заезда"
+				},
+				"move_note":{
+					"title":"Move: what stays the same",
+					"value":"Цена и состав участников не меняются."
+				},
+				"move_nights":{
+					"title":"Move: a stay keeps its nights ( [count] )",
+					"value":"Та же продолжительность: [count] ноч."
+				},
+				"move_yes":{
+					"title":"Move: confirm",
+					"value":"Перенести на это время"
+				},
+				"move_done":{
+					"title":"Move: done ( [when] )",
+					"value":"Перенесено на [when]."
+				},
+				"move_price":{
+					"title":"Move: another price",
+					"value":"У этого времени другая цена. Чтобы перенести, свяжитесь с нами."
+				},
+				"move_taken":{
+					"title":"Move: no longer free",
+					"value":"Это время уже занято. Выберите другое."
+				},
+				"move_none":{
+					"title":"Move: a day with nothing open",
+					"value":"В этот день свободного времени нет."
+				},
+				"move_next":{
+					"title":"Move: the next open day ( [date] )",
+					"value":"Ближайший свободный день: [date]"
+				},
+				"account_title":{
+					"title":"My Account: the Bookings page and menu item",
+					"value":"Бронирования"
+				},
+				"account_upcoming":{
+					"title":"My Account: bookings to come",
+					"value":"Предстоящие"
+				},
+				"account_past":{
+					"title":"My Account: bookings that are over",
+					"value":"Прошедшие"
+				},
+				"account_none":{
+					"title":"My Account: no bookings to come",
+					"value":"У вас нет предстоящих бронирований."
+				},
+				"account_none_past":{
+					"title":"My Account: no past bookings",
+					"value":"Прошедших бронирований пока нет."
+				},
+				"account_paging":{
+					"title":"My Account: the bookings' page links ( for screen readers )",
+					"value":"Страницы бронирований"
+				},
+				"email_intro_cancelled_you":{
+					"title":"Booking email: cancelled by the customer",
+					"value":"Ваше бронирование ниже отменено, как вы просили."
+				},
+				"email_intro_cancelled_session":{
+					"title":"Booking email: the store cancelled the session",
+					"value":"Нам жаль, но пришлось отменить сеанс ниже."
+				},
+				"email_refund_back":{
+					"title":"Booking email: refunded ( [amount] )",
+					"value":"[amount] возвращаются тем же способом, которым вы платили."
+				},
+				"email_refund_due":{
+					"title":"Booking email: the store refunds ( [amount] )",
+					"value":"Мы вернём [amount] тем же способом, которым вы платили."
+				},
+				"email_refund_credit":{
+					"title":"Booking email: store credit ( [amount], [code] )",
+					"value":"Ваш баланс магазина: [amount]. Укажите код [code] при оформлении заказа."
+				},
+				"tickets_title":{
+					"title":"Tickets: the heading of an order's tickets ( the email, the tickets page )",
+					"value":"Ваши билеты"
+				},
+				"tickets_view":{
+					"title":"Tickets: the link to an order's tickets page",
+					"value":"Посмотреть билеты"
+				},
+				"tickets_pdf":{
+					"title":"Tickets: the link to the tickets as a PDF",
+					"value":"Скачать в PDF"
+				},
+				"ticket_label":{
+					"title":"Tickets: the word before a ticket's code",
+					"value":"Билет"
+				},
+				"ticket_admits":{
+					"title":"Tickets: a booking's one ticket that lets several people in ( [count] )",
+					"value":"Действует на [count]"
+				},
+				"ticket_show":{
+					"title":"Tickets: what to do with a ticket",
+					"value":"Покажите этот код на входе — на телефоне или распечатанным."
+				},
+				"ticket_checked_in":{
+					"title":"Tickets: a ticket already used ( [time] )",
+					"value":"Отмечен в [time]"
+				},
+				"ticket_cancelled":{
+					"title":"Tickets: the ticket of a cancelled booking",
+					"value":"Бронирование отменено, поэтому билет больше не действует."
+				},
+				"ticket_not_found":{
+					"title":"Tickets: a ticket address that matches no ticket",
+					"value":"Мы не нашли этот билет."
+				},
+				"question_required":{
+					"title":"Guest Question Required Mark",
+					"value":"( обязательно )"
+				},
+				"answers_needed":{
+					"title":"Guest Answers Needed",
+					"value":"Ответьте на вопросы для каждого гостя."
+				},
+				"waiver_title":{
+					"title":"Waiver Title",
+					"value":"Отказ от претензий"
+				},
+				"waiver_sign":{
+					"title":"Waiver Sign With Full Name",
+					"value":"Введите полное имя, чтобы подписать"
+				},
+				"waiver_needed":{
+					"title":"Waiver Signature Needed",
+					"value":"Введите полное имя каждого гостя, чтобы подписать отказ от претензий."
+				},
+				"deposit_line":{
+					"title":"Deposit Line",
+					"value":"Оплатите [now] сейчас и [later] до [date]."
+				},
+				"deposit_line_auto":{
+					"title":"Deposit Line With Automatic Charge",
+					"value":"Оплатите [now] сейчас. Остаток, [later], нужно оплатить [date]: при оплате картой он будет списан с этой карты в этот день."
+				},
+				"deposit_due":{
+					"title":"Deposit Balance Due",
+					"value":"[amount] нужно оплатить до [date]."
+				},
+				"deposit_due_auto":{
+					"title":"Deposit Balance Charged Automatically",
+					"value":"[amount] будет списано с вашей карты [date]."
+				},
+				"deposit_order_total":{
+					"title":"Deposit Order Total",
+					"value":"Итого по заказу"
+				},
+				"deposit_due_later":{
+					"title":"Deposit Due Later",
+					"value":"К оплате позже"
+				},
+				"deposit_due_today":{
+					"title":"Deposit Due Today",
+					"value":"К оплате сегодня"
+				},
+				"deposit_pay_now":{
+					"title":"Deposit Pay Now",
+					"value":"Оплатить сейчас"
+				},
+				"damage_note":{
+					"title":"Damage Deposit Note",
+					"value":"Включает возвращаемый залог [amount], который будет возвращён после вашего бронирования."
+				},
+				"damage_label":{
+					"title":"Damage Deposit Label",
+					"value":"Возвращаемый залог"
+				},
+				"policy_no_show":{
+					"title":"Policy No Show Fee",
+					"value":"Неявка без отмены стоит [fee]."
+				},
+				"policy_late_cancel":{
+					"title":"Policy Late Cancellation Fee",
+					"value":"Поздняя отмена стоит [fee]."
+				},
+				"email_heading_balance":{
+					"title":"Booking Email Heading Balance Due",
+					"value":"Пора оплатить остаток"
+				},
+				"email_heading_charge_failed":{
+					"title":"Booking Email Heading Charge Failed",
+					"value":"Требуется оплата"
+				},
+				"email_heading_fee":{
+					"title":"Booking Email Heading Fee",
+					"value":"Списание за ваше бронирование"
+				},
+				"email_heading_returned":{
+					"title":"Booking Email Heading Deposit Returned",
+					"value":"Ваш залог"
+				},
+				"email_subject_balance":{
+					"title":"Booking Email Subject Balance Due",
+					"value":"Нужно оплатить [title], [date]"
+				},
+				"email_subject_charge_failed":{
+					"title":"Booking Email Subject Charge Failed",
+					"value":"Требуется оплата: [title], [date]"
+				},
+				"email_subject_fee":{
+					"title":"Booking Email Subject Fee",
+					"value":"Списание за [title], [date]"
+				},
+				"email_subject_returned":{
+					"title":"Booking Email Subject Deposit Returned",
+					"value":"Ваш залог за [title]"
+				},
+				"email_intro_balance":{
+					"title":"Booking Email Intro Balance Due",
+					"value":"Остаток по вашему бронированию, [amount], нужно оплатить до [date]. Оплатите его кнопкой ниже."
+				},
+				"email_intro_balance_auto":{
+					"title":"Booking Email Intro Balance Charged Automatically",
+					"value":"Остаток по вашему бронированию, [amount], будет списан с карты, которую вы использовали, [date]. Ничего делать не нужно. Чтобы сначала оплатить другим способом, нажмите кнопку ниже."
+				},
+				"email_intro_charge_failed":{
+					"title":"Booking Email Intro Charge Failed",
+					"value":"Нам не удалось списать [amount] с вашей карты. Пожалуйста, оплатите кнопкой ниже, чтобы сохранить бронирование."
+				},
+				"email_intro_fee_no_show":{
+					"title":"Booking Email Intro No Show",
+					"value":"Мы не дождались вас на бронировании."
+				},
+				"email_intro_fee_late":{
+					"title":"Booking Email Intro Late Cancellation",
+					"value":"Ваше бронирование было отменено слишком поздно."
+				},
+				"email_fee_charged":{
+					"title":"Booking Email Fee Charged",
+					"value":"Согласно нашим правилам, с вашей карты списано [amount]."
+				},
+				"email_fee_pay":{
+					"title":"Booking Email Fee To Pay",
+					"value":"Согласно нашим правилам, взимается плата [amount]. Пожалуйста, оплатите кнопкой ниже."
+				},
+				"email_intro_returned":{
+					"title":"Booking Email Intro Deposit Returned",
+					"value":"Ваш возвращаемый залог в размере [amount] уже возвращается вам."
+				},
+				"email_intro_returned_part":{
+					"title":"Booking Email Intro Deposit Part Returned",
+					"value":"[amount] вашего возвращаемого залога уже возвращается вам. Мы удержали [kept]."
+				},
+				"email_intro_returned_none":{
+					"title":"Booking Email Intro Deposit Kept",
+					"value":"Мы удержали ваш возвращаемый залог в размере [kept]."
+				},
+				"email_returned_reason":{
+					"title":"Booking Email Deposit Reason",
+					"value":"Причина: [reason]"
+				},
+				"email_intro_expired_deposit":{
+					"title":"Booking Email Intro Expired Unpaid Rest",
+					"value":"Остаток по вашему бронированию не был оплачен до [date], поэтому мы его отменили."
+				},
+				"pass_title":{
+					"title":"Pass Title",
+					"value":"Ваши абонементы"
+				},
+				"pass_left":{
+					"title":"Pass Left",
+					"value":"Осталось [left] из [total]"
+				},
+				"pass_until":{
+					"title":"Pass Until",
+					"value":"Использовать до [date]"
+				},
+				"pass_no_end":{
+					"title":"Pass No End",
+					"value":"Без срока действия"
+				},
+				"pass_any":{
+					"title":"Pass Any",
+					"value":"Для любого бронирования"
+				},
+				"pass_for":{
+					"title":"Pass For",
+					"value":"Для: [products]"
+				},
+				"pass_pending":{
+					"title":"Pass Pending",
+					"value":"Абонементом можно будет пользоваться после завершения оплаты."
+				},
+				"pass_use":{
+					"title":"Pass Use",
+					"value":"Использовать абонемент ( осталось [left] )"
+				},
+				"pass_line":{
+					"title":"Pass Line",
+					"value":"Оплачено абонементом"
+				},
+				"pass_paid":{
+					"title":"Pass Paid",
+					"value":"Оплачено абонементом: [title], списано занятий: [count]"
+				},
+				"member_line":{
+					"title":"Member Line",
+					"value":"Цена для участников"
+				},
+				"member_free":{
+					"title":"Member Free",
+					"value":"Бесплатно по вашему членству [plan]"
+				},
+				"member_paid":{
+					"title":"Member Paid",
+					"value":"Цена для участников по членству [plan]"
+				},
+				"member_limit":{
+					"title":"Member Limit",
+					"value":"Ваше членство [plan] включает [limit] бронирований в месяц. Это бронирование по обычной цене."
+				},
+				"member_sign_in":{
+					"title":"Member Sign In",
+					"value":"Участники [plan] платят меньше. Войдите, чтобы воспользоваться членством."
+				},
+				"repeat_label":{
+					"title":"Repeat Label",
+					"value":"Повторять"
+				},
+				"repeat_once":{
+					"title":"Repeat Once",
+					"value":"Только один раз"
+				},
+				"repeat_every_week":{
+					"title":"Repeat Every Week",
+					"value":"Каждую неделю"
+				},
+				"repeat_every_weeks":{
+					"title":"Repeat Every Weeks",
+					"value":"Раз в [weeks] нед."
+				},
+				"repeat_times":{
+					"title":"Repeat Times",
+					"value":"Сколько раз"
+				},
+				"repeat_dates":{
+					"title":"Repeat Dates",
+					"value":"Бронирований: [count] — [dates]"
+				},
+				"repeat_position":{
+					"title":"Repeat Position",
+					"value":"[every] · [index] из [count]"
+				},
+				"repeat_taken":{
+					"title":"Repeat Taken",
+					"value":"Занято: [dates]. Выберите меньше раз или другое время."
+				},
+				"cancel_scope_one":{
+					"title":"Cancel Scope One",
+					"value":"Только это"
+				},
+				"cancel_scope_series":{
+					"title":"Cancel Scope Series",
+					"value":"Это и [count] следующих"
+				},
+				"resource_any":{
+					"title":"Resource Any",
+					"value":"Любой свободный"
+				},
+				"resource_group_1":{
+					"title":"Resource Group 1",
+					"value":"С кем"
+				},
+				"resource_group_2":{
+					"title":"Resource Group 2",
+					"value":"А также"
+				},
+				"waitlist_join":{
+					"title":"Waitlist Join",
+					"value":"Встать в лист ожидания"
+				},
+				"waitlist_full":{
+					"title":"Waitlist Full",
+					"value":"Мест нет · Встать в лист ожидания"
+				},
+				"waitlist_for":{
+					"title":"Waitlist For",
+					"value":"Встать в лист ожидания на [when]"
+				},
+				"waitlist_email":{
+					"title":"Waitlist Email",
+					"value":"Эл. почта"
+				},
+				"waitlist_name":{
+					"title":"Waitlist Name",
+					"value":"Имя"
+				},
+				"waitlist_next_note":{
+					"title":"Waitlist Next Note",
+					"value":"Если место освободится, мы придержим его для вас и пришлём ссылку для бронирования."
+				},
+				"waitlist_all_note":{
+					"title":"Waitlist All Note",
+					"value":"Если место освободится, мы напишем всем, кто ждёт. Оно достанется тому, кто забронирует первым."
+				},
+				"waitlist_joined":{
+					"title":"Waitlist Joined",
+					"value":"Вы в листе ожидания. Мы напишем вам, если место освободится."
+				},
+				"waitlist_already":{
+					"title":"Waitlist Already",
+					"value":"Вы уже в листе ожидания на это время."
+				},
+				"waitlist_bookable":{
+					"title":"Waitlist Bookable",
+					"value":"На это время теперь есть места. Выберите его, чтобы забронировать."
+				},
+				"waitlist_closed":{
+					"title":"Waitlist Closed",
+					"value":"Лист ожидания на это время закрыт."
+				},
+				"waitlist_left":{
+					"title":"Waitlist Left",
+					"value":"Вы покинули лист ожидания."
+				},
+				"waitlist_gone":{
+					"title":"Waitlist Gone",
+					"value":"Срок предложения истёк, или место уже занято."
+				},
+				"waitlist_email_needed":{
+					"title":"Waitlist Email Needed",
+					"value":"Введите адрес эл. почты."
+				},
+				"waitlist_not_now":{
+					"title":"Waitlist Not Now",
+					"value":"Не сейчас"
+				},
+				"email_waitlist_joined_subject":{
+					"title":"Email Waitlist Joined Subject",
+					"value":"Вы в листе ожидания: [title]"
+				},
+				"email_waitlist_joined_intro":{
+					"title":"Email Waitlist Joined Intro",
+					"value":"Мы напишем вам, если освободится место на [when]."
+				},
+				"email_waitlist_offer_subject":{
+					"title":"Email Waitlist Offer Subject",
+					"value":"Освободилось место: [title]"
+				},
+				"email_waitlist_offer_intro":{
+					"title":"Email Waitlist Offer Intro",
+					"value":"Освободилось место на [when]. Мы держим его для вас до [until]."
+				},
+				"email_waitlist_open_intro":{
+					"title":"Email Waitlist Open Intro",
+					"value":"Освободилось место на [when]. Оно достанется тому, кто забронирует первым."
+				},
+				"email_waitlist_book":{
+					"title":"Email Waitlist Book",
+					"value":"Забронировать место"
+				},
+				"email_waitlist_leave":{
+					"title":"Email Waitlist Leave",
+					"value":"Покинуть лист ожидания"
+				}
+			}
+		},
+		"product_forms":{
+			"label":"Product forms",
+			"options":{
+				"edit_answers":{
+					"title":"Cart line: change a product form's answers",
+					"value":"Изменить ответы"
+				},
+				"update_cart":{
+					"title":"Product page button while answers are changed",
+					"value":"Обновить корзину"
+				},
+				"editing_notice":{
+					"title":"Product page note while answers are changed",
+					"value":"Вы меняете ответы для этого товара в корзине. Его параметры и количество не изменятся."
+				},
+				"back_to_cart":{
+					"title":"Link back to the cart",
+					"value":"Вернуться в корзину"
+				},
+				"line_gone":{
+					"title":"The cart line being changed was removed",
+					"value":"Этого товара больше нет в вашей корзине."
+				},
+				"answers_updated":{
+					"title":"Cart note after the answers changed",
+					"value":"Ваши ответы обновлены."
 				}
 			}
 		}

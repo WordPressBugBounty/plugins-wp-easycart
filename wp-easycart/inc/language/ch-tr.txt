@@ -985,6 +985,74 @@
 				"product_unavailable_all_locations":{
 					"title":"Unavailable at all locations",
 					"value":"目前該產品在所有地區均不提供。"
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"[location]沒有[items]。"
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"移除這些商品並在[location]取貨"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"保留我的購物籃"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"營業中 · 約 [minutes] 分鐘備妥"
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"忙碌中 · 約 [minutes] 分鐘備妥"
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"暫停接單至 [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"暫停接單至 [time] · 可預約稍後取餐"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"營業中 · 今天已無可取餐時段"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"[location] 已售完"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"今日已售完"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"已售完"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"[when] 開始營業"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"休息中"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"在此訂購"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"該地點目前不提供取貨。請選擇其他地點。"
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"沒有任何取貨地點備有您購物籃中的所有商品。"
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"目前沒有開放取貨的地點。"
 				}
 			}
 		},
@@ -3002,9 +3070,49 @@
 					"title":"Restaurant Closed, Order Now For Later",
 					"value":"您可以現在下單，開店後取餐。"
 				},
+				"restaurant_paused":{
+					"title":"Restaurant Ordering Paused Until ( [time] )",
+					"value":"暫停接單至 [time]。"
+				},
+				"restaurant_paused_later":{
+					"title":"Restaurant Ordering Paused, Order For Later",
+					"value":"您仍可預約稍後的取餐時間。"
+				},
+				"restaurant_full":{
+					"title":"Restaurant Pickup Times Full For Today",
+					"value":"我們今天無法再接受取餐訂單。"
+				},
+				"restaurant_slot_full":{
+					"title":"Restaurant Pickup Time Just Filled Up",
+					"value":"這個取餐時間剛剛額滿了，請選擇其他時間。"
+				},
+				"pickup_time_full":{
+					"title":"Pickup Time Full ( [time] )",
+					"value":"[time]（已額滿）"
+				},
+				"pickup_asap_about":{
+					"title":"Pickup ASAP About ( [time] )",
+					"value":"（約 [time]）"
+				},
 				"restaurant_pickup_opening":{
 					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value":"開店後立即取餐 ( [when] )"
+				},
+				"pickup_location_at":{
+					"title":"Cart, Pickup At The One Location ( [location] )",
+					"value":"在[location]取貨"
+				},
+				"pickup_ready_about":{
+					"title":"Cart, Restaurant Order Ready About ( [time] )",
+					"value":"約 [time] 備妥"
+				},
+				"pickup_location_confirm":{
+					"title":"Cart, Confirm The Pickup Location ( [location] )",
+					"value":"要在 [location] 取貨嗎？"
+				},
+				"pickup_location_confirm_yes":{
+					"title":"Cart, Confirm The Pickup Location Button ( [location] )",
+					"value":"是，[location]"
 				}
 			}
 		},
@@ -5146,6 +5254,14 @@
 		"ec_errors":{
 			"label":"商店錯誤執行信息",
 			"options":{
+				"product_form_unavailable":{
+					"title":"Product Form, Product Cannot Be Ordered",
+					"value":"此商品目前無法訂購。"
+				},
+				"add_to_cart_refused":{
+					"title":"Add to Cart, Refused",
+					"value":"無法將此商品加入購物車，請檢查您的選擇。"
+				},
 				"login_failed":{
 					"title":"Account, User Login Failed",
 					"value":"電郵地址或密碼不正確，請重新輸入。"
@@ -5369,6 +5485,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"此下載目前無法使用。訂單付款後即可下載，訂單退款或取消後下載將停止。"
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"請選擇您要取貨的地點。"
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"[location]沒有[items]。請選擇其他取貨地點，或將這些商品從購物籃中移除。"
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"[location]目前不提供取貨。請選擇其他取貨地點。"
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"沒有任何取貨地點備有您購物籃中的所有商品。請移除部分商品，再選擇地點。"
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"[location] 已售完：[items]。請從購物車中移除，或選擇其他取貨地點。"
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"已售完：[items]。請從購物車中移除後再下單。"
 				}
 			}
 		},
@@ -5936,6 +6076,322 @@
 				"gift_returns_note_no_number":{
 					"title":"Gift Receipt Exchanges Note ( no order number )",
 					"value":"想要換貨嗎？請與我們聯絡，我們會協助您找到您的禮物。"
+				},
+				"refund_email_subject_full":{
+					"title":"Refund Email: Subject, Full Refund ( [order_id] )",
+					"value":"您訂單 [order_id] 的退款"
+				},
+				"refund_email_subject_partial":{
+					"title":"Refund Email: Subject, Partial Refund ( [order_id] )",
+					"value":"訂單 [order_id] 的部分退款"
+				},
+				"refund_email_heading_full":{
+					"title":"Refund Email: Heading, Full Refund",
+					"value":"我們已為您的訂單退款"
+				},
+				"refund_email_heading_partial":{
+					"title":"Refund Email: Heading, Partial Refund",
+					"value":"我們已為您的訂單部分退款"
+				},
+				"refund_email_intro":{
+					"title":"Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+					"value":"您好 [name]，以下是訂單 [order_id] 的退款明細。"
+				},
+				"refund_email_intro_no_name":{
+					"title":"Refund Email: First Line Without a Name ( [order_id] )",
+					"value":"以下是訂單 [order_id] 的退款明細。"
+				},
+				"refund_to_card":{
+					"title":"Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+					"value":"退回至您的卡片 [card]"
+				},
+				"refund_to_payment":{
+					"title":"Refund Email: Back to How They Paid",
+					"value":"退回至您原本的付款方式"
+				},
+				"refund_to_paypal":{
+					"title":"Refund Email: Back to PayPal",
+					"value":"退回至您的 PayPal 帳戶"
+				},
+				"refund_to_giftcard":{
+					"title":"Refund Email: Back on a Gift Card",
+					"value":"退回至您的禮品卡"
+				},
+				"refund_time_card":{
+					"title":"Refund Email: When a Card Refund Shows",
+					"value":"通常會在 5–10 個工作日內入帳，視您的銀行而定。"
+				},
+				"refund_time_paypal":{
+					"title":"Refund Email: When a PayPal Refund Shows",
+					"value":"PayPal 通常會在幾天內顯示這筆退款。"
+				},
+				"refund_time_giftcard":{
+					"title":"Refund Email: Gift Card Ready",
+					"value":"您可以立即再次使用。"
+				},
+				"refund_items_title":{
+					"title":"Refund Email: What Was Refunded ( heading )",
+					"value":"退款內容"
+				},
+				"refund_line_items":{
+					"title":"Refund Email: Items ( total row )",
+					"value":"商品"
+				},
+				"refund_line_shipping":{
+					"title":"Refund Email: Shipping ( total row )",
+					"value":"運費"
+				},
+				"refund_line_tax":{
+					"title":"Refund Email: Tax ( total row )",
+					"value":"稅款"
+				},
+				"refund_line_fees":{
+					"title":"Refund Email: Fees ( total row )",
+					"value":"費用"
+				},
+				"refund_total_label":{
+					"title":"Refund Email: Refund Total",
+					"value":"退款總額"
+				},
+				"refund_so_far":{
+					"title":"Refund Email: Refunded on the Order So Far ( [amount] )",
+					"value":"此訂單目前已退款：[amount]"
+				},
+				"refund_reason_label":{
+					"title":"Refund Email: Reason",
+					"value":"原因"
+				},
+				"refund_note_title":{
+					"title":"Refund Email: The Store's Note ( heading; [store] the store name )",
+					"value":"來自 [store] 的留言"
+				},
+				"refund_returns_days":{
+					"title":"Refund Email: Returns Line, Return Window ( [days] )",
+					"value":"還想退回其他商品嗎？您可在送達後 [days] 天內退貨。"
+				},
+				"refund_returns_any":{
+					"title":"Refund Email: Returns Line, Any Time",
+					"value":"還想退回其他商品嗎？您可以隨時寄回商品。"
+				},
+				"refund_returns_link":{
+					"title":"Refund Email: Return Policy Link",
+					"value":"我們的退貨政策"
+				},
+				"refund_view_order":{
+					"title":"Refund Email: View Order Button",
+					"value":"查看您的訂單"
+				},
+				"refund_closing":{
+					"title":"Refund Email: Closing Line",
+					"value":"對這筆退款有疑問嗎？請直接回覆此電子郵件，我們會協助您。"
+				},
+				"refund_order_title":{
+					"title":"Refund Email: Your Order ( heading above the whole order )",
+					"value":"您的訂單"
+				},
+				"return_email_subject":{
+					"title":"Return Instructions: Subject ( [order_id] )",
+					"value":"如何退回訂單 [order_id] 的商品"
+				},
+				"return_heading":{
+					"title":"Return Instructions: Heading",
+					"value":"如何退回您的商品"
+				},
+				"return_intro":{
+					"title":"Return Instructions: Intro ( [name], [order_id] )",
+					"value":"[name] 您好，以下說明如何將訂單 [order_id] 的商品退回給我們。"
+				},
+				"return_intro_no_name":{
+					"title":"Return Instructions: Intro Without a Name ( [order_id] )",
+					"value":"以下說明如何將訂單 [order_id] 的商品退回給我們。"
+				},
+				"return_by_label":{
+					"title":"Return Instructions: Send It Back By",
+					"value":"退回期限"
+				},
+				"return_window_days":{
+					"title":"Return Instructions: Return Window ( [days] )",
+					"value":"送達後 [days] 天內"
+				},
+				"return_window_any":{
+					"title":"Return Instructions: Any Time",
+					"value":"隨時"
+				},
+				"return_items_title":{
+					"title":"Return Instructions: Items to Send Back",
+					"value":"要退回的商品"
+				},
+				"return_how_title":{
+					"title":"Return Instructions: How to Send It Back",
+					"value":"退回方式"
+				},
+				"return_how_mail":{
+					"title":"Return Instructions: By Mail",
+					"value":"請妥善包裝商品，在包裹內附上寫有訂單編號的紙條，並寄到以下地址。"
+				},
+				"return_how_store":{
+					"title":"Return Instructions: In Store",
+					"value":"請攜帶商品和訂單編號到我們的門市。"
+				},
+				"return_address_title":{
+					"title":"Return Instructions: Return Address",
+					"value":"退貨地址"
+				},
+				"return_fees_free":{
+					"title":"Return Instructions: Free Return Shipping",
+					"value":"退貨運費免費。"
+				},
+				"return_fees_customer":{
+					"title":"Return Instructions: Customer Pays Return Shipping",
+					"value":"退貨運費由您負擔。"
+				},
+				"return_fees_flat":{
+					"title":"Return Instructions: Return Fee ( [amount] )",
+					"value":"退款將扣除 [amount] 的退貨費用。"
+				},
+				"return_outcome_title":{
+					"title":"Return Instructions: What You Get Back",
+					"value":"您將獲得"
+				},
+				"return_outcome_full":{
+					"title":"Return Instructions: Full Refund",
+					"value":"商品寄達後，退款至您原本的付款方式。"
+				},
+				"return_outcome_exchange":{
+					"title":"Return Instructions: Exchange",
+					"value":"更換其他尺寸或商品。"
+				},
+				"return_outcome_credit":{
+					"title":"Return Instructions: Store Credit",
+					"value":"可在本店使用的購物金。"
+				},
+				"return_closing":{
+					"title":"Return Instructions: Closing",
+					"value":"對退貨有疑問嗎？回覆這封電子郵件，我們會協助您。"
+				},
+				"pickup_ready_subject":{
+					"title":"Ready for Pickup Email: Subject ( [order_id] )",
+					"value":"您的訂單 [order_id] 已可取貨"
+				},
+				"pickup_ready_heading":{
+					"title":"Ready for Pickup Email: Heading",
+					"value":"您的訂單已準備好"
+				},
+				"pickup_ready_intro":{
+					"title":"Ready for Pickup Email: Intro ( [name], [order_id] )",
+					"value":"[name] 您好，您的訂單 [order_id] 已可取貨。"
+				},
+				"pickup_ready_intro_no_name":{
+					"title":"Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+					"value":"您的訂單 [order_id] 已可取貨。"
+				},
+				"pickup_accepted_subject":{
+					"title":"Making Your Order Email: Subject ( [order_id] )",
+					"value":"我們正在準備您的訂單 [order_id]"
+				},
+				"pickup_accepted_heading":{
+					"title":"Making Your Order Email: Heading",
+					"value":"我們正在準備您的訂單"
+				},
+				"pickup_accepted_intro":{
+					"title":"Making Your Order Email: Intro ( [name], [order_id] )",
+					"value":"[name] 您好，我們已開始準備您的訂單 [order_id]。"
+				},
+				"pickup_accepted_intro_no_name":{
+					"title":"Making Your Order Email: Intro Without a Name ( [order_id] )",
+					"value":"我們已開始準備您的訂單 [order_id]。"
+				},
+				"pickup_ready_since_label":{
+					"title":"Ready for Pickup Email: Ready Since",
+					"value":"完成時間"
+				},
+				"pickup_ready_about_label":{
+					"title":"Making Your Order Email: Ready About",
+					"value":"預計完成"
+				},
+				"pickup_where_title":{
+					"title":"Ready for Pickup Email: Where to Pick It Up",
+					"value":"取貨地點"
+				},
+				"pickup_bring_number":{
+					"title":"Ready for Pickup Email: Bring Your Order Number",
+					"value":"取貨時請出示此電子郵件或告知您的訂單編號。"
+				},
+				"pickup_to_pay":{
+					"title":"Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+					"value":"取貨時應付：[amount]"
+				},
+				"pickup_items_title":{
+					"title":"Ready for Pickup Email: Your Order ( heading above the items )",
+					"value":"您的訂單"
+				},
+				"pickup_closing":{
+					"title":"Ready for Pickup Email: Closing",
+					"value":"期待您的光臨！"
+				},
+				"pickup_here_line":{
+					"title":"I’m Here: When You Arrive",
+					"value":"抵達時，請點「我到了」並告訴我們您的位置。"
+				},
+				"pickup_here_button":{
+					"title":"I’m Here: Button",
+					"value":"我到了"
+				},
+				"pickup_here_heading":{
+					"title":"I’m Here: Heading ( [order_id] )",
+					"value":"取餐：訂單 [order_id]"
+				},
+				"pickup_here_waiting":{
+					"title":"I’m Here: Order Not Started",
+					"value":"我們已收到您的訂單，即將開始製作。"
+				},
+				"pickup_here_making":{
+					"title":"I’m Here: Order Being Made",
+					"value":"我們正在製作您的訂單。"
+				},
+				"pickup_here_ready":{
+					"title":"I’m Here: Order Ready",
+					"value":"您的訂單已完成。"
+				},
+				"pickup_here_where":{
+					"title":"I’m Here: Where Are You",
+					"value":"您在哪裡？"
+				},
+				"pickup_here_where_hint":{
+					"title":"I’m Here: Where Are You Hint",
+					"value":"您的車輛顏色與款式，或停車位。可以留空。"
+				},
+				"pickup_here_update":{
+					"title":"I’m Here: Update Button",
+					"value":"更新您的位置"
+				},
+				"pickup_here_thanks":{
+					"title":"I’m Here: Thanks",
+					"value":"謝謝，我們知道您到了，會把訂單送到您手上。"
+				},
+				"pickup_here_since":{
+					"title":"I’m Here: Arrived At ( [time] )",
+					"value":"您告訴我們您在 [time] 抵達。"
+				},
+				"pickup_here_done":{
+					"title":"I’m Here: Picked Up",
+					"value":"此訂單已取走。祝您用餐愉快！"
+				},
+				"pickup_here_closed":{
+					"title":"I’m Here: Can’t Be Picked Up",
+					"value":"此訂單無法取餐。"
+				},
+				"pickup_here_off":{
+					"title":"I’m Here: Not Offered",
+					"value":"抵達時，請在櫃台告知您的訂單編號。"
+				},
+				"pickup_here_busy":{
+					"title":"I’m Here: Too Many Tries",
+					"value":"嘗試次數過多。請稍候一分鐘再試。"
+				},
+				"pickup_here_link_bad":{
+					"title":"I’m Here: Link Doesn’t Work",
+					"value":"此連結無效。請重新開啟訂單郵件中的連結。"
 				},
 				"pay_loading":{
 					"title":"Pay Page Loading Message",
@@ -6913,6 +7369,1064 @@
 				"bank_details_order":{
 					"title":"Bank Details, Payment Reference Value ( [order_id] = the order number )",
 					"value":"\u8a02\u55ae [order_id]"
+				}
+			}
+		},
+		"booking":{
+			"label":"Bookings",
+			"options":{
+				"book_button":{
+					"title":"Button: appointments",
+					"value":"預訂"
+				},
+				"reserve_button":{
+					"title":"Button: rentals and stays",
+					"value":"預約"
+				},
+				"book_place_button":{
+					"title":"Button: classes and events",
+					"value":"預訂名額"
+				},
+				"tickets_button":{
+					"title":"Button: tickets",
+					"value":"購買門票"
+				},
+				"card_from":{
+					"title":"Store card price ( [price] )",
+					"value":"[price] 起"
+				},
+				"per_person":{
+					"title":"Price for each person",
+					"value":"/ 人"
+				},
+				"per_night":{
+					"title":"Price for each night",
+					"value":"/ 晚"
+				},
+				"per_hour":{
+					"title":"Price for each hour",
+					"value":"/ 小時"
+				},
+				"per_day":{
+					"title":"Price for each day",
+					"value":"/ 天"
+				},
+				"per_week":{
+					"title":"Price for each week",
+					"value":"/ 週"
+				},
+				"per_minute":{
+					"title":"Price for each minute",
+					"value":"/ 分鐘"
+				},
+				"choose_date":{
+					"title":"Picker: date",
+					"value":"選擇日期"
+				},
+				"choose_time":{
+					"title":"Picker: time",
+					"value":"選擇時間"
+				},
+				"choose_session":{
+					"title":"Picker: date and time",
+					"value":"選擇日期與時間"
+				},
+				"check_in":{
+					"title":"Picker: check-in",
+					"value":"入住"
+				},
+				"check_out":{
+					"title":"Picker: check-out",
+					"value":"退房"
+				},
+				"who":{
+					"title":"Picker: people",
+					"value":"參加人員"
+				},
+				"places":{
+					"title":"Picker: places",
+					"value":"名額"
+				},
+				"how_long":{
+					"title":"Picker: length",
+					"value":"時長"
+				},
+				"how_many":{
+					"title":"Picker: items",
+					"value":"數量"
+				},
+				"left":{
+					"title":"Picker: places left ( [count] )",
+					"value":"剩餘 [count]"
+				},
+				"full":{
+					"title":"Picker: full",
+					"value":"已滿"
+				},
+				"few_left":{
+					"title":"Picker: few left",
+					"value":"名額有限"
+				},
+				"closed":{
+					"title":"Picker: closed day",
+					"value":"休息"
+				},
+				"no_times":{
+					"title":"Picker: a day with nothing left",
+					"value":"這天已無空檔，請選擇其他日期。"
+				},
+				"no_sessions":{
+					"title":"Picker: no dates on sale",
+					"value":"目前沒有可預訂的日期。"
+				},
+				"total":{
+					"title":"Picker: total",
+					"value":"合計"
+				},
+				"previous_month":{
+					"title":"Picker: previous month",
+					"value":"上個月"
+				},
+				"next_month":{
+					"title":"Picker: next month",
+					"value":"下個月"
+				},
+				"loading":{
+					"title":"Picker: loading",
+					"value":"載入中…"
+				},
+				"attendee":{
+					"title":"Picker: guest ( [number] )",
+					"value":"參加者 [number]"
+				},
+				"attendee_name":{
+					"title":"Picker: guest name",
+					"value":"姓名"
+				},
+				"attendee_email":{
+					"title":"Picker: guest email",
+					"value":"電子郵件"
+				},
+				"held_until":{
+					"title":"Cart: hold ( [time] )",
+					"value":"為您保留至 [time]"
+				},
+				"hold_ended":{
+					"title":"Cart: hold ended",
+					"value":"此時段的保留已到期。若仍有空檔，請結帳完成預訂，或選擇其他時間。"
+				},
+				"request_note":{
+					"title":"Cart: the store confirms",
+					"value":"商店確認後此預訂才會生效。"
+				},
+				"booking_choose":{
+					"title":"Error: no time chosen",
+					"value":"加入購物車前請先選擇時間。"
+				},
+				"booking_unavailable":{
+					"title":"Error: time no longer available",
+					"value":"購物車中的某個時段已無法預訂，請移除後改選其他時間。"
+				},
+				"booking_expired":{
+					"title":"Error: time taken during checkout",
+					"value":"您結帳時，購物車中的某個時段已被他人預訂，請移除後改選其他時間。"
+				},
+				"booking_off":{
+					"title":"Error: booking closed",
+					"value":"目前暫停線上預訂，請與我們聯絡。"
+				},
+				"booking_limit":{
+					"title":"Error: too many holds",
+					"value":"您同時保留的時段已達上限，請先結帳或移除一個。"
+				},
+				"your_bookings":{
+					"title":"Order: heading",
+					"value":"您的預訂"
+				},
+				"status_booked":{
+					"title":"Order: booked",
+					"value":"已預訂"
+				},
+				"status_requested":{
+					"title":"Order: requested",
+					"value":"已申請，商店將確認"
+				},
+				"status_cancelled":{
+					"title":"Order: cancelled",
+					"value":"已取消"
+				},
+				"add_calendar":{
+					"title":"Order: calendar file",
+					"value":"加入行事曆"
+				},
+				"schedule_empty":{
+					"title":"Schedule: nothing on",
+					"value":"目前沒有排定的時段。"
+				},
+				"needs_script":{
+					"title":"Picker: JavaScript off",
+					"value":"請在瀏覽器中啟用 JavaScript 以進行預訂。"
+				},
+				"request_pay_label":{
+					"title":"Checkout: the way to pay when the store confirms bookings itself",
+					"value":"申請預訂"
+				},
+				"request_pay_text":{
+					"title":"Checkout: under Request to book",
+					"value":"我們會先確認您的預訂，再以電子郵件寄送付款連結。目前不會收取任何費用。"
+				},
+				"request_button":{
+					"title":"Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+					"value":"送出預訂申請"
+				},
+				"status_approved":{
+					"title":"Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+					"value":"已接受：請於 [time] 前付款以保留"
+				},
+				"status_expired":{
+					"title":"Order page and email: a request that lapsed",
+					"value":"未在時限內完成"
+				},
+				"email_hello":{
+					"title":"Booking email: greeting ( [name] = the customer's first name )",
+					"value":"您好 [name]，"
+				},
+				"email_hello_anon":{
+					"title":"Booking email: greeting without a name",
+					"value":"您好，"
+				},
+				"email_subject_approved":{
+					"title":"Booking email subject: request accepted, to pay ( [title] = what was booked )",
+					"value":"您的預訂已被接受：[title]"
+				},
+				"email_subject_confirmed":{
+					"title":"Booking email subject: request accepted, nothing to pay",
+					"value":"預訂成功：[title]"
+				},
+				"email_subject_declined":{
+					"title":"Booking email subject: request declined",
+					"value":"關於您的預訂申請：[title]"
+				},
+				"email_subject_reminder":{
+					"title":"Booking email subject: reminder ( [date] = the day )",
+					"value":"提醒：[title]，[date]"
+				},
+				"email_subject_changed":{
+					"title":"Booking email subject: moved or changed",
+					"value":"您的預訂已變更：[title]"
+				},
+				"email_subject_cancelled":{
+					"title":"Booking email subject: cancelled",
+					"value":"您的預訂已取消：[title]"
+				},
+				"email_subject_expired":{
+					"title":"Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+					"value":"您的預訂未完成：[title]"
+				},
+				"email_heading_approved":{
+					"title":"Booking email heading: request accepted, to pay",
+					"value":"您的預訂已被接受"
+				},
+				"email_heading_confirmed":{
+					"title":"Booking email heading: request accepted, nothing to pay",
+					"value":"預訂成功"
+				},
+				"email_heading_declined":{
+					"title":"Booking email heading: request declined",
+					"value":"我們無法接受此預訂"
+				},
+				"email_heading_reminder":{
+					"title":"Booking email heading: reminder",
+					"value":"期待很快見到您"
+				},
+				"email_heading_changed":{
+					"title":"Booking email heading: moved or changed",
+					"value":"您的預訂已變更"
+				},
+				"email_heading_cancelled":{
+					"title":"Booking email heading: cancelled",
+					"value":"您的預訂已取消"
+				},
+				"email_heading_expired":{
+					"title":"Booking email heading: lapsed",
+					"value":"此預訂已失效"
+				},
+				"email_intro_approved":{
+					"title":"Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+					"value":"我們可以接受您的預訂。請於 [time] 前付款以保留，逾時將釋出該時段。"
+				},
+				"email_intro_confirmed":{
+					"title":"Booking email: first line, request accepted, nothing to pay",
+					"value":"我們已確認您的預訂。"
+				},
+				"email_intro_declined":{
+					"title":"Booking email: first line, request declined, nothing paid",
+					"value":"很抱歉，我們無法接受您這個時段的預訂。並未收取任何費用。"
+				},
+				"email_intro_declined_paid":{
+					"title":"Booking email: first line, request declined, already paid",
+					"value":"很抱歉，我們無法接受您這個時段的預訂。我們會退還您已支付的款項。"
+				},
+				"email_intro_reminder":{
+					"title":"Booking email: first line, reminder",
+					"value":"這是您的預訂提醒。"
+				},
+				"email_intro_changed":{
+					"title":"Booking email: first line, moved or changed",
+					"value":"您的預訂有新的詳細資訊，內容如下。"
+				},
+				"email_intro_cancelled":{
+					"title":"Booking email: first line, cancelled",
+					"value":"以下預訂已取消。"
+				},
+				"email_intro_expired_unpaid":{
+					"title":"Booking email: first line, not paid in time ( [time] = the deadline )",
+					"value":"我們未在 [time] 前收到付款，因此已釋出該時段。"
+				},
+				"email_intro_expired_request":{
+					"title":"Booking email: first line, the store could not confirm the request in time",
+					"value":"我們未能及時確認您的預訂申請。並未收取任何費用。"
+				},
+				"email_label_when":{
+					"title":"Booking email: label for the date and time",
+					"value":"時間"
+				},
+				"email_label_who":{
+					"title":"Booking email: label for the people booked",
+					"value":"人員"
+				},
+				"email_label_with":{
+					"title":"Booking email: label for the staff member, room or resource",
+					"value":"預約對象"
+				},
+				"email_label_where":{
+					"title":"Booking email: label for the address",
+					"value":"地點"
+				},
+				"email_label_order":{
+					"title":"Booking email: label for the order number",
+					"value":"訂單"
+				},
+				"email_label_price":{
+					"title":"Booking email: label for the price",
+					"value":"價格"
+				},
+				"email_label_was":{
+					"title":"Booking email: label for the time it had before it moved",
+					"value":"原時間"
+				},
+				"email_pay_button":{
+					"title":"Booking email: button to the pay page",
+					"value":"立即付款"
+				},
+				"email_pay_by":{
+					"title":"Booking email: under the pay button ( [time] = the deadline )",
+					"value":"請於 [time] 前付款以保留此時段。"
+				},
+				"email_view":{
+					"title":"Booking email: link to the order in the customer's account",
+					"value":"查看您的預訂"
+				},
+				"email_note_title":{
+					"title":"Booking email: above a note the store wrote ( [store] = the store's name )",
+					"value":"來自 [store] 的留言"
+				},
+				"email_refund_note":{
+					"title":"Booking email: cancelled, under the details",
+					"value":"若有應退款項，我們會退還給您。"
+				},
+				"email_closing":{
+					"title":"Booking email: last line",
+					"value":"有任何問題嗎？直接回覆此郵件，我們會協助您。"
+				},
+				"pay_waiting":{
+					"title":"Pay page: an order whose booking request the store hasn't answered yet",
+					"value":"我們正在確認您的預訂，確認後會立即以電子郵件寄送付款連結。"
+				},
+				"with_name":{
+					"title":"Booking card: the staff or resource booked ( [name] )",
+					"value":"由 [name] 服務"
+				},
+				"status_done":{
+					"title":"Booking card: a booking that took place",
+					"value":"已完成"
+				},
+				"status_no_show":{
+					"title":"Booking card: a booking the customer missed",
+					"value":"未出席"
+				},
+				"policy_title":{
+					"title":"Policy: heading",
+					"value":"變更與取消"
+				},
+				"policy_until":{
+					"title":"Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+					"value":"於 [when] 之前：[what]。"
+				},
+				"policy_before":{
+					"title":"Policy: a time before the start ( [time] = '2 days' )",
+					"value":"開始前 [time]"
+				},
+				"policy_start":{
+					"title":"Policy: the start itself ( 'Until it starts' )",
+					"value":"開始"
+				},
+				"policy_full":{
+					"title":"Policy: a full refund",
+					"value":"全額退款"
+				},
+				"policy_part":{
+					"title":"Policy: part of the money back ( [percent] )",
+					"value":"退還 [percent]%"
+				},
+				"policy_none":{
+					"title":"Policy: no money back",
+					"value":"不退款"
+				},
+				"policy_full_credit":{
+					"title":"Policy: the whole amount as store credit",
+					"value":"全額商店抵用金"
+				},
+				"policy_part_credit":{
+					"title":"Policy: part as store credit ( [percent] )",
+					"value":"[percent]% 商店抵用金"
+				},
+				"policy_hour":{
+					"title":"Policy: one hour",
+					"value":"1 小時"
+				},
+				"policy_hours":{
+					"title":"Policy: hours ( [count] )",
+					"value":"[count] 小時"
+				},
+				"policy_day":{
+					"title":"Policy: one day",
+					"value":"1 天"
+				},
+				"policy_days":{
+					"title":"Policy: days ( [count] )",
+					"value":"[count] 天"
+				},
+				"policy_week":{
+					"title":"Policy: one week",
+					"value":"1 週"
+				},
+				"policy_weeks":{
+					"title":"Policy: weeks ( [count] )",
+					"value":"[count] 週"
+				},
+				"policy_later":{
+					"title":"Policy: after the last refund step",
+					"value":"之後無法線上取消。"
+				},
+				"policy_no_cancel":{
+					"title":"Policy: no online cancellation",
+					"value":"無法線上取消。"
+				},
+				"policy_move":{
+					"title":"Policy: moving it ( [when] = '12 hours before' )",
+					"value":"改到同價位的其他時間：於 [when] 之前。"
+				},
+				"policy_no_move":{
+					"title":"Policy: no online moves",
+					"value":"無法線上改期。"
+				},
+				"allows_cancel_full":{
+					"title":"Booking card: free cancellation ( [time] )",
+					"value":"於 [time] 前可免費取消"
+				},
+				"allows_cancel_part":{
+					"title":"Booking card: cancel for part of the money ( [time], [percent] )",
+					"value":"於 [time] 前取消可退還 [percent]%"
+				},
+				"allows_cancel_credit":{
+					"title":"Booking card: cancel for store credit ( [time], [percent] )",
+					"value":"於 [time] 前取消可獲 [percent]% 商店抵用金"
+				},
+				"allows_cancel_none":{
+					"title":"Booking card: cancel with no money back ( [time] )",
+					"value":"於 [time] 前可取消，不退款"
+				},
+				"allows_move":{
+					"title":"Booking card: move it ( [time] )",
+					"value":"於 [time] 前可改期"
+				},
+				"allows_request":{
+					"title":"Booking card: a request not paid for",
+					"value":"開始前您可隨時取消此申請"
+				},
+				"allows_closed":{
+					"title":"Booking card: nothing can be changed online now",
+					"value":"目前無法線上變更，請與我們聯絡。"
+				},
+				"action_move":{
+					"title":"Booking card: button",
+					"value":"改期"
+				},
+				"action_cancel":{
+					"title":"Booking card: button",
+					"value":"取消預訂"
+				},
+				"action_cancel_request":{
+					"title":"Booking card: button for a request",
+					"value":"取消申請"
+				},
+				"action_order":{
+					"title":"Booking card: link to the order",
+					"value":"查看訂單"
+				},
+				"action_close":{
+					"title":"Booking card: close a panel",
+					"value":"關閉"
+				},
+				"cancel_question":{
+					"title":"Cancel: question",
+					"value":"要取消此預訂嗎？"
+				},
+				"cancel_request_question":{
+					"title":"Cancel: question for a request",
+					"value":"要取消此申請嗎？"
+				},
+				"cancel_back":{
+					"title":"Cancel: the money back ( [amount] )",
+					"value":"[amount] 將退回您原本的付款方式。"
+				},
+				"cancel_back_credit":{
+					"title":"Cancel: store credit ( [amount] )",
+					"value":"您將獲得 [amount] 商店抵用金，代碼會以電子郵件寄給您。"
+				},
+				"cancel_no_refund":{
+					"title":"Cancel: past the refund time",
+					"value":"已超過退款期限，因此不會退款。"
+				},
+				"cancel_nothing_paid":{
+					"title":"Cancel: nothing was paid",
+					"value":"尚未付款，因此無需退款。"
+				},
+				"cancel_yes":{
+					"title":"Cancel: confirm",
+					"value":"是，取消"
+				},
+				"cancel_keep":{
+					"title":"Cancel: keep it",
+					"value":"保留"
+				},
+				"cancel_done":{
+					"title":"Cancel: done",
+					"value":"已取消。"
+				},
+				"cancel_done_back":{
+					"title":"Cancel: done, refunded ( [amount] )",
+					"value":"已取消。[amount] 正在退還給您。"
+				},
+				"cancel_done_due":{
+					"title":"Cancel: done, the store refunds ( [amount] )",
+					"value":"已取消。我們會將 [amount] 退回您原本的付款方式。"
+				},
+				"cancel_done_credit":{
+					"title":"Cancel: done, store credit ( [code], [amount] )",
+					"value":"已取消。您的商店抵用金代碼為 [code]，金額 [amount]。"
+				},
+				"change_failed":{
+					"title":"Booking card: a change that didn’t work",
+					"value":"操作未成功，請再試一次或與我們聯絡。"
+				},
+				"move_question":{
+					"title":"Move: heading",
+					"value":"選擇新的時間"
+				},
+				"move_question_stay":{
+					"title":"Move: heading for a stay",
+					"value":"選擇新的入住日期"
+				},
+				"move_note":{
+					"title":"Move: what stays the same",
+					"value":"價格與人數保持不變。"
+				},
+				"move_nights":{
+					"title":"Move: a stay keeps its nights ( [count] )",
+					"value":"相同天數：[count] 晚"
+				},
+				"move_yes":{
+					"title":"Move: confirm",
+					"value":"改到這個時間"
+				},
+				"move_done":{
+					"title":"Move: done ( [when] )",
+					"value":"已改到 [when]。"
+				},
+				"move_price":{
+					"title":"Move: another price",
+					"value":"該時間的價格不同，如需改期請與我們聯絡。"
+				},
+				"move_taken":{
+					"title":"Move: no longer free",
+					"value":"該時間已無空位，請選擇其他時間。"
+				},
+				"move_none":{
+					"title":"Move: a day with nothing open",
+					"value":"當天沒有空檔。"
+				},
+				"move_next":{
+					"title":"Move: the next open day ( [date] )",
+					"value":"下一個有空檔的日期：[date]"
+				},
+				"account_title":{
+					"title":"My Account: the Bookings page and menu item",
+					"value":"預訂"
+				},
+				"account_upcoming":{
+					"title":"My Account: bookings to come",
+					"value":"即將到來"
+				},
+				"account_past":{
+					"title":"My Account: bookings that are over",
+					"value":"過往"
+				},
+				"account_none":{
+					"title":"My Account: no bookings to come",
+					"value":"您沒有即將到來的預訂。"
+				},
+				"account_none_past":{
+					"title":"My Account: no past bookings",
+					"value":"目前還沒有過往的預訂。"
+				},
+				"account_paging":{
+					"title":"My Account: the bookings' page links ( for screen readers )",
+					"value":"預訂頁面"
+				},
+				"email_intro_cancelled_you":{
+					"title":"Booking email: cancelled by the customer",
+					"value":"依您的要求，下列預訂已取消。"
+				},
+				"email_intro_cancelled_session":{
+					"title":"Booking email: the store cancelled the session",
+					"value":"很抱歉，我們必須取消下列場次。"
+				},
+				"email_refund_back":{
+					"title":"Booking email: refunded ( [amount] )",
+					"value":"[amount] 正退回您原本的付款方式。"
+				},
+				"email_refund_due":{
+					"title":"Booking email: the store refunds ( [amount] )",
+					"value":"我們會將 [amount] 退回您原本的付款方式。"
+				},
+				"email_refund_credit":{
+					"title":"Booking email: store credit ( [amount], [code] )",
+					"value":"您的商店抵用金：[amount]。結帳時請使用代碼 [code]。"
+				},
+				"tickets_title":{
+					"title":"Tickets: the heading of an order's tickets ( the email, the tickets page )",
+					"value":"您的票券"
+				},
+				"tickets_view":{
+					"title":"Tickets: the link to an order's tickets page",
+					"value":"查看您的票券"
+				},
+				"tickets_pdf":{
+					"title":"Tickets: the link to the tickets as a PDF",
+					"value":"下載 PDF"
+				},
+				"ticket_label":{
+					"title":"Tickets: the word before a ticket's code",
+					"value":"票券"
+				},
+				"ticket_admits":{
+					"title":"Tickets: a booking's one ticket that lets several people in ( [count] )",
+					"value":"可供 [count] 人入場"
+				},
+				"ticket_show":{
+					"title":"Tickets: what to do with a ticket",
+					"value":"請在入口出示此代碼，使用手機或列印皆可。"
+				},
+				"ticket_checked_in":{
+					"title":"Tickets: a ticket already used ( [time] )",
+					"value":"已於 [time] 報到"
+				},
+				"ticket_cancelled":{
+					"title":"Tickets: the ticket of a cancelled booking",
+					"value":"此預約已取消，此票券已無法使用。"
+				},
+				"ticket_not_found":{
+					"title":"Tickets: a ticket address that matches no ticket",
+					"value":"找不到此票券。"
+				},
+				"question_required":{
+					"title":"Guest Question Required Mark",
+					"value":"（必填）"
+				},
+				"answers_needed":{
+					"title":"Guest Answers Needed",
+					"value":"請回答每位賓客的問題。"
+				},
+				"waiver_title":{
+					"title":"Waiver Title",
+					"value":"免責聲明"
+				},
+				"waiver_sign":{
+					"title":"Waiver Sign With Full Name",
+					"value":"輸入全名以簽署"
+				},
+				"waiver_needed":{
+					"title":"Waiver Signature Needed",
+					"value":"請輸入每位賓客的全名以簽署免責聲明。"
+				},
+				"deposit_line":{
+					"title":"Deposit Line",
+					"value":"現在支付 [now]，其餘 [later] 請於 [date] 前支付。"
+				},
+				"deposit_line_auto":{
+					"title":"Deposit Line With Automatic Charge",
+					"value":"現在支付 [now]。其餘 [later] 須於 [date] 付清；若以信用卡付款，屆時將從該卡扣款。"
+				},
+				"deposit_due":{
+					"title":"Deposit Balance Due",
+					"value":"[amount] 須於 [date] 前支付。"
+				},
+				"deposit_due_auto":{
+					"title":"Deposit Balance Charged Automatically",
+					"value":"[amount] 將於 [date] 從您的信用卡扣款。"
+				},
+				"deposit_order_total":{
+					"title":"Deposit Order Total",
+					"value":"訂單總額"
+				},
+				"deposit_due_later":{
+					"title":"Deposit Due Later",
+					"value":"稍後支付"
+				},
+				"deposit_due_today":{
+					"title":"Deposit Due Today",
+					"value":"今日支付"
+				},
+				"deposit_pay_now":{
+					"title":"Deposit Pay Now",
+					"value":"立即付款"
+				},
+				"damage_note":{
+					"title":"Damage Deposit Note",
+					"value":"包含 [amount] 的可退還押金，將於您的預訂結束後退還。"
+				},
+				"damage_label":{
+					"title":"Damage Deposit Label",
+					"value":"可退還押金"
+				},
+				"policy_no_show":{
+					"title":"Policy No Show Fee",
+					"value":"未到場且未取消需支付 [fee]。"
+				},
+				"policy_late_cancel":{
+					"title":"Policy Late Cancellation Fee",
+					"value":"逾期取消需支付 [fee]。"
+				},
+				"email_heading_balance":{
+					"title":"Booking Email Heading Balance Due",
+					"value":"餘款到期"
+				},
+				"email_heading_charge_failed":{
+					"title":"Booking Email Heading Charge Failed",
+					"value":"需要付款"
+				},
+				"email_heading_fee":{
+					"title":"Booking Email Heading Fee",
+					"value":"您的預訂產生一筆費用"
+				},
+				"email_heading_returned":{
+					"title":"Booking Email Heading Deposit Returned",
+					"value":"您的押金"
+				},
+				"email_subject_balance":{
+					"title":"Booking Email Subject Balance Due",
+					"value":"[title]（[date]）的款項到期"
+				},
+				"email_subject_charge_failed":{
+					"title":"Booking Email Subject Charge Failed",
+					"value":"[title]（[date]）需要付款"
+				},
+				"email_subject_fee":{
+					"title":"Booking Email Subject Fee",
+					"value":"[title]（[date]）的費用"
+				},
+				"email_subject_returned":{
+					"title":"Booking Email Subject Deposit Returned",
+					"value":"您為 [title] 支付的押金"
+				},
+				"email_intro_balance":{
+					"title":"Booking Email Intro Balance Due",
+					"value":"您預訂的餘款 [amount] 須於 [date] 前支付。請使用下方按鈕付款。"
+				},
+				"email_intro_balance_auto":{
+					"title":"Booking Email Intro Balance Charged Automatically",
+					"value":"您預訂的餘款 [amount] 將於 [date] 從您使用的信用卡扣款，您無需做任何事。如想先以其他方式付款，請使用下方按鈕。"
+				},
+				"email_intro_charge_failed":{
+					"title":"Booking Email Intro Charge Failed",
+					"value":"我們無法從您的信用卡扣款 [amount]。請使用下方按鈕付款以保留您的預訂。"
+				},
+				"email_intro_fee_no_show":{
+					"title":"Booking Email Intro No Show",
+					"value":"您的預訂時間我們沒有等到您。"
+				},
+				"email_intro_fee_late":{
+					"title":"Booking Email Intro Late Cancellation",
+					"value":"您的預訂取消得太晚。"
+				},
+				"email_fee_charged":{
+					"title":"Booking Email Fee Charged",
+					"value":"依照我們的政策，已從您的信用卡扣款 [amount]。"
+				},
+				"email_fee_pay":{
+					"title":"Booking Email Fee To Pay",
+					"value":"依照我們的政策，需收取 [amount] 的費用。請使用下方按鈕付款。"
+				},
+				"email_intro_returned":{
+					"title":"Booking Email Intro Deposit Returned",
+					"value":"您 [amount] 的可退還押金正在退還給您。"
+				},
+				"email_intro_returned_part":{
+					"title":"Booking Email Intro Deposit Part Returned",
+					"value":"您可退還押金中的 [amount] 正在退還給您。我們保留了 [kept]。"
+				},
+				"email_intro_returned_none":{
+					"title":"Booking Email Intro Deposit Kept",
+					"value":"我們保留了您 [kept] 的可退還押金。"
+				},
+				"email_returned_reason":{
+					"title":"Booking Email Deposit Reason",
+					"value":"原因：[reason]"
+				},
+				"email_intro_expired_deposit":{
+					"title":"Booking Email Intro Expired Unpaid Rest",
+					"value":"您預訂的餘款未在 [date] 前支付，因此我們已取消預訂。"
+				},
+				"pass_title":{
+					"title":"Pass Title",
+					"value":"您的課程卡"
+				},
+				"pass_left":{
+					"title":"Pass Left",
+					"value":"剩餘 [left] / [total]"
+				},
+				"pass_until":{
+					"title":"Pass Until",
+					"value":"請於 [date] 前使用"
+				},
+				"pass_no_end":{
+					"title":"Pass No End",
+					"value":"無使用期限"
+				},
+				"pass_any":{
+					"title":"Pass Any",
+					"value":"適用於任何預約"
+				},
+				"pass_for":{
+					"title":"Pass For",
+					"value":"適用於 [products]"
+				},
+				"pass_pending":{
+					"title":"Pass Pending",
+					"value":"付款完成後即可使用您的課程卡。"
+				},
+				"pass_use":{
+					"title":"Pass Use",
+					"value":"使用我的課程卡（剩餘 [left] 次）"
+				},
+				"pass_line":{
+					"title":"Pass Line",
+					"value":"以課程卡支付"
+				},
+				"pass_paid":{
+					"title":"Pass Paid",
+					"value":"以課程卡支付：[title]，已使用次數：[count]"
+				},
+				"member_line":{
+					"title":"Member Line",
+					"value":"會員價"
+				},
+				"member_free":{
+					"title":"Member Free",
+					"value":"憑您的 [plan] 會員資格免費"
+				},
+				"member_paid":{
+					"title":"Member Paid",
+					"value":"憑您的 [plan] 會員資格享會員價"
+				},
+				"member_limit":{
+					"title":"Member Limit",
+					"value":"您的 [plan] 會員資格每月包含 [limit] 次預約。本次預約以原價計算。"
+				},
+				"member_sign_in":{
+					"title":"Member Sign In",
+					"value":"[plan] 會員可享優惠價。請登入以使用您的會員資格。"
+				},
+				"repeat_label":{
+					"title":"Repeat Label",
+					"value":"重複"
+				},
+				"repeat_once":{
+					"title":"Repeat Once",
+					"value":"僅此一次"
+				},
+				"repeat_every_week":{
+					"title":"Repeat Every Week",
+					"value":"每週"
+				},
+				"repeat_every_weeks":{
+					"title":"Repeat Every Weeks",
+					"value":"每 [weeks] 週"
+				},
+				"repeat_times":{
+					"title":"Repeat Times",
+					"value":"次數"
+				},
+				"repeat_dates":{
+					"title":"Repeat Dates",
+					"value":"[count] 筆預約：[dates]"
+				},
+				"repeat_position":{
+					"title":"Repeat Position",
+					"value":"[every] · 第 [index] 次，共 [count] 次"
+				},
+				"repeat_taken":{
+					"title":"Repeat Taken",
+					"value":"以下時段已無空位：[dates]。請減少次數或選擇其他時間。"
+				},
+				"cancel_scope_one":{
+					"title":"Cancel Scope One",
+					"value":"僅此一筆"
+				},
+				"cancel_scope_series":{
+					"title":"Cancel Scope Series",
+					"value":"此筆及之後的 [count] 筆"
+				},
+				"resource_any":{
+					"title":"Resource Any",
+					"value":"任何有空的"
+				},
+				"resource_group_1":{
+					"title":"Resource Group 1",
+					"value":"預約對象"
+				},
+				"resource_group_2":{
+					"title":"Resource Group 2",
+					"value":"另需"
+				},
+				"waitlist_join":{
+					"title":"Waitlist Join",
+					"value":"加入候補名單"
+				},
+				"waitlist_full":{
+					"title":"Waitlist Full",
+					"value":"已額滿 · 加入候補名單"
+				},
+				"waitlist_for":{
+					"title":"Waitlist For",
+					"value":"加入 [when] 的候補名單"
+				},
+				"waitlist_email":{
+					"title":"Waitlist Email",
+					"value":"電子郵件"
+				},
+				"waitlist_name":{
+					"title":"Waitlist Name",
+					"value":"姓名"
+				},
+				"waitlist_next_note":{
+					"title":"Waitlist Next Note",
+					"value":"若有名額釋出，我們會為您保留，並以電子郵件寄送預訂連結給您。"
+				},
+				"waitlist_all_note":{
+					"title":"Waitlist All Note",
+					"value":"若有名額釋出，我們會以電子郵件通知所有候補者，先預訂者先得。"
+				},
+				"waitlist_joined":{
+					"title":"Waitlist Joined",
+					"value":"您已加入候補名單。若有名額釋出，我們會以電子郵件通知您。"
+				},
+				"waitlist_already":{
+					"title":"Waitlist Already",
+					"value":"您已在此時段的候補名單中。"
+				},
+				"waitlist_bookable":{
+					"title":"Waitlist Bookable",
+					"value":"此時段現在有名額，請選擇以預訂。"
+				},
+				"waitlist_closed":{
+					"title":"Waitlist Closed",
+					"value":"此時段的候補名單已截止。"
+				},
+				"waitlist_left":{
+					"title":"Waitlist Left",
+					"value":"您已退出候補名單。"
+				},
+				"waitlist_gone":{
+					"title":"Waitlist Gone",
+					"value":"此保留已結束，或名額已被預訂。"
+				},
+				"waitlist_email_needed":{
+					"title":"Waitlist Email Needed",
+					"value":"請輸入您的電子郵件。"
+				},
+				"waitlist_not_now":{
+					"title":"Waitlist Not Now",
+					"value":"暫時不要"
+				},
+				"email_waitlist_joined_subject":{
+					"title":"Email Waitlist Joined Subject",
+					"value":"您已加入 [title] 的候補名單"
+				},
+				"email_waitlist_joined_intro":{
+					"title":"Email Waitlist Joined Intro",
+					"value":"若 [when] 有名額釋出，我們會以電子郵件通知您。"
+				},
+				"email_waitlist_offer_subject":{
+					"title":"Email Waitlist Offer Subject",
+					"value":"[title] 有名額釋出"
+				},
+				"email_waitlist_offer_intro":{
+					"title":"Email Waitlist Offer Intro",
+					"value":"[when] 有名額釋出，我們為您保留至 [until]。"
+				},
+				"email_waitlist_open_intro":{
+					"title":"Email Waitlist Open Intro",
+					"value":"[when] 有名額釋出，先預訂者先得。"
+				},
+				"email_waitlist_book":{
+					"title":"Email Waitlist Book",
+					"value":"預訂我的名額"
+				},
+				"email_waitlist_leave":{
+					"title":"Email Waitlist Leave",
+					"value":"退出候補名單"
+				}
+			}
+		},
+		"product_forms":{
+			"label":"Product forms",
+			"options":{
+				"edit_answers":{
+					"title":"Cart line: change a product form's answers",
+					"value":"編輯答案"
+				},
+				"update_cart":{
+					"title":"Product page button while answers are changed",
+					"value":"更新購物車"
+				},
+				"editing_notice":{
+					"title":"Product page note while answers are changed",
+					"value":"您正在變更購物車中此商品的答案。其選項和數量保持不變。"
+				},
+				"back_to_cart":{
+					"title":"Link back to the cart",
+					"value":"返回購物車"
+				},
+				"line_gone":{
+					"title":"The cart line being changed was removed",
+					"value":"該商品已不在您的購物車中。"
+				},
+				"answers_updated":{
+					"title":"Cart note after the answers changed",
+					"value":"您的答案已更新。"
 				}
 			}
 		}

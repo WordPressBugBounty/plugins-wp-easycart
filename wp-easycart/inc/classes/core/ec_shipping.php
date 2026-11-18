@@ -50,6 +50,14 @@ class ec_shipping {
 	private $freeshipping;
 
 	/**
+	 * 6.0.8 ( #841 ): the store charges live rates, the cart ships, and no carrier priced any service for this address the last time
+	 * the price was worked out. Checkout used to charge 0 then ( a US address with no ZIP got $0.00 shipping ).
+	 *
+	 * @var bool
+	 */
+	private $live_rate_missing = false;
+
+	/**
 	 * 6.0.2: lines a fulfillment partner ships ( wp_easycart_shipping_groups::for_shipping() ); null for every other cart.
 	 *
 	 * @var array|null
@@ -489,7 +497,8 @@ class ec_shipping {
 				}
 			}
 
-			$count = 0;
+			$count            = 0;
+			$wpec_live_before = count( $rates ); /* 6.0.8: the live rates added below ( for the backup rate ) */
 			for ( $i = 0; $i < count( $this->live_based ); $i++ ) {
 				if ( $GLOBALS['ec_cart_data']->cart_data->shipping_method == $this->live_based[ $i ][2] ) {
 					$service_days = 0;
@@ -585,6 +594,20 @@ class ec_shipping {
 						);
 					}
 				}
+			}
+
+			/* 6.0.8: no carrier priced a service and the store charges a backup rate then ( live_rate_fallback() ). */
+			$wpec_fallback = self::live_rate_fallback();
+			if ( count( $rates ) === $wpec_live_before && ! empty( $this->live_based ) && 'backup' === $wpec_fallback['mode'] ) {
+				$rate     = $this->offer_fees_waived( floatval( $this->offer_rate( $wpec_fallback['amount'], 'backup' ) ) + floatval( $handling_total ), 'backup', $offer_product_fees );
+				$discount = $promotion->get_shipping_discounts( $this->subtotal, $rate, $this->shipping_promotion_text );
+				$rate     = floatval( $rate ) - floatval( $discount );
+				$rate     = ( is_object( $coupon ) ) ? floatval( $coupon->discount_shipping( $rate ) ) : floatval( $rate );
+				$rates[]  = (object) array(
+					'label'  => $wpec_fallback['label'],
+					'amount' => ( 100 === (int) $multiplier ) ? (int) number_format( $rate * $multiplier, 0, '', '' ) : number_format( $rate, 2, '.', '' ),
+					'id'     => 'backup',
+				);
 			}
 
 			if ( 'FREE' != strtoupper( (string) $GLOBALS['ec_cart_data']->cart_data->shipping_method ) ) {
@@ -894,6 +917,7 @@ class ec_shipping {
 				$this->has_live_rates = true;
 
 			} else {
+				$wpec_priced = 0; /* 6.0.8: services a carrier priced ( local pickup is not one ) */
 				for ( $i=0; $i<count( $this->live_based ); $i++) {
 					$service_days = 0;
 					if ( $this->live_based[ $i ][4] !== null && get_option( 'ec_option_live_override_always' ) ) {
@@ -921,7 +945,24 @@ class ec_shipping {
 							$this->print_live_based_div( $count, $i, $rate );
 						}
 						$count++;
+						++$wpec_priced;
 					}
+				}
+
+				/* 6.0.8: no carrier priced a service and the store charges a backup rate then ( live_rate_fallback() ): that rate, as one choice. */
+				$wpec_fallback = self::live_rate_fallback();
+				if ( 0 === $wpec_priced && 'backup' === $wpec_fallback['mode'] ) {
+					$this->live_based[] = $this->backup_row( $wpec_fallback );
+					$wpec_backup_i      = count( $this->live_based ) - 1;
+					if ( 'RADIO' === $this->display_type ) {
+						$this->get_live_based_radio( $count, $wpec_backup_i, $wpec_fallback['amount'], 0, $coupon );
+					} elseif ( 'SELECT' === $this->display_type ) {
+						$this->get_live_based_select( $count, $wpec_backup_i, $wpec_fallback['amount'] );
+					} else {
+						$this->print_live_based_div( $count, $wpec_backup_i, $wpec_fallback['amount'] );
+					}
+					array_pop( $this->live_based );
+					++$count;
 				}
 
 				if ( $this->display_type == 'SELECT' ) {
@@ -1288,6 +1329,13 @@ class ec_shipping {
 
 		}
 
+		if ( 'ERROR' === $lowest_ship_method && 'live' === (string) $this->shipping_method && ! empty( $this->live_based ) ) {
+			$wpec_fallback = self::live_rate_fallback(); /* 6.0.8: no carrier priced a service: the backup rate, when the store charges one */
+			if ( 'backup' === $wpec_fallback['mode'] ) {
+				return 'backup';
+			}
+		}
+
 		return $lowest_ship_method;
 	}
 	
@@ -1489,6 +1537,16 @@ class ec_shipping {
 				if ( $shippable_total <= 0 ) {
 					$lowest = .0001;
 					$lowest_i = 0;
+				}
+
+				if ( 'ERROR' === $lowest_ship_method ) {
+					$wpec_fallback = self::live_rate_fallback(); /* 6.0.8: no carrier priced a service */
+					if ( 'backup' === $wpec_fallback['mode'] && ! empty( $this->live_based ) ) {
+						$this->live_based[] = $this->backup_row( $wpec_fallback );
+						$div                = $this->get_live_based_div( count( $this->live_based ) - 1, count( $this->live_based ) - 1, $wpec_fallback['amount'], $coupon );
+						array_pop( $this->live_based );
+						return $div;
+					}
 				}
 
 				return $this->get_live_based_div( $lowest_i, $lowest_i, $lowest, $coupon );
@@ -1785,6 +1843,7 @@ class ec_shipping {
 	}
 
 	private function get_store_shipping_price( $cart_handling = 0, $coupon = false, $include_promotions = true ) {
+		$this->live_rate_missing = false; /* 6.0.8: set again by the live rates below */
 		if ( $this->freeshipping ) {
 			return '0.00';
 		}
@@ -1963,6 +2022,16 @@ class ec_shipping {
 						$rate = $lowest;
 						$offer_rate_id = (string) $lowest_ship_method;
 					}
+					/* 6.0.8: services set up and none priced. Settings › Shipping › At checkout chooses what follows ( live_rate_fallback() ):
+					   the backup rate here, else 0 below, and the store stops the order ( ec_cartpage::live_rate_missing() ) or lets it through. */
+					$this->live_rate_missing = ( 'ERROR' === $rate && ! empty( $this->live_based ) );
+					if ( $this->live_rate_missing ) {
+						$wpec_fallback = self::live_rate_fallback();
+						if ( 'backup' === $wpec_fallback['mode'] ) {
+							$rate          = $wpec_fallback['amount'];
+							$offer_rate_id = 'backup';
+						}
+					}
 					/* 6.0.2: a live rate gets its Offers shipping discount too ( only the display did ), for the row charged. */
 					if ( null !== $offer_rate_id ) {
 						$rate = $this->offer_rate( $rate, $offer_rate_id );
@@ -2018,6 +2087,57 @@ class ec_shipping {
 			}
 			return $rate;
 		}
+	}
+
+	/**
+	 * Whether the last live price worked out had no carrier answer for any service ( 6.0.8, #841 ). Checkout charges 0 then, so the
+	 * places that take an order ask this first ( ec_cartpage::live_rate_missing() ).
+	 *
+	 * @since 6.0.8
+	 * @return bool
+	 */
+	public function live_rate_missing() {
+		return (bool) $this->live_rate_missing;
+	}
+
+	/**
+	 * What checkout does when the store charges live rates and no carrier prices any service for the address ( 6.0.8, #841;
+	 * Settings › Shipping › At checkout ): stop ( the shopper is asked to check the address, ec_cartpage::live_rate_missing() ), backup
+	 * ( a rate the store sets, offered as one choice ) or free ( the order goes through with no shipping charge, as before 6.0.8 ).
+	 *
+	 * @since 6.0.8
+	 * @return array array( 'mode' => stop | backup | free, 'amount' => float, 'label' => string ).
+	 */
+	public static function live_rate_fallback() {
+		$mode  = (string) get_option( 'ec_option_live_rate_missing', 'stop' );
+		$label = trim( (string) get_option( 'ec_option_live_rate_backup_label', '' ) );
+		$out   = array(
+			'mode'   => in_array( $mode, array( 'stop', 'backup', 'free' ), true ) ? $mode : 'stop',
+			'amount' => max( 0, (float) get_option( 'ec_option_live_rate_backup_rate', 0 ) ),
+			'label'  => ( '' !== $label ) ? wp_easycart_language()->convert_text( $label ) : wp_easycart_language()->get_text( 'cart_estimate_shipping', 'cart_estimate_shipping_standard' ),
+		);
+		/**
+		 * What checkout does when no carrier prices any live service for the address.
+		 *
+		 * @since 6.0.8
+		 * @param array $out array( 'mode' => stop | backup | free, 'amount' => the backup rate, 'label' => its name at checkout ).
+		 */
+		$out = (array) apply_filters( 'wp_easycart_live_rate_fallback', $out );
+		return array(
+			'mode'   => ( isset( $out['mode'] ) && in_array( $out['mode'], array( 'stop', 'backup', 'free' ), true ) ) ? $out['mode'] : 'stop',
+			'amount' => isset( $out['amount'] ) ? max( 0, (float) $out['amount'] ) : 0.0,
+			'label'  => isset( $out['label'] ) ? (string) $out['label'] : '',
+		);
+	}
+
+	/**
+	 * The backup rate as a live row ( code, name, id 'backup', no carrier, no fixed price, no free-over ).
+	 *
+	 * @param array $fallback live_rate_fallback().
+	 * @return array
+	 */
+	private function backup_row( $fallback ) {
+		return array( 'BACKUP', $fallback['label'], 'backup', '', null, 0 );
 	}
 
 	public function get_shipping_promotion_text() {

@@ -186,6 +186,10 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 				array( 'name' => 'grand_total', 'label' => __( 'Total', 'wp-easycart' ), 'format' => 'order_total', 'width' => 110 ),
 				array( 'select' => 'ec_order.order_gateway AS payment_gateway', 'name' => 'payment_gateway', 'label' => __( 'Payment', 'wp-easycart' ), 'format' => 'payment_chip', 'laptop_hide' => true, 'default_hidden' => true, 'width' => 140 ),
 				array( 'select' => 'ec_order.orderstatus_id AS orderstatus_id', 'name' => 'orderstatus_id', 'label' => __( 'Status', 'wp-easycart' ), 'format' => 'status_chip', 'width' => 190 ),
+				/* 6.0.8 ( the restaurant orders plan's 0c ): where and when the customer collects it; Pickup sorts by the pickup time. Shown by
+				   default where the store uses pickup locations / takes pickup orders ( Columns shows or hides them ). */
+				array( 'select' => 'ec_order.location_id AS location_id', 'name' => 'location_id', 'label' => __( 'Location', 'wp-easycart' ), 'format' => 'order_location', 'laptop_hide' => true, 'default_hidden' => ! get_option( 'ec_option_pickup_enable_locations' ), 'width' => 140 ),
+				array( 'select' => 'COALESCE( ec_order.pickup_time, ec_order.pickup_date ) AS pickup_at', 'name' => 'pickup_at', 'label' => __( 'Pickup', 'wp-easycart' ), 'format' => 'order_pickup', 'tablet_hide' => true, 'default_hidden' => ! self::store_takes_pickups(), 'width' => 150 ),
 				array( 'name' => 'tracking_number', 'label' => __( 'Fulfillment', 'wp-easycart' ), 'format' => 'fulfillment_cell', 'tablet_hide' => true, 'width' => 230 ),
 
 				/* Hidden data columns used by cell renderers + JS. */
@@ -221,6 +225,7 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 				array( 'select' => '( ' . self::requires_shipping_sql() . ' ) AS requires_shipping', 'name' => 'requires_shipping', 'format' => 'hidden', 'label' => '', 'orderby' => false ),
 				array( 'select' => 'ec_order.pickup_date', 'name' => 'pickup_date', 'format' => 'hidden', 'label' => '' ),
 				array( 'select' => 'ec_order.pickup_time', 'name' => 'pickup_time', 'format' => 'hidden', 'label' => '' ),
+				array( 'select' => 'ec_order.pickup_asap', 'name' => 'pickup_asap', 'format' => 'hidden', 'label' => '' ),
 				array( 'select' => 'ec_order.subscription_id', 'name' => 'subscription_id', 'format' => 'hidden', 'label' => '' ),
 				array( 'select' => 'ec_order.order_notes', 'name' => 'order_notes', 'format' => 'hidden', 'label' => '' ),
 			);
@@ -444,8 +449,13 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 				array( 'label' => __( 'Shipped', 'wp-easycart' ), 'value' => $this->health_data['shipped'], 'filter_value' => 'shipped', 'color' => 'green', 'group' => 'flow' ),
 				array( 'label' => __( 'Refunded', 'wp-easycart' ), 'value' => $this->health_data['refunded'], 'filter_value' => 'refunded', 'color' => 'red', 'group' => 'flow' ),
 			);
+			/* 6.0.8: the pickup orders still to be collected ( it counted Ready for Pickup alone, while the Pickup filter meant restaurant and
+			   Local Pickup orders ), and those due within the hour, late ones today included. */
 			if ( $this->health_data['pickup_ready'] > 0 ) {
-				$health_stats[] = array( 'label' => __( 'Pickup', 'wp-easycart' ), 'value' => $this->health_data['pickup_ready'], 'filter_value' => 'pickup_ready', 'color' => 'cyan', 'group' => 'flow' );
+				$health_stats[] = array( 'label' => __( 'To pick up', 'wp-easycart' ), 'value' => $this->health_data['pickup_ready'], 'filter_value' => 'pickup_ready', 'color' => 'cyan', 'group' => 'flow' );
+			}
+			if ( $this->health_data['pickup_due'] > 0 ) {
+				$health_stats[] = array( 'label' => __( 'Due in the next hour', 'wp-easycart' ), 'value' => $this->health_data['pickup_due'], 'filter_value' => 'pickup_due', 'color' => 'amber', 'group' => 'flow' );
 			}
 			if ( $this->health_data['preorders'] > 0 ) {
 				$health_stats[] = array( 'label' => __( 'Preorders', 'wp-easycart' ), 'value' => $this->health_data['preorders'], 'filter_value' => 'preorders', 'color' => 'gray', 'group' => 'flow' );
@@ -476,6 +486,24 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 		protected function get_data() {
 			parent::get_data();
 			$this->prime_page_rows();
+		}
+
+		/**
+		 * 6.0.8 ( staff per location ): a person who works at some locations sees only their orders.
+		 *
+		 * @return string
+		 */
+		protected function base_where() {
+			return parent::base_where() . self::staff_sql();
+		}
+
+		/**
+		 * The staff limit on ec_order ( '' for people who see every location ).
+		 *
+		 * @return string Fixed SQL and integers.
+		 */
+		public static function staff_sql() {
+			return class_exists( 'wp_easycart_staff_locations' ) ? wp_easycart_staff_locations::sql( 'ec_order' ) : '';
 		}
 
 		private function prime_page_rows() {
@@ -753,16 +781,17 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 					SUM( CASE WHEN ec_order.orderstatus_id IN ( %d, %d ) THEN 1 ELSE 0 END ) AS refunded,
 					SUM( CASE WHEN ec_order.order_date >= %s THEN 1 ELSE 0 END ) AS today,
 					SUM( CASE WHEN ec_order.order_date >= %s THEN 1 ELSE 0 END ) AS last7,
-					SUM( CASE WHEN ec_order.orderstatus_id = %d THEN 1 ELSE 0 END ) AS pickup_ready,
+					SUM( CASE WHEN ' . self::pickup_open_where() . ' THEN 1 ELSE 0 END ) AS pickup_ready,
+					SUM( CASE WHEN ' . self::pickup_due_where() . ' THEN 1 ELSE 0 END ) AS pickup_due,
 					SUM( CASE WHEN ec_order.includes_preorder_items = 1 THEN 1 ELSE 0 END ) AS preorders
 				FROM ec_order
-				LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id )',
+				LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id )
+				WHERE 1 = 1' . self::staff_sql(),
 				self::STATUS_SHIPPED,
 				self::STATUS_REFUNDED,
 				self::STATUS_PARTIAL_REFUND,
 				$today_start,
-				$week_start,
-				self::STATUS_READY_PICKUP
+				$week_start
 			) );
 			// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared
 
@@ -775,9 +804,10 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 				'today'        => $row ? (int) $row->today : 0,
 				'last7'        => $row ? (int) $row->last7 : 0,
 				'pickup_ready' => $row ? (int) $row->pickup_ready : 0,
+				'pickup_due'   => $row ? (int) $row->pickup_due : 0,
 				'preorders'    => $row ? (int) $row->preorders : 0,
 				/* 6.0.2: only stores checkout protection has tagged an order on pay for this count. */
-				'card_tests'   => self::card_tests_on() ? (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_order WHERE ' . $this->card_tests_open_where() ) : 0, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- card_tests_open_where() is literal SQL plus one prepared date.
+				'card_tests'   => self::card_tests_on() ? (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ec_order WHERE ' . $this->card_tests_open_where() . self::staff_sql() ) : 0, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- card_tests_open_where() is literal SQL plus one prepared date.
 				/* Raw boundaries — handy for PRO revenue cards. */
 				'today_start'  => $today_start,
 				'week_start'   => $week_start,
@@ -802,7 +832,9 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 				case 'last30':
 					return $this->wpdb->prepare( 'ec_order.order_date >= %s', $this->db_local_day_start( 29 ) );
 				case 'pickup_ready':
-					return 'ec_order.orderstatus_id = ' . self::STATUS_READY_PICKUP;
+					return self::pickup_open_where();
+				case 'pickup_due':
+					return self::pickup_due_where();
 				case 'preorders':
 					return 'ec_order.includes_preorder_items = 1';
 				case 'card_tests':
@@ -850,7 +882,7 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 						}
 						return '( ec_order.orderstatus_id IN ( ' . self::fulfilled_sql() . " ) OR ec_order.tracking_number != '' )";
 					case 'pickup':
-						return '( ec_order.includes_restaurant_type = 1 OR ec_order.orderstatus_id IN ( ' . self::STATUS_READY_PICKUP . ', ' . self::STATUS_PICKED_UP . ' )' . self::local_pickup_where() . ' )';
+						return self::pickup_where(); /* 6.0.8: preorder orders too, as the To pick up tile and the order screen read them */
 					case 'no_shipping':
 						return self::no_shipping_where();
 				}
@@ -1030,6 +1062,12 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 				case 'fulfillment_cell':
 					$this->print_fulfillment_cell( $result );
 					break;
+				case 'order_location':
+					$this->print_order_location( $result );
+					break;
+				case 'order_pickup':
+					$this->print_order_pickup( $result );
+					break;
 				case 'order_source':
 					echo wp_easycart_order_source::chip( isset( $result->source_type ) ? $result->source_type : '', isset( $result->source_name ) ? $result->source_name : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- chip() escapes every part.
 					break;
@@ -1189,6 +1227,50 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 				echo '<span class="ecv2-order-badge ecv2-order-badge-cardtest" title="' . esc_attr__( 'Paid during a card-testing attack by a shopper whose cards were declined first. Open the order for the note; refund it if you don\'t recognise the customer.', 'wp-easycart' ) . '"><span class="dashicons dashicons-shield"></span>' . esc_html__( 'Possible card test', 'wp-easycart' ) . '</span>';
 			}
 			echo '</div>';
+		}
+
+		/**
+		 * The Location cell ( 6.0.8 ): the pickup location's name, or nothing ( none, or one deleted since ).
+		 *
+		 * @param object $result The order's row.
+		 */
+		private function print_order_location( $result ) {
+			$location = ( ! empty( $result->location_id ) && class_exists( 'wp_easycart_locations' ) ) ? wp_easycart_locations::get( (int) $result->location_id ) : null;
+			if ( $location ) {
+				echo '<span class="ecv2-order-location">' . esc_html( $location->location_label ) . '</span>';
+			}
+		}
+
+		/**
+		 * The Pickup cell ( 6.0.8 ): when a restaurant or preorder order is collected ( Today and the time, ASAP marked; late when the time
+		 * has passed and it is still to be collected ), Local pickup for a Free Local Pickup order, nothing for an order that ships.
+		 *
+		 * @param object $result The order's row.
+		 */
+		private function print_order_pickup( $result ) {
+			$kind = function_exists( 'wp_easycart_order_pickup_kind' ) ? wp_easycart_order_pickup_kind( $result ) : '';
+			if ( '' === $kind ) {
+				return;
+			}
+			if ( 'local' === $kind ) {
+				echo '<span class="ecv2-order-pickup">' . esc_html__( 'Local pickup', 'wp-easycart' ) . '</span>';
+				return;
+			}
+			$value = ( 'restaurant' === $kind ) ? ( isset( $result->pickup_time ) ? (string) $result->pickup_time : '' ) : ( isset( $result->pickup_date ) ? (string) $result->pickup_date : '' );
+			if ( ! preg_match( '/^(\d{4})-\d{2}-\d{2}/', $value, $m ) || (int) $m[1] < 2000 ) {
+				return;
+			}
+			$at    = strtotime( $value );
+			$now   = class_exists( 'wp_easycart_pickup' ) ? wp_easycart_pickup::now() : new DateTimeImmutable( 'now', wp_timezone() );
+			$today = substr( $value, 0, 10 ) === $now->format( 'Y-m-d' );
+			$day   = $today ? __( 'Today', 'wp-easycart' ) : ( function_exists( 'wp_easycart_admin_date' ) ? wp_easycart_admin_date( $at, 'day' ) : gmdate( 'M j', $at ) );
+			$time  = function_exists( 'wp_easycart_admin_date' ) ? wp_easycart_admin_date( $at, 'time' ) : gmdate( 'g:i a', $at );
+			$open  = ! empty( $result->is_approved ) && ! in_array( (int) $result->orderstatus_id, array( self::STATUS_PICKED_UP, self::STATUS_REFUNDED, self::STATUS_CANCELLED ), true );
+			$late  = $open && substr( $value, 0, 16 ) < $now->format( 'Y-m-d H:i' ) && ( 'restaurant' === $kind || substr( $value, 0, 10 ) < $now->format( 'Y-m-d' ) );
+			echo '<span class="ecv2-order-pickup' . ( $late ? ' is-late' : '' ) . '"' . ( $late ? ' title="' . esc_attr__( 'Past its pickup time and not picked up yet', 'wp-easycart' ) . '"' : '' ) . '>' . esc_html( $day . ' ' . $time ) . '</span>';
+			if ( 'restaurant' === $kind && ! empty( $result->pickup_asap ) ) {
+				echo ' <span class="ecv2-order-pickup-asap">' . esc_html( wp_strip_all_tags( wp_easycart_language()->get_text( 'cart_onepage', 'pickup_asap' ) ) ) . '</span>';
+			}
 		}
 
 		private function print_payment_chip( $result ) {
@@ -1630,6 +1712,60 @@ if ( ! class_exists( 'wp_easycart_admin_order_table' ) ) :
 		 * @since 6.0.1
 		 * @return string
 		 */
+		/**
+		 * Orders the customer collects ( 6.0.8, the restaurant orders plan's 0c ): restaurant orders, preorder orders, Free Local Pickup
+		 * orders, and any order set to Ready for Pickup or Order Picked Up. The one meaning of Pickup for the filter, the tiles and the
+		 * order screen ( wp_easycart_order_pickup_kind() ); the filter left preorder orders out, the tile counted Ready for Pickup alone.
+		 *
+		 * @since 6.0.8
+		 * @return string SQL.
+		 */
+		public static function pickup_where() {
+			return '( ec_order.includes_restaurant_type = 1 OR ec_order.includes_preorder_items = 1 OR ec_order.orderstatus_id IN ( ' . self::STATUS_READY_PICKUP . ', ' . self::STATUS_PICKED_UP . ' )' . self::local_pickup_where() . ' )';
+		}
+
+		/**
+		 * Pickup orders still to be collected: paid, and not picked up, refunded or cancelled ( the To pick up tile ).
+		 *
+		 * @since 6.0.8
+		 * @return string SQL ( needs ec_orderstatus joined ).
+		 */
+		public static function pickup_open_where() {
+			return '( ' . self::pickup_where() . ' AND ec_orderstatus.is_approved = 1 AND ec_order.orderstatus_id NOT IN ( ' . self::STATUS_PICKED_UP . ', ' . self::STATUS_REFUNDED . ', ' . self::STATUS_CANCELLED . ' ) )';
+		}
+
+		/**
+		 * Pickup orders still to be collected whose restaurant time or preorder pickup falls from the start of today to an hour from now,
+		 * in the store's time zone ( the Due in the next hour tile; late ones today stay in it until collected ).
+		 *
+		 * @since 6.0.8
+		 * @return string SQL ( needs ec_orderstatus joined ).
+		 */
+		public static function pickup_due_where() {
+			global $wpdb;
+			$now  = class_exists( 'wp_easycart_pickup' ) ? wp_easycart_pickup::now() : new DateTimeImmutable( 'now', wp_timezone() );
+			$from = $now->format( 'Y-m-d 00:00:00' );
+			$to   = $now->modify( '+1 hour' )->format( 'Y-m-d H:i:s' );
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- pickup_open_where() is literal SQL with prepared labels.
+			return $wpdb->prepare( '( ' . self::pickup_open_where() . ' AND ( ( ec_order.includes_restaurant_type = 1 AND ec_order.pickup_time BETWEEN %s AND %s ) OR ( ec_order.includes_restaurant_type = 0 AND ec_order.includes_preorder_items = 1 AND ec_order.pickup_date BETWEEN %s AND %s ) ) )', $from, $to, $from, $to );
+		}
+
+		/**
+		 * Whether the store takes orders the customer collects ( restaurant or preorder items, or pickup locations on ): the Pickup
+		 * column then starts shown.
+		 *
+		 * @since 6.0.8
+		 * @return bool
+		 */
+		public static function store_takes_pickups() {
+			global $wpdb;
+			static $takes = null;
+			if ( null === $takes ) {
+				$takes = (bool) get_option( 'ec_option_pickup_enable_locations' ) || (bool) $wpdb->get_var( 'SELECT product_id FROM ec_product WHERE is_restaurant_type = 1 OR is_preorder_type = 1 LIMIT 1' );
+			}
+			return $takes;
+		}
+
 		private static function local_pickup_where() {
 			global $wpdb;
 			$labels = array();
@@ -2369,6 +2505,8 @@ function ecv2_order_duplicate_create() {
 	unset( $new['order_id'], $new['order_date'] );
 	/* 6.0.2: the copy's own paid and fulfilled times ( Reports; set when its status is ). */
 	unset( $new['paid_at'], $new['fulfilled_at'] );
+	/* 6.0.8: the copy starts at the start of the order board ( not accepted, not ready ). */
+	unset( $new['accepted_at'], $new['ready_at'], $new['board_alerted_at'] );
 	/* 6.0.6: the original's shipping receipt stays with it ( the copy would share its photo file, and removing either one's photo
 	   would remove both ). */
 	unset( $new['shipping_receipt_number'], $new['shipping_receipt_amount'], $new['shipping_receipt_date'], $new['shipping_receipt_note'], $new['shipping_receipt_file'], $new['shipping_receipt_by'], $new['shipping_receipt_at'] );

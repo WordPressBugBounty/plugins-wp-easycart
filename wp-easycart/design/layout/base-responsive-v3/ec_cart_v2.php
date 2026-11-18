@@ -74,6 +74,7 @@ $wpec_cart_line_state = function( $line, $unit_html ) {
 	</div>
 
 	<div class="ec_cart_table_body">
+		<?php wp_easycart_product_photos::prime_lines( $cartpage->cart->cart ); ?>
 		<?php for( $cartitem_index = 0; $cartitem_index<count( $cartpage->cart->cart ); $cartitem_index++ ){ ?>
 		<?php $wpec_unit_html = $cartpage->cart->cart[$cartitem_index]->get_unit_price( ); ?>
 		<?php do_action( 'wpeasycart_cart_item_row_pre', $cartpage->cart->cart[$cartitem_index], $cartitem_index ); ?>
@@ -88,7 +89,7 @@ $wpec_cart_line_state = function( $line, $unit_html ) {
 		<div class="ec_cart_table_row ec_cart_line_compact<?php echo esc_attr( $wpec_cart_line_state( $cartpage->cart->cart[$cartitem_index], $wpec_unit_html ) ); ?>" id="ec_cartitem_row_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>">
 			<div class="ec_cart_table_column_details ec_cart_table_details">
 				<div class="ec_cart_table_image">
-					<img src="<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->get_image_url( ) ); ?>" alt="<?php echo esc_attr( str_replace( '"', '&quot;', $cartpage->cart->cart[$cartitem_index]->title ) ); ?>" />
+					<img src="<?php echo esc_attr( wp_easycart_product_photos::src( $cartpage->cart->cart[$cartitem_index]->get_image_url( ), 'cart' ) ); ?>" alt="<?php echo esc_attr( str_replace( '"', '&quot;', $cartpage->cart->cart[$cartitem_index]->title ) ); ?>" />
 				</div>
 				<?php /* 6.0.4: the id the cart's scripts write a line's discount notes into ( ec_update_cart(), the Offers fragments ). */ ?>
 				<div class="ec_cart_table_details_content" id="ec_cartitem_details_<?php echo esc_attr( $cartpage->cart->cart[$cartitem_index]->cartitem_id ); ?>">

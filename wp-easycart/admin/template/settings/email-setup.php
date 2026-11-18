@@ -491,8 +491,9 @@ if ( ! function_exists( 'ecst_email_phrase_fields' ) ) {
 			'cart_text_notification_button'                 => __( 'Text updates: button', 'wp-easycart' ),
 			'subscription_success_thank_you_title'          => __( 'Subscription success heading', 'wp-easycart' ),
 			'subscription_success_thank_you_info'           => __( 'Subscription success note', 'wp-easycart' ),
-			'cart_refund_email_title'                       => __( 'Refund email subject', 'wp-easycart' ),
-			'cart_refund_email_message'                     => __( 'Refund email message', 'wp-easycart' ),
+			/* 6.0.8: the refund email has its own words on Settings › Documents › Refund email; these two feed copies of the older template. */
+			'cart_refund_email_title'                       => __( 'Refund email subject ( template copies made before 6.0.8 )', 'wp-easycart' ),
+			'cart_refund_email_message'                     => __( 'Refund email message ( template copies made before 6.0.8 )', 'wp-easycart' ),
 		);
 		/* 6.0.7 ( D13 ): every phrase shown, none folded under advanced; Store setup draws them in a drawer per email. */
 		/* 6.0.2: phrases nothing prints any more ( the success page's old create-password form ): no rows; the keys stay in the language files. */

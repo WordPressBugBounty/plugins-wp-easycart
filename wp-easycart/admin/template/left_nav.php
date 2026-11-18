@@ -100,10 +100,55 @@ function ecsh_nav_sublink( $href, $label, $is_current, $locked = false ) {
 	<div class="ecsh-sb-sub-inner">
 		<?php
 		ecsh_nav_sublink( 'admin.php?page=wp-easycart-orders&subpage=orders', __( 'Orders', 'wp-easycart' ), $ecsh_in && ( 'orders' === $ecsh_subpage || '' === $ecsh_subpage ) );
+		/* 6.0.8: the kitchen display, once the store switches it on. */
+		if ( class_exists( 'wp_easycart_admin_order_board' ) && wp_easycart_admin_order_board::shown() ) {
+			ecsh_nav_sublink( 'admin.php?page=wp-easycart-orders&subpage=board', __( 'Kitchen display', 'wp-easycart' ), 'board' === $ecsh_subpage, ! wp_easycart_admin_order_board::pro_ready() );
+		}
 		ecsh_nav_sublink( 'admin.php?page=wp-easycart-orders&subpage=subscriptions', __( 'Subscriptions', 'wp-easycart' ), 'subscriptions' === $ecsh_subpage, true );
 		ecsh_nav_sublink( 'admin.php?page=wp-easycart-orders&subpage=downloads', __( 'Manage Downloads', 'wp-easycart' ), 'downloads' === $ecsh_subpage, true );
 		?>
 	</div>
+</div>
+<?php } ?>
+
+<!--BOOKINGS ( 6.0.8: its own item after Orders, the calendar first; WP EasyCart PRO draws it, else the locked preview ). Only for a
+    store that takes bookings ( the bookings switch: wp_easycart_bookings::enabled() ), and on its own screen.-->
+<?php if ( ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_orders' ) ) && ( 'wp-easycart-bookings' === $ecsh_page || ( class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::enabled() ) ) ) {
+	$ecsh_in      = ( 'wp-easycart-bookings' === $ecsh_page );
+	$ecsh_bk_lock = ! ( class_exists( 'wp_easycart_admin_bookings' ) && wp_easycart_admin_bookings::screen_ready() ); ?>
+<div class="ecsh-sb-item<?php if ( $ecsh_in ) { echo ' ecsh-active'; } ?>">
+	<a href="admin.php?page=wp-easycart-bookings&subpage=calendar">
+		<svg class="ecsh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>
+		<?php esc_attr_e( 'Bookings', 'wp-easycart' ); ?>
+	</a>
+	<button class="ecsh-sb-chev" type="button" data-target="#ecsh_sub_bookings" aria-expanded="<?php echo $ecsh_in ? 'true' : 'false'; ?>" aria-label="<?php esc_attr_e( 'Toggle Bookings menu', 'wp-easycart' ); ?>">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+	</button>
+</div>
+<div class="ecsh-sb-sub<?php if ( $ecsh_in ) { echo ' ecsh-open'; } ?>" id="ecsh_sub_bookings">
+	<div class="ecsh-sb-sub-inner">
+		<?php
+		ecsh_nav_sublink( 'admin.php?page=wp-easycart-bookings&subpage=calendar', __( 'Calendar', 'wp-easycart' ), $ecsh_in && ( 'calendar' === $ecsh_subpage || '' === $ecsh_subpage ), $ecsh_bk_lock );
+		ecsh_nav_sublink( 'admin.php?page=wp-easycart-bookings&subpage=list', __( 'All bookings', 'wp-easycart' ), $ecsh_in && 'list' === $ecsh_subpage, $ecsh_bk_lock );
+		ecsh_nav_sublink( 'admin.php?page=wp-easycart-bookings&subpage=checkin', __( 'Check-in', 'wp-easycart' ), $ecsh_in && 'checkin' === $ecsh_subpage, $ecsh_bk_lock ); /* 6.0.8 PR 5 */
+		if ( class_exists( 'wp_easycart_booking_waitlist' ) && wp_easycart_booking_waitlist::ready() ) {
+			ecsh_nav_sublink( 'admin.php?page=wp-easycart-bookings&subpage=waitlist', __( 'Waitlist', 'wp-easycart' ), $ecsh_in && 'waitlist' === $ecsh_subpage, $ecsh_bk_lock ); /* 6.0.8 PR 6b */
+		}
+		if ( class_exists( 'wp_easycart_booking_passes' ) && wp_easycart_booking_passes::ready() ) {
+			ecsh_nav_sublink( 'admin.php?page=wp-easycart-bookings&subpage=passes', __( 'Passes', 'wp-easycart' ), $ecsh_in && 'passes' === $ecsh_subpage, $ecsh_bk_lock ); /* 6.0.8 PR 8 */
+		}
+		ecsh_nav_sublink( 'admin.php?page=wp-easycart-bookings&subpage=resources', __( 'Staff and resources', 'wp-easycart' ), $ecsh_in && 'resources' === $ecsh_subpage, $ecsh_bk_lock );
+		?>
+	</div>
+</div>
+<?php } ?>
+
+<?php if ( class_exists( 'wp_easycart_staff_locations' ) && wp_easycart_staff_locations::kitchen_only() ) { /* 6.0.8: Kitchen staff reach the kitchen display only */ ?>
+<div class="ecsh-sb-item ecsh-active">
+	<a href="admin.php?page=wp-easycart-orders&subpage=board" aria-current="page">
+		<svg class="ecsh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>
+		<?php esc_html_e( 'Kitchen display', 'wp-easycart' ); ?>
+	</a>
 </div>
 <?php } ?>
 
@@ -184,6 +229,9 @@ function ecsh_nav_sublink( $href, $label, $is_current, $locked = false ) {
 		/* 6.0.2: one list for the sidebar and the Settings home ( wp_easycart_admin_settings_home::navigation() ): eight groups, the
 		   one holding this page open, the others open on a click. A page joins by declaring its group and order. */
 		$ecsh_settings_nav  = class_exists( 'wp_easycart_admin_settings_home' ) && method_exists( 'wp_easycart_admin_settings_home', 'navigation' ) ? wp_easycart_admin_settings_home::navigation() : array();
+		if ( class_exists( 'wp_easycart_admin_features' ) ) {
+			$ecsh_settings_nav = wp_easycart_admin_features::nav( $ecsh_settings_nav ); /* 6.0.8: no Settings › Bookings while the store takes no bookings */
+		}
 		$ecsh_settings_here = ( $ecsh_in && $ecsh_settings_nav ) ? wp_easycart_admin_settings_home::current_page( $ecsh_subpage, $ecsh_settings_nav ) : '';
 		ecsh_nav_sublink( 'admin.php?page=wp-easycart-settings&subpage=home', __( 'All settings', 'wp-easycart' ), $ecsh_in && ( 'home' === $ecsh_subpage || '' === $ecsh_subpage ) );
 		foreach ( $ecsh_settings_nav as $ecsh_group_slug => $ecsh_group ) {
@@ -243,10 +291,18 @@ function ecsh_nav_sublink( $href, $label, $is_current, $locked = false ) {
 
 <!--DIAGNOSTICS-->
 <?php if ( current_user_can( 'manage_options' ) || current_user_can( 'wpec_diagnostics' ) ) { ?>
+<?php
+/* 6.0.8: what Store links last found ( kept, never checked while the menu draws ); the badge leads to it. */
+$ecsh_links = class_exists( 'wp_easycart_store_links' ) && method_exists( 'wp_easycart_store_links', 'needs_now' ) ? wp_easycart_store_links::needs_now() : null;
+$ecsh_links = ( $ecsh_links && (int) $ecsh_links['count'] > 0 ) ? $ecsh_links : null;
+?>
 <div class="ecsh-sb-item<?php if ( 'wp-easycart-status' === $ecsh_page ) { echo ' ecsh-active'; } ?>">
-	<a href="admin.php?page=wp-easycart-status&subpage=store-status">
+	<a href="admin.php?page=wp-easycart-status&subpage=<?php echo $ecsh_links ? 'store-links' : 'store-status'; ?>" data-ecsh-links>
 		<svg class="ecsh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m14.7 6.3 3 3L21 6l-3-3-3.3 3.3zM3 21l8.7-8.7"/><path d="m14.7 6.3-9.4 9.4a2 2 0 0 0 0 2.8l.2.2a2 2 0 0 0 2.8 0l9.4-9.4"/></svg>
 		<?php esc_attr_e( 'Diagnostics', 'wp-easycart' ); ?>
+		<?php if ( $ecsh_links ) { ?>
+		<span class="ecsh-badge ecsh-links-badge ecsh-<?php echo 'bad' === $ecsh_links['state'] ? 'danger' : 'warn'; ?>" aria-hidden="true"><?php echo esc_html( (int) $ecsh_links['count'] > 99 ? '99+' : number_format_i18n( (int) $ecsh_links['count'] ) ); ?></span><span class="screen-reader-text ecsh-links-badge"><?php echo esc_html( sprintf( /* translators: %s: number of things */ _n( '%s store link problem', '%s store link problems', (int) $ecsh_links['count'], 'wp-easycart' ), number_format_i18n( (int) $ecsh_links['count'] ) ) ); ?></span>
+		<?php } ?>
 	</a>
 </div>
 <?php } ?>

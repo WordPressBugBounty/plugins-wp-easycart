@@ -609,7 +609,7 @@ return array(
 				'ec_option_enable_product_paging' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Split products into pages', 'wp-easycart' ),
-					'desc'     => __( 'Off shows every product on one page. Page sizes are set under Settings › Per page options.', 'wp-easycart' ),
+					'desc'     => __( 'Off shows every product on one page. Page sizes are set under Store page › Page sizes on this page.', 'wp-easycart' ),
 					'default'  => 1,
 					'keywords' => array( 'pagination', 'paging', 'per page', 'pages' ),
 					'legacy'   => array( 'page' => 'products', 'section' => 'Store Default Settings', 'label' => 'Store Defaults: Enable Product Paging' ),
@@ -617,7 +617,7 @@ return array(
 				'ec_option_enable_product_paging_per_page' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Let shoppers pick a page size', 'wp-easycart' ),
-					'desc'     => __( 'Shows the per-page menu on product lists. The choices offered live under Settings › Per page options.', 'wp-easycart' ),
+					'desc'     => __( 'Shows the per-page menu on product lists. The choices offered are set under Store page › Page sizes on this page.', 'wp-easycart' ),
 					'default'  => 1,
 					'parent'   => 'ec_option_enable_product_paging',
 					'keywords' => array( 'per page', 'page size', 'pagination', 'menu' ),
@@ -824,7 +824,7 @@ return array(
 				'ec_option_store_sidebar_include_pricepoints' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Price filter', 'wp-easycart' ),
-					'desc'     => __( 'Lists your price ranges ( Settings › Price points ) with product counts, so shoppers can narrow the store by price.', 'wp-easycart' ),
+					'desc'     => __( 'Lists your price ranges ( Store page › Price ranges on this page ) with product counts, so shoppers can narrow the store by price.', 'wp-easycart' ),
 					'default'  => 0,
 					'parent'   => 'ec_option_show_store_sidebar',
 					'keywords' => array( 'price', 'price points', 'price range', 'filter', 'sidebar' ),
@@ -1248,8 +1248,8 @@ return array(
 				),
 				'ec_option_search_menu' => array(
 					'type'     => 'toggle',
-					'label'    => __( 'Match category names', 'wp-easycart' ),
-					'desc'     => __( 'Typing a category name returns the products in it.', 'wp-easycart' ),
+					'label'    => __( 'Match store menu names', 'wp-easycart' ),
+					'desc'     => __( 'Typing the name of a store menu item returns the products listed under it ( Products › Menus ).', 'wp-easycart' ),
 					'default'  => 1,
 					'advanced' => true,
 					'keywords' => array( 'search', 'category', 'menu', 'navigation' ),

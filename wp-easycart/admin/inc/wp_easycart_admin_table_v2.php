@@ -1918,6 +1918,10 @@ if ( ! class_exists( 'wp_easycart_admin_table_v2' ) ) :
 				$confirm_body = ! empty( $action['confirm_text'] ) ? $action['confirm_text'] : sprintf( __( 'This %s is removed from your store. This cannot be undone.', 'wp-easycart' ), $this->item_label );
 				echo ' data-ecv2-confirm-text="' . esc_attr( $confirm_body ) . '"';
 				echo ' data-ecv2-confirm-ok="' . esc_attr( $action['label'] ) . '"';
+				/* 6.0.8: a <template> whose fields ( data-ecv2-confirm-param ) the question shows and adds to the address. */
+				if ( ! empty( $action['confirm_extra'] ) ) {
+					echo ' data-ecv2-confirm-extra="' . esc_attr( $action['confirm_extra'] ) . '"';
+				}
 			}
 			if ( isset( $action['target'] ) && '' !== $action['target'] ) {
 				$allowed_targets = array( '_blank', '_self', '_parent', '_top' );
@@ -2200,20 +2204,32 @@ if ( ! class_exists( 'wp_easycart_admin_table_v2' ) ) :
 					if ( label ) { $ok.text( label ); }
 					$ok.toggleClass( 'ecv2-btn-danger', !! danger );
 
+					/* 6.0.8: the action's own choices ( a <template> named by data-ecv2-confirm-extra ) go in the question and with the link. */
+					$( '#ecv2-confirm-extra' ).remove();
+					var extraTpl = document.getElementById( String( $link.attr( 'data-ecv2-confirm-extra' ) || '' ) );
+					if ( extraTpl && extraTpl.content ) {
+						$( '#ecv2-confirm-body' ).append( $( '<div id="ecv2-confirm-extra"></div>' ).append( document.importNode( extraTpl.content, true ) ) );
+					}
+
 					var settled = false;
 					function done( go ) {
 						if ( settled ) { return; }
 						settled = true;
+						var extra = '';
+						$( '#ecv2-confirm-extra [data-ecv2-confirm-param]' ).each( function() {
+							if ( this.name ) { extra += '&' + encodeURIComponent( this.name ) + '=' + encodeURIComponent( $( this ).val() || '' ); }
+						} );
+						$( '#ecv2-confirm-extra' ).remove();
 						$( '#ecv2-confirm-dialog' ).off( 'click.ecv2confirm' );
 						$ok.text( was ).removeClass( 'ecv2-btn-danger' );
 						if ( ! go ) { return; }
-						if ( href && '#' !== href ) { window.location.href = href; return; }
+						if ( href && '#' !== href ) { window.location.href = href + ( extra && -1 === href.indexOf( '?' ) ? '?' + extra.substr( 1 ) : extra ); return; }
 						$link.data( 'ecv2ConfirmGo', true ).trigger( 'click' );
 					}
 
 					var title = String( $link.attr( 'data-ecv2-confirm' ) || '' );
 					var text  = String( $link.attr( 'data-ecv2-confirm-text' ) || '' );
-					$( '#ecv2-confirm-body' ).toggle( '' !== text );
+					$( '#ecv2-confirm-body' ).toggle( '' !== text || !! extraTpl );
 					if ( ! window.ecv2_show_confirm ) { done( window.confirm( title ) ); return; }
 					/* Cancel and close only resolve the promise shape, so catch them for the callback shape too. */
 					$( '#ecv2-confirm-dialog' ).one( 'click.ecv2confirm', '.ecv2-modal-close, .ecv2-btn-ghost', function() { done( false ); } );
@@ -2228,7 +2244,8 @@ if ( ! class_exists( 'wp_easycart_admin_table_v2' ) ) :
 		protected function print_bulk_edit_field( $field ) {
 			switch ( $field['type'] ) {
 				case 'select':
-					echo '<select id="ecv2-be-' . esc_attr( $field['name'] ) . '" class="ecv2-select">';
+					/* 6.0.8: a field another plugin adds ( 'extra' ) is sent by the list's script by its name ( data-ecv2-be-extra ). */
+					echo '<select id="ecv2-be-' . esc_attr( $field['name'] ) . '" class="ecv2-select"' . ( ! empty( $field['extra'] ) ? ' data-ecv2-be-extra="' . esc_attr( $field['name'] ) . '"' : '' ) . '>';
 					echo '<option value="">- ' . esc_html__( 'No Change', 'wp-easycart' ) . ' -</option>';
 					foreach ( $field['options'] as $option ) {
 						echo '<option value="' . esc_attr( $option['value'] ) . '">' . esc_html( $option['label'] ) . '</option>';

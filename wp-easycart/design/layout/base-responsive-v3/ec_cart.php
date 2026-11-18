@@ -50,6 +50,7 @@
 
 			<tbody>
 				<?php $user_zones = $this->mysqli->get_zone_ids( $GLOBALS['ec_cart_data']->cart_data->shipping_country, $GLOBALS['ec_cart_data']->cart_data->shipping_state ); ?>
+				<?php wp_easycart_product_photos::prime_lines( $this->cart->cart ); ?>
 				<?php for( $cartitem_index = 0; $cartitem_index<count( $this->cart->cart ); $cartitem_index++ ){ ?>
 				<?php do_action( 'wpeasycart_cart_item_row_pre', $this->cart->cart[$cartitem_index], $cartitem_index ); ?>
 				<tr class="ec_cartitem_error_row" id="ec_cartitem_max_error_<?php echo esc_attr( $this->cart->cart[$cartitem_index]->cartitem_id ); ?>">
@@ -69,7 +70,7 @@
 						?>"><span><?php echo wp_easycart_language( )->get_text( 'cart', 'cart_item_remove_button' ); ?></span></div>
 						<div class="ec_cartitem_deleting" id="ec_cartitem_deleting_<?php echo esc_attr( $this->cart->cart[$cartitem_index]->cartitem_id ); ?>"></div>
 					</td>
-					<td class="ec_cartitem_image"><img src="<?php echo esc_attr( $this->cart->cart[$cartitem_index]->get_image_url( ) ); ?>" alt="<?php echo esc_attr( str_replace( '"', '&quot;', $this->cart->cart[$cartitem_index]->title ) ); ?>" /></td>
+					<td class="ec_cartitem_image"><img src="<?php echo esc_attr( wp_easycart_product_photos::src( $this->cart->cart[$cartitem_index]->get_image_url( ), 'cart', 100 ) ); ?>" alt="<?php echo esc_attr( str_replace( '"', '&quot;', $this->cart->cart[$cartitem_index]->title ) ); ?>" /></td>
 					<td class="ec_cartitem_details" id="ec_cartitem_details_<?php echo esc_attr( $this->cart->cart[$cartitem_index]->cartitem_id ); ?>">
 						<a href="<?php echo esc_attr( $this->cart->cart[$cartitem_index]->get_title_link( ) ); ?>" class="ec_cartitem_title"><?php $this->cart->cart[$cartitem_index]->display_title( ); ?></a>
 						<?php if ( get_option( 'ec_option_use_shipping' ) && $this->cart->cart[ $cartitem_index ]->is_shippable && '0' != $this->cart->cart[ $cartitem_index ]->shipping_restriction ) {
@@ -247,7 +248,8 @@
 
 		<?php do_action( 'wp_easycart_totals_after' ); ?>
 
-		<?php if ( ! $this->cart->has_restaurant_items() || $this->cart->is_restaurant_open() ) { ?>
+		<?php if ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'print_cart_line' ) ) { wp_easycart_locations::print_cart_line( $this->cart ); } /* 6.0.8: where the order is collected, with Change */ ?>
+		<?php if ( ! $this->cart->has_restaurant_items() || wp_easycart_pickup::takes_restaurant_orders( $this->cart ) ) { /* 6.0.8: ordering ahead takes the order while closed, as the payment step does */ ?>
 			<?php /* 6.0.6: the express buttons below ( Apple Pay, Google Pay, PayPal ) skip the checkout: the store's terms box, and a phone box
 			   where PayPal is among them, sit above them ( wp_easycart_checkout_needs::print_express(); shown once a button shows ). */
 			if ( class_exists( 'wp_easycart_checkout_needs' ) ) {

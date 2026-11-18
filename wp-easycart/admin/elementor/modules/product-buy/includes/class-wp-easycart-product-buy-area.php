@@ -83,8 +83,16 @@ if ( ! class_exists( 'WP_EasyCart_Product_Buy_Area' ) ) :
 				}
 			} elseif ( $product->is_catalog_mode ) {
 				echo '<div class="ec_details_seasonal_mode wpec-atc__note">' . esc_html( $product->catalog_mode_phrase ) . '</div>';
+			} elseif ( method_exists( $product, 'sold_out_here' ) && '' !== $product->sold_out_here() ) {
+				/* 6.0.8 ( the restaurant orders plan's 3c ): sold out where the shopper picks up. */
+				echo '<div class="ec_out_of_stock ec_details_sold_out_here wpec-atc__note">' . esc_html( $product->sold_out_here() ) . '</div>';
+				if ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) ) {
+					echo '<button class="ec_product_select_location ec_product_select_location_product wpec-atc__button wpec-atc__button--secondary" type="button" data-product-id="' . esc_attr( $product->product_id ) . '"><span class="wpec-atc__button-text">' . esc_html( wp_strip_all_tags( self::lang( 'product_details', 'find_this_product' ) ) ) . '</span></button>';
+				}
 			} elseif ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) && ! $product->at_current_location() ) {
 				self::location( $product, $form );
+			} elseif ( ! empty( $product->is_booking_type ) && class_exists( 'wp_easycart_booking_cart' ) ) {
+				wp_easycart_booking_cart::print_product_area( $product, $rand, 'elementor' ); /* 6.0.8: WP EasyCart PRO's booking picker */
 			} elseif ( $product->is_inquiry_mode ) {
 				self::inquiry( $product, $rand );
 			} elseif ( $product->is_deconetwork ) {

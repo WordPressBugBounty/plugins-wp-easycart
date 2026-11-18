@@ -1007,6 +1007,9 @@ if ( ! class_exists( 'wp_easycart_admin_setup_tax' ) && class_exists( 'wp_easyca
 				return;
 			}
 			$service = $this->service_name();
+			if ( '' === $service && ! $state['changes'] ) {
+				return; /* 6.0.8 ( #805 ): nothing to change ( an Oregon store charging none ): the card says so, no dialog */
+			}
 			$place   = $rec['country_name'] . ( '' !== (string) $rec['state_name'] ? ', ' . $rec['state_name'] : '' );
 			if ( '' !== $service ) {
 				/* translators: %s: tax service, e.g. Avalara AvaTax */
@@ -1074,7 +1077,13 @@ if ( ! class_exists( 'wp_easycart_admin_setup_tax' ) && class_exists( 'wp_easyca
 				/* translators: %s: extension name */
 				echo '<a class="ecv2-btn ecv2-btn-primary" href="' . esc_url( wp_easycart_admin_extensions::url( $way['extension'] ) ) . '">' . esc_html( sprintf( __( 'Set up %s', 'wp-easycart' ), $way['title'] ) ) . '</a>';
 			} elseif ( 'recommended' === $way['key'] ) {
-				echo '<a class="ecv2-btn ecv2-btn-primary" href="#ecsu_step_recommended" data-ecsu-tax-open>' . esc_html__( 'See what changes', 'wp-easycart' ) . '</a>';
+				$rec_state = $this->recommendation();
+				if ( '' === $this->service_name() && empty( $rec_state['changes'] ) ) {
+					/* 6.0.8 ( #805 ): the recommendation changes nothing here ( a state with no sales tax and no rates ): no Apply 0 changes. */
+					echo '<span class="ecsu-chip is-ready">' . esc_html__( 'Matches your settings', 'wp-easycart' ) . '</span>';
+				} else {
+					echo '<a class="ecv2-btn ecv2-btn-primary" href="#ecsu_step_recommended" data-ecsu-tax-open>' . esc_html__( 'See what changes', 'wp-easycart' ) . '</a>';
+				}
 			} elseif ( 'none' === $way['key'] ) {
 				echo '<button type="button" class="ecv2-btn" data-ecsu-tax="none">' . esc_html__( 'Use this', 'wp-easycart' ) . '</button>';
 			} elseif ( in_array( $way['key'], array( 'taxcloud', 'taxjar' ), true ) ) {

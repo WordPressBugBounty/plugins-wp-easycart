@@ -155,6 +155,8 @@ class wp_easycart_admin_details_products extends wp_easycart_admin_details {
 			"catalog_mode" => '',
 			"catalog_mode_phrase" => '',
 			"is_preorder_type" => 0,
+			"is_booking_type" => 0,
+			"is_booking_pass" => 0,
 			"is_restaurant_type" => 0,
 			"inquiry_mode" => '',
 			"inquiry_url" => '',
@@ -201,6 +203,7 @@ class wp_easycart_admin_details_products extends wp_easycart_admin_details {
 				ec_product.*,
 				( ec_product.subscription_bill_duration > 0 ) as enable_duration,
 				" . $this->wpdb->prefix . "posts.guid,
+				" . $this->wpdb->prefix . "posts.post_name AS ec_post_name,
 				" . $this->wpdb->prefix . "posts.post_excerpt
 			FROM 
 				ec_product 
@@ -455,7 +458,7 @@ class wp_easycart_admin_details_products extends wp_easycart_admin_details {
 				"required" 			=> true,
 				"validation_type" 	=> 'post_slug',
 				"visible"			=> ($this->id == '0') ? false : true,
-				"value"				=> basename( $this->product->guid ),
+				"value"				=> ( isset( $this->product->ec_post_name ) && '' !== (string) $this->product->ec_post_name ) ? $this->product->ec_post_name : basename( $this->product->guid ), /* 6.0.8: the page's own name ( its guid can keep an older one ) */
 				"message"			=> __( "Post Slug values must be unique and may only include letters, numbers, and dashes", 'wp-easycart' )
 			),
 			array(
@@ -1376,6 +1379,34 @@ class wp_easycart_admin_details_products extends wp_easycart_admin_details {
 				"validation_type" 	=> 'checkbox',
 				"visible"			=> true,
 				"value"				=> $this->product->is_restaurant_type
+			),
+			array(
+				/* 6.0.8: a booking product ( wp_easycart_bookings ). The Product type choice writes it; WP EasyCart PRO unlocks it and draws the
+				   Booking settings card. */
+				"name"				=> "is_booking_type",
+				"type"				=> "checkbox",
+				"label"				=> __( "Sell this as a booking", 'wp-easycart' ),
+				"description"		=> __( "Customers pick a time, dates or a session from your calendar: appointments, rentals, rooms, classes, tours and tickets.", 'wp-easycart' ),
+				"required" 			=> false,
+				"onclick"			=> 'show_pro_required',
+				"read-only"			=> true,
+				"validation_type" 	=> 'checkbox',
+				"visible"			=> class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::ready() && ( wp_easycart_bookings::enabled() || ! empty( $this->product->is_booking_type ) ), /* the bookings switch */
+				"value"				=> isset( $this->product->is_booking_type ) ? $this->product->is_booking_type : 0
+			),
+			array(
+				/* 6.0.8 bookings PR 8: a class pass ( wp_easycart_booking_passes ). The Product type choice writes it; WP EasyCart PRO unlocks it and
+				   draws the Pass settings card. */
+				"name"				=> "is_booking_pass",
+				"type"				=> "checkbox",
+				"label"				=> __( "Sell this as a class pass", 'wp-easycart' ),
+				"description"		=> __( "Buyers get credits that pay for bookings, one place each, for a time you choose.", 'wp-easycart' ),
+				"required" 			=> false,
+				"onclick"			=> 'show_pro_required',
+				"read-only"			=> true,
+				"validation_type" 	=> 'checkbox',
+				"visible"			=> class_exists( 'wp_easycart_booking_passes' ) && wp_easycart_booking_passes::ready() && ( wp_easycart_bookings::enabled() || ! empty( $this->product->is_booking_pass ) ), /* the bookings switch */
+				"value"				=> isset( $this->product->is_booking_pass ) ? $this->product->is_booking_pass : 0
 			),
 			array(
 				/* Rendered in Organize > Visibility & Sorting (see the section's

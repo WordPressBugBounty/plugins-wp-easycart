@@ -127,7 +127,7 @@ $ecdv2_mode_of = function( $key ) use ( $tabs ) {
 /* Sections most products never need start folded in the page view; Type & Behavior stays open on a product that uses it. */
 $ecdv2_typed = false;
 if ( ! $is_new ) {
-	foreach ( array( 'is_subscription_item', 'is_download', 'is_donation', 'is_giftcard', 'inquiry_mode', 'catalog_mode', 'is_preorder_type', 'is_restaurant_type', 'is_deconetwork' ) as $ecdv2_flag ) {
+	foreach ( array( 'is_subscription_item', 'is_download', 'is_donation', 'is_giftcard', 'inquiry_mode', 'catalog_mode', 'is_preorder_type', 'is_restaurant_type', 'is_deconetwork', 'is_booking_type', 'is_booking_pass' ) as $ecdv2_flag ) {
 		if ( ! empty( $product->{$ecdv2_flag} ) ) {
 			$ecdv2_typed = true;
 		}
@@ -585,6 +585,15 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 					<?php /* Free edition: two option-set slots with a live variation preview + a PRO options preview. */ ?>
 					<?php $this->print_free_options_v2(); ?>
 				<?php } ?>
+				<?php
+				/* 6.0.8: the product's form ( wp_easycart_product_forms ). WP EasyCart PRO prints the Product form card on this action;
+				   without it, a locked preview while a form plugin is active. */
+				if ( has_action( 'wp_easycart_admin_product_details_v2_product_form' ) ) {
+					do_action( 'wp_easycart_admin_product_details_v2_product_form', $product );
+				} else {
+					$this->print_product_form_upsell_v2();
+				}
+				?>
 			</div>
 
 			<!-- ===== INVENTORY ===== -->
@@ -594,7 +603,7 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 					<?php do_action( 'wp_easycart_admin_product_details_quantity_fields', $product ); ?>
 					<div class="ecdv2-variant-stock-note" id="ecdv2_variant_stock_note" style="display:none;">
 						<span class="dashicons dashicons-info-outline"></span>
-						<span class="ecdv2-variant-stock-note-text"><?php esc_attr_e( 'Stock is tracked per variation, so the overall total above is calculated automatically. Set each variation\'s quantity in the Variations table.', 'wp-easycart' ); ?></span>
+						<span class="ecdv2-variant-stock-note-text"><?php esc_attr_e( 'Stock is tracked per variation, so the product\'s stock is the total of its variations. Set each variation\'s quantity in the Variations table.', 'wp-easycart' ); ?></span>
 						<button type="button" class="ecdv2-variant-stock-link" onclick="ecdv2.go_tab( 'options' );"><?php esc_attr_e( 'Edit Variation Stock', 'wp-easycart' ); ?> <span class="dashicons dashicons-arrow-right-alt2"></span></button>
 					</div>
 				<?php $this->section_close(); ?>
@@ -605,6 +614,8 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 						<?php do_action( 'wp_easycart_admin_product_details_shipping_fields' ); ?>
 					<?php $this->section_close(); ?>
 				<?php } ?>
+				<?php /* 6.0.8 ( the restaurant orders plan's 3c ): sold out at a location today, never the stock count. */ ?>
+				<?php $this->print_sold_out_card_v2(); ?>
 				<?php
 				/* PRO injects variation inventory + stock-notification management
 				 * here; the free plugin prints nothing. Buffer it so an empty
@@ -747,6 +758,9 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 				<?php $this->section_open( 'subscription', __( 'Subscription', 'wp-easycart' ), __( 'Recurring billing (Stripe required)', 'wp-easycart' ) ); ?>
 					<?php do_action( 'wp_easycart_admin_product_details_subscription_fields' ); ?>
 				<?php $this->section_close(); ?>
+
+				<?php if ( method_exists( $this, 'print_booking_card_v2' ) ) { $this->print_booking_card_v2(); } /* 6.0.8: Booking settings ( WP EasyCart PRO draws them ) */ ?>
+				<?php if ( method_exists( $this, 'print_booking_pass_card_v2' ) ) { $this->print_booking_pass_card_v2(); } /* 6.0.8 bookings PR 8: Pass settings ( WP EasyCart PRO draws them ) */ ?>
 
 				<?php if ( ! $is_new && method_exists( $this, 'print_access_pages_v2' ) ) { $this->print_access_pages_v2(); } /* 6.0.5: the limited pages its buyers can open */ ?>
 
@@ -953,7 +967,7 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 				$this->tabset_close();
 				/* 6.0.7: the same note on every product is one store-wide note ( wp_easycart_store_notes ), printed once an order. */
 				if ( class_exists( 'wp_easycart_store_notes' ) && class_exists( 'wp_easycart_admin_settings_registry' ) ) {
-					echo '<p class="ecdv2-notes-store">' . sprintf( /* translators: %s: a link to Settings › Documents › Notes for buyers */ esc_html__( 'Same note on every product? Write it once in %s and it shows once an order, however many products are in it.', 'wp-easycart' ), '<a href="' . esc_url( wp_easycart_admin_settings_registry::page_url( 'documents', 'ec_option_store_note_confirmation' ) ) . '">' . esc_html__( 'Settings › Documents › Notes for buyers', 'wp-easycart' ) . '</a>' ) . '</p>';
+					echo '<p class="ecdv2-notes-store">' . sprintf( /* translators: %s: a link to Settings › Emails & Documents › Documents */ esc_html__( 'Same note on every product? Write it once in %s and it shows once an order, however many products are in it.', 'wp-easycart' ), '<a href="' . esc_url( wp_easycart_admin_settings_registry::page_url( 'documents', 'ec_option_store_note_confirmation' ) ) . '">' . esc_html__( 'Settings › Emails & Documents › Documents', 'wp-easycart' ) . '</a>' ) . '</p>';
 				}
 				?>
 			</div>

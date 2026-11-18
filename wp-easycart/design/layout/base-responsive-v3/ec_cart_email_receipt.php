@@ -138,8 +138,13 @@ if ( ! empty( $this->includes_preorder_items ) && '' !== wp_easycart_pickup::tex
 	$ed::notice( esc_html( str_replace( '[pickup_date]', $ec_pickup_open . ' - ' . $ec_pickup_close, $ec_receipt_lang->get_text( 'ec_errors', 'preorder_message' ) ) ), 'info' );
 }
 if ( ! empty( $this->includes_restaurant_type ) && '' !== wp_easycart_pickup::text( $this->pickup_time, 'Y' ) ) {
-	$ec_pickup_time = wp_easycart_pickup::text( $this->pickup_time, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) );
+	$ec_pickup_time = wp_easycart_order_pickup::time_text( $this, apply_filters( 'wp_easycart_pickup_time_placeholder_format', 'g:i A F d, Y' ) ); /* 6.0.8: ( ASAP ) when the customer asked for it */
 	$ed::notice( esc_html( str_replace( '[pickup_time]', $ec_pickup_time, $ec_receipt_lang->get_text( 'ec_errors', 'restaurant_message' ) ) ), 'info' );
+}
+/* 6.0.8: where the order is collected ( restaurant, preorder and Local Pickup orders ), with ASAP above. */
+$ec_pickup_where = wp_easycart_order_pickup::location_text( $this );
+if ( '' !== $ec_pickup_where ) {
+	$ed::notice( esc_html( $ec_pickup_where ), 'info' );
 }
 
 /* Hook output here is table rows ( "<tr><td>…</td></tr>" ), as before. */
@@ -438,8 +443,8 @@ foreach ( $ec_receipt_items as $ec_receipt_item ) {
 		$ed::detail( wp_kses_post( $ec_receipt_lang->get_text( 'account_order_details', 'account_orders_details_your_codes' ) ) . ' <span dir="ltr" style="' . esc_attr( 'font-family:' . $ec_receipt_ctx['mono'] . ';font-weight:600;color:#111827;' ) . '">' . esc_html( implode( ', ', $code_list ) ) . '</span>', array( 'nolink' => true ) );
 	}
 
-	/* Hook output here is detail rows, as before. */
-	do_action( 'wp_easycart_email_receipt_optionitems', $ec_receipt_item );
+	/* Hook output here is detail rows, as before. 6.0.8: and whether this is the store's copy ( product form answers for staff ). */
+	do_action( 'wp_easycart_email_receipt_optionitems', $ec_receipt_item, ! empty( $is_admin ) );
 
 	$ec_receipt_end = array( 'qty' => $ec_receipt_item->quantity );
 	if ( $ec_receipt_prices ) {

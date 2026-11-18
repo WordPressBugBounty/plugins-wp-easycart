@@ -136,7 +136,7 @@ $icon_warn = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 		<!-- Policies -->
 		<h3 class="ecwz-sec" id="ecwz-policies"><?php esc_html_e( 'Policies', 'wp-easycart' ); ?></h3>
 		<div class="ecwz-frow ecwz-frow-first ecwz-frow-tight">
-			<div class="ecwz-lab"><?php esc_html_e( 'Terms & conditions', 'wp-easycart' ); ?><small><?php esc_html_e( 'Linked from checkout. Pick an existing page or start from our outline.', 'wp-easycart' ); ?></small></div>
+			<div class="ecwz-lab"><?php esc_html_e( 'Terms & conditions', 'wp-easycart' ); ?><small><?php esc_html_e( 'Linked from checkout. Pick an existing page, or create a draft written from your store\'s details.', 'wp-easycart' ); ?></small></div>
 			<div class="ecwz-val ecwz-withbtn">
 				<?php wp_dropdown_pages( array( 'name' => 'terms_page', 'id' => 'ecwz_terms_page', 'class' => 'ecwz-select', 'selected' => $terms_id, 'show_option_none' => __( '— Select a page —', 'wp-easycart' ), 'option_none_value' => '0', 'post_status' => array( 'publish', 'draft' ) ) ); ?>
 				<button type="button" class="ecwz-btn ecwz-btn-sm" onclick="wpEasyCartWizard.createPage( this, 'terms', 'ecwz_terms_page' ); return false;"><?php esc_html_e( 'Create draft', 'wp-easycart' ); ?></button>

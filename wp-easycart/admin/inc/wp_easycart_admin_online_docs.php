@@ -124,6 +124,8 @@ class wp_easycart_admin_online_docs {
 				}
 			} else if ( $category == 'accounts' ) {
 				return $this->admin_guide_section_url . $category;
+			} else if ( 'ai-assistants' == $category ) {
+				return 'https://docs.wpeasycart.com/docs/administrative-console-guide/ai-assistants/';
 			} else if ( $category == 'additional-settings' ) {
 				return $this->admin_guide_section_url . $category;
 			} else if ( $category == 'language-editor' ) {

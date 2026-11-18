@@ -250,7 +250,10 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 					'folders'  => array( 'wp-easycart-printful' ),
 					'file'     => 'wp-easycart-printful.php',
 					'docs'     => $guide . '?section=printful',
-					'requires' => array( 'pro' => true ),
+					'requires' => array(
+						'pro'  => true,
+						'note' => __( 'Needs WP EasyCart PRO.', 'wp-easycart' ),
+					),
 					'status'   => 'coming',
 					'features' => array(
 						'products' => array( __( 'Your Printful products, in your store', 'wp-easycart' ), __( 'Import what you design in Printful with its colors, sizes, mockups and your prices.', 'wp-easycart' ) ),
@@ -269,7 +272,10 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 					'folders'  => array( 'wp-easycart-printify' ),
 					'file'     => 'wp-easycart-printify.php',
 					'docs'     => $guide . '?section=printify',
-					'requires' => array( 'pro' => true ),
+					'requires' => array(
+						'pro'  => true,
+						'note' => __( 'Needs WP EasyCart PRO.', 'wp-easycart' ),
+					),
 					'status'   => 'coming',
 					'features' => array(
 						'products' => array( __( 'Publish from Printify', 'wp-easycart' ), __( 'Products you publish in Printify arrive in your store with their variations, mockups and prices.', 'wp-easycart' ) ),
@@ -503,8 +509,12 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 					'color'    => '#334155',
 					'folders'  => array( 'wp-easycart-api' ),
 					'file'     => 'wpeasycart-api.php',
-					'docs'     => 'https://wpeasycart.redoc.ly/',
-					'requires' => array( 'pro' => true ),
+					'docs'     => 'https://developer.wpeasycart.com/',
+					/* 6.0.8 ( #802 ): its own note; the card's default is about live shipping rates ( OptimalShip ). */
+					'requires' => array(
+						'pro'  => true,
+						'note' => __( 'Needs WP EasyCart PRO.', 'wp-easycart' ),
+					),
 					'features' => array(
 						'rest'     => array( __( 'A REST API for the whole store', 'wp-easycart' ), __( 'Orders, products, stock, customers, subscriptions, offers, shipping, tax and reports, read and updated by your other systems.', 'wp-easycart' ) ),
 						'orders'   => array( __( 'Orders from anywhere', 'wp-easycart' ), __( 'Phone, marketplace and wholesale orders made in your store with their payment recorded and your own emails.', 'wp-easycart' ) ),

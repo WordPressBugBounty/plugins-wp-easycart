@@ -684,10 +684,14 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 
 			} else if ( $_GET['ec_admin_form_action'] == 'square-disconnect' ) {
 				ecv2_payment_link_guard( 'wp-easycart-payment-square-disconnect' );
-				if ( isset( $_GET['sandbox'] ) ) {
+				// 6.0.8: the account the link names ( sandbox=1, live=1 ); a link that names neither ( WP EasyCart PRO's Square panel before
+				// 6.0.8 ) means the account in use. It always disconnected the live one: on a sandbox store the sandbox stayed connected, so
+				// connecting again only switched it back on. Square is turned off only when the account in use is the one disconnected.
+				$wpec_sandbox = isset( $_GET['sandbox'] ) ? true : ( isset( $_GET['live'] ) ? false : (bool) get_option( 'ec_option_square_is_sandbox' ) );
+				$wpec_in_use  = ( 'square' === get_option( 'ec_option_payment_process_method' ) ) && ( (bool) get_option( 'ec_option_square_is_sandbox' ) === $wpec_sandbox );
+				if ( $wpec_sandbox ) {
 					/* 6.0.4: the token goes to /square-v3/ in a POST body ( wp_easycart_square_relay ), never in the address. */
 					wp_easycart_square_relay::disconnect( true, (string) get_option( 'ec_option_square_sandbox_access_token' ) );
-					update_option( 'ec_option_payment_process_method', '0' );
 					update_option( 'ec_option_square_sandbox_application_id', '' );
 					update_option( 'ec_option_square_sandbox_access_token', '' );
 					update_option( 'ec_option_square_sandbox_refresh_token', '' );
@@ -695,30 +699,33 @@ if ( ! class_exists( 'wp_easycart_admin_payments' ) ) :
 
 				} else {
 					wp_easycart_square_relay::disconnect( false, (string) get_option( 'ec_option_square_access_token' ) );
-					update_option( 'ec_option_payment_process_method', '0' );
 					update_option( 'ec_option_square_application_id', '' );
 					update_option( 'ec_option_square_access_token', '' );
 					update_option( 'ec_option_square_refresh_token', '' );
 					update_option( 'ec_option_square_token_expires', '' );
 				}
-				wp_clear_scheduled_hook( 'wp_easycart_square_renew_token' );
-				/* 6.0.2: WP EasyCart PRO's hourly Square inventory and product syncs stop with the connection ( they kept
-				 * calling Square, and the product sync ended in a fatal error ). Turn them on again after reconnecting. */
-				wp_clear_scheduled_hook( 'wpeasycart_square_sync_inventory' );
-				wp_clear_scheduled_hook( 'wpeasycart_square_product_sync' );
-				update_option( 'ec_option_square_auto_sync', 0 );
-				update_option( 'ec_option_square_auto_product_sync', 0 );
-				wp_easycart_admin()->redirect( 'wp-easycart-settings', 'payment', array() );
+				if ( $wpec_in_use ) {
+					update_option( 'ec_option_payment_process_method', '0' );
+					wp_clear_scheduled_hook( 'wp_easycart_square_renew_token' );
+					/* 6.0.2: WP EasyCart PRO's hourly Square inventory and product syncs stop with the connection ( they kept
+					 * calling Square, and the product sync ended in a fatal error ). Turn them on again after reconnecting. */
+					wp_clear_scheduled_hook( 'wpeasycart_square_sync_inventory' );
+					wp_clear_scheduled_hook( 'wpeasycart_square_product_sync' );
+					update_option( 'ec_option_square_auto_sync', 0 );
+					update_option( 'ec_option_square_auto_product_sync', 0 );
+				}
+				wp_easycart_admin()->redirect( 'wp-easycart-settings', 'payment', array( 'success' => $wpec_sandbox ? 'square-sandbox-disconnected' : 'square-disconnected' ) );
 
 			} else if ( $_GET['ec_admin_form_action'] == 'square-renew' ) {
 				ecv2_payment_link_guard( 'wp-easycart-payment-square-renew' );
 				$square = new ec_square();
-				$square->renew_token();
+				/* 6.0.8: say what happened ( it said nothing, also when Square refused a refresh token that no longer works ). */
+				$wpec_renewed = $square->renew_token();
 				wp_clear_scheduled_hook( 'wp_easycart_square_renew_token' );
 				if ( !wp_next_scheduled( 'wp_easycart_square_renew_token' ) ) {
 					wp_schedule_event( time(), 'daily', 'wp_easycart_square_renew_token' );
 				}
-				wp_easycart_admin()->redirect( 'wp-easycart-settings', 'payment', array() );
+				wp_easycart_admin()->redirect( 'wp-easycart-settings', 'payment', $wpec_renewed ? array( 'success' => 'square-renewed' ) : array( 'error' => 'square-renew-failed' ) );
 			}
 		}
 

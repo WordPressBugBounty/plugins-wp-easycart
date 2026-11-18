@@ -570,7 +570,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Query' ) ) :
 		 */
 		public static function location_id() {
 			if ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) && 2 === (int) get_option( 'ec_option_pickup_location_unavailable' ) && isset( $GLOBALS['ec_cart_data']->cart_data->pickup_location ) ) {
-				return (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location;
+				return class_exists( 'wp_easycart_locations' ) ? wp_easycart_locations::chosen_open_id() : (int) $GLOBALS['ec_cart_data']->cart_data->pickup_location; /* 6.0.8: a closed location hides nothing */
 			}
 			return 0;
 		}

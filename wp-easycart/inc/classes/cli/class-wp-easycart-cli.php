@@ -32,6 +32,8 @@ if ( ! class_exists( 'wp_easycart_cli' ) ) :
 			require_once __DIR__ . '/class-wp-easycart-cli-info-command.php';
 			require_once __DIR__ . '/class-wp-easycart-cli-db-command.php';
 			require_once __DIR__ . '/class-wp-easycart-cli-tax-command.php'; /* 6.0.5 */
+			require_once __DIR__ . '/class-wp-easycart-cli-links-command.php'; /* 6.0.8 */
+			require_once __DIR__ . '/class-wp-easycart-cli-photos-command.php'; /* 6.0.8 */
 			if ( class_exists( 'wp_easycart_cli_namespace' ) ) {
 				WP_CLI::add_command( 'easycart', 'wp_easycart_cli_namespace' );
 			}
@@ -39,6 +41,12 @@ if ( ! class_exists( 'wp_easycart_cli' ) ) :
 			WP_CLI::add_command( 'easycart db', 'wp_easycart_cli_db_command' );
 			if ( class_exists( 'wp_easycart_tax_setup' ) ) {
 				WP_CLI::add_command( 'easycart tax', 'wp_easycart_cli_tax_command' );
+			}
+			if ( class_exists( 'wp_easycart_store_links' ) ) {
+				WP_CLI::add_command( 'easycart links', 'wp_easycart_cli_links_command' );
+			}
+			if ( class_exists( 'wp_easycart_product_photo_scan' ) ) {
+				WP_CLI::add_command( 'easycart photos', 'wp_easycart_cli_photos_command' );
 			}
 		}
 

@@ -117,7 +117,8 @@ $ecext_refresh = ( '' === trim( $ecext_actions ) ) ? wp_easycart_admin_extension
 					<?php /* translators: %s: another plugin's name, e.g. AffiliateWP. */ ?>
 					<p class="ecext-card-note"><?php echo esc_html( sprintf( __( 'Works alongside your own %s plugin.', 'wp-easycart' ), $ecext_entry['requires']['plugin'] ) ); ?></p>
 				<?php elseif ( ! empty( $ecext_entry['requires']['pro'] ) ) : ?>
-					<p class="ecext-card-note"><?php esc_html_e( 'Needs WP EasyCart PRO for live shipping rates.', 'wp-easycart' ); ?></p>
+					<?php /* 6.0.8 ( #802 ): an entry's own note ( requires note ), else the live shipping rates one the shipping extensions share. */ ?>
+					<p class="ecext-card-note"><?php echo esc_html( ! empty( $ecext_entry['requires']['note'] ) ? $ecext_entry['requires']['note'] : __( 'Needs WP EasyCart PRO for live shipping rates.', 'wp-easycart' ) ); ?></p>
 				<?php endif; ?>
 				<div class="ecext-card-foot">
 					<span class="ecext-card-status"><?php echo wp_kses_post( $ecext_card['status'] ); ?></span>

@@ -274,6 +274,7 @@ if ( ! class_exists( 'wp_easycart_abilities_shipping' ) ) :
 						'subscriptions_ship'  => (bool) get_option( 'ec_option_collect_shipping_for_subscriptions' ),
 						'delivery_days'       => (bool) get_option( 'ec_option_show_delivery_days_live_shipping' ),
 						'handling_fee'        => $state['handling'],
+						'no_live_rate'        => ec_shipping::live_rate_fallback(), /* 6.0.8: stop | backup ( amount, label ) | free */
 					),
 					'weights'          => array(
 						'unit'                 => $area->weight_unit(),
@@ -288,7 +289,7 @@ if ( ! class_exists( 'wp_easycart_abilities_shipping' ) ) :
 						'way, own table, starter rates, free shipping over, where you ship' => 'preview-shipping, then set-shipping',
 						'a place\'s rates or a new place'                                    => 'preview-shipping-rates, then update-shipping-rates',
 						'zone rule'                                                          => 'preview-settings / update-settings: ec_option_shipping_zone_rule ( only | both )',
-						'checkout options'                                                   => 'preview-settings / update-settings: ec_option_add_local_pickup, ec_option_hide_shipping_rate_page1, ec_option_ship_to_billing_global, ec_option_collect_shipping_for_subscriptions, ec_option_show_delivery_days_live_shipping, shipping_handling_rate',
+						'checkout options'                                                   => 'preview-settings / update-settings: ec_option_add_local_pickup, ec_option_hide_shipping_rate_page1, ec_option_ship_to_billing_global, ec_option_collect_shipping_for_subscriptions, ec_option_show_delivery_days_live_shipping, shipping_handling_rate, ec_option_live_rate_missing ( stop | backup | free ), ec_option_live_rate_backup_rate, ec_option_live_rate_backup_label',
 						'default weight'                                                     => 'preview-settings / update-settings: ec_option_default_product_weight',
 						'product weights'                                                    => 'list-products, then preview-product-changes / update-products ( weight )',
 						'carrier accounts'                                                   => 'the store owner, on Carriers & labels ( keys are never set through tools ); check-carrier checks one',

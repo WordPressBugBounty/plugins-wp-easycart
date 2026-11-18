@@ -310,6 +310,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'g'       => 'service',
 					'words'   => __( 'ticket tickets event concert show gig conference festival admission party', 'wp-easycart' ),
 					'event'   => 1,
+					'book'    => 'sessions', /* 6.0.8: a booking product while bookings are on */
+					'exempt'  => 1,
 					'presets' => array( 'ticket' ),
 					'gap'     => __( 'Scannable tickets and check-in at the door aren’t in WP EasyCart yet.', 'wp-easycart' ),
 					'ex'      => __( 'Summer launch party', 'wp-easycart' ),
@@ -321,6 +323,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'g'       => 'service',
 					'words'   => __( 'class classes workshop yoga pilates bootcamp in-person cooking class lesson', 'wp-easycart' ),
 					'event'   => 1,
+					'book'    => 'sessions',
+					'exempt'  => 1,
 					'presets' => array( 'session' ),
 					'ex'      => __( 'Beginner pottery class', 'wp-easycart' ),
 					'icon'    => 'ticket',
@@ -331,10 +335,55 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'g'       => 'service',
 					'words'   => __( 'consultation appointment booking coaching call therapy meeting session 1:1 one-to-one', 'wp-easycart' ),
 					'appt'    => 1,
+					'book'    => 'appointment',
 					'presets' => array( 'length' ),
-					'gap'     => __( 'A booking calendar that hides times already taken isn’t in WP EasyCart yet.', 'wp-easycart' ),
 					'ex'      => __( '30-minute consultation', 'wp-easycart' ),
 					'icon'    => 'cal',
+				),
+				/* 6.0.8: kinds that need bookings ( WP EasyCart PRO 6.0.8, licensed ). */
+				array(
+					'id'        => 'table',
+					'name'      => __( 'Table or reservation', 'wp-easycart' ),
+					'g'         => 'service',
+					'words'     => __( 'table reservation reserve dinner restaurant tasting seat seats booking', 'wp-easycart' ),
+					'book'      => 'appointment',
+					'book_only' => 1,
+					'exempt'    => 1,
+					'ex'        => __( 'Dinner for two', 'wp-easycart' ),
+					'icon'      => 'cal',
+				),
+				array(
+					'id'        => 'rental',
+					'name'      => __( 'Rental by the hour or day', 'wp-easycart' ),
+					'g'         => 'service',
+					'words'     => __( 'rental rent hire bike kayak boat equipment car van tool camera rent out', 'wp-easycart' ),
+					'book'      => 'rental',
+					'book_only' => 1,
+					'exempt'    => 1,
+					'ex'        => __( 'Kayak rental', 'wp-easycart' ),
+					'icon'      => 'cal',
+				),
+				array(
+					'id'        => 'stay',
+					'name'      => __( 'Room, cabin or campsite', 'wp-easycart' ),
+					'g'         => 'service',
+					'words'     => __( 'room cabin campsite stay night nights hotel cottage glamping boarding kennel accommodation lodging', 'wp-easycart' ),
+					'book'      => 'stay',
+					'book_only' => 1,
+					'exempt'    => 1,
+					'ex'        => __( 'Lakeside cabin', 'wp-easycart' ),
+					'icon'      => 'cal',
+				),
+				array(
+					'id'        => 'tour',
+					'name'      => __( 'Tour or experience', 'wp-easycart' ),
+					'g'         => 'service',
+					'words'     => __( 'tour tours experience excursion tasting walk trip safari cruise outing', 'wp-easycart' ),
+					'book'      => 'sessions',
+					'book_only' => 1,
+					'exempt'    => 1,
+					'ex'        => __( 'Sunset boat tour', 'wp-easycart' ),
+					'icon'      => 'ticket',
 				),
 				array(
 					'id'      => 'service',
@@ -460,6 +509,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'id'      => 'x-attend',
 					'name'    => __( 'Buyers book or attend it', 'wp-easycart' ),
 					'event'   => 1,
+					'book'    => 'sessions',
+					'exempt'  => 1,
 					'presets' => array( 'session' ),
 				),
 				array(
@@ -648,6 +699,93 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				'plan'  => class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::badge( 'pro' ) : 'Pro',
 				'url'   => admin_url( 'plugins.php' ),
 				'limit' => 'enabled' === $gate['state'] ? 5 : max( 1, (int) apply_filters( 'wp_easycart_admin_free_option_set_limit', 2 ) ),
+			);
+		}
+
+		/**
+		 * Bookings ( 6.0.8 ): on while WP EasyCart PRO serves them ( licensed, 6.0.8 or newer, the tables made ). A kind with book makes a
+		 * booking product then ( its model and the few facts the page asks ); WP EasyCart PRO writes the settings on
+		 * wp_easycart_product_builder_booking. A kind with book_only needs them.
+		 *
+		 * @since 6.0.8
+		 * The bookings switch ( 6.0.8 ): while the store takes no bookings ( wp_easycart_bookings::enabled() ), switched is false and
+		 * on is false whatever the plan: the booking kinds stay findable by search and offer Turn on bookings.
+		 *
+		 * @param bool $fresh Work it out again ( after the switch moved ).
+		 * @return array on, switched, state ( enabled | off | update | upsell | … ), url.
+		 */
+		public static function bookings( $fresh = false ) {
+			static $out = null;
+			if ( null !== $out && ! $fresh ) {
+				return $out;
+			}
+			$ready    = class_exists( 'wp_easycart_bookings' ) && wp_easycart_bookings::ready();
+			$switched = $ready && wp_easycart_bookings::enabled();
+			$on       = $switched && (bool) apply_filters( 'wp_easycart_admin_bookings_enabled', false );
+			$gate  = class_exists( 'wp_easycart_admin_pro_gate' ) ? wp_easycart_admin_pro_gate::evaluate(
+				array(
+					'enabled_filter' => 'wp_easycart_admin_bookings_enabled',
+					'min_version'    => '6.0.8',
+				)
+			) : array(
+				'state' => 'upsell',
+				'url'   => '',
+			);
+			$out = array(
+				'on'       => $on,
+				'switched' => $switched,
+				'state'    => $on ? 'enabled' : ( $ready ? ( $switched ? (string) $gate['state'] : 'off' ) : 'db' ),
+				'url'      => isset( $gate['url'] ) && '' !== (string) $gate['url'] ? (string) $gate['url'] : admin_url( 'plugins.php' ),
+			);
+			return $out;
+		}
+
+		/**
+		 * The page's bookings facts as text ( wp_localize_script() hands every value over as text ).
+		 *
+		 * @since 6.0.8
+		 * @return array
+		 */
+		public static function bookings_data( $fresh = false ) {
+			$facts = self::bookings( $fresh );
+			return array(
+				'on'       => $facts['on'] ? '1' : '0',
+				'switched' => $facts['switched'] ? '1' : '0',
+				'state'    => $facts['state'],
+				'url'      => $facts['url'],
+				/* The bookings switch: who may turn them on here, and its nonce ( wp_easycart_admin_features ). */
+				'can'      => class_exists( 'wp_easycart_admin_features' ) && wp_easycart_admin_features::can() ? '1' : '0',
+				'nonce'    => wp_create_nonce( 'wp-easycart-ecv2-features' ),
+			);
+		}
+
+		/**
+		 * A booking as the page sent it ( 6.0.8 ): the model and the first facts. Null for a kind that takes no bookings.
+		 *
+		 * @since 6.0.8
+		 * @param mixed $raw  As posted.
+		 * @param array $kind The kind.
+		 * @return array|null model, length, places, unit, nights, date, time.
+		 */
+		public static function clean_booking( $raw, $kind ) {
+			if ( empty( $kind['book'] ) || ! is_array( $raw ) ) {
+				return null;
+			}
+			$models = class_exists( 'wp_easycart_bookings' ) ? wp_easycart_bookings::MODELS : array( 'appointment', 'rental', 'stay', 'sessions' );
+			$model  = isset( $raw['model'] ) && in_array( (string) $raw['model'], $models, true ) ? (string) $raw['model'] : (string) $kind['book'];
+			$int    = function ( $key, $min, $max, $fallback ) use ( $raw ) {
+				return isset( $raw[ $key ] ) && is_numeric( $raw[ $key ] ) ? max( $min, min( $max, (int) $raw[ $key ] ) ) : $fallback;
+			};
+			$date   = isset( $raw['date'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $raw['date'] ) ? (string) $raw['date'] : '';
+			$time   = isset( $raw['time'] ) && preg_match( '/^\d{1,2}:\d{2}$/', (string) $raw['time'] ) ? (string) $raw['time'] : '';
+			return array(
+				'model'  => $model,
+				'length' => $int( 'length', 5, 1440, 60 ),
+				'places' => $int( 'places', 1, 100000, 'sessions' === $model ? 10 : 1 ),
+				'unit'   => isset( $raw['unit'] ) && in_array( (string) $raw['unit'], array( 'hour', 'day', 'week' ), true ) ? (string) $raw['unit'] : 'hour',
+				'nights' => $int( 'nights', 1, 60, 1 ),
+				'date'   => $date,
+				'time'   => '' !== $date ? $time : '',
 			);
 		}
 
@@ -1487,6 +1625,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				'weight_unit'   => function_exists( 'wp_easycart_admin_weight_unit' ) ? wp_easycart_admin_weight_unit() : 'lb',
 				'size_unit'     => get_option( 'ec_option_enable_metric_unit_display' ) ? 'cm' : 'in',
 				'plan'          => self::plan(),
+				'bookings'      => self::bookings_data(), /* 6.0.8 */
 				'shipping'      => self::shipping(),
 				'tax'           => self::tax(),
 				'square'        => self::square(),
@@ -1571,6 +1710,40 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				'feat_bills_on'      => __( 'Stripe bills buyers every month or year until they cancel.', 'wp-easycart' ),
 				'feat_bills_off'     => __( 'Paid once.', 'wp-easycart' ),
 				'set_places'         => __( 'Nothing ships; stock counts the places left.', 'wp-easycart' ),
+				/* 6.0.8: bookings. */
+				'set_book'           => __( 'Nothing ships; customers book from a calendar that never sells a place twice.', 'wp-easycart' ),
+				'book_title'         => __( 'How it’s booked', 'wp-easycart' ),
+				'book_hint'          => __( 'Next, in the product’s Booking settings: its hours, who’s coming, prices by day or person, and the rules for changes.', 'wp-easycart' ),
+				'book_appointment'   => __( 'Appointment', 'wp-easycart' ),
+				'book_rental'        => __( 'Rental by time', 'wp-easycart' ),
+				'book_stay'          => __( 'Stay by night', 'wp-easycart' ),
+				'book_sessions'      => __( 'Sessions', 'wp-easycart' ),
+				'book_length'        => __( 'How long it lasts', 'wp-easycart' ),
+				'book_minutes'       => __( 'minutes', 'wp-easycart' ),
+				'book_unit'          => __( 'Rented by the', 'wp-easycart' ),
+				'book_hour'          => __( 'Hour', 'wp-easycart' ),
+				'book_day'           => __( 'Day', 'wp-easycart' ),
+				'book_week'          => __( 'Week', 'wp-easycart' ),
+				'book_nights'        => __( 'Shortest stay', 'wp-easycart' ),
+				'book_nights_unit'   => __( 'nights', 'wp-easycart' ),
+				'book_places_appt'   => __( 'Bookings at the same time', 'wp-easycart' ),
+				'book_places_rental' => __( 'How many you rent out', 'wp-easycart' ),
+				'book_places_stay'   => __( 'Rooms or units', 'wp-easycart' ),
+				'book_places_sessions' => __( 'Places in each session', 'wp-easycart' ),
+				'book_first'         => __( 'First date ( optional )', 'wp-easycart' ),
+				'book_first_time'    => __( 'Starts at', 'wp-easycart' ),
+				'book_what'          => __( 'A booking calendar that hides times already taken', 'wp-easycart' ),
+				'book_update'        => __( 'Bookings need WP EasyCart PRO 6.0.8 or newer.', 'wp-easycart' ),
+				'book_update_btn'    => __( 'Update WP EasyCart PRO', 'wp-easycart' ),
+				/* The bookings switch ( 6.0.8 ). */
+				'book_off'           => __( 'Want customers to pick a time from your calendar? Turn on bookings and this sells as a booking.', 'wp-easycart' ),
+				'book_off_only'      => __( 'This sells as a booking, and bookings are off on your store.', 'wp-easycart' ),
+				'book_turn_on'       => __( 'Turn on bookings', 'wp-easycart' ),
+				'book_turning_on'    => __( 'Turning on…', 'wp-easycart' ),
+				'book_ask'           => __( 'Ask a store manager to turn on bookings in Settings › Bookings.', 'wp-easycart' ),
+				'book_need_on'       => __( 'Turn on bookings to make this product.', 'wp-easycart' ),
+				'book_turned_on'     => __( 'Bookings are on. Bookings is now in the EasyCart menu.', 'wp-easycart' ),
+				'book_failed'        => __( 'Bookings could not be turned on. Try again.', 'wp-easycart' ),
 				'set_nothing'        => __( 'Nothing ships.', 'wp-easycart' ),
 				'set_month'          => __( 'It is billed every month through Stripe.', 'wp-easycart' ),
 				'set_year'           => __( 'It is billed every year through Stripe.', 'wp-easycart' ),
@@ -1734,6 +1907,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				'mods_none'          => __( 'You have no saved modifiers yet. Build one: a dropdown, tick boxes, a text box and more.', 'wp-easycart' ),
 				'mods_lock'          => __( 'Modifiers, such as gift wrap or engraving text', 'wp-easycart' ),
 				'mods_added'         => __( 'Modifiers on this product', 'wp-easycart' ),
+				'mods_again'         => __( 'On this product, add it again', 'wp-easycart' ),
 				/* translators: %s: an option set's name. */
 				'set_made'           => __( '“%s” is ready and added here.', 'wp-easycart' ),
 				'opt_third'          => __( 'A third variation set', 'wp-easycart' ),
@@ -2334,7 +2508,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 			$pro    = null === $pro ? (bool) self::plan()['pro'] : (bool) $pro;
 			$usable = function ( $id ) use ( $pro ) {
 				$kind = self::kind( (string) $id );
-				return $kind && empty( $kind['coming'] ) && ( $pro || ! ( ! empty( $kind['base'] ) || ! empty( $kind['dl'] ) || ! empty( $kind['bills'] ) ) );
+				return $kind && empty( $kind['coming'] ) && ( $pro || ! ( ! empty( $kind['base'] ) || ! empty( $kind['dl'] ) || ! empty( $kind['bills'] ) ) ) && ( empty( $kind['book_only'] ) || self::bookings()['on'] );
 			};
 			if ( self::ready() ) {
 				foreach ( (array) $wpdb->get_col( "SELECT product_kind FROM ec_product WHERE activate_in_store = 1 AND product_kind <> ''" . self::not_drafts() . ' GROUP BY product_kind ORDER BY COUNT(*) DESC, MAX( product_id ) DESC LIMIT 10' ) as $id ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed SQL.
@@ -2961,6 +3135,21 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				}
 				return new WP_Error( 'wp_easycart_builder_plan', sprintf( $text['lock'], $what, $plan['plan'] ), 'kind' );
 			}
+			/* 6.0.8: a booking product, while bookings are on; a kind that is only a booking needs them. */
+			$booking = isset( $in['booking'] ) ? self::clean_booking( $in['booking'], $kind ) : null;
+			if ( ! self::bookings()['on'] ) {
+				$booking = null; /* an appointment, a class or tickets sell as they did before 6.0.8 */
+				if ( ! empty( $kind['book_only'] ) ) {
+					$text = self::text();
+					return new WP_Error( 'wp_easycart_builder_plan', 'off' === self::bookings()['state'] ? $text['book_need_on'] : ( 'update' === self::bookings()['state'] ? $text['book_update'] : sprintf( $text['lock'], sprintf( $text['selling'], self::kind_name( $kind, $in ) ), $plan['plan'] ) ), 'kind' );
+				}
+			} elseif ( ! empty( $kind['book_only'] ) && ! $booking ) {
+				$booking = self::clean_booking( array(), $kind );
+			}
+			if ( $booking ) {
+				$stock  = 'none'; /* places come from the booking settings */
+				$inputs = array(); /* the day and time come from the calendar, not a box to type in */
+			}
 			if ( count( $options ) > 5 ) {
 				$options = array_slice( $options, 0, 5 );
 			}
@@ -3078,6 +3267,14 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				$row['extra']['subscription_bill_period']        = 'year' === $pay ? 'Y' : 'M';
 				$row['extra']['trial_period_days']               = max( 0, min( 730, (int) ( isset( $in['trial'] ) ? $in['trial'] : 0 ) ) );
 				$row['extra']['subscription_shipping_recurring'] = $ships ? 1 : 0;
+			}
+			if ( $booking ) {
+				$row['is_shippable']             = 0;
+				$row['extra']['is_booking_type'] = 1;
+				/* D12: leisure, stays, rentals, catering and events on a set date ( EU Art. 16(l) ), while Settings › Bookings says so ( PR 4d ). */
+				if ( ! empty( $kind['exempt'] ) && ( ! method_exists( 'wp_easycart_bookings', 'eu_exempt_default' ) || wp_easycart_bookings::eu_exempt_default() ) ) {
+					$row['extra']['no_withdrawal'] = 1;
+				}
 			}
 			$when  = isset( $in['when'] ) ? trim( sanitize_text_field( (string) $in['when'] ) ) : '';
 			$where = isset( $in['where'] ) ? trim( sanitize_text_field( (string) $in['where'] ) ) : '';
@@ -3209,10 +3406,13 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					$problems[] = $made->get_error_message();
 				}
 			}
+			$linked_once = array();
 			foreach ( $mods as $mod ) {
-				$linked = wp_easycart_product_writer::attach_modifier( $product_id, $mod );
+				$linked = wp_easycart_product_writer::attach_modifier( $product_id, $mod, isset( $linked_once[ $mod ] ) );
 				if ( is_wp_error( $linked ) ) {
 					$problems[] = $linked->get_error_message();
+				} else {
+					$linked_once[ $mod ] = true;
 				}
 			}
 			foreach ( $addons as $addon ) {
@@ -3287,10 +3487,24 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				/* The page says how it was started ( D4 ); the AI assistants' create-product sends none. */
 				self::remember_start( sanitize_key( (string) $in['start'] ), isset( $in['from'] ) ? (int) $in['from'] : 0 );
 			}
+			if ( $booking ) {
+				/**
+				 * A booking product was made in the product builder: WP EasyCart PRO writes its booking settings.
+				 *
+				 * @since 6.0.8
+				 * @param int   $product_id Product.
+				 * @param array $booking    clean_booking()'s answer.
+				 * @param array $kind       The kind.
+				 */
+				do_action( 'wp_easycart_product_builder_booking', $product_id, $booking, $kind );
+			}
 			do_action( 'wp_easycart_product_builder_created', $product_id, $kind, $in );
 
 			$then = isset( $in['then'] ) ? sanitize_key( (string) $in['then'] ) : 'list';
-			if ( 'edit' === $then ) {
+			if ( $booking && 'another' !== $then ) {
+				/* Its times, hours and prices are set in the product's Booking settings next. */
+				$redirect = admin_url( 'admin.php?page=wp-easycart-products&subpage=products&ec_admin_form_action=edit&section=behavior&product_id=' . (int) $product_id );
+			} elseif ( 'edit' === $then ) {
 				$redirect = admin_url( 'admin.php?page=wp-easycart-products&subpage=products&ec_admin_form_action=edit&product_id=' . (int) $product_id );
 			} elseif ( 'another' === $then ) {
 				$redirect = self::url( array( 'wpec_created' => (int) $product_id ) );
@@ -3372,17 +3586,18 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 		}
 
 		/**
-		 * The saved modifiers to attach ( Pro ), checked: shared, not variation sets, each once.
+		 * The saved modifiers to attach ( Pro ), checked: shared, not variation sets, in the order given. A modifier picked twice is
+		 * kept twice ( 6.0.8: the product page shows each copy ); callers that want each once pass a unique list.
 		 *
 		 * @param mixed $raw Option set ids.
 		 * @return array Option set ids.
 		 */
 		public static function clean_modifiers( $raw ) {
-			$ids = array_values( array_unique( array_filter( array_map( 'intval', array_slice( (array) $raw, 0, 20 ) ) ) ) );
+			$ids = array_values( array_filter( array_map( 'intval', array_slice( (array) $raw, 0, 20 ) ) ) );
 			if ( ! $ids ) {
 				return array();
 			}
-			$saved = self::saved_sets( $ids );
+			$saved = self::saved_sets( array_values( array_unique( $ids ) ) );
 			return array_values( array_intersect( $ids, array_map( 'intval', wp_list_pluck( $saved['modifiers'], 'id' ) ) ) );
 		}
 

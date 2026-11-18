@@ -119,6 +119,109 @@ if ( ! class_exists( 'wp_easycart_abilities_store' ) ) :
 					'caps'        => array( 'wpec_settings' ),
 					'callback'    => array( __CLASS__, 'growth_ideas' ),
 				),
+				/* 6.0.8 ( Store links, D12: read only; fixes stay on Diagnostics › Store links ) */
+				'check-store-link'    => array(
+					'label'       => __( 'Check a store link', 'wp-easycart' ),
+					'description' => 'Why a product, category or brand page says Page not found. With a url ( or a path like /store/blue-mug/ ): each step WordPress takes ( the server, the store\'s address, WordPress\'s rule, the store item page, the product ), where it stops working, the closest item for a mistyped name, and what shoppers get when the page is opened ( live, on by default ). Without one: the store\'s link problems, the store addresses shoppers hit Page not found on with the item each most likely meant, and what WP EasyCart fixed on its own. Read only: the answer links Diagnostics › Store links, where the store owner fixes each in one click.',
+					'category'    => 'wp-easycart-setup',
+					'caps'        => array( 'wpec_diagnostics', 'wpec_manager', 'wpec_products', 'wpec_settings' ),
+					'input'       => array(
+						'url'  => array(
+							'type'        => 'string',
+							'description' => 'An address on this store, or a path such as /store/blue-mug/.',
+						),
+						'live' => array(
+							'type'        => 'boolean',
+							'description' => 'Open the address as a shopper would ( default true ).',
+						),
+					),
+					'callback'    => array( __CLASS__, 'check_store_link' ),
+				),
+			);
+		}
+
+		/* ---- Store links ---- */
+
+		/**
+		 * Check one store link, or the whole store's ( Diagnostics › Store links, read only ).
+		 *
+		 * @param array $in url, live.
+		 * @return array|WP_Error
+		 */
+		public static function check_store_link( $in ) {
+			if ( ! class_exists( 'wp_easycart_store_links' ) ) {
+				return new WP_Error( 'wp_easycart_store_links', __( 'Store links is not available.', 'wp-easycart' ) );
+			}
+			$page  = admin_url( 'admin.php?page=wp-easycart-status&subpage=store-links' );
+			$words = function ( $fixes ) {
+				$out = array();
+				foreach ( (array) $fixes as $fix ) {
+					$out[] = wp_strip_all_tags( (string) $fix['label'] );
+				}
+				return $out;
+			};
+			$raw = isset( $in['url'] ) ? trim( (string) $in['url'] ) : '';
+			if ( '' !== $raw ) {
+				$url = wp_easycart_store_links::clean_url( sanitize_text_field( $raw ) );
+				if ( is_wp_error( $url ) ) {
+					return $url;
+				}
+				$trace = wp_easycart_store_links::trace( $url );
+				$steps = array();
+				foreach ( $trace['steps'] as $step ) {
+					$steps[] = array(
+						'step'  => $step['title'],
+						'state' => $step['state'],
+						'text'  => $step['text'],
+						'fixes' => $words( $step['fixes'] ),
+					);
+				}
+				$live = ( ! isset( $in['live'] ) || ! empty( $in['live'] ) ) && 'info' !== $trace['verdict']['state'] ? wp_easycart_store_links::live( $url ) : null;
+				return wp_easycart_abilities::answer(
+					$trace['verdict']['text'],
+					array(
+						'address' => $trace['path'],
+						'result'  => $trace['verdict']['state'],
+						'steps'   => $steps,
+						'item'    => $trace['item'] ? wp_easycart_store_links::item_words( $trace['item'] ) : '',
+						'live'    => $live ? array(
+							'code'   => (int) $live['code'],
+							'text'   => $live['text'],
+							'cached' => ! empty( $live['cached'] ),
+						) : null,
+					),
+					array( __( 'Test it on Store links', 'wp-easycart' ) => wp_easycart_store_links::admin_url( $url ) )
+				);
+			}
+			$scan     = wp_easycart_store_links::scan();
+			$problems = array();
+			foreach ( $scan['problems'] as $problem ) {
+				$problems[] = array(
+					'title' => $problem['title'],
+					'state' => $problem['state'],
+					'text'  => $problem['text'],
+					'fixes' => $words( $problem['fixes'] ),
+				);
+			}
+			$missing = array();
+			foreach ( wp_easycart_store_links::not_found( wp_easycart_store_links::NOT_FOUND_DAYS, 20 ) as $row ) {
+				$missing[] = array(
+					'address'    => wp_easycart_store_links::shown_path( $row['path'] ),
+					'hits'       => $row['hits'],
+					'from'       => $row['from'],
+					'best_match' => $row['match'] ? $row['match']['words'] . ' ' . $row['match']['path'] : '',
+				);
+			}
+			return wp_easycart_abilities::answer(
+				$problems ? sprintf( /* translators: %d: number of problems */ _n( '%d link problem needs the store owner.', '%d link problems need the store owner.', count( $problems ), 'wp-easycart' ), count( $problems ) ) : __( 'Every store link checks out.', 'wp-easycart' ),
+				array(
+					'checked'         => (int) $scan['items'],
+					'problems'        => $problems,
+					'dismissed'       => isset( $scan['dismissed'] ) ? wp_list_pluck( $scan['dismissed'], 'title' ) : array(), /* the store owner chose not to fix these */
+					'not_found'       => $missing,
+					'fixed_on_its_own' => array_slice( wp_list_pluck( wp_easycart_store_links::log_entries( 30 ), 'text' ), 0, 8 ),
+				),
+				array( __( 'Diagnostics › Store links', 'wp-easycart' ) => $page )
 			);
 		}
 
@@ -174,7 +277,12 @@ if ( ! class_exists( 'wp_easycart_abilities_store' ) ) :
 		 */
 		public static function order_row( $order_id ) {
 			global $wpdb;
-			return $wpdb->get_row( $wpdb->prepare( 'SELECT ec_order.*, ec_orderstatus.is_approved, ec_orderstatus.order_status FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_id = %d', (int) $order_id ) );
+			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT ec_order.*, ec_orderstatus.is_approved, ec_orderstatus.order_status FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_id = %d', (int) $order_id ) );
+			/* 6.0.8: an order at a location the person does not work at is not found. */
+			if ( $row && class_exists( 'wp_easycart_staff_locations' ) && ! wp_easycart_staff_locations::can_see_order( $row ) ) {
+				return null;
+			}
+			return $row;
 		}
 
 		/** The order screen's address. */
@@ -207,7 +315,7 @@ if ( ! class_exists( 'wp_easycart_abilities_store' ) ) :
 			$lines = array();
 			foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT orderdetail_id, title, model_number, quantity, unit_price, total_price, optionitem_name_1, optionitem_name_2, optionitem_name_3, optionitem_name_4, optionitem_name_5, is_download, is_giftcard FROM ec_orderdetail WHERE order_id = %d ORDER BY orderdetail_id', $order_id ) ) as $line ) {
 				$choices = array_values( array_filter( array( $line->optionitem_name_1, $line->optionitem_name_2, $line->optionitem_name_3, $line->optionitem_name_4, $line->optionitem_name_5 ) ) );
-				$lines[] = array(
+				$record  = array(
 					'title'    => wp_easycart_abilities_setup::text( $line->title ),
 					'sku'      => (string) $line->model_number,
 					'quantity' => (int) $line->quantity,
@@ -215,6 +323,24 @@ if ( ! class_exists( 'wp_easycart_abilities_store' ) ) :
 					'price'    => wp_easycart_abilities::money( $line->unit_price ),
 					'total'    => wp_easycart_abilities::money( $line->total_price ),
 				);
+				/* 6.0.8: a product form's answers ( a file by its name ). */
+				$form_rows = class_exists( 'wp_easycart_product_forms' ) ? wp_easycart_product_forms::line_rows(
+					array(
+						'orderdetail_id' => (int) $line->orderdetail_id,
+						'order_id'       => $order_id,
+					),
+					'admin'
+				) : array();
+				if ( $form_rows ) {
+					$record['form_answers'] = array();
+					foreach ( $form_rows as $form_row ) {
+						$record['form_answers'][] = array(
+							'label' => wp_easycart_abilities_setup::text( $form_row['label'] ),
+							'value' => wp_easycart_abilities_setup::text( $form_row['value'] ),
+						);
+					}
+				}
+				$lines[] = $record;
 			}
 			$ful      = class_exists( 'wp_easycart_admin_order_screen' ) ? wp_easycart_admin_order_screen::fulfillment( $order ) : array( 'state' => '' );
 			$payments = class_exists( 'wp_easycart_order_payments' ) ? wp_easycart_order_payments::summary( $order ) : array( 'state' => '' );
@@ -321,9 +447,9 @@ if ( ! class_exists( 'wp_easycart_abilities_store' ) ) :
 				);
 			}
 			if ( $from['order'] > 0 ) {
-				$orders = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_order.order_id, ec_order.order_date, ec_order.grand_total, ec_order.billing_first_name, ec_order.billing_last_name, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_id > %d ORDER BY ec_order.order_id DESC LIMIT 50', $from['order'] ) );
+				$orders = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_order.order_id, ec_order.order_date, ec_order.grand_total, ec_order.billing_first_name, ec_order.billing_last_name, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_id > %d' . ( class_exists( 'wp_easycart_staff_locations' ) ? wp_easycart_staff_locations::sql( 'ec_order' ) : '' ) . ' ORDER BY ec_order.order_id DESC LIMIT 50', $from['order'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the staff limit is fixed SQL and integers.
 			} else {
-				$orders = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_order.order_id, ec_order.order_date, ec_order.grand_total, ec_order.billing_first_name, ec_order.billing_last_name, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_date >= %s ORDER BY ec_order.order_id DESC LIMIT 50', $from['db'] ) );
+				$orders = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_order.order_id, ec_order.order_date, ec_order.grand_total, ec_order.billing_first_name, ec_order.billing_last_name, ec_orderstatus.is_approved FROM ec_order LEFT JOIN ec_orderstatus ON ec_orderstatus.status_id = ec_order.orderstatus_id WHERE ec_order.order_date >= %s' . ( class_exists( 'wp_easycart_staff_locations' ) ? wp_easycart_staff_locations::sql( 'ec_order' ) : '' ) . ' ORDER BY ec_order.order_id DESC LIMIT 50', $from['db'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- as above.
 			}
 			$last = (int) $wpdb->get_var( 'SELECT MAX( order_id ) FROM ec_order' );
 			$new  = array();
@@ -340,7 +466,7 @@ if ( ! class_exists( 'wp_easycart_abilities_store' ) ) :
 			}
 			$to_ship = 0;
 			if ( class_exists( 'wp_easycart_admin_order_table' ) && method_exists( 'wp_easycart_admin_order_table', 'unfulfilled_where' ) ) {
-				$where   = wp_easycart_admin_order_table::unfulfilled_where();
+				$where   = wp_easycart_admin_order_table::unfulfilled_where() . ( class_exists( 'wp_easycart_staff_locations' ) ? wp_easycart_staff_locations::sql( 'ec_order' ) : '' );
 				$to_ship = (int) $wpdb->get_var( "SELECT COUNT(*) FROM ec_order LEFT JOIN ec_orderstatus ON ( ec_orderstatus.status_id = ec_order.orderstatus_id ) WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- unfulfilled_where() is a fixed fragment.
 			}
 			$withdrawals = array();

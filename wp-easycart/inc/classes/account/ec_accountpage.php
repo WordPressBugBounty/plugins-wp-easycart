@@ -43,6 +43,13 @@ class ec_accountpage {
 	 */
 	protected $payment_methods_drawn = false;
 
+	/**
+	 * The Bookings page was drawn in this request ( 6.0.8: once, whichever path drew it ).
+	 *
+	 * @var bool
+	 */
+	protected $bookings_drawn = false;
+
 	function __construct( $redirect_login = false ) {
 		$this->user =& $GLOBALS['ec_user'];
 		$this->mysqli = new ec_db();
@@ -151,6 +158,9 @@ class ec_accountpage {
 
 			} else if ( 'payment_methods' === $account_page ) { // 6.0.6: the dashboard where the account has no Payment methods page.
 				$this->display_payment_methods_page();
+
+			} else if ( 'bookings' === $account_page ) { // 6.0.8: the dashboard where the account has no Bookings page.
+				$this->display_bookings_page();
 
 			} else if ( $account_page == 'password' ) {
 				$this->display_password_page();
@@ -279,6 +289,7 @@ class ec_accountpage {
 					include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_page.php' );
 				$this->display_account_downloads(); // 6.0.6: for a store's copy of ec_account_page.php that does not draw it ( once ).
 				$this->display_account_payment_methods(); // 6.0.6: the same for the Payment methods page.
+				$this->display_account_bookings(); // 6.0.8: the same for the Bookings page.
 				echo "<input type=\"hidden\" name=\"ec_account_base_path\" id=\"ec_account_base_path\" value=\"" . esc_url( plugins_url() ) . "\" />";
 				echo "<input type=\"hidden\" name=\"ec_account_session_id\" id=\"ec_account_session_id\" value=\"" . esc_attr( $GLOBALS['ec_cart_data']->ec_cart_id ) . "\" />";
 				echo "<input type=\"hidden\" name=\"ec_account_email\" id=\"ec_account_email\" value=\"" . esc_attr( htmlspecialchars( ( isset( $this->user->email ) ) ? $this->user->email : '', ENT_QUOTES ) ) . "\" />";
@@ -752,6 +763,9 @@ class ec_accountpage {
 		if ( $this->payment_methods_listed() ) { // 6.0.6
 			$this->print_account_navigation_item( 'payment_methods', wp_easycart_payment_methods::text( 'account_navigation_payment_methods_page' ), wpeasycart_links()->get_account_page( 'payment_methods' ), $current );
 		}
+		if ( $this->bookings_listed() ) { // 6.0.8
+			$this->print_account_navigation_item( 'bookings', wp_strip_all_tags( wp_easycart_booking_cart::text( 'account_title' ) ), wpeasycart_links()->get_account_page( 'bookings' ), $current );
+		}
 		do_action( 'wpeasycart_account_links_after_subscriptions' );
 		echo '<div class="ec_account_nav_divider" aria-hidden="true"></div>';
 		$this->print_account_navigation_item( 'billing_information', self::account_phrase( 'account_navigation', 'account_navigation_billing_information', 'Billing information' ), wpeasycart_links()->get_account_page( 'billing_information' ), $current );
@@ -809,6 +823,9 @@ class ec_accountpage {
 		}
 		if ( $this->payment_methods_listed() ) { // 6.0.6
 			echo '<div class="ec_cart_input_row"><a href="' . esc_url( wpeasycart_links()->get_account_page( 'payment_methods' ) ) . '" class="ec_account_payment_methods_link">' . esc_html( wp_easycart_payment_methods::text( 'account_navigation_payment_methods_page' ) ) . '</a></div>';
+		}
+		if ( $this->bookings_listed() ) { // 6.0.8
+			echo '<div class="ec_cart_input_row"><a href="' . esc_url( wpeasycart_links()->get_account_page( 'bookings' ) ) . '" class="ec_account_bookings_link">' . esc_html( wp_strip_all_tags( wp_easycart_booking_cart::text( 'account_title' ) ) ) . '</a></div>';
 		}
 		do_action( 'wpeasycart_account_links_after_subscriptions' );
 		echo '<div class="ec_cart_input_row">';
@@ -874,6 +891,9 @@ class ec_accountpage {
 		}
 		if ( 'payment_methods' === $page ) { // 6.0.6
 			return array( array( wp_easycart_payment_methods::text( 'account_navigation_payment_methods_page' ), '' ) );
+		}
+		if ( 'bookings' === $page ) { // 6.0.8
+			return array( array( wp_strip_all_tags( wp_easycart_booking_cart::text( 'account_title' ) ), '' ) );
 		}
 		if ( 'subscription_details' === $page ) {
 			return array( $subscriptions, array( (string) $detail, '' ) );
@@ -1842,6 +1862,47 @@ class ec_accountpage {
 		$this->display_payment_methods_page();
 	}
 	/* END PAYMENT METHODS FUNCTIONS*/
+
+	/* START BOOKINGS FUNCTIONS */
+	/**
+	 * My Account has a Bookings page ( 6.0.8 ): the customer has a booking ( wp_easycart_booking_account::listed(), one query a request ).
+	 *
+	 * @return bool
+	 */
+	public function bookings_listed() {
+		if ( ! class_exists( 'wp_easycart_booking_account' ) || ! isset( $GLOBALS['ec_cart_data']->cart_data->user_id ) ) {
+			return false;
+		}
+		return wp_easycart_booking_account::listed( (int) $GLOBALS['ec_cart_data']->cart_data->user_id );
+	}
+
+	/**
+	 * The Bookings page where the address asks for it ( ec_page=bookings ), once a page ( also after a store's copy of
+	 * ec_account_page.php from before 6.0.8 ).
+	 */
+	public function display_account_bookings() {
+		if ( $this->bookings_drawn || ! $this->is_page_visible( 'bookings' ) ) {
+			return;
+		}
+		$this->display_bookings_page();
+	}
+
+	/**
+	 * The Bookings page ( ec_account_bookings.php, a store's copy first ), or the dashboard where the account has none.
+	 */
+	public function display_bookings_page() {
+		$this->bookings_drawn = true;
+		if ( ! $this->bookings_listed() ) {
+			$this->display_dashboard_page();
+			return;
+		}
+		if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_bookings.php' ) ) {
+			include EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_account_bookings.php';
+		} else {
+			include EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_account_bookings.php';
+		}
+	}
+	/* END BOOKINGS FUNCTIONS */
 
 	/* START PAYMENT METHOD DETAILS FUNCTIONS */
 	public function display_account_payment_method_details() {

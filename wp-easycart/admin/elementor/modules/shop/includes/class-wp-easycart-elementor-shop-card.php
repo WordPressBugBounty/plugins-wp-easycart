@@ -190,6 +190,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 			if ( 3 === (int) get_option( 'ec_option_pickup_location_unavailable', 3 ) && self::unavailable_here( $product ) ) {
 				$class .= ' is-unavailable'; /* "Show but disable purchase": dimmed, as the classic list. */
 			}
+			if ( method_exists( $product, 'sold_out_here' ) && '' !== $product->sold_out_here() ) {
+				$class .= ' is-unavailable is-sold-out-here'; /* 6.0.8: sold out where the shopper picks up ( 3c ) */
+			}
 
 			echo '<' . $tag . ' class="' . esc_attr( $class ) . '" data-wpec-product="' . esc_attr( (int) $product->product_id ) . '"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $tag is li or div.
 			if ( ! empty( $args['attrs'] ) && is_array( $args['attrs'] ) ) {
@@ -814,6 +817,15 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 					'label' => $phrase,
 					'url'   => '',
 				) : $none;
+			}
+			if ( method_exists( $product, 'sold_out_here' ) && '' !== $product->sold_out_here() ) {
+				/* 6.0.8 ( the restaurant orders plan's 3c ): sold out where the shopper picks up. */
+				return array(
+					'type'  => 'note',
+					'label' => $product->sold_out_here(),
+					'url'   => '',
+					'class' => 'wpec-card__note--stock',
+				);
 			}
 			if ( self::unavailable_here( $product ) ) {
 				/* The product page offers no way to buy it at this location either. */

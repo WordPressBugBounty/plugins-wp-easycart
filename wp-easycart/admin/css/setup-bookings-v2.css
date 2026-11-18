@@ -1,0 +1,52 @@
+/* WP EasyCart Admin — Settings › Bookings ( 6.0.8, bookings PR 4d ). Built on the Store details, Products, Accounts and Marketing pieces
+   ( ecsd2-, ecpr-, ecac-, ecmk- ); only what this page adds is here. */
+
+.ecbs .ecbs-figs { grid-template-columns:repeat(5, minmax(0,1fr)); }
+.ecbs .ecbs-figs > li > a { display:flex; flex-direction:column; gap:2px; color:inherit; text-decoration:none; }
+.ecbs .ecbs-figs > li > a > b { font-size:18px; line-height:1.25; font-weight:700; color:var(--ecv2-g900); font-variant-numeric:tabular-nums; }
+.ecbs .ecbs-figs > li > a > span { font-size:12px; line-height:1.4; color:var(--ecv2-g600); }
+.ecbs .ecbs-figs > li > a:hover > span, .ecbs .ecbs-figs > li > a:focus-visible > span { color:var(--ec-brand, #2271b1); text-decoration:underline; }
+.ecbs .ecbs-figs > li.is-warn { border-color:#f2c46d; background:#fffbeb; }
+@media (max-width:900px) { .ecbs .ecbs-figs { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+
+/* The cart line with its hold */
+.ecbs-cartline { display:flex; align-items:flex-start; gap:12px; padding:12px; border:1px solid var(--ecv2-g200); border-radius:10px; background:#fff; }
+.ecbs-thumb { flex:0 0 48px; height:48px; border-radius:8px; background:linear-gradient(135deg, #e3f3eb, #ebeff4); }
+.ecbs-cartline > span:last-child { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:13px; color:var(--ecv2-g700); }
+.ecbs-cartline b { font-size:13.5px; color:var(--ecv2-g900); }
+.ecbs-held { display:inline-flex; align-self:flex-start; margin-top:4px; padding:4px 9px; border-radius:999px; background:#fbefd9; color:#7a4a00; font-size:12px; font-weight:600; }
+
+/* The cancellation steps */
+.ecbs-tiers { display:flex; flex-direction:column; gap:8px; }
+.ecbs-tier-list { display:flex; flex-direction:column; gap:6px; margin:0; padding:0; list-style:none; }
+.ecbs-tier { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:8px 10px; border:1px solid var(--ecv2-g200); border-radius:10px; background:var(--ecv2-g50, #f9fafb); }
+.ecbs-tier-field { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--ecv2-g700); }
+.ecbs .ecbs-tier .ecbs-num { width:84px; min-height:36px; }
+.ecbs-arrow { color:var(--ecv2-g500); }
+.ecbs-tier-remove { margin-left:auto; width:32px; height:32px; border:1px solid var(--ecv2-g300); border-radius:8px; background:#fff; color:var(--ecv2-g700); font-size:18px; line-height:1; cursor:pointer; }
+.ecbs-tier-remove:hover, .ecbs-tier-remove:focus-visible { border-color:#b91c1c; color:#b91c1c; }
+.ecbs-tier-remove:disabled { opacity:.5; cursor:default; }
+.ecbs-tier-tools, .ecbs-apply { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.ecbs-ask { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 10px; border:1px solid #f2c46d; border-radius:10px; background:#fffbeb; }
+.ecbs-ask-text { font-size:13px; color:var(--ecv2-g800); }
+
+/* What customers read */
+.ecbs-policy-words { margin:0; padding:12px 14px; border-radius:10px; background:#fff; border:1px solid var(--ecv2-g200); font-size:13.5px; line-height:1.55; color:var(--ecv2-g900); }
+
+/* Words shoppers read */
+.ecbs-words { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+.ecbs-word { display:inline-block; padding:8px 14px; border-radius:8px; background:#2e6556; color:#fff; font-size:13px; font-weight:600; }
+
+.ecbs-lock .ecmk-lock { justify-content:flex-start; }
+
+/* Locked ( no engine ): the controls read as unavailable */
+.ecbs .ecv2-btn:disabled, .ecbs .ecsd2-seg-btn:disabled { opacity:.55; cursor:not-allowed; }
+
+/* 6.0.8: the bookings switch ( off: what bookings are and Turn on bookings; on: Turn off while nothing uses them ) */
+.ecbs-switch-models { display:grid; grid-template-columns:repeat( auto-fit, minmax( 190px, 1fr ) ); gap:10px; margin:0; padding:0; list-style:none; }
+.ecbs-switch-models li { display:grid; grid-template-columns:30px minmax(0,1fr); gap:2px 10px; align-items:start; margin:0; padding:12px; border:1px solid var(--ecv2-g200); border-radius:10px; background:var(--ecv2-g50, #f9fafb); }
+.ecbs-switch-ic { grid-row:span 2; display:inline-flex; width:30px; height:30px; align-items:center; justify-content:center; border-radius:8px; background:#eef2ff; color:#3730a3; }
+.ecbs-switch-models b { font-size:13px; color:var(--ecv2-g900, #111827); }
+.ecbs-switch-models li > span:last-child { font-size:12px; line-height:1.4; color:var(--ecv2-g600); }
+.ecbs-switch-act { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.ecbs-switch-note { flex:1 1 260px; font-size:13px; line-height:1.5; color:var(--ecv2-g700); }

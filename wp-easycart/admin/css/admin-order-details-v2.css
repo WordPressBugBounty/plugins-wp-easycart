@@ -1177,6 +1177,12 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 .ecodv2-send-ext { margin: 18px 0 0; padding: 0; border-top: 0; }
 .ecodv2-send-ext > * + * { margin-top: 18px; }
 .ecodv2-send-ext .ecodv2-msg .ecodv2-send-hint { margin-left: 0; }
+/* 6.0.8: Send Email › Refund: which refund, and a note to the customer. */
+.ecodv2-send-refund .ecodv2-send-field:last-child { margin-bottom: 0; }
+.ecodv2-send-refund textarea.ecv2-input { min-height: 72px; resize: vertical; font: inherit; }
+.ecodv2-send-refund select.ecv2-select { width: 100%; max-width: none !important; box-sizing: border-box; } /* the global 200px cap cut off "Part of the order" */
+.ecodv2-send-refund-one { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--ecv2-g200, #e5e7eb); border-radius: 8px; font-size: 13px; color: var(--ecv2-g700); }
+.ecodv2-send-refund-one .dashicons { color: var(--ec-brand, #2271b1); font-size: 18px; width: 18px; height: 18px; }
 .ecodv2-send-more { display: flex; align-items: center; gap: 12px; width: 100%; margin: 18px 0 0; padding: 12px; border: 1px solid var(--ecv2-g200); border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; transition: border-color .15s ease, background-color .15s ease; }
 .ecodv2-send-more:hover, .ecodv2-send-more:focus-visible { outline: none; border-color: var(--ec-brand, var(--ecv2-primary)); background: var(--ecv2-g50, #f9fafb); }
 .ecodv2-send-more-icon.dashicons { flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ecv2-g100); color: var(--ecv2-g500); font-size: 17px; line-height: 32px; }
@@ -1420,6 +1426,11 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 .ecodv2-details-rows .ecodv2-kv + .ecodv2-kv { border-top: 1px solid var(--ecv2-g100); }
 .ecodv2-pickup { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ecv2-g100); }
 .ecodv2-pickup input, .ecodv2-pickup select { width: 100%; max-width: none; border: 1px solid var(--ecv2-g300); border-radius: 9px; padding: 7px 10px; font-size: 12.5px; box-sizing: border-box; }
+/* 6.0.8: the pickup location row ( every order the customer collects ) and ASAP on a restaurant order. */
+.ecodv2-pickup-location .ecodv2-eyebrow { display: block; }
+.ecodv2-pickup-location-address { font-size: 12px; color: var(--ecv2-g600); }
+.ecodv2-pickup-location-address:empty { display: none; }
+.ecodv2-pickup-asap { align-self: flex-start; background: #fef3c7; color: #92400e; }
 .ecodv2-field-note { margin: 10px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--ecv2-g500); }
 .ecodv2-drawer .ecodv2-codes-form .ecodv2-payment-meta-fields { padding-top: 0; }
 
@@ -1967,3 +1978,32 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 	body.ecodv2-has-shipbar .ecsh-bottom-nav { display: none; }
 	body.ecodv2-has-shipbar #wpbody-content { padding-bottom: 16px; }
 }
+
+/* 6.0.8: a line's product form answers ( wp_easycart_product_forms::print_admin_rows() ): the form and its entry, then label / answer
+   rows as the line's options print them; answers customers don't see carry a Staff only chip. */
+.ecodv2-item-form { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e5e7eb; }
+.ecodv2-item-form-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-bottom: 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; }
+.ecodv2-item-form-entry { font-weight: 600; text-transform: none; letter-spacing: 0; }
+.ecodv2-item-form-staff { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #f3f4f6; color: #4b5563; font-size: 10.5px; font-weight: 600; vertical-align: 1px; }
+
+/* 6.0.8: the Booking card ( wp_easycart_admin_bookings::print_order_card() ): each booking on the order, read only; WP EasyCart PRO adds Move and Cancel. */
+.ecdv2-card.ecodv2-card-bookings .ecdv2-card-title { display:flex; align-items:center; gap:8px; }
+.ecodv2-bookings-mark { display:inline-flex; width:28px; height:28px; align-items:center; justify-content:center; border-radius:8px; background:#ecfdf5; color:#047857; }
+.ecodv2-bookings-list { list-style:none; margin:0; padding:0; }
+.ecodv2-booking { margin:0; padding:12px 0; border-top:1px solid var( --ecv2-g200, #e5e7eb ); }
+.ecodv2-booking:first-child { border-top:0; padding-top:0; }
+.ecodv2-booking:last-child { padding-bottom:0; }
+.ecodv2-booking-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.ecodv2-booking-title { font-size:14px; color:var( --ecv2-g900, #111827 ); }
+.ecodv2-booking-status { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:600; background:var( --ecv2-g100, #f3f4f6 ); color:var( --ecv2-g700, #374151 ); }
+.ecodv2-booking-status.is-booked { background:#dcfce7; color:#166534; }
+.ecodv2-booking-status.is-requested { background:#fef3c7; color:#92400e; }
+.ecodv2-booking-status.is-cancelled, .ecodv2-booking-status.is-no_show { background:#fee2e2; color:#991b1b; }
+.ecodv2-booking-when { margin-top:4px; font-size:14px; font-weight:600; color:var( --ecv2-g800, #1f2937 ); }
+.ecodv2-booking.is-cancelled .ecodv2-booking-when { text-decoration:line-through; color:var( --ecv2-g500, #6b7280 ); }
+.ecodv2-booking-facts, .ecodv2-booking-names { margin-top:2px; font-size:13px; color:var( --ecv2-g600, #4b5563 ); }
+.ecodv2-booking-guests { margin:4px 0 0; padding:0 0 0 18px; font-size:13px; line-height:1.45; color:var( --ecv2-g600, #4b5563 ); } /* 6.0.8 PR 6a: answers and waivers */
+.ecodv2-booking-guests li { margin:2px 0; }
+.ecodv2-booking-waiver { display:inline-block; margin-top:6px; padding:4px 10px; border-radius:6px; background:#fef3c7; color:#92400e; font-size:13px; font-weight:600; }
+.ecodv2-booking-note { margin-top:6px; padding:6px 10px; border-radius:6px; background:var( --ecv2-g50, #f9fafb ); font-size:13px; color:var( --ecv2-g700, #374151 ); }
+.ecodv2-booking-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }

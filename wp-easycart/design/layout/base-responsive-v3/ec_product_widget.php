@@ -3,7 +3,7 @@
 	<div class="ec_product_widget_images">
 		<a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" class="ec_product_image">
 			<?php wp_easycart_offers_template( 'ec_offer_product_badge.php', array( 'badge_product_id' => $product->product_id, 'badge_manufacturer_id' => $product->manufacturer_id, 'badge_price' => $product->price, 'badge_list_price' => (float) $product->list_price ) ); ?>
-			<img src="<?php if( count( $product->images->product_images ) > 0 ) { 
+			<?php ob_start(); if( count( $product->images->product_images ) > 0 ) { 
 				if ( 'image1' == $product->images->product_images[0] ) {
 					echo esc_attr( $product->get_first_image_url( ) );
 				} else if( 'image2' == $product->images->product_images[0] ) {
@@ -64,7 +64,8 @@
 				}
 			} else { 
 				echo esc_attr( $product->get_first_image_url( ) );
-			} ?>" alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" />
+			}
+			$wpec_card_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_attributes( $wpec_card_photo, 'widget', array( 'escaped' => true, 'loading' => 'lazy' ) ); ?> alt="<?php echo esc_attr( strip_tags( $product->title ) ); ?>" class="skip-lazy" />
 		</a>
 	</div>
 

@@ -71,6 +71,9 @@ if ( ! class_exists( 'wp_easycart_checkout_signup' ) ) :
 					return true;
 				}
 			}
+			if ( class_exists( 'wp_easycart_booking_passes' ) && wp_easycart_booking_passes::cart_has_pass( $items ) ) {
+				return true; /* 6.0.8: a class pass's credits belong to an account */
+			}
 			return class_exists( 'wp_easycart_page_access' ) && wp_easycart_page_access::cart_unlocks_page( $items );
 		}
 

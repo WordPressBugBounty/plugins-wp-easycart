@@ -260,6 +260,74 @@
 				"product_details_reviews_for_text":{
 					"title":"Reviews for",
 					"value":"Atsauksmes par"
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"Vietā [location] nav pieejams: [items]."
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"Izņemt tās un saņemt vietā [location]"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"Paturēt manu grozu"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"Atvērts · gatavs aptuveni [minutes] min laikā"
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"Aizņemts · gatavs aptuveni [minutes] min laikā"
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"Pasūtīšana apturēta līdz [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"Pasūtīšana apturēta līdz [time] · pasūtiet uz vēlāku laiku"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"Atvērts · šodien vairs nav brīvu saņemšanas laiku"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"Vietā [location] izpārdots"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"Šodien izpārdots"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"Izpārdots"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"Atveras [when]"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"Slēgts"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"Pasūtīt šeit"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"Šajā vietā pašlaik nevar saņemt pasūtījumus. Izvēlieties citu."
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"Nevienā saņemšanas vietā nav pieejamas visas jūsu groza preces."
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"Pašlaik neviena saņemšanas vieta nav atvērta."
 				}
 			}
 		},
@@ -992,9 +1060,49 @@
 					"title":"Restaurant Closed, Order Now For Later",
 					"value":"Varat pasūtīt jau tagad un saņemt, kad atvērsim."
 				},
+				"restaurant_paused":{
+					"title":"Restaurant Ordering Paused Until ( [time] )",
+					"value":"Pasūtīšana ir apturēta līdz [time]."
+				},
+				"restaurant_paused_later":{
+					"title":"Restaurant Ordering Paused, Order For Later",
+					"value":"Jūs joprojām varat pasūtīt uz vēlāku saņemšanas laiku."
+				},
+				"restaurant_full":{
+					"title":"Restaurant Pickup Times Full For Today",
+					"value":"Šodien vairs nevaram pieņemt pasūtījumus saņemšanai."
+				},
+				"restaurant_slot_full":{
+					"title":"Restaurant Pickup Time Just Filled Up",
+					"value":"Šis saņemšanas laiks tikko kļuva pilns. Lūdzu, izvēlieties citu laiku."
+				},
+				"pickup_time_full":{
+					"title":"Pickup Time Full ( [time] )",
+					"value":"[time] ( pilns )"
+				},
+				"pickup_asap_about":{
+					"title":"Pickup ASAP About ( [time] )",
+					"value":"( ap [time] )"
+				},
 				"restaurant_pickup_opening":{
 					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value":"Tiklīdz atveram ( [when] )"
+				},
+				"pickup_location_at":{
+					"title":"Cart, Pickup At The One Location ( [location] )",
+					"value":"Saņemšana: [location]"
+				},
+				"pickup_ready_about":{
+					"title":"Cart, Restaurant Order Ready About ( [time] )",
+					"value":"Gatavs ap [time]"
+				},
+				"pickup_location_confirm":{
+					"title":"Cart, Confirm The Pickup Location ( [location] )",
+					"value":"Vai saņemsiet: [location]?"
+				},
+				"pickup_location_confirm_yes":{
+					"title":"Cart, Confirm The Pickup Location Button ( [location] )",
+					"value":"Jā, [location]"
 				}
 			}
 		},
@@ -1736,6 +1844,14 @@
 		"ec_errors":{
 			"label":"Store Error Text",
 			"options":{
+				"product_form_unavailable":{
+					"title":"Product Form, Product Cannot Be Ordered",
+					"value":"Šo preci pašlaik nevar pasūtīt."
+				},
+				"add_to_cart_refused":{
+					"title":"Add to Cart, Refused",
+					"value":"Šo preci neizdevās ielikt grozā. Lūdzu, pārbaudiet savu izvēli."
+				},
 				"login_failed":{"title":"Account, User Login Failed","value":"Lietot\u0101jv\u0101rds vai parole ko ievad\u012bji ir nepareizi."},"register_email_error":{"title":"Account Registration Email In Use Error","value":"E-pasta adresei, ko j\u016bs esat ievad\u012bjis, jau  ir konts."},"no_reset_email_found":{"title":"No Email Found Error","value":"J\u016bsu ievad\u012bta E-pasta adrese netika atrasts."},"personal_information_update_error":{"title":"Account, updating personal info error","value":"Rad\u0101s k\u013c\u016bda atjaunin\u0101jot savu personisko inform\u0101ciju."},"password_wrong_current":{"title":"Wrong password entered Error","value":"Ievad\u012bt\u0101 parole neatbilst j\u016bsu konta parolei."},"password_no_match":{"title":"Passwords do not match Error","value":"Jaun\u0101 parole nesakr\u012bt ar atk\u0101rtoti ievad\u012bto."},"password_update_error":{"title":"password update error","value":"Rad\u0101s k\u013c\u016bd, atjaunin\u0101jot savu paroli."},"billing_information_error":{"title":"Account, billing information update error","value":"Rad\u0101s k\u013c\u016bda, atjaunin\u0101jot nor\u0113\u0137inu inform\u0101ciju."},"shipping_information_error":{"title":"Account, shipping information update error","value":"Rad\u0101s k\u013c\u016bda, atjaunin\u0101jot pieg\u0101des inform\u0101ciju."},"email_exists_error":{"title":"Cart, create account on checkout, email exists","value":"\u0160im e-pastam jau ir konts. L\u016bdzu, ieeiet kont\u0101 vai izmantojiet citu e-pasta adresi, lai turpin\u0101tu."},"3dsecure_failed":{"title":"Cart, Optional, Error message when 3D Secure Fails, Gateway Dependent","value":"J\u016bsu maks\u0101jumu nevar\u0113ja pabeigt. M\u0113\u0123iniet v\u0113lreiz!"},"manualbill_failed":{"title":"Cart, Optional, Manual billing failed, Gateway Dependent","value":"J\u016bsu maks\u0101jums netika pabeigts. L\u016bdzu, m\u0113\u0123iniet v\u0113lreiz."},"thirdparty_failed":{"title":"Cart, Optional, Third Party Failed, Gateway Dependent","value":"J\u016bsu maks\u0101jums netika pabeigts. L\u016bdzu, m\u0113\u0123iniet v\u0113lreiz."},
 				"payment_failed":{
 					"title":"Cart, Optional, Credit Card Failed, Gateway Dependent",
@@ -1837,6 +1953,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"\u0160\u012b lejupiel\u0101de nav pieejama. Lejupiel\u0101des k\u013c\u016bst pieejamas, kad pas\u016bt\u012bjums ir apmaks\u0101ts, un beidzas, ja tas tiek atmaks\u0101ts vai atcelts."
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"Izvēlieties, kur saņemsiet savu pasūtījumu."
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"Vietā [location] nav pieejams: [items]. Izvēlieties citu saņemšanas vietu vai izņemiet šīs preces no groza."
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"Vietā [location] pašlaik nevar saņemt pasūtījumus. Izvēlieties citu saņemšanas vietu."
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"Nevienā saņemšanas vietā nav pieejamas visas jūsu groza preces. Izņemiet dažas preces un pēc tam izvēlieties vietu."
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"Vietā [location] izpārdots: [items]. Izņemiet šīs preces no groza vai izvēlieties citu saņemšanas vietu."
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"Izpārdots: [items]. Izņemiet šīs preces no groza, lai noformētu pasūtījumu."
 				}
 			}
 		},
@@ -2223,6 +2363,322 @@
 				"gift_returns_note_no_number":{
 					"title":"Gift Receipt Exchanges Note ( no order number )",
 					"value":"Vēlaties kaut ko apmainīt? Sazinieties ar mums, un mēs palīdzēsim atrast jūsu dāvanu."
+				},
+				"refund_email_subject_full":{
+					"title":"Refund Email: Subject, Full Refund ( [order_id] )",
+					"value":"Jūsu atmaksa par pasūtījumu [order_id]"
+				},
+				"refund_email_subject_partial":{
+					"title":"Refund Email: Subject, Partial Refund ( [order_id] )",
+					"value":"Daļēja atmaksa par pasūtījumu [order_id]"
+				},
+				"refund_email_heading_full":{
+					"title":"Refund Email: Heading, Full Refund",
+					"value":"Mēs esam atmaksājuši jūsu pasūtījumu"
+				},
+				"refund_email_heading_partial":{
+					"title":"Refund Email: Heading, Partial Refund",
+					"value":"Mēs esam atmaksājuši daļu no jūsu pasūtījuma"
+				},
+				"refund_email_intro":{
+					"title":"Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+					"value":"Sveiki, [name]! Šeit ir informācija par jūsu atmaksu par pasūtījumu [order_id]."
+				},
+				"refund_email_intro_no_name":{
+					"title":"Refund Email: First Line Without a Name ( [order_id] )",
+					"value":"Šeit ir informācija par jūsu atmaksu par pasūtījumu [order_id]."
+				},
+				"refund_to_card":{
+					"title":"Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+					"value":"Atmaksāts uz jūsu karti [card]"
+				},
+				"refund_to_payment":{
+					"title":"Refund Email: Back to How They Paid",
+					"value":"Atmaksāts tādā pašā veidā, kā jūs maksājāt"
+				},
+				"refund_to_paypal":{
+					"title":"Refund Email: Back to PayPal",
+					"value":"Atmaksāts uz jūsu PayPal kontu"
+				},
+				"refund_to_giftcard":{
+					"title":"Refund Email: Back on a Gift Card",
+					"value":"Atmaksāts uz jūsu dāvanu karti"
+				},
+				"refund_time_card":{
+					"title":"Refund Email: When a Card Refund Shows",
+					"value":"Parasti tā parādās 5–10 darba dienu laikā atkarībā no jūsu bankas."
+				},
+				"refund_time_paypal":{
+					"title":"Refund Email: When a PayPal Refund Shows",
+					"value":"PayPal to parasti parāda dažu dienu laikā."
+				},
+				"refund_time_giftcard":{
+					"title":"Refund Email: Gift Card Ready",
+					"value":"Jūs to varat atkal izmantot uzreiz."
+				},
+				"refund_items_title":{
+					"title":"Refund Email: What Was Refunded ( heading )",
+					"value":"Kas tika atmaksāts"
+				},
+				"refund_line_items":{
+					"title":"Refund Email: Items ( total row )",
+					"value":"Preces"
+				},
+				"refund_line_shipping":{
+					"title":"Refund Email: Shipping ( total row )",
+					"value":"Piegāde"
+				},
+				"refund_line_tax":{
+					"title":"Refund Email: Tax ( total row )",
+					"value":"Nodokļi"
+				},
+				"refund_line_fees":{
+					"title":"Refund Email: Fees ( total row )",
+					"value":"Maksas"
+				},
+				"refund_total_label":{
+					"title":"Refund Email: Refund Total",
+					"value":"Atmaksa kopā"
+				},
+				"refund_so_far":{
+					"title":"Refund Email: Refunded on the Order So Far ( [amount] )",
+					"value":"Šim pasūtījumam līdz šim atmaksāts: [amount]"
+				},
+				"refund_reason_label":{
+					"title":"Refund Email: Reason",
+					"value":"Iemesls"
+				},
+				"refund_note_title":{
+					"title":"Refund Email: The Store's Note ( heading; [store] the store name )",
+					"value":"Ziņa no [store]"
+				},
+				"refund_returns_days":{
+					"title":"Refund Email: Returns Line, Return Window ( [days] )",
+					"value":"Vēlaties atgriezt vēl kaut ko? Jums ir [days] dienas no piegādes brīža."
+				},
+				"refund_returns_any":{
+					"title":"Refund Email: Returns Line, Any Time",
+					"value":"Vēlaties atgriezt vēl kaut ko? Preces varat nosūtīt atpakaļ jebkurā laikā."
+				},
+				"refund_returns_link":{
+					"title":"Refund Email: Return Policy Link",
+					"value":"Mūsu preču atgriešanas noteikumi"
+				},
+				"refund_view_order":{
+					"title":"Refund Email: View Order Button",
+					"value":"Skatīt pasūtījumu"
+				},
+				"refund_closing":{
+					"title":"Refund Email: Closing Line",
+					"value":"Vai jums ir jautājumi par šo atmaksu? Atbildiet uz šo e-pastu, un mēs palīdzēsim."
+				},
+				"refund_order_title":{
+					"title":"Refund Email: Your Order ( heading above the whole order )",
+					"value":"Jūsu pasūtījums"
+				},
+				"return_email_subject":{
+					"title":"Return Instructions: Subject ( [order_id] )",
+					"value":"Kā atgriezt preces no pasūtījuma [order_id]"
+				},
+				"return_heading":{
+					"title":"Return Instructions: Heading",
+					"value":"Kā atgriezt jūsu preces"
+				},
+				"return_intro":{
+					"title":"Return Instructions: Intro ( [name], [order_id] )",
+					"value":"Sveiki, [name]! Lūk, kā atgriezt mums preces no pasūtījuma [order_id]."
+				},
+				"return_intro_no_name":{
+					"title":"Return Instructions: Intro Without a Name ( [order_id] )",
+					"value":"Lūk, kā atgriezt mums preces no pasūtījuma [order_id]."
+				},
+				"return_by_label":{
+					"title":"Return Instructions: Send It Back By",
+					"value":"Atgriezt līdz"
+				},
+				"return_window_days":{
+					"title":"Return Instructions: Return Window ( [days] )",
+					"value":"[days] dienu laikā pēc piegādes"
+				},
+				"return_window_any":{
+					"title":"Return Instructions: Any Time",
+					"value":"Jebkurā laikā"
+				},
+				"return_items_title":{
+					"title":"Return Instructions: Items to Send Back",
+					"value":"Atgriežamās preces"
+				},
+				"return_how_title":{
+					"title":"Return Instructions: How to Send It Back",
+					"value":"Kā to atgriezt"
+				},
+				"return_how_mail":{
+					"title":"Return Instructions: By Mail",
+					"value":"Rūpīgi iesaiņojiet preces, ielieciet iekšā zīmīti ar pasūtījuma numuru un nosūtiet tās uz zemāk norādīto adresi."
+				},
+				"return_how_store":{
+					"title":"Return Instructions: In Store",
+					"value":"Atnesiet preces un pasūtījuma numuru uz mūsu veikalu."
+				},
+				"return_address_title":{
+					"title":"Return Instructions: Return Address",
+					"value":"Atgriešanas adrese"
+				},
+				"return_fees_free":{
+					"title":"Return Instructions: Free Return Shipping",
+					"value":"Atgriešanas sūtījums ir bez maksas."
+				},
+				"return_fees_customer":{
+					"title":"Return Instructions: Customer Pays Return Shipping",
+					"value":"Atgriešanas sūtījumu apmaksājat jūs."
+				},
+				"return_fees_flat":{
+					"title":"Return Instructions: Return Fee ( [amount] )",
+					"value":"No jūsu atmaksas tiek ieturēta atgriešanas maksa [amount] apmērā."
+				},
+				"return_outcome_title":{
+					"title":"Return Instructions: What You Get Back",
+					"value":"Ko jūs saņemsiet"
+				},
+				"return_outcome_full":{
+					"title":"Return Instructions: Full Refund",
+					"value":"Atmaksu ar to pašu maksājuma veidu, tiklīdz preces būs saņemtas."
+				},
+				"return_outcome_exchange":{
+					"title":"Return Instructions: Exchange",
+					"value":"Apmaiņu pret citu izmēru vai preci."
+				},
+				"return_outcome_credit":{
+					"title":"Return Instructions: Store Credit",
+					"value":"Kredītu iepirkumiem pie mums."
+				},
+				"return_closing":{
+					"title":"Return Instructions: Closing",
+					"value":"Jautājumi par atgriešanu? Atbildiet uz šo e-pastu, un mēs palīdzēsim."
+				},
+				"pickup_ready_subject":{
+					"title":"Ready for Pickup Email: Subject ( [order_id] )",
+					"value":"Jūsu pasūtījums [order_id] ir gatavs saņemšanai"
+				},
+				"pickup_ready_heading":{
+					"title":"Ready for Pickup Email: Heading",
+					"value":"Jūsu pasūtījums ir gatavs"
+				},
+				"pickup_ready_intro":{
+					"title":"Ready for Pickup Email: Intro ( [name], [order_id] )",
+					"value":"Sveiki, [name]! Jūsu pasūtījums [order_id] ir gatavs saņemšanai."
+				},
+				"pickup_ready_intro_no_name":{
+					"title":"Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+					"value":"Jūsu pasūtījums [order_id] ir gatavs saņemšanai."
+				},
+				"pickup_accepted_subject":{
+					"title":"Making Your Order Email: Subject ( [order_id] )",
+					"value":"Mēs gatavojam jūsu pasūtījumu [order_id]"
+				},
+				"pickup_accepted_heading":{
+					"title":"Making Your Order Email: Heading",
+					"value":"Mēs gatavojam jūsu pasūtījumu"
+				},
+				"pickup_accepted_intro":{
+					"title":"Making Your Order Email: Intro ( [name], [order_id] )",
+					"value":"Sveiki, [name]! Mēs esam sākuši gatavot jūsu pasūtījumu [order_id]."
+				},
+				"pickup_accepted_intro_no_name":{
+					"title":"Making Your Order Email: Intro Without a Name ( [order_id] )",
+					"value":"Mēs esam sākuši gatavot jūsu pasūtījumu [order_id]."
+				},
+				"pickup_ready_since_label":{
+					"title":"Ready for Pickup Email: Ready Since",
+					"value":"Gatavs kopš"
+				},
+				"pickup_ready_about_label":{
+					"title":"Making Your Order Email: Ready About",
+					"value":"Gatavs aptuveni"
+				},
+				"pickup_where_title":{
+					"title":"Ready for Pickup Email: Where to Pick It Up",
+					"value":"Saņemšanas vieta"
+				},
+				"pickup_bring_number":{
+					"title":"Ready for Pickup Email: Bring Your Order Number",
+					"value":"Saņemot parādiet šo e-pastu vai nosauciet pasūtījuma numuru."
+				},
+				"pickup_to_pay":{
+					"title":"Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+					"value":"Jāmaksā saņemot: [amount]"
+				},
+				"pickup_items_title":{
+					"title":"Ready for Pickup Email: Your Order ( heading above the items )",
+					"value":"Jūsu pasūtījums"
+				},
+				"pickup_closing":{
+					"title":"Ready for Pickup Email: Closing",
+					"value":"Uz drīzu tikšanos!"
+				},
+				"pickup_here_line":{
+					"title":"I’m Here: When You Arrive",
+					"value":"Kad ieradīsieties, pieskarieties Esmu klāt un pastāstiet, kur atrodaties."
+				},
+				"pickup_here_button":{
+					"title":"I’m Here: Button",
+					"value":"Esmu klāt"
+				},
+				"pickup_here_heading":{
+					"title":"I’m Here: Heading ( [order_id] )",
+					"value":"Pasūtījuma [order_id] saņemšana"
+				},
+				"pickup_here_waiting":{
+					"title":"I’m Here: Order Not Started",
+					"value":"Mēs saņēmām jūsu pasūtījumu un drīz sāksim to gatavot."
+				},
+				"pickup_here_making":{
+					"title":"I’m Here: Order Being Made",
+					"value":"Mēs gatavojam jūsu pasūtījumu."
+				},
+				"pickup_here_ready":{
+					"title":"I’m Here: Order Ready",
+					"value":"Jūsu pasūtījums ir gatavs."
+				},
+				"pickup_here_where":{
+					"title":"I’m Here: Where Are You",
+					"value":"Kur jūs atrodaties?"
+				},
+				"pickup_here_where_hint":{
+					"title":"I’m Here: Where Are You Hint",
+					"value":"Jūsu automašīnas krāsa un marka vai stāvvieta. Varat atstāt tukšu."
+				},
+				"pickup_here_update":{
+					"title":"I’m Here: Update Button",
+					"value":"Atjaunināt atrašanās vietu"
+				},
+				"pickup_here_thanks":{
+					"title":"I’m Here: Thanks",
+					"value":"Paldies, mēs zinām, ka esat klāt. Mēs atnesīsim jums pasūtījumu."
+				},
+				"pickup_here_since":{
+					"title":"I’m Here: Arrived At ( [time] )",
+					"value":"Jūs norādījāt, ka ieradāties plkst. [time]."
+				},
+				"pickup_here_done":{
+					"title":"I’m Here: Picked Up",
+					"value":"Šis pasūtījums ir saņemts. Labu apetīti!"
+				},
+				"pickup_here_closed":{
+					"title":"I’m Here: Can’t Be Picked Up",
+					"value":"Šo pasūtījumu nevar saņemt."
+				},
+				"pickup_here_off":{
+					"title":"I’m Here: Not Offered",
+					"value":"Kad ieradīsieties, nosauciet pasūtījuma numuru pie letes."
+				},
+				"pickup_here_busy":{
+					"title":"I’m Here: Too Many Tries",
+					"value":"Pārāk daudz mēģinājumu. Pagaidiet minūti un mēģiniet vēlreiz."
+				},
+				"pickup_here_link_bad":{
+					"title":"I’m Here: Link Doesn’t Work",
+					"value":"Šī saite nedarbojas. Atveriet saiti pasūtījuma e-pastā vēlreiz."
 				},
 				"pay_loading":{
 					"title":"Pay Page Loading Message",
@@ -3233,6 +3689,1064 @@
 				"bank_details_order":{
 					"title":"Bank Details, Payment Reference Value ( [order_id] = the order number )",
 					"value":"Pas\u016bt\u012bjums [order_id]"
+				}
+			}
+		},
+		"booking":{
+			"label":"Bookings",
+			"options":{
+				"book_button":{
+					"title":"Button: appointments",
+					"value":"Rezervēt"
+				},
+				"reserve_button":{
+					"title":"Button: rentals and stays",
+					"value":"Rezervēt"
+				},
+				"book_place_button":{
+					"title":"Button: classes and events",
+					"value":"Rezervēt vietu"
+				},
+				"tickets_button":{
+					"title":"Button: tickets",
+					"value":"Pirkt biļetes"
+				},
+				"card_from":{
+					"title":"Store card price ( [price] )",
+					"value":"No [price]"
+				},
+				"per_person":{
+					"title":"Price for each person",
+					"value":"/ personai"
+				},
+				"per_night":{
+					"title":"Price for each night",
+					"value":"/ naktī"
+				},
+				"per_hour":{
+					"title":"Price for each hour",
+					"value":"/ stundā"
+				},
+				"per_day":{
+					"title":"Price for each day",
+					"value":"/ dienā"
+				},
+				"per_week":{
+					"title":"Price for each week",
+					"value":"/ nedēļā"
+				},
+				"per_minute":{
+					"title":"Price for each minute",
+					"value":"/ minūtē"
+				},
+				"choose_date":{
+					"title":"Picker: date",
+					"value":"Izvēlieties datumu"
+				},
+				"choose_time":{
+					"title":"Picker: time",
+					"value":"Izvēlieties laiku"
+				},
+				"choose_session":{
+					"title":"Picker: date and time",
+					"value":"Izvēlieties datumu un laiku"
+				},
+				"check_in":{
+					"title":"Picker: check-in",
+					"value":"Ierašanās"
+				},
+				"check_out":{
+					"title":"Picker: check-out",
+					"value":"Izbraukšana"
+				},
+				"who":{
+					"title":"Picker: people",
+					"value":"Kas ieradīsies"
+				},
+				"places":{
+					"title":"Picker: places",
+					"value":"Vietas"
+				},
+				"how_long":{
+					"title":"Picker: length",
+					"value":"Cik ilgi"
+				},
+				"how_many":{
+					"title":"Picker: items",
+					"value":"Cik"
+				},
+				"left":{
+					"title":"Picker: places left ( [count] )",
+					"value":"Atlikuši [count]"
+				},
+				"full":{
+					"title":"Picker: full",
+					"value":"Aizņemts"
+				},
+				"few_left":{
+					"title":"Picker: few left",
+					"value":"Maz vietu"
+				},
+				"closed":{
+					"title":"Picker: closed day",
+					"value":"Slēgts"
+				},
+				"no_times":{
+					"title":"Picker: a day with nothing left",
+					"value":"Šajā dienā nekas nav pieejams. Izvēlieties citu dienu."
+				},
+				"no_sessions":{
+					"title":"Picker: no dates on sale",
+					"value":"Pašlaik nav pieejamu datumu."
+				},
+				"total":{
+					"title":"Picker: total",
+					"value":"Kopā"
+				},
+				"previous_month":{
+					"title":"Picker: previous month",
+					"value":"Iepriekšējais mēnesis"
+				},
+				"next_month":{
+					"title":"Picker: next month",
+					"value":"Nākamais mēnesis"
+				},
+				"loading":{
+					"title":"Picker: loading",
+					"value":"Ielādē…"
+				},
+				"attendee":{
+					"title":"Picker: guest ( [number] )",
+					"value":"Viesis [number]"
+				},
+				"attendee_name":{
+					"title":"Picker: guest name",
+					"value":"Vārds"
+				},
+				"attendee_email":{
+					"title":"Picker: guest email",
+					"value":"E-pasts"
+				},
+				"held_until":{
+					"title":"Cart: hold ( [time] )",
+					"value":"Rezervēts jums līdz [time]"
+				},
+				"hold_ended":{
+					"title":"Cart: hold ended",
+					"value":"Šī laika rezervācija ir beigusies. Noformējiet pasūtījumu, lai to rezervētu, ja tas vēl ir brīvs, vai izvēlieties citu laiku."
+				},
+				"request_note":{
+					"title":"Cart: the store confirms",
+					"value":"Veikals apstiprina šo rezervāciju, pirms tā kļūst galīga."
+				},
+				"booking_choose":{
+					"title":"Error: no time chosen",
+					"value":"Pirms pievienošanas grozam izvēlieties laiku."
+				},
+				"booking_unavailable":{
+					"title":"Error: time no longer available",
+					"value":"Kāds laiks jūsu grozā vairs nav pieejams. Izņemiet to un izvēlieties citu."
+				},
+				"booking_expired":{
+					"title":"Error: time taken during checkout",
+					"value":"Kamēr noformējāt pasūtījumu, kāds cits rezervēja laiku no jūsu groza. Izņemiet to un izvēlieties citu."
+				},
+				"booking_off":{
+					"title":"Error: booking closed",
+					"value":"Tiešsaistes rezervācija pašlaik ir slēgta. Lūdzu, sazinieties ar mums."
+				},
+				"booking_limit":{
+					"title":"Error: too many holds",
+					"value":"Jūs jau turat tik daudz laiku, cik vienlaikus atļauts. Vispirms noformējiet pasūtījumu vai izņemiet kādu."
+				},
+				"your_bookings":{
+					"title":"Order: heading",
+					"value":"Jūsu rezervācijas"
+				},
+				"status_booked":{
+					"title":"Order: booked",
+					"value":"Rezervēts"
+				},
+				"status_requested":{
+					"title":"Order: requested",
+					"value":"Pieprasīts, veikals to apstiprinās"
+				},
+				"status_cancelled":{
+					"title":"Order: cancelled",
+					"value":"Atcelts"
+				},
+				"add_calendar":{
+					"title":"Order: calendar file",
+					"value":"Pievienot kalendāram"
+				},
+				"schedule_empty":{
+					"title":"Schedule: nothing on",
+					"value":"Pašlaik grafikā nekā nav."
+				},
+				"needs_script":{
+					"title":"Picker: JavaScript off",
+					"value":"Lai rezervētu, ieslēdziet pārlūkā JavaScript."
+				},
+				"request_pay_label":{
+					"title":"Checkout: the way to pay when the store confirms bookings itself",
+					"value":"Rezervācijas pieprasījums"
+				},
+				"request_pay_text":{
+					"title":"Checkout: under Request to book",
+					"value":"Mēs apstiprināsim jūsu rezervāciju un pēc tam nosūtīsim e-pastā maksājuma saiti. Šobrīd nekas netiek debetēts."
+				},
+				"request_button":{
+					"title":"Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+					"value":"NOSŪTĪT REZERVĀCIJAS PIEPRASĪJUMU"
+				},
+				"status_approved":{
+					"title":"Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+					"value":"Pieņemts: samaksājiet līdz [time], lai to paturētu"
+				},
+				"status_expired":{
+					"title":"Order page and email: a request that lapsed",
+					"value":"Netika pabeigts laikā"
+				},
+				"email_hello":{
+					"title":"Booking email: greeting ( [name] = the customer's first name )",
+					"value":"Labdien, [name],"
+				},
+				"email_hello_anon":{
+					"title":"Booking email: greeting without a name",
+					"value":"Labdien,"
+				},
+				"email_subject_approved":{
+					"title":"Booking email subject: request accepted, to pay ( [title] = what was booked )",
+					"value":"Jūsu rezervācija ir pieņemta: [title]"
+				},
+				"email_subject_confirmed":{
+					"title":"Booking email subject: request accepted, nothing to pay",
+					"value":"Jūsu rezervācija ir apstiprināta: [title]"
+				},
+				"email_subject_declined":{
+					"title":"Booking email subject: request declined",
+					"value":"Par jūsu rezervācijas pieprasījumu: [title]"
+				},
+				"email_subject_reminder":{
+					"title":"Booking email subject: reminder ( [date] = the day )",
+					"value":"Atgādinājums: [title], [date]"
+				},
+				"email_subject_changed":{
+					"title":"Booking email subject: moved or changed",
+					"value":"Jūsu rezervācija ir mainīta: [title]"
+				},
+				"email_subject_cancelled":{
+					"title":"Booking email subject: cancelled",
+					"value":"Jūsu rezervācija ir atcelta: [title]"
+				},
+				"email_subject_expired":{
+					"title":"Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+					"value":"Jūsu rezervācija netika pabeigta: [title]"
+				},
+				"email_heading_approved":{
+					"title":"Booking email heading: request accepted, to pay",
+					"value":"Jūsu rezervācija ir pieņemta"
+				},
+				"email_heading_confirmed":{
+					"title":"Booking email heading: request accepted, nothing to pay",
+					"value":"Jūsu rezervācija ir apstiprināta"
+				},
+				"email_heading_declined":{
+					"title":"Booking email heading: request declined",
+					"value":"Mēs nevaram pieņemt šo rezervāciju"
+				},
+				"email_heading_reminder":{
+					"title":"Booking email heading: reminder",
+					"value":"Uz drīzu tikšanos"
+				},
+				"email_heading_changed":{
+					"title":"Booking email heading: moved or changed",
+					"value":"Jūsu rezervācija ir mainīta"
+				},
+				"email_heading_cancelled":{
+					"title":"Booking email heading: cancelled",
+					"value":"Jūsu rezervācija ir atcelta"
+				},
+				"email_heading_expired":{
+					"title":"Booking email heading: lapsed",
+					"value":"Šī rezervācija ir zaudējusi spēku"
+				},
+				"email_intro_approved":{
+					"title":"Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+					"value":"Mēs varam pieņemt jūsu rezervāciju. Samaksājiet līdz [time], lai to paturētu; pēc tam laiks tiks atbrīvots."
+				},
+				"email_intro_confirmed":{
+					"title":"Booking email: first line, request accepted, nothing to pay",
+					"value":"Mēs esam apstiprinājuši jūsu rezervāciju."
+				},
+				"email_intro_declined":{
+					"title":"Booking email: first line, request declined, nothing paid",
+					"value":"Atvainojiet, mēs nevaram pieņemt jūsu rezervāciju šim laikam. Nekas netika debetēts."
+				},
+				"email_intro_declined_paid":{
+					"title":"Booking email: first line, request declined, already paid",
+					"value":"Atvainojiet, mēs nevaram pieņemt jūsu rezervāciju šim laikam. Mēs atmaksāsim jūsu samaksāto summu."
+				},
+				"email_intro_reminder":{
+					"title":"Booking email: first line, reminder",
+					"value":"Atgādinām par jūsu rezervāciju."
+				},
+				"email_intro_changed":{
+					"title":"Booking email: first line, moved or changed",
+					"value":"Jūsu rezervācijai ir jauna informācija. Lūk, tā."
+				},
+				"email_intro_cancelled":{
+					"title":"Booking email: first line, cancelled",
+					"value":"Tālāk norādītā rezervācija ir atcelta."
+				},
+				"email_intro_expired_unpaid":{
+					"title":"Booking email: first line, not paid in time ( [time] = the deadline )",
+					"value":"Mēs nesaņēmām maksājumu līdz [time], tāpēc laiks tika atbrīvots."
+				},
+				"email_intro_expired_request":{
+					"title":"Booking email: first line, the store could not confirm the request in time",
+					"value":"Mēs laikā nevarējām apstiprināt jūsu rezervācijas pieprasījumu. Nekas netika debetēts."
+				},
+				"email_label_when":{
+					"title":"Booking email: label for the date and time",
+					"value":"Kad"
+				},
+				"email_label_who":{
+					"title":"Booking email: label for the people booked",
+					"value":"Kas"
+				},
+				"email_label_with":{
+					"title":"Booking email: label for the staff member, room or resource",
+					"value":"Ar"
+				},
+				"email_label_where":{
+					"title":"Booking email: label for the address",
+					"value":"Kur"
+				},
+				"email_label_order":{
+					"title":"Booking email: label for the order number",
+					"value":"Pasūtījums"
+				},
+				"email_label_price":{
+					"title":"Booking email: label for the price",
+					"value":"Cena"
+				},
+				"email_label_was":{
+					"title":"Booking email: label for the time it had before it moved",
+					"value":"Iepriekš"
+				},
+				"email_pay_button":{
+					"title":"Booking email: button to the pay page",
+					"value":"Maksāt tagad"
+				},
+				"email_pay_by":{
+					"title":"Booking email: under the pay button ( [time] = the deadline )",
+					"value":"Samaksājiet līdz [time], lai paturētu šo laiku."
+				},
+				"email_view":{
+					"title":"Booking email: link to the order in the customer's account",
+					"value":"Skatīt rezervāciju"
+				},
+				"email_note_title":{
+					"title":"Booking email: above a note the store wrote ( [store] = the store's name )",
+					"value":"Ziņa no [store]"
+				},
+				"email_refund_note":{
+					"title":"Booking email: cancelled, under the details",
+					"value":"Ja pienākas atmaksa, mēs to jums nosūtīsim."
+				},
+				"email_closing":{
+					"title":"Booking email: last line",
+					"value":"Jautājumi? Atbildiet uz šo e-pastu, un mēs palīdzēsim."
+				},
+				"pay_waiting":{
+					"title":"Pay page: an order whose booking request the store hasn't answered yet",
+					"value":"Mēs apstiprinām jūsu rezervāciju. Tiklīdz tas būs izdarīts, nosūtīsim e-pastā maksājuma saiti."
+				},
+				"with_name":{
+					"title":"Booking card: the staff or resource booked ( [name] )",
+					"value":"ar [name]"
+				},
+				"status_done":{
+					"title":"Booking card: a booking that took place",
+					"value":"Notika"
+				},
+				"status_no_show":{
+					"title":"Booking card: a booking the customer missed",
+					"value":"Neieradāties"
+				},
+				"policy_title":{
+					"title":"Policy: heading",
+					"value":"Izmaiņas un atcelšana"
+				},
+				"policy_until":{
+					"title":"Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+					"value":"Līdz [when]: [what]."
+				},
+				"policy_before":{
+					"title":"Policy: a time before the start ( [time] = '2 days' )",
+					"value":"[time] pirms sākuma"
+				},
+				"policy_start":{
+					"title":"Policy: the start itself ( 'Until it starts' )",
+					"value":"sākumam"
+				},
+				"policy_full":{
+					"title":"Policy: a full refund",
+					"value":"pilna atmaksa"
+				},
+				"policy_part":{
+					"title":"Policy: part of the money back ( [percent] )",
+					"value":"atmaksā [percent]%"
+				},
+				"policy_none":{
+					"title":"Policy: no money back",
+					"value":"bez atmaksas"
+				},
+				"policy_full_credit":{
+					"title":"Policy: the whole amount as store credit",
+					"value":"pilns veikala kredīts"
+				},
+				"policy_part_credit":{
+					"title":"Policy: part as store credit ( [percent] )",
+					"value":"[percent]% kā veikala kredīts"
+				},
+				"policy_hour":{
+					"title":"Policy: one hour",
+					"value":"1 stundu"
+				},
+				"policy_hours":{
+					"title":"Policy: hours ( [count] )",
+					"value":"[count] stundas"
+				},
+				"policy_day":{
+					"title":"Policy: one day",
+					"value":"1 dienu"
+				},
+				"policy_days":{
+					"title":"Policy: days ( [count] )",
+					"value":"[count] dienas"
+				},
+				"policy_week":{
+					"title":"Policy: one week",
+					"value":"1 nedēļu"
+				},
+				"policy_weeks":{
+					"title":"Policy: weeks ( [count] )",
+					"value":"[count] nedēļas"
+				},
+				"policy_later":{
+					"title":"Policy: after the last refund step",
+					"value":"Pēc tam to vairs nevar atcelt tiešsaistē."
+				},
+				"policy_no_cancel":{
+					"title":"Policy: no online cancellation",
+					"value":"To nevar atcelt tiešsaistē."
+				},
+				"policy_move":{
+					"title":"Policy: moving it ( [when] = '12 hours before' )",
+					"value":"Pārcelšana uz citu laiku par to pašu cenu: līdz [when]."
+				},
+				"policy_no_move":{
+					"title":"Policy: no online moves",
+					"value":"To nevar pārcelt tiešsaistē."
+				},
+				"allows_cancel_full":{
+					"title":"Booking card: free cancellation ( [time] )",
+					"value":"Bezmaksas atcelšana līdz [time]"
+				},
+				"allows_cancel_part":{
+					"title":"Booking card: cancel for part of the money ( [time], [percent] )",
+					"value":"Atceliet līdz [time] un saņemiet atpakaļ [percent]%"
+				},
+				"allows_cancel_credit":{
+					"title":"Booking card: cancel for store credit ( [time], [percent] )",
+					"value":"Atceliet līdz [time] un saņemiet [percent]% veikala kredītā"
+				},
+				"allows_cancel_none":{
+					"title":"Booking card: cancel with no money back ( [time] )",
+					"value":"Atceliet līdz [time], bez atmaksas"
+				},
+				"allows_move":{
+					"title":"Booking card: move it ( [time] )",
+					"value":"Pārceliet līdz [time]"
+				},
+				"allows_request":{
+					"title":"Booking card: a request not paid for",
+					"value":"Šo pieprasījumu varat atcelt jebkurā laikā pirms sākuma"
+				},
+				"allows_closed":{
+					"title":"Booking card: nothing can be changed online now",
+					"value":"Izmaiņas tiešsaistē tagad nav iespējamas. Lūdzu, sazinieties ar mums."
+				},
+				"action_move":{
+					"title":"Booking card: button",
+					"value":"Pārcelt"
+				},
+				"action_cancel":{
+					"title":"Booking card: button",
+					"value":"Atcelt rezervāciju"
+				},
+				"action_cancel_request":{
+					"title":"Booking card: button for a request",
+					"value":"Atcelt pieprasījumu"
+				},
+				"action_order":{
+					"title":"Booking card: link to the order",
+					"value":"Skatīt pasūtījumu"
+				},
+				"action_close":{
+					"title":"Booking card: close a panel",
+					"value":"Aizvērt"
+				},
+				"cancel_question":{
+					"title":"Cancel: question",
+					"value":"Atcelt šo rezervāciju?"
+				},
+				"cancel_request_question":{
+					"title":"Cancel: question for a request",
+					"value":"Atcelt šo pieprasījumu?"
+				},
+				"cancel_back":{
+					"title":"Cancel: the money back ( [amount] )",
+					"value":"Jūs saņemsiet atpakaļ [amount] tādā pašā veidā, kā maksājāt."
+				},
+				"cancel_back_credit":{
+					"title":"Cancel: store credit ( [amount] )",
+					"value":"Jūs saņemsiet [amount] veikala kredītā, kods tiks nosūtīts e-pastā."
+				},
+				"cancel_no_refund":{
+					"title":"Cancel: past the refund time",
+					"value":"Atmaksas termiņš ir beidzies, tāpēc nekas netiek atmaksāts."
+				},
+				"cancel_nothing_paid":{
+					"title":"Cancel: nothing was paid",
+					"value":"Nekas nav samaksāts, tāpēc nav ko atmaksāt."
+				},
+				"cancel_yes":{
+					"title":"Cancel: confirm",
+					"value":"Jā, atcelt"
+				},
+				"cancel_keep":{
+					"title":"Cancel: keep it",
+					"value":"Paturēt"
+				},
+				"cancel_done":{
+					"title":"Cancel: done",
+					"value":"Atcelts."
+				},
+				"cancel_done_back":{
+					"title":"Cancel: done, refunded ( [amount] )",
+					"value":"Atcelts. [amount] jau tiek atmaksāti."
+				},
+				"cancel_done_due":{
+					"title":"Cancel: done, the store refunds ( [amount] )",
+					"value":"Atcelts. Mēs atmaksāsim [amount] tādā pašā veidā, kā maksājāt."
+				},
+				"cancel_done_credit":{
+					"title":"Cancel: done, store credit ( [code], [amount] )",
+					"value":"Atcelts. Jūsu veikala kredīta kods ir [code], par [amount]."
+				},
+				"change_failed":{
+					"title":"Booking card: a change that didn’t work",
+					"value":"Neizdevās. Lūdzu, mēģiniet vēlreiz vai sazinieties ar mums."
+				},
+				"move_question":{
+					"title":"Move: heading",
+					"value":"Izvēlieties jaunu laiku"
+				},
+				"move_question_stay":{
+					"title":"Move: heading for a stay",
+					"value":"Izvēlieties jaunu ierašanās datumu"
+				},
+				"move_note":{
+					"title":"Move: what stays the same",
+					"value":"Cena un dalībnieki paliek tie paši."
+				},
+				"move_nights":{
+					"title":"Move: a stay keeps its nights ( [count] )",
+					"value":"Tas pats ilgums: [count] naktis"
+				},
+				"move_yes":{
+					"title":"Move: confirm",
+					"value":"Pārcelt uz šo laiku"
+				},
+				"move_done":{
+					"title":"Move: done ( [when] )",
+					"value":"Pārcelts uz [when]."
+				},
+				"move_price":{
+					"title":"Move: another price",
+					"value":"Šim laikam ir cita cena. Lūdzu, sazinieties ar mums, lai to pārceltu."
+				},
+				"move_taken":{
+					"title":"Move: no longer free",
+					"value":"Šis laiks vairs nav brīvs. Lūdzu, izvēlieties citu."
+				},
+				"move_none":{
+					"title":"Move: a day with nothing open",
+					"value":"Tajā dienā nekas nav brīvs."
+				},
+				"move_next":{
+					"title":"Move: the next open day ( [date] )",
+					"value":"Nākamā brīvā diena: [date]"
+				},
+				"account_title":{
+					"title":"My Account: the Bookings page and menu item",
+					"value":"Rezervācijas"
+				},
+				"account_upcoming":{
+					"title":"My Account: bookings to come",
+					"value":"Gaidāmās"
+				},
+				"account_past":{
+					"title":"My Account: bookings that are over",
+					"value":"Pagājušās"
+				},
+				"account_none":{
+					"title":"My Account: no bookings to come",
+					"value":"Jums nav gaidāmu rezervāciju."
+				},
+				"account_none_past":{
+					"title":"My Account: no past bookings",
+					"value":"Vēl nav pagājušu rezervāciju."
+				},
+				"account_paging":{
+					"title":"My Account: the bookings' page links ( for screen readers )",
+					"value":"Rezervāciju lapas"
+				},
+				"email_intro_cancelled_you":{
+					"title":"Booking email: cancelled by the customer",
+					"value":"Jūsu rezervācija zemāk ir atcelta, kā jūs lūdzāt."
+				},
+				"email_intro_cancelled_session":{
+					"title":"Booking email: the store cancelled the session",
+					"value":"Atvainojiet: mums nācās atcelt zemāk norādīto nodarbību."
+				},
+				"email_refund_back":{
+					"title":"Booking email: refunded ( [amount] )",
+					"value":"[amount] tiek atmaksāti tādā pašā veidā, kā maksājāt."
+				},
+				"email_refund_due":{
+					"title":"Booking email: the store refunds ( [amount] )",
+					"value":"Mēs atmaksāsim [amount] tādā pašā veidā, kā maksājāt."
+				},
+				"email_refund_credit":{
+					"title":"Booking email: store credit ( [amount], [code] )",
+					"value":"Jūsu veikala kredīts: [amount]. Norēķinoties izmantojiet kodu [code]."
+				},
+				"tickets_title":{
+					"title":"Tickets: the heading of an order's tickets ( the email, the tickets page )",
+					"value":"Jūsu biļetes"
+				},
+				"tickets_view":{
+					"title":"Tickets: the link to an order's tickets page",
+					"value":"Skatīt biļetes"
+				},
+				"tickets_pdf":{
+					"title":"Tickets: the link to the tickets as a PDF",
+					"value":"Lejupielādēt PDF formātā"
+				},
+				"ticket_label":{
+					"title":"Tickets: the word before a ticket's code",
+					"value":"Biļete"
+				},
+				"ticket_admits":{
+					"title":"Tickets: a booking's one ticket that lets several people in ( [count] )",
+					"value":"Derīga [count] personām"
+				},
+				"ticket_show":{
+					"title":"Tickets: what to do with a ticket",
+					"value":"Uzrādiet šo kodu pie ieejas – tālrunī vai izdrukātu."
+				},
+				"ticket_checked_in":{
+					"title":"Tickets: a ticket already used ( [time] )",
+					"value":"Reģistrēta plkst. [time]"
+				},
+				"ticket_cancelled":{
+					"title":"Tickets: the ticket of a cancelled booking",
+					"value":"Rezervācija ir atcelta, tāpēc šī biļete vairs nav derīga."
+				},
+				"ticket_not_found":{
+					"title":"Tickets: a ticket address that matches no ticket",
+					"value":"Šo biļeti nevarējām atrast."
+				},
+				"question_required":{
+					"title":"Guest Question Required Mark",
+					"value":"( obligāti )"
+				},
+				"answers_needed":{
+					"title":"Guest Answers Needed",
+					"value":"Lūdzu, atbildiet uz katra viesa jautājumiem."
+				},
+				"waiver_title":{
+					"title":"Waiver Title",
+					"value":"Atbrīvojums no atbildības"
+				},
+				"waiver_sign":{
+					"title":"Waiver Sign With Full Name",
+					"value":"Ierakstiet pilnu vārdu, lai parakstītu"
+				},
+				"waiver_needed":{
+					"title":"Waiver Signature Needed",
+					"value":"Ierakstiet katra viesa pilnu vārdu, lai parakstītu atbrīvojumu no atbildības."
+				},
+				"deposit_line":{
+					"title":"Deposit Line",
+					"value":"Maksājiet [now] tagad un [later] līdz [date]."
+				},
+				"deposit_line_auto":{
+					"title":"Deposit Line With Automatic Charge",
+					"value":"Maksājiet [now] tagad. Atlikusī summa [later] jāsamaksā līdz [date]: ja maksājat ar karti, tā tiks noņemta no šīs kartes tajā dienā."
+				},
+				"deposit_due":{
+					"title":"Deposit Balance Due",
+					"value":"[amount] jāsamaksā līdz [date]."
+				},
+				"deposit_due_auto":{
+					"title":"Deposit Balance Charged Automatically",
+					"value":"[amount] tiks noņemts no Jūsu kartes [date]."
+				},
+				"deposit_order_total":{
+					"title":"Deposit Order Total",
+					"value":"Pasūtījuma kopsumma"
+				},
+				"deposit_due_later":{
+					"title":"Deposit Due Later",
+					"value":"Jāsamaksā vēlāk"
+				},
+				"deposit_due_today":{
+					"title":"Deposit Due Today",
+					"value":"Jāsamaksā šodien"
+				},
+				"deposit_pay_now":{
+					"title":"Deposit Pay Now",
+					"value":"Maksāt tagad"
+				},
+				"damage_note":{
+					"title":"Damage Deposit Note",
+					"value":"Ietver atmaksājamu drošības naudu [amount], kas tiks atgriezta pēc Jūsu rezervācijas."
+				},
+				"damage_label":{
+					"title":"Damage Deposit Label",
+					"value":"Atmaksājama drošības nauda"
+				},
+				"policy_no_show":{
+					"title":"Policy No Show Fee",
+					"value":"Ja neierodaties un neatsakāties, tas izmaksā [fee]."
+				},
+				"policy_late_cancel":{
+					"title":"Policy Late Cancellation Fee",
+					"value":"Vēla atcelšana izmaksā [fee]."
+				},
+				"email_heading_balance":{
+					"title":"Booking Email Heading Balance Due",
+					"value":"Atlikusī summa jāsamaksā"
+				},
+				"email_heading_charge_failed":{
+					"title":"Booking Email Heading Charge Failed",
+					"value":"Nepieciešams maksājums"
+				},
+				"email_heading_fee":{
+					"title":"Booking Email Heading Fee",
+					"value":"Maksa par Jūsu rezervāciju"
+				},
+				"email_heading_returned":{
+					"title":"Booking Email Heading Deposit Returned",
+					"value":"Jūsu drošības nauda"
+				},
+				"email_subject_balance":{
+					"title":"Booking Email Subject Balance Due",
+					"value":"Jāveic maksājums par [title], [date]"
+				},
+				"email_subject_charge_failed":{
+					"title":"Booking Email Subject Charge Failed",
+					"value":"Nepieciešams maksājums par [title], [date]"
+				},
+				"email_subject_fee":{
+					"title":"Booking Email Subject Fee",
+					"value":"Maksa par [title], [date]"
+				},
+				"email_subject_returned":{
+					"title":"Booking Email Subject Deposit Returned",
+					"value":"Jūsu drošības nauda par [title]"
+				},
+				"email_intro_balance":{
+					"title":"Booking Email Intro Balance Due",
+					"value":"Jūsu rezervācijas atlikusī summa [amount] jāsamaksā līdz [date]. Samaksājiet ar tālāk redzamo pogu."
+				},
+				"email_intro_balance_auto":{
+					"title":"Booking Email Intro Balance Charged Automatically",
+					"value":"Jūsu rezervācijas atlikusī summa [amount] tiks noņemta no kartes, ko izmantojāt, [date]. Jums nekas nav jādara. Ja vēlaties vispirms maksāt citādi, izmantojiet tālāk redzamo pogu."
+				},
+				"email_intro_charge_failed":{
+					"title":"Booking Email Intro Charge Failed",
+					"value":"Mēs nevarējām noņemt [amount] no Jūsu kartes. Lūdzu, samaksājiet ar tālāk redzamo pogu, lai saglabātu rezervāciju."
+				},
+				"email_intro_fee_no_show":{
+					"title":"Booking Email Intro No Show",
+					"value":"Mums Jūsu pietrūka Jūsu rezervācijā."
+				},
+				"email_intro_fee_late":{
+					"title":"Booking Email Intro Late Cancellation",
+					"value":"Jūsu rezervācija tika atcelta par vēlu."
+				},
+				"email_fee_charged":{
+					"title":"Booking Email Fee Charged",
+					"value":"Saskaņā ar mūsu politiku no Jūsu kartes tika noņemts [amount]."
+				},
+				"email_fee_pay":{
+					"title":"Booking Email Fee To Pay",
+					"value":"Saskaņā ar mūsu politiku tiek piemērota maksa [amount]. Lūdzu, samaksājiet ar tālāk redzamo pogu."
+				},
+				"email_intro_returned":{
+					"title":"Booking Email Intro Deposit Returned",
+					"value":"Jūsu atmaksājamā drošības nauda [amount] tiek atgriezta Jums."
+				},
+				"email_intro_returned_part":{
+					"title":"Booking Email Intro Deposit Part Returned",
+					"value":"[amount] no Jūsu atmaksājamās drošības naudas tiek atgriezti Jums. Mēs paturējām [kept]."
+				},
+				"email_intro_returned_none":{
+					"title":"Booking Email Intro Deposit Kept",
+					"value":"Mēs paturējām Jūsu atmaksājamo drošības naudu [kept]."
+				},
+				"email_returned_reason":{
+					"title":"Booking Email Deposit Reason",
+					"value":"Iemesls: [reason]"
+				},
+				"email_intro_expired_deposit":{
+					"title":"Booking Email Intro Expired Unpaid Rest",
+					"value":"Jūsu rezervācijas atlikusī summa netika samaksāta līdz [date], tāpēc mēs to atcēlām."
+				},
+				"pass_title":{
+					"title":"Pass Title",
+					"value":"Jūsu abonementi"
+				},
+				"pass_left":{
+					"title":"Pass Left",
+					"value":"Atlikuši [left] no [total]"
+				},
+				"pass_until":{
+					"title":"Pass Until",
+					"value":"Izmantojams līdz [date]"
+				},
+				"pass_no_end":{
+					"title":"Pass No End",
+					"value":"Bez beigu datuma"
+				},
+				"pass_any":{
+					"title":"Pass Any",
+					"value":"Jebkurai rezervācijai"
+				},
+				"pass_for":{
+					"title":"Pass For",
+					"value":"Paredzēts: [products]"
+				},
+				"pass_pending":{
+					"title":"Pass Pending",
+					"value":"Abonementu varēs izmantot, tiklīdz maksājums būs pabeigts."
+				},
+				"pass_use":{
+					"title":"Pass Use",
+					"value":"Izmantot manu abonementu ( atlikuši [left] )"
+				},
+				"pass_line":{
+					"title":"Pass Line",
+					"value":"Apmaksāts ar abonementu"
+				},
+				"pass_paid":{
+					"title":"Pass Paid",
+					"value":"Apmaksāts ar abonementu: [title], izmantotās reizes: [count]"
+				},
+				"member_line":{
+					"title":"Member Line",
+					"value":"Biedra cena"
+				},
+				"member_free":{
+					"title":"Member Free",
+					"value":"Bez maksas ar jūsu [plan] dalību"
+				},
+				"member_paid":{
+					"title":"Member Paid",
+					"value":"Biedra cena ar jūsu [plan] dalību"
+				},
+				"member_limit":{
+					"title":"Member Limit",
+					"value":"Jūsu [plan] dalība ietver [limit] rezervācijas mēnesī. Šī ir par parasto cenu."
+				},
+				"member_sign_in":{
+					"title":"Member Sign In",
+					"value":"[plan] biedri maksā mazāk. Piesakieties, lai izmantotu savu dalību."
+				},
+				"repeat_label":{
+					"title":"Repeat Label",
+					"value":"Atkārtot"
+				},
+				"repeat_once":{
+					"title":"Repeat Once",
+					"value":"Tikai vienreiz"
+				},
+				"repeat_every_week":{
+					"title":"Repeat Every Week",
+					"value":"Katru nedēļu"
+				},
+				"repeat_every_weeks":{
+					"title":"Repeat Every Weeks",
+					"value":"Ik pēc [weeks] nedēļām"
+				},
+				"repeat_times":{
+					"title":"Repeat Times",
+					"value":"Cik reižu"
+				},
+				"repeat_dates":{
+					"title":"Repeat Dates",
+					"value":"[count] rezervācijas: [dates]"
+				},
+				"repeat_position":{
+					"title":"Repeat Position",
+					"value":"[every] · [index] no [count]"
+				},
+				"repeat_taken":{
+					"title":"Repeat Taken",
+					"value":"Nav brīvs: [dates]. Izvēlieties mazāk reižu vai citu laiku."
+				},
+				"cancel_scope_one":{
+					"title":"Cancel Scope One",
+					"value":"Tikai šo"
+				},
+				"cancel_scope_series":{
+					"title":"Cancel Scope Series",
+					"value":"Šo un [count] nākamās"
+				},
+				"resource_any":{
+					"title":"Resource Any",
+					"value":"Jebkurš brīvs"
+				},
+				"resource_group_1":{
+					"title":"Resource Group 1",
+					"value":"Ar"
+				},
+				"resource_group_2":{
+					"title":"Resource Group 2",
+					"value":"Arī ar"
+				},
+				"waitlist_join":{
+					"title":"Waitlist Join",
+					"value":"Pieteikties gaidīšanas sarakstā"
+				},
+				"waitlist_full":{
+					"title":"Waitlist Full",
+					"value":"Pilns · Pieteikties gaidīšanas sarakstā"
+				},
+				"waitlist_for":{
+					"title":"Waitlist For",
+					"value":"Pieteikties gaidīšanas sarakstā: [when]"
+				},
+				"waitlist_email":{
+					"title":"Waitlist Email",
+					"value":"E-pasts"
+				},
+				"waitlist_name":{
+					"title":"Waitlist Name",
+					"value":"Vārds"
+				},
+				"waitlist_next_note":{
+					"title":"Waitlist Next Note",
+					"value":"Ja atbrīvosies vieta, mēs to paturēsim jums un nosūtīsim e-pastā saiti, lai to rezervētu."
+				},
+				"waitlist_all_note":{
+					"title":"Waitlist All Note",
+					"value":"Ja atbrīvosies vieta, nosūtīsim e-pastu visiem gaidītājiem. To saņems tas, kurš pirmais rezervēs."
+				},
+				"waitlist_joined":{
+					"title":"Waitlist Joined",
+					"value":"Jūs esat gaidīšanas sarakstā. Mēs jums rakstīsim, ja atbrīvosies vieta."
+				},
+				"waitlist_already":{
+					"title":"Waitlist Already",
+					"value":"Jūs jau esat gaidīšanas sarakstā uz šo laiku."
+				},
+				"waitlist_bookable":{
+					"title":"Waitlist Bookable",
+					"value":"Šim laikam tagad ir brīvas vietas. Izvēlieties to, lai rezervētu."
+				},
+				"waitlist_closed":{
+					"title":"Waitlist Closed",
+					"value":"Gaidīšanas saraksts uz šo laiku ir slēgts."
+				},
+				"waitlist_left":{
+					"title":"Waitlist Left",
+					"value":"Jūs esat izņemts no gaidīšanas saraksta."
+				},
+				"waitlist_gone":{
+					"title":"Waitlist Gone",
+					"value":"Šis piedāvājums ir beidzies, vai vieta jau ir aizņemta."
+				},
+				"waitlist_email_needed":{
+					"title":"Waitlist Email Needed",
+					"value":"Ievadiet savu e-pastu."
+				},
+				"waitlist_not_now":{
+					"title":"Waitlist Not Now",
+					"value":"Ne tagad"
+				},
+				"email_waitlist_joined_subject":{
+					"title":"Email Waitlist Joined Subject",
+					"value":"Jūs esat gaidīšanas sarakstā: [title]"
+				},
+				"email_waitlist_joined_intro":{
+					"title":"Email Waitlist Joined Intro",
+					"value":"Mēs jums rakstīsim, ja atbrīvosies vieta: [when]."
+				},
+				"email_waitlist_offer_subject":{
+					"title":"Email Waitlist Offer Subject",
+					"value":"Atbrīvojās vieta: [title]"
+				},
+				"email_waitlist_offer_intro":{
+					"title":"Email Waitlist Offer Intro",
+					"value":"Atbrīvojās vieta: [when]. Mēs to paturēsim jums līdz [until]."
+				},
+				"email_waitlist_open_intro":{
+					"title":"Email Waitlist Open Intro",
+					"value":"Atbrīvojās vieta: [when]. To saņems tas, kurš pirmais rezervēs."
+				},
+				"email_waitlist_book":{
+					"title":"Email Waitlist Book",
+					"value":"Rezervēt manu vietu"
+				},
+				"email_waitlist_leave":{
+					"title":"Email Waitlist Leave",
+					"value":"Izstāties no gaidīšanas saraksta"
+				}
+			}
+		},
+		"product_forms":{
+			"label":"Product forms",
+			"options":{
+				"edit_answers":{
+					"title":"Cart line: change a product form's answers",
+					"value":"Rediģēt atbildes"
+				},
+				"update_cart":{
+					"title":"Product page button while answers are changed",
+					"value":"Atjaunināt grozu"
+				},
+				"editing_notice":{
+					"title":"Product page note while answers are changed",
+					"value":"Jūs maināt savas atbildes šai precei grozā. Tās izvēles un daudzums paliek nemainīgi."
+				},
+				"back_to_cart":{
+					"title":"Link back to the cart",
+					"value":"Atpakaļ uz grozu"
+				},
+				"line_gone":{
+					"title":"The cart line being changed was removed",
+					"value":"Šīs preces vairs nav jūsu grozā."
+				},
+				"answers_updated":{
+					"title":"Cart note after the answers changed",
+					"value":"Jūsu atbildes ir atjauninātas."
 				}
 			}
 		}

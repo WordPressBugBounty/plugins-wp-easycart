@@ -718,6 +718,7 @@
 		<div class="ec_cart_bottom_nav_right ec_cart_button_column">
 			<input type="submit" value="<?php echo wp_easycart_language( )->get_text( 'cart_payment_information', 'cart_payment_information_submit_order_button' )?>" class="ec_cart_button" id="ec_cart_submit_order" onclick="return ec_validate_submit_order( );" />
 			<input type="submit" value="<?php echo esc_attr( strtoupper( wp_easycart_language( )->get_text( 'cart', 'cart_please_wait' ) ) ); ?>" class="ec_cart_button_working" id="ec_cart_submit_order_working" onclick="return false;" />
+			<?php if ( class_exists( 'wp_easycart_locations' ) && method_exists( 'wp_easycart_locations', 'print_cart_line' ) ) { wp_easycart_locations::print_cart_line( $cartpage->cart, 'order' ); } /* 6.0.8: where the order is collected, at the order button */ ?>
 		</div>
 	</div>
 

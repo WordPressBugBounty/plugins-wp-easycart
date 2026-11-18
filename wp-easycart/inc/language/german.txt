@@ -980,6 +980,74 @@
 				"product_unavailable_all_locations":{
 					"title":"Unavailable at all locations",
 					"value":"Dieses Produkt ist derzeit an allen Standorten nicht verfügbar."
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"[location] hat [items] nicht."
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"Entfernen und bei [location] abholen"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"Warenkorb behalten"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"Geöffnet · fertig in etwa [minutes] Min."
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"Viel los · fertig in etwa [minutes] Min."
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"Bestellungen pausiert bis [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"Bestellungen pausiert bis [time] · für später bestellen"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"Geöffnet · heute keine Abholzeiten mehr frei"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"Ausverkauft in [location]"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"Heute ausverkauft"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"Ausverkauft"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"Öffnet [when]"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"Geschlossen"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"Hier bestellen"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"An diesem Standort ist derzeit keine Abholung möglich. Wählen Sie einen anderen."
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"Kein Abholort hat alle Artikel in Ihrem Warenkorb."
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"Derzeit sind keine Abholorte geöffnet."
 				}
             }
         },
@@ -2997,9 +3065,49 @@
 					"title": "Restaurant Closed, Order Now For Later",
 					"value": "Sie können jetzt bestellen und bei Öffnung abholen."
 				},
+				"restaurant_paused": {
+					"title": "Restaurant Ordering Paused Until ( [time] )",
+					"value": "Bestellungen sind bis [time] pausiert."
+				},
+				"restaurant_paused_later": {
+					"title": "Restaurant Ordering Paused, Order For Later",
+					"value": "Sie können weiterhin für eine spätere Abholzeit bestellen."
+				},
+				"restaurant_full": {
+					"title": "Restaurant Pickup Times Full For Today",
+					"value": "Wir können heute keine weiteren Abholbestellungen annehmen."
+				},
+				"restaurant_slot_full": {
+					"title": "Restaurant Pickup Time Just Filled Up",
+					"value": "Diese Abholzeit ist gerade ausgebucht. Bitte wählen Sie eine andere Zeit."
+				},
+				"pickup_time_full": {
+					"title": "Pickup Time Full ( [time] )",
+					"value": "[time] ( ausgebucht )"
+				},
+				"pickup_asap_about": {
+					"title": "Pickup ASAP About ( [time] )",
+					"value": "( gegen [time] )"
+				},
 				"restaurant_pickup_opening": {
 					"title": "Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value": "Sobald wir öffnen ( [when] )"
+				},
+				"pickup_location_at": {
+					"title": "Cart, Pickup At The One Location ( [location] )",
+					"value": "Abholung bei [location]"
+				},
+				"pickup_ready_about": {
+					"title": "Cart, Restaurant Order Ready About ( [time] )",
+					"value": "Fertig gegen [time]"
+				},
+				"pickup_location_confirm": {
+					"title": "Cart, Confirm The Pickup Location ( [location] )",
+					"value": "Holen Sie in [location] ab?"
+				},
+				"pickup_location_confirm_yes": {
+					"title": "Cart, Confirm The Pickup Location Button ( [location] )",
+					"value": "Ja, [location]"
 				}
             }
         },
@@ -5141,6 +5249,14 @@
         "ec_errors": {
             "label": "Store Error Text",
             "options": {
+                "product_form_unavailable": {
+                    "title": "Product Form, Product Cannot Be Ordered",
+                    "value": "Dieses Produkt kann im Moment nicht bestellt werden."
+                },
+                "add_to_cart_refused": {
+                    "title": "Add to Cart, Refused",
+                    "value": "Dieses Produkt konnte nicht in Ihren Warenkorb gelegt werden. Bitte prüfen Sie Ihre Auswahl."
+                },
                 "login_failed": {
                     "title": "Benutzerkonto, Benutzer Login fehlgeschlagen",
                     "value": "Der eingegebene Benutzername oder das Kennwort ist falsch."
@@ -5360,6 +5476,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"Dieser Download ist nicht verf\u00fcgbar. Downloads werden freigegeben, sobald eine Bestellung bezahlt ist, und enden, wenn sie erstattet oder storniert wird."
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"Wählen Sie, wo Sie Ihre Bestellung abholen möchten."
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"[location] hat [items] nicht. Wählen Sie einen anderen Abholort oder entfernen Sie diese Artikel aus Ihrem Warenkorb."
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"Bei [location] ist derzeit keine Abholung möglich. Wählen Sie einen anderen Abholort."
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"Kein Abholort hat alle Artikel in Ihrem Warenkorb. Entfernen Sie einige Artikel und wählen Sie dann einen Abholort."
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"Ausverkauft in [location]: [items]. Entfernen Sie diese Artikel aus Ihrem Warenkorb oder wählen Sie einen anderen Abholort."
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"Ausverkauft: [items]. Entfernen Sie diese Artikel aus Ihrem Warenkorb, um Ihre Bestellung aufzugeben."
 				}
             }
         },
@@ -5927,6 +6067,322 @@
                 "gift_returns_note_no_number": {
                     "title": "Gift Receipt Exchanges Note ( no order number )",
                     "value": "Möchten Sie etwas umtauschen? Kontaktieren Sie uns, wir helfen Ihnen, Ihr Geschenk zu finden."
+                },
+                "refund_email_subject_full": {
+                    "title": "Refund Email: Subject, Full Refund ( [order_id] )",
+                    "value": "Ihre Erstattung zur Bestellung [order_id]"
+                },
+                "refund_email_subject_partial": {
+                    "title": "Refund Email: Subject, Partial Refund ( [order_id] )",
+                    "value": "Eine Teilerstattung zur Bestellung [order_id]"
+                },
+                "refund_email_heading_full": {
+                    "title": "Refund Email: Heading, Full Refund",
+                    "value": "Wir haben Ihre Bestellung erstattet"
+                },
+                "refund_email_heading_partial": {
+                    "title": "Refund Email: Heading, Partial Refund",
+                    "value": "Wir haben einen Teil Ihrer Bestellung erstattet"
+                },
+                "refund_email_intro": {
+                    "title": "Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+                    "value": "Hallo [name], hier sind die Details Ihrer Erstattung zur Bestellung [order_id]."
+                },
+                "refund_email_intro_no_name": {
+                    "title": "Refund Email: First Line Without a Name ( [order_id] )",
+                    "value": "Hier sind die Details Ihrer Erstattung zur Bestellung [order_id]."
+                },
+                "refund_to_card": {
+                    "title": "Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+                    "value": "Zurück auf Ihre Karte [card]"
+                },
+                "refund_to_payment": {
+                    "title": "Refund Email: Back to How They Paid",
+                    "value": "Zurück auf die Zahlungsart, mit der Sie bezahlt haben"
+                },
+                "refund_to_paypal": {
+                    "title": "Refund Email: Back to PayPal",
+                    "value": "Zurück auf Ihr PayPal-Konto"
+                },
+                "refund_to_giftcard": {
+                    "title": "Refund Email: Back on a Gift Card",
+                    "value": "Zurück auf Ihre Geschenkkarte"
+                },
+                "refund_time_card": {
+                    "title": "Refund Email: When a Card Refund Shows",
+                    "value": "Die Gutschrift erscheint in der Regel innerhalb von 5–10 Werktagen, abhängig von Ihrer Bank."
+                },
+                "refund_time_paypal": {
+                    "title": "Refund Email: When a PayPal Refund Shows",
+                    "value": "PayPal zeigt die Gutschrift meist innerhalb weniger Tage an."
+                },
+                "refund_time_giftcard": {
+                    "title": "Refund Email: Gift Card Ready",
+                    "value": "Sie können sie sofort wieder verwenden."
+                },
+                "refund_items_title": {
+                    "title": "Refund Email: What Was Refunded ( heading )",
+                    "value": "Was erstattet wurde"
+                },
+                "refund_line_items": {
+                    "title": "Refund Email: Items ( total row )",
+                    "value": "Artikel"
+                },
+                "refund_line_shipping": {
+                    "title": "Refund Email: Shipping ( total row )",
+                    "value": "Versand"
+                },
+                "refund_line_tax": {
+                    "title": "Refund Email: Tax ( total row )",
+                    "value": "Steuer"
+                },
+                "refund_line_fees": {
+                    "title": "Refund Email: Fees ( total row )",
+                    "value": "Gebühren"
+                },
+                "refund_total_label": {
+                    "title": "Refund Email: Refund Total",
+                    "value": "Erstattungsbetrag"
+                },
+                "refund_so_far": {
+                    "title": "Refund Email: Refunded on the Order So Far ( [amount] )",
+                    "value": "Bisher für diese Bestellung erstattet: [amount]"
+                },
+                "refund_reason_label": {
+                    "title": "Refund Email: Reason",
+                    "value": "Grund"
+                },
+                "refund_note_title": {
+                    "title": "Refund Email: The Store's Note ( heading; [store] the store name )",
+                    "value": "Eine Nachricht von [store]"
+                },
+                "refund_returns_days": {
+                    "title": "Refund Email: Returns Line, Return Window ( [days] )",
+                    "value": "Möchten Sie noch etwas zurücksenden? Dafür haben Sie [days] Tage ab Lieferung Zeit."
+                },
+                "refund_returns_any": {
+                    "title": "Refund Email: Returns Line, Any Time",
+                    "value": "Möchten Sie noch etwas zurücksenden? Sie können Artikel jederzeit zurückschicken."
+                },
+                "refund_returns_link": {
+                    "title": "Refund Email: Return Policy Link",
+                    "value": "Unsere Rückgabebedingungen"
+                },
+                "refund_view_order": {
+                    "title": "Refund Email: View Order Button",
+                    "value": "Bestellung ansehen"
+                },
+                "refund_closing": {
+                    "title": "Refund Email: Closing Line",
+                    "value": "Fragen zu dieser Erstattung? Antworten Sie einfach auf diese E-Mail, wir helfen Ihnen gern."
+                },
+                "refund_order_title": {
+                    "title": "Refund Email: Your Order ( heading above the whole order )",
+                    "value": "Ihre Bestellung"
+                },
+                "return_email_subject": {
+                    "title": "Return Instructions: Subject ( [order_id] )",
+                    "value": "So senden Sie Artikel aus Bestellung [order_id] zurück"
+                },
+                "return_heading": {
+                    "title": "Return Instructions: Heading",
+                    "value": "So senden Sie Ihre Artikel zurück"
+                },
+                "return_intro": {
+                    "title": "Return Instructions: Intro ( [name], [order_id] )",
+                    "value": "Hallo [name], so senden Sie uns Artikel aus Bestellung [order_id] zurück."
+                },
+                "return_intro_no_name": {
+                    "title": "Return Instructions: Intro Without a Name ( [order_id] )",
+                    "value": "So senden Sie uns Artikel aus Bestellung [order_id] zurück."
+                },
+                "return_by_label": {
+                    "title": "Return Instructions: Send It Back By",
+                    "value": "Zurücksenden bis"
+                },
+                "return_window_days": {
+                    "title": "Return Instructions: Return Window ( [days] )",
+                    "value": "Innerhalb von [days] Tagen nach der Lieferung"
+                },
+                "return_window_any": {
+                    "title": "Return Instructions: Any Time",
+                    "value": "Jederzeit"
+                },
+                "return_items_title": {
+                    "title": "Return Instructions: Items to Send Back",
+                    "value": "Zurückzusendende Artikel"
+                },
+                "return_how_title": {
+                    "title": "Return Instructions: How to Send It Back",
+                    "value": "So senden Sie es zurück"
+                },
+                "return_how_mail": {
+                    "title": "Return Instructions: By Mail",
+                    "value": "Verpacken Sie die Artikel sicher, legen Sie einen Zettel mit Ihrer Bestellnummer bei und senden Sie sie an die Adresse unten."
+                },
+                "return_how_store": {
+                    "title": "Return Instructions: In Store",
+                    "value": "Bringen Sie die Artikel und Ihre Bestellnummer in unser Geschäft."
+                },
+                "return_address_title": {
+                    "title": "Return Instructions: Return Address",
+                    "value": "Rücksendeadresse"
+                },
+                "return_fees_free": {
+                    "title": "Return Instructions: Free Return Shipping",
+                    "value": "Die Rücksendung ist kostenlos."
+                },
+                "return_fees_customer": {
+                    "title": "Return Instructions: Customer Pays Return Shipping",
+                    "value": "Die Kosten der Rücksendung tragen Sie."
+                },
+                "return_fees_flat": {
+                    "title": "Return Instructions: Return Fee ( [amount] )",
+                    "value": "Eine Rücksendegebühr von [amount] wird von Ihrer Erstattung abgezogen."
+                },
+                "return_outcome_title": {
+                    "title": "Return Instructions: What You Get Back",
+                    "value": "Was Sie zurückbekommen"
+                },
+                "return_outcome_full": {
+                    "title": "Return Instructions: Full Refund",
+                    "value": "Eine Erstattung auf Ihre Zahlungsart, sobald die Artikel bei uns eingetroffen sind."
+                },
+                "return_outcome_exchange": {
+                    "title": "Return Instructions: Exchange",
+                    "value": "Einen Umtausch gegen eine andere Größe oder einen anderen Artikel."
+                },
+                "return_outcome_credit": {
+                    "title": "Return Instructions: Store Credit",
+                    "value": "Ein Guthaben für Ihren nächsten Einkauf bei uns."
+                },
+                "return_closing": {
+                    "title": "Return Instructions: Closing",
+                    "value": "Fragen zu Ihrer Rücksendung? Antworten Sie auf diese E-Mail, wir helfen Ihnen gern."
+                },
+                "pickup_ready_subject": {
+                    "title": "Ready for Pickup Email: Subject ( [order_id] )",
+                    "value": "Ihre Bestellung [order_id] ist abholbereit"
+                },
+                "pickup_ready_heading": {
+                    "title": "Ready for Pickup Email: Heading",
+                    "value": "Ihre Bestellung ist fertig"
+                },
+                "pickup_ready_intro": {
+                    "title": "Ready for Pickup Email: Intro ( [name], [order_id] )",
+                    "value": "Hallo [name], Ihre Bestellung [order_id] ist abholbereit."
+                },
+                "pickup_ready_intro_no_name": {
+                    "title": "Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+                    "value": "Ihre Bestellung [order_id] ist abholbereit."
+                },
+                "pickup_accepted_subject": {
+                    "title": "Making Your Order Email: Subject ( [order_id] )",
+                    "value": "Wir bereiten Ihre Bestellung [order_id] zu"
+                },
+                "pickup_accepted_heading": {
+                    "title": "Making Your Order Email: Heading",
+                    "value": "Wir bereiten Ihre Bestellung zu"
+                },
+                "pickup_accepted_intro": {
+                    "title": "Making Your Order Email: Intro ( [name], [order_id] )",
+                    "value": "Hallo [name], wir haben mit Ihrer Bestellung [order_id] begonnen."
+                },
+                "pickup_accepted_intro_no_name": {
+                    "title": "Making Your Order Email: Intro Without a Name ( [order_id] )",
+                    "value": "Wir haben mit Ihrer Bestellung [order_id] begonnen."
+                },
+                "pickup_ready_since_label": {
+                    "title": "Ready for Pickup Email: Ready Since",
+                    "value": "Fertig seit"
+                },
+                "pickup_ready_about_label": {
+                    "title": "Making Your Order Email: Ready About",
+                    "value": "Fertig gegen"
+                },
+                "pickup_where_title": {
+                    "title": "Ready for Pickup Email: Where to Pick It Up",
+                    "value": "Abholort"
+                },
+                "pickup_bring_number": {
+                    "title": "Ready for Pickup Email: Bring Your Order Number",
+                    "value": "Zeigen Sie bei der Abholung diese E-Mail oder nennen Sie Ihre Bestellnummer."
+                },
+                "pickup_to_pay": {
+                    "title": "Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+                    "value": "Bei Abholung zu zahlen: [amount]"
+                },
+                "pickup_items_title": {
+                    "title": "Ready for Pickup Email: Your Order ( heading above the items )",
+                    "value": "Ihre Bestellung"
+                },
+                "pickup_closing": {
+                    "title": "Ready for Pickup Email: Closing",
+                    "value": "Bis gleich!"
+                },
+                "pickup_here_line": {
+                    "title": "I’m Here: When You Arrive",
+                    "value": "Tippen Sie bei Ihrer Ankunft auf Ich bin da und sagen Sie uns, wo Sie sind."
+                },
+                "pickup_here_button": {
+                    "title": "I’m Here: Button",
+                    "value": "Ich bin da"
+                },
+                "pickup_here_heading": {
+                    "title": "I’m Here: Heading ( [order_id] )",
+                    "value": "Abholung der Bestellung [order_id]"
+                },
+                "pickup_here_waiting": {
+                    "title": "I’m Here: Order Not Started",
+                    "value": "Wir haben Ihre Bestellung erhalten und beginnen bald damit."
+                },
+                "pickup_here_making": {
+                    "title": "I’m Here: Order Being Made",
+                    "value": "Wir bereiten Ihre Bestellung zu."
+                },
+                "pickup_here_ready": {
+                    "title": "I’m Here: Order Ready",
+                    "value": "Ihre Bestellung ist fertig."
+                },
+                "pickup_here_where": {
+                    "title": "I’m Here: Where Are You",
+                    "value": "Wo sind Sie?"
+                },
+                "pickup_here_where_hint": {
+                    "title": "I’m Here: Where Are You Hint",
+                    "value": "Farbe und Marke Ihres Autos oder Ihr Parkplatz. Sie können das Feld leer lassen."
+                },
+                "pickup_here_update": {
+                    "title": "I’m Here: Update Button",
+                    "value": "Standort aktualisieren"
+                },
+                "pickup_here_thanks": {
+                    "title": "I’m Here: Thanks",
+                    "value": "Danke, wir wissen, dass Sie da sind. Wir bringen Ihnen Ihre Bestellung."
+                },
+                "pickup_here_since": {
+                    "title": "I’m Here: Arrived At ( [time] )",
+                    "value": "Sie haben uns mitgeteilt, dass Sie um [time] angekommen sind."
+                },
+                "pickup_here_done": {
+                    "title": "I’m Here: Picked Up",
+                    "value": "Diese Bestellung wurde abgeholt. Guten Appetit!"
+                },
+                "pickup_here_closed": {
+                    "title": "I’m Here: Can’t Be Picked Up",
+                    "value": "Diese Bestellung kann nicht abgeholt werden."
+                },
+                "pickup_here_off": {
+                    "title": "I’m Here: Not Offered",
+                    "value": "Nennen Sie bei Ihrer Ankunft am Tresen Ihre Bestellnummer."
+                },
+                "pickup_here_busy": {
+                    "title": "I’m Here: Too Many Tries",
+                    "value": "Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es dann erneut."
+                },
+                "pickup_here_link_bad": {
+                    "title": "I’m Here: Link Doesn’t Work",
+                    "value": "Dieser Link funktioniert nicht. Öffnen Sie den Link in Ihrer Bestell-E-Mail erneut."
                 },
                 "pay_loading": {
                     "title": "Pay Page Loading Message",
@@ -6904,6 +7360,1064 @@
                 "bank_details_order": {
                     "title": "Bank Details, Payment Reference Value ( [order_id] = the order number )",
                     "value": "Bestellung [order_id]"
+                }
+            }
+        },
+        "booking": {
+            "label": "Bookings",
+            "options": {
+                "book_button": {
+                    "title": "Button: appointments",
+                    "value": "Buchen"
+                },
+                "reserve_button": {
+                    "title": "Button: rentals and stays",
+                    "value": "Reservieren"
+                },
+                "book_place_button": {
+                    "title": "Button: classes and events",
+                    "value": "Platz buchen"
+                },
+                "tickets_button": {
+                    "title": "Button: tickets",
+                    "value": "Tickets kaufen"
+                },
+                "card_from": {
+                    "title": "Store card price ( [price] )",
+                    "value": "Ab [price]"
+                },
+                "per_person": {
+                    "title": "Price for each person",
+                    "value": "/ Person"
+                },
+                "per_night": {
+                    "title": "Price for each night",
+                    "value": "/ Nacht"
+                },
+                "per_hour": {
+                    "title": "Price for each hour",
+                    "value": "/ Stunde"
+                },
+                "per_day": {
+                    "title": "Price for each day",
+                    "value": "/ Tag"
+                },
+                "per_week": {
+                    "title": "Price for each week",
+                    "value": "/ Woche"
+                },
+                "per_minute": {
+                    "title": "Price for each minute",
+                    "value": "/ Minute"
+                },
+                "choose_date": {
+                    "title": "Picker: date",
+                    "value": "Wählen Sie ein Datum"
+                },
+                "choose_time": {
+                    "title": "Picker: time",
+                    "value": "Wählen Sie eine Uhrzeit"
+                },
+                "choose_session": {
+                    "title": "Picker: date and time",
+                    "value": "Wählen Sie Datum und Uhrzeit"
+                },
+                "check_in": {
+                    "title": "Picker: check-in",
+                    "value": "Anreise"
+                },
+                "check_out": {
+                    "title": "Picker: check-out",
+                    "value": "Abreise"
+                },
+                "who": {
+                    "title": "Picker: people",
+                    "value": "Wer kommt"
+                },
+                "places": {
+                    "title": "Picker: places",
+                    "value": "Plätze"
+                },
+                "how_long": {
+                    "title": "Picker: length",
+                    "value": "Wie lange"
+                },
+                "how_many": {
+                    "title": "Picker: items",
+                    "value": "Wie viele"
+                },
+                "left": {
+                    "title": "Picker: places left ( [count] )",
+                    "value": "Noch [count]"
+                },
+                "full": {
+                    "title": "Picker: full",
+                    "value": "Ausgebucht"
+                },
+                "few_left": {
+                    "title": "Picker: few left",
+                    "value": "Fast ausgebucht"
+                },
+                "closed": {
+                    "title": "Picker: closed day",
+                    "value": "Geschlossen"
+                },
+                "no_times": {
+                    "title": "Picker: a day with nothing left",
+                    "value": "An diesem Tag ist nichts mehr frei. Wählen Sie einen anderen Tag."
+                },
+                "no_sessions": {
+                    "title": "Picker: no dates on sale",
+                    "value": "Derzeit sind keine Termine buchbar."
+                },
+                "total": {
+                    "title": "Picker: total",
+                    "value": "Gesamt"
+                },
+                "previous_month": {
+                    "title": "Picker: previous month",
+                    "value": "Vorheriger Monat"
+                },
+                "next_month": {
+                    "title": "Picker: next month",
+                    "value": "Nächster Monat"
+                },
+                "loading": {
+                    "title": "Picker: loading",
+                    "value": "Wird geladen…"
+                },
+                "attendee": {
+                    "title": "Picker: guest ( [number] )",
+                    "value": "Gast [number]"
+                },
+                "attendee_name": {
+                    "title": "Picker: guest name",
+                    "value": "Name"
+                },
+                "attendee_email": {
+                    "title": "Picker: guest email",
+                    "value": "E-Mail"
+                },
+                "held_until": {
+                    "title": "Cart: hold ( [time] )",
+                    "value": "Für Sie reserviert bis [time]"
+                },
+                "hold_ended": {
+                    "title": "Cart: hold ended",
+                    "value": "Ihre Reservierung dieser Zeit ist abgelaufen. Gehen Sie zur Kasse, um sie zu buchen, falls sie noch frei ist, oder wählen Sie eine andere Zeit."
+                },
+                "request_note": {
+                    "title": "Cart: the store confirms",
+                    "value": "Der Shop bestätigt diese Buchung, bevor sie verbindlich ist."
+                },
+                "booking_choose": {
+                    "title": "Error: no time chosen",
+                    "value": "Wählen Sie eine Zeit, bevor Sie dies in den Warenkorb legen."
+                },
+                "booking_unavailable": {
+                    "title": "Error: time no longer available",
+                    "value": "Eine Zeit in Ihrem Warenkorb ist nicht mehr verfügbar. Entfernen Sie sie und wählen Sie eine andere."
+                },
+                "booking_expired": {
+                    "title": "Error: time taken during checkout",
+                    "value": "Eine Zeit in Ihrem Warenkorb wurde von jemand anderem gebucht, während Sie zur Kasse gingen. Entfernen Sie sie und wählen Sie eine andere."
+                },
+                "booking_off": {
+                    "title": "Error: booking closed",
+                    "value": "Online-Buchungen sind derzeit nicht möglich. Bitte kontaktieren Sie uns."
+                },
+                "booking_limit": {
+                    "title": "Error: too many holds",
+                    "value": "Sie halten bereits so viele Zeiten wie gleichzeitig möglich. Gehen Sie zur Kasse oder entfernen Sie zuerst eine."
+                },
+                "your_bookings": {
+                    "title": "Order: heading",
+                    "value": "Ihre Buchungen"
+                },
+                "status_booked": {
+                    "title": "Order: booked",
+                    "value": "Gebucht"
+                },
+                "status_requested": {
+                    "title": "Order: requested",
+                    "value": "Angefragt, der Shop bestätigt sie"
+                },
+                "status_cancelled": {
+                    "title": "Order: cancelled",
+                    "value": "Storniert"
+                },
+                "add_calendar": {
+                    "title": "Order: calendar file",
+                    "value": "Zum Kalender hinzufügen"
+                },
+                "schedule_empty": {
+                    "title": "Schedule: nothing on",
+                    "value": "Derzeit steht nichts auf dem Plan."
+                },
+                "needs_script": {
+                    "title": "Picker: JavaScript off",
+                    "value": "Aktivieren Sie JavaScript in Ihrem Browser, um zu buchen."
+                },
+                "request_pay_label": {
+                    "title": "Checkout: the way to pay when the store confirms bookings itself",
+                    "value": "Buchung anfragen"
+                },
+                "request_pay_text": {
+                    "title": "Checkout: under Request to book",
+                    "value": "Wir bestätigen Ihre Buchung und senden Ihnen dann per E-Mail einen Zahlungslink. Jetzt wird nichts abgebucht."
+                },
+                "request_button": {
+                    "title": "Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+                    "value": "BUCHUNGSANFRAGE SENDEN"
+                },
+                "status_approved": {
+                    "title": "Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+                    "value": "Angenommen: Bezahlen Sie bis [time], um sie zu behalten"
+                },
+                "status_expired": {
+                    "title": "Order page and email: a request that lapsed",
+                    "value": "Nicht rechtzeitig abgeschlossen"
+                },
+                "email_hello": {
+                    "title": "Booking email: greeting ( [name] = the customer's first name )",
+                    "value": "Hallo [name],"
+                },
+                "email_hello_anon": {
+                    "title": "Booking email: greeting without a name",
+                    "value": "Guten Tag,"
+                },
+                "email_subject_approved": {
+                    "title": "Booking email subject: request accepted, to pay ( [title] = what was booked )",
+                    "value": "Ihre Buchung wurde angenommen: [title]"
+                },
+                "email_subject_confirmed": {
+                    "title": "Booking email subject: request accepted, nothing to pay",
+                    "value": "Sie sind gebucht: [title]"
+                },
+                "email_subject_declined": {
+                    "title": "Booking email subject: request declined",
+                    "value": "Zu Ihrer Buchungsanfrage: [title]"
+                },
+                "email_subject_reminder": {
+                    "title": "Booking email subject: reminder ( [date] = the day )",
+                    "value": "Erinnerung: [title], [date]"
+                },
+                "email_subject_changed": {
+                    "title": "Booking email subject: moved or changed",
+                    "value": "Ihre Buchung wurde geändert: [title]"
+                },
+                "email_subject_cancelled": {
+                    "title": "Booking email subject: cancelled",
+                    "value": "Ihre Buchung wurde storniert: [title]"
+                },
+                "email_subject_expired": {
+                    "title": "Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+                    "value": "Ihre Buchung wurde nicht abgeschlossen: [title]"
+                },
+                "email_heading_approved": {
+                    "title": "Booking email heading: request accepted, to pay",
+                    "value": "Ihre Buchung wurde angenommen"
+                },
+                "email_heading_confirmed": {
+                    "title": "Booking email heading: request accepted, nothing to pay",
+                    "value": "Sie sind gebucht"
+                },
+                "email_heading_declined": {
+                    "title": "Booking email heading: request declined",
+                    "value": "Wir können diese Buchung nicht annehmen"
+                },
+                "email_heading_reminder": {
+                    "title": "Booking email heading: reminder",
+                    "value": "Bis bald"
+                },
+                "email_heading_changed": {
+                    "title": "Booking email heading: moved or changed",
+                    "value": "Ihre Buchung wurde geändert"
+                },
+                "email_heading_cancelled": {
+                    "title": "Booking email heading: cancelled",
+                    "value": "Ihre Buchung wurde storniert"
+                },
+                "email_heading_expired": {
+                    "title": "Booking email heading: lapsed",
+                    "value": "Diese Buchung ist verfallen"
+                },
+                "email_intro_approved": {
+                    "title": "Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+                    "value": "Wir können Ihre Buchung annehmen. Bezahlen Sie bis [time], um sie zu behalten – danach wird der Termin wieder freigegeben."
+                },
+                "email_intro_confirmed": {
+                    "title": "Booking email: first line, request accepted, nothing to pay",
+                    "value": "Wir haben Ihre Buchung bestätigt."
+                },
+                "email_intro_declined": {
+                    "title": "Booking email: first line, request declined, nothing paid",
+                    "value": "Leider können wir Ihre Buchung für diese Zeit nicht annehmen. Es wurde nichts abgebucht."
+                },
+                "email_intro_declined_paid": {
+                    "title": "Booking email: first line, request declined, already paid",
+                    "value": "Leider können wir Ihre Buchung für diese Zeit nicht annehmen. Wir erstatten Ihnen den bezahlten Betrag."
+                },
+                "email_intro_reminder": {
+                    "title": "Booking email: first line, reminder",
+                    "value": "Hier die Erinnerung an Ihre Buchung."
+                },
+                "email_intro_changed": {
+                    "title": "Booking email: first line, moved or changed",
+                    "value": "Ihre Buchung hat neue Details. Hier sind sie."
+                },
+                "email_intro_cancelled": {
+                    "title": "Booking email: first line, cancelled",
+                    "value": "Die unten stehende Buchung wurde storniert."
+                },
+                "email_intro_expired_unpaid": {
+                    "title": "Booking email: first line, not paid in time ( [time] = the deadline )",
+                    "value": "Bis [time] ist keine Zahlung bei uns eingegangen, daher wurde der Termin freigegeben."
+                },
+                "email_intro_expired_request": {
+                    "title": "Booking email: first line, the store could not confirm the request in time",
+                    "value": "Wir konnten Ihre Buchungsanfrage nicht rechtzeitig bestätigen. Es wurde nichts abgebucht."
+                },
+                "email_label_when": {
+                    "title": "Booking email: label for the date and time",
+                    "value": "Wann"
+                },
+                "email_label_who": {
+                    "title": "Booking email: label for the people booked",
+                    "value": "Wer"
+                },
+                "email_label_with": {
+                    "title": "Booking email: label for the staff member, room or resource",
+                    "value": "Mit"
+                },
+                "email_label_where": {
+                    "title": "Booking email: label for the address",
+                    "value": "Wo"
+                },
+                "email_label_order": {
+                    "title": "Booking email: label for the order number",
+                    "value": "Bestellung"
+                },
+                "email_label_price": {
+                    "title": "Booking email: label for the price",
+                    "value": "Preis"
+                },
+                "email_label_was": {
+                    "title": "Booking email: label for the time it had before it moved",
+                    "value": "Vorher"
+                },
+                "email_pay_button": {
+                    "title": "Booking email: button to the pay page",
+                    "value": "Jetzt bezahlen"
+                },
+                "email_pay_by": {
+                    "title": "Booking email: under the pay button ( [time] = the deadline )",
+                    "value": "Bezahlen Sie bis [time], um diesen Termin zu behalten."
+                },
+                "email_view": {
+                    "title": "Booking email: link to the order in the customer's account",
+                    "value": "Ihre Buchung ansehen"
+                },
+                "email_note_title": {
+                    "title": "Booking email: above a note the store wrote ( [store] = the store's name )",
+                    "value": "Eine Nachricht von [store]"
+                },
+                "email_refund_note": {
+                    "title": "Booking email: cancelled, under the details",
+                    "value": "Falls eine Rückerstattung fällig ist, senden wir sie Ihnen zu."
+                },
+                "email_closing": {
+                    "title": "Booking email: last line",
+                    "value": "Fragen? Antworten Sie auf diese E-Mail, wir helfen Ihnen gern."
+                },
+                "pay_waiting": {
+                    "title": "Pay page: an order whose booking request the store hasn't answered yet",
+                    "value": "Wir bestätigen gerade Ihre Buchung. Sobald das erledigt ist, senden wir Ihnen per E-Mail einen Zahlungslink."
+                },
+                "with_name": {
+                    "title": "Booking card: the staff or resource booked ( [name] )",
+                    "value": "mit [name]"
+                },
+                "status_done": {
+                    "title": "Booking card: a booking that took place",
+                    "value": "Abgeschlossen"
+                },
+                "status_no_show": {
+                    "title": "Booking card: a booking the customer missed",
+                    "value": "Nicht erschienen"
+                },
+                "policy_title": {
+                    "title": "Policy: heading",
+                    "value": "Änderungen und Stornierungen"
+                },
+                "policy_until": {
+                    "title": "Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+                    "value": "Bis [when]: [what]."
+                },
+                "policy_before": {
+                    "title": "Policy: a time before the start ( [time] = '2 days' )",
+                    "value": "[time] vorher"
+                },
+                "policy_start": {
+                    "title": "Policy: the start itself ( 'Until it starts' )",
+                    "value": "zum Beginn"
+                },
+                "policy_full": {
+                    "title": "Policy: a full refund",
+                    "value": "volle Erstattung"
+                },
+                "policy_part": {
+                    "title": "Policy: part of the money back ( [percent] )",
+                    "value": "[percent] % zurück"
+                },
+                "policy_none": {
+                    "title": "Policy: no money back",
+                    "value": "keine Erstattung"
+                },
+                "policy_full_credit": {
+                    "title": "Policy: the whole amount as store credit",
+                    "value": "volles Guthaben"
+                },
+                "policy_part_credit": {
+                    "title": "Policy: part as store credit ( [percent] )",
+                    "value": "[percent] % als Guthaben"
+                },
+                "policy_hour": {
+                    "title": "Policy: one hour",
+                    "value": "1 Stunde"
+                },
+                "policy_hours": {
+                    "title": "Policy: hours ( [count] )",
+                    "value": "[count] Stunden"
+                },
+                "policy_day": {
+                    "title": "Policy: one day",
+                    "value": "1 Tag"
+                },
+                "policy_days": {
+                    "title": "Policy: days ( [count] )",
+                    "value": "[count] Tage"
+                },
+                "policy_week": {
+                    "title": "Policy: one week",
+                    "value": "1 Woche"
+                },
+                "policy_weeks": {
+                    "title": "Policy: weeks ( [count] )",
+                    "value": "[count] Wochen"
+                },
+                "policy_later": {
+                    "title": "Policy: after the last refund step",
+                    "value": "Danach ist keine Online-Stornierung mehr möglich."
+                },
+                "policy_no_cancel": {
+                    "title": "Policy: no online cancellation",
+                    "value": "Eine Online-Stornierung ist nicht möglich."
+                },
+                "policy_move": {
+                    "title": "Policy: moving it ( [when] = '12 hours before' )",
+                    "value": "Verschieben auf einen anderen Termin zum gleichen Preis: bis [when]."
+                },
+                "policy_no_move": {
+                    "title": "Policy: no online moves",
+                    "value": "Ein Online-Verschieben ist nicht möglich."
+                },
+                "allows_cancel_full": {
+                    "title": "Booking card: free cancellation ( [time] )",
+                    "value": "Kostenlose Stornierung bis [time]"
+                },
+                "allows_cancel_part": {
+                    "title": "Booking card: cancel for part of the money ( [time], [percent] )",
+                    "value": "Bis [time] stornieren und [percent] % zurückerhalten"
+                },
+                "allows_cancel_credit": {
+                    "title": "Booking card: cancel for store credit ( [time], [percent] )",
+                    "value": "Bis [time] stornieren und [percent] % als Guthaben erhalten"
+                },
+                "allows_cancel_none": {
+                    "title": "Booking card: cancel with no money back ( [time] )",
+                    "value": "Bis [time] stornieren, ohne Erstattung"
+                },
+                "allows_move": {
+                    "title": "Booking card: move it ( [time] )",
+                    "value": "Verschieben bis [time]"
+                },
+                "allows_request": {
+                    "title": "Booking card: a request not paid for",
+                    "value": "Sie können diese Anfrage jederzeit vor Beginn stornieren"
+                },
+                "allows_closed": {
+                    "title": "Booking card: nothing can be changed online now",
+                    "value": "Änderungen sind online nicht mehr möglich. Bitte kontaktieren Sie uns."
+                },
+                "action_move": {
+                    "title": "Booking card: button",
+                    "value": "Verschieben"
+                },
+                "action_cancel": {
+                    "title": "Booking card: button",
+                    "value": "Buchung stornieren"
+                },
+                "action_cancel_request": {
+                    "title": "Booking card: button for a request",
+                    "value": "Anfrage stornieren"
+                },
+                "action_order": {
+                    "title": "Booking card: link to the order",
+                    "value": "Bestellung ansehen"
+                },
+                "action_close": {
+                    "title": "Booking card: close a panel",
+                    "value": "Schließen"
+                },
+                "cancel_question": {
+                    "title": "Cancel: question",
+                    "value": "Diese Buchung stornieren?"
+                },
+                "cancel_request_question": {
+                    "title": "Cancel: question for a request",
+                    "value": "Diese Anfrage stornieren?"
+                },
+                "cancel_back": {
+                    "title": "Cancel: the money back ( [amount] )",
+                    "value": "Sie erhalten [amount] über die gewählte Zahlungsart zurück."
+                },
+                "cancel_back_credit": {
+                    "title": "Cancel: store credit ( [amount] )",
+                    "value": "Sie erhalten [amount] als Guthaben, per E-Mail als Code."
+                },
+                "cancel_no_refund": {
+                    "title": "Cancel: past the refund time",
+                    "value": "Die Frist für eine Erstattung ist abgelaufen, es wird nichts erstattet."
+                },
+                "cancel_nothing_paid": {
+                    "title": "Cancel: nothing was paid",
+                    "value": "Es wurde nichts bezahlt, also gibt es nichts zu erstatten."
+                },
+                "cancel_yes": {
+                    "title": "Cancel: confirm",
+                    "value": "Ja, stornieren"
+                },
+                "cancel_keep": {
+                    "title": "Cancel: keep it",
+                    "value": "Behalten"
+                },
+                "cancel_done": {
+                    "title": "Cancel: done",
+                    "value": "Storniert."
+                },
+                "cancel_done_back": {
+                    "title": "Cancel: done, refunded ( [amount] )",
+                    "value": "Storniert. [amount] ist auf dem Weg zurück zu Ihnen."
+                },
+                "cancel_done_due": {
+                    "title": "Cancel: done, the store refunds ( [amount] )",
+                    "value": "Storniert. Wir erstatten [amount] über die gewählte Zahlungsart."
+                },
+                "cancel_done_credit": {
+                    "title": "Cancel: done, store credit ( [code], [amount] )",
+                    "value": "Storniert. Ihr Guthabencode lautet [code], über [amount]."
+                },
+                "change_failed": {
+                    "title": "Booking card: a change that didn’t work",
+                    "value": "Das hat nicht geklappt. Bitte versuchen Sie es erneut oder kontaktieren Sie uns."
+                },
+                "move_question": {
+                    "title": "Move: heading",
+                    "value": "Neuen Termin wählen"
+                },
+                "move_question_stay": {
+                    "title": "Move: heading for a stay",
+                    "value": "Neues Anreisedatum wählen"
+                },
+                "move_note": {
+                    "title": "Move: what stays the same",
+                    "value": "Preis und Teilnehmer bleiben gleich."
+                },
+                "move_nights": {
+                    "title": "Move: a stay keeps its nights ( [count] )",
+                    "value": "Gleiche Dauer: [count] Nächte"
+                },
+                "move_yes": {
+                    "title": "Move: confirm",
+                    "value": "Auf diesen Termin verschieben"
+                },
+                "move_done": {
+                    "title": "Move: done ( [when] )",
+                    "value": "Verschoben auf [when]."
+                },
+                "move_price": {
+                    "title": "Move: another price",
+                    "value": "Dieser Termin hat einen anderen Preis. Bitte kontaktieren Sie uns zum Verschieben."
+                },
+                "move_taken": {
+                    "title": "Move: no longer free",
+                    "value": "Dieser Termin ist nicht mehr frei. Bitte wählen Sie einen anderen."
+                },
+                "move_none": {
+                    "title": "Move: a day with nothing open",
+                    "value": "An diesem Tag ist nichts frei."
+                },
+                "move_next": {
+                    "title": "Move: the next open day ( [date] )",
+                    "value": "Nächster freier Tag: [date]"
+                },
+                "account_title": {
+                    "title": "My Account: the Bookings page and menu item",
+                    "value": "Buchungen"
+                },
+                "account_upcoming": {
+                    "title": "My Account: bookings to come",
+                    "value": "Bevorstehend"
+                },
+                "account_past": {
+                    "title": "My Account: bookings that are over",
+                    "value": "Vergangen"
+                },
+                "account_none": {
+                    "title": "My Account: no bookings to come",
+                    "value": "Sie haben keine bevorstehenden Buchungen."
+                },
+                "account_none_past": {
+                    "title": "My Account: no past bookings",
+                    "value": "Noch keine vergangenen Buchungen."
+                },
+                "account_paging": {
+                    "title": "My Account: the bookings' page links ( for screen readers )",
+                    "value": "Buchungsseiten"
+                },
+                "email_intro_cancelled_you": {
+                    "title": "Booking email: cancelled by the customer",
+                    "value": "Ihre unten stehende Buchung ist wie gewünscht storniert."
+                },
+                "email_intro_cancelled_session": {
+                    "title": "Booking email: the store cancelled the session",
+                    "value": "Es tut uns leid: Wir mussten den unten stehenden Termin absagen."
+                },
+                "email_refund_back": {
+                    "title": "Booking email: refunded ( [amount] )",
+                    "value": "[amount] wird über die gewählte Zahlungsart zurückerstattet."
+                },
+                "email_refund_due": {
+                    "title": "Booking email: the store refunds ( [amount] )",
+                    "value": "Wir erstatten [amount] über die gewählte Zahlungsart."
+                },
+                "email_refund_credit": {
+                    "title": "Booking email: store credit ( [amount], [code] )",
+                    "value": "Ihr Guthaben: [amount]. Geben Sie beim Bezahlen den Code [code] ein."
+                },
+                "tickets_title": {
+                    "title": "Tickets: the heading of an order's tickets ( the email, the tickets page )",
+                    "value": "Ihre Tickets"
+                },
+                "tickets_view": {
+                    "title": "Tickets: the link to an order's tickets page",
+                    "value": "Ihre Tickets ansehen"
+                },
+                "tickets_pdf": {
+                    "title": "Tickets: the link to the tickets as a PDF",
+                    "value": "Als PDF herunterladen"
+                },
+                "ticket_label": {
+                    "title": "Tickets: the word before a ticket's code",
+                    "value": "Ticket"
+                },
+                "ticket_admits": {
+                    "title": "Tickets: a booking's one ticket that lets several people in ( [count] )",
+                    "value": "Gültig für [count]"
+                },
+                "ticket_show": {
+                    "title": "Tickets: what to do with a ticket",
+                    "value": "Zeigen Sie diesen Code am Eingang vor, auf dem Handy oder ausgedruckt."
+                },
+                "ticket_checked_in": {
+                    "title": "Tickets: a ticket already used ( [time] )",
+                    "value": "Eingecheckt um [time]"
+                },
+                "ticket_cancelled": {
+                    "title": "Tickets: the ticket of a cancelled booking",
+                    "value": "Diese Buchung wurde storniert, daher gewährt dieses Ticket keinen Zutritt mehr."
+                },
+                "ticket_not_found": {
+                    "title": "Tickets: a ticket address that matches no ticket",
+                    "value": "Wir konnten dieses Ticket nicht finden."
+                },
+                "question_required": {
+                    "title": "Guest Question Required Mark",
+                    "value": "( Pflichtfeld )"
+                },
+                "answers_needed": {
+                    "title": "Guest Answers Needed",
+                    "value": "Bitte beantworten Sie die Fragen für jeden Gast."
+                },
+                "waiver_title": {
+                    "title": "Waiver Title",
+                    "value": "Haftungsausschluss"
+                },
+                "waiver_sign": {
+                    "title": "Waiver Sign With Full Name",
+                    "value": "Geben Sie zum Unterschreiben den vollständigen Namen ein"
+                },
+                "waiver_needed": {
+                    "title": "Waiver Signature Needed",
+                    "value": "Geben Sie den vollständigen Namen jedes Gastes ein, um den Haftungsausschluss zu unterschreiben."
+                },
+                "deposit_line": {
+                    "title": "Deposit Line",
+                    "value": "Zahlen Sie jetzt [now] und [later] bis zum [date]."
+                },
+                "deposit_line_auto": {
+                    "title": "Deposit Line With Automatic Charge",
+                    "value": "Zahlen Sie jetzt [now]. Der Rest, [later], ist am [date] fällig: Bei Kartenzahlung wird er an diesem Tag von dieser Karte abgebucht."
+                },
+                "deposit_due": {
+                    "title": "Deposit Balance Due",
+                    "value": "[amount] ist bis zum [date] fällig."
+                },
+                "deposit_due_auto": {
+                    "title": "Deposit Balance Charged Automatically",
+                    "value": "[amount] wird am [date] von Ihrer Karte abgebucht."
+                },
+                "deposit_order_total": {
+                    "title": "Deposit Order Total",
+                    "value": "Bestellsumme"
+                },
+                "deposit_due_later": {
+                    "title": "Deposit Due Later",
+                    "value": "Später fällig"
+                },
+                "deposit_due_today": {
+                    "title": "Deposit Due Today",
+                    "value": "Heute fällig"
+                },
+                "deposit_pay_now": {
+                    "title": "Deposit Pay Now",
+                    "value": "Jetzt bezahlen"
+                },
+                "damage_note": {
+                    "title": "Damage Deposit Note",
+                    "value": "Enthält eine erstattungsfähige Kaution von [amount], die nach Ihrer Buchung zurückgezahlt wird."
+                },
+                "damage_label": {
+                    "title": "Damage Deposit Label",
+                    "value": "Erstattungsfähige Kaution"
+                },
+                "policy_no_show": {
+                    "title": "Policy No Show Fee",
+                    "value": "Nichterscheinen ohne Stornierung kostet [fee]."
+                },
+                "policy_late_cancel": {
+                    "title": "Policy Late Cancellation Fee",
+                    "value": "Eine späte Stornierung kostet [fee]."
+                },
+                "email_heading_balance": {
+                    "title": "Booking Email Heading Balance Due",
+                    "value": "Der Rest ist fällig"
+                },
+                "email_heading_charge_failed": {
+                    "title": "Booking Email Heading Charge Failed",
+                    "value": "Zahlung erforderlich"
+                },
+                "email_heading_fee": {
+                    "title": "Booking Email Heading Fee",
+                    "value": "Eine Gebühr für Ihre Buchung"
+                },
+                "email_heading_returned": {
+                    "title": "Booking Email Heading Deposit Returned",
+                    "value": "Ihre Kaution"
+                },
+                "email_subject_balance": {
+                    "title": "Booking Email Subject Balance Due",
+                    "value": "Zahlung fällig für [title], [date]"
+                },
+                "email_subject_charge_failed": {
+                    "title": "Booking Email Subject Charge Failed",
+                    "value": "Zahlung erforderlich für [title], [date]"
+                },
+                "email_subject_fee": {
+                    "title": "Booking Email Subject Fee",
+                    "value": "Eine Gebühr für [title], [date]"
+                },
+                "email_subject_returned": {
+                    "title": "Booking Email Subject Deposit Returned",
+                    "value": "Ihre Kaution für [title]"
+                },
+                "email_intro_balance": {
+                    "title": "Booking Email Intro Balance Due",
+                    "value": "Der Rest Ihrer Buchung, [amount], ist bis zum [date] fällig. Bezahlen Sie ihn mit der Schaltfläche unten."
+                },
+                "email_intro_balance_auto": {
+                    "title": "Booking Email Intro Balance Charged Automatically",
+                    "value": "Der Rest Ihrer Buchung, [amount], wird am [date] von der verwendeten Karte abgebucht. Sie müssen nichts tun. Um vorher anders zu bezahlen, verwenden Sie die Schaltfläche unten."
+                },
+                "email_intro_charge_failed": {
+                    "title": "Booking Email Intro Charge Failed",
+                    "value": "Wir konnten [amount] nicht von Ihrer Karte abbuchen. Bitte zahlen Sie mit der Schaltfläche unten, um Ihre Buchung zu behalten."
+                },
+                "email_intro_fee_no_show": {
+                    "title": "Booking Email Intro No Show",
+                    "value": "Wir haben Sie bei Ihrer Buchung vermisst."
+                },
+                "email_intro_fee_late": {
+                    "title": "Booking Email Intro Late Cancellation",
+                    "value": "Ihre Buchung wurde zu spät storniert."
+                },
+                "email_fee_charged": {
+                    "title": "Booking Email Fee Charged",
+                    "value": "Gemäß unseren Richtlinien wurden [amount] von Ihrer Karte abgebucht."
+                },
+                "email_fee_pay": {
+                    "title": "Booking Email Fee To Pay",
+                    "value": "Gemäß unseren Richtlinien fällt eine Gebühr von [amount] an. Bitte bezahlen Sie diese mit der Schaltfläche unten."
+                },
+                "email_intro_returned": {
+                    "title": "Booking Email Intro Deposit Returned",
+                    "value": "Ihre erstattungsfähige Kaution von [amount] ist auf dem Weg zu Ihnen zurück."
+                },
+                "email_intro_returned_part": {
+                    "title": "Booking Email Intro Deposit Part Returned",
+                    "value": "[amount] Ihrer erstattungsfähigen Kaution sind auf dem Weg zu Ihnen zurück. Wir haben [kept] einbehalten."
+                },
+                "email_intro_returned_none": {
+                    "title": "Booking Email Intro Deposit Kept",
+                    "value": "Wir haben Ihre erstattungsfähige Kaution von [kept] einbehalten."
+                },
+                "email_returned_reason": {
+                    "title": "Booking Email Deposit Reason",
+                    "value": "Grund: [reason]"
+                },
+                "email_intro_expired_deposit": {
+                    "title": "Booking Email Intro Expired Unpaid Rest",
+                    "value": "Der Rest Ihrer Buchung wurde nicht bis zum [date] bezahlt, daher haben wir sie storniert."
+                },
+                "pass_title": {
+                    "title": "Pass Title",
+                    "value": "Ihre Mehrfachkarten"
+                },
+                "pass_left": {
+                    "title": "Pass Left",
+                    "value": "[left] von [total] übrig"
+                },
+                "pass_until": {
+                    "title": "Pass Until",
+                    "value": "Gültig bis [date]"
+                },
+                "pass_no_end": {
+                    "title": "Pass No End",
+                    "value": "Unbegrenzt gültig"
+                },
+                "pass_any": {
+                    "title": "Pass Any",
+                    "value": "Für jede Buchung"
+                },
+                "pass_for": {
+                    "title": "Pass For",
+                    "value": "Für [products]"
+                },
+                "pass_pending": {
+                    "title": "Pass Pending",
+                    "value": "Ihre Mehrfachkarte ist nutzbar, sobald Ihre Zahlung abgeschlossen ist."
+                },
+                "pass_use": {
+                    "title": "Pass Use",
+                    "value": "Meine Mehrfachkarte nutzen ( [left] übrig )"
+                },
+                "pass_line": {
+                    "title": "Pass Line",
+                    "value": "Mit Ihrer Mehrfachkarte bezahlt"
+                },
+                "pass_paid": {
+                    "title": "Pass Paid",
+                    "value": "Mit Ihrer Mehrfachkarte bezahlt: [title], genutzte Einheiten: [count]"
+                },
+                "member_line": {
+                    "title": "Member Line",
+                    "value": "Mitgliederpreis"
+                },
+                "member_free": {
+                    "title": "Member Free",
+                    "value": "Kostenlos mit Ihrer [plan]-Mitgliedschaft"
+                },
+                "member_paid": {
+                    "title": "Member Paid",
+                    "value": "Mitgliederpreis mit Ihrer [plan]-Mitgliedschaft"
+                },
+                "member_limit": {
+                    "title": "Member Limit",
+                    "value": "Ihre [plan]-Mitgliedschaft umfasst [limit] Buchungen pro Monat. Diese wird zum normalen Preis berechnet."
+                },
+                "member_sign_in": {
+                    "title": "Member Sign In",
+                    "value": "Mitglieder von [plan] zahlen weniger. Melden Sie sich an, um Ihre Mitgliedschaft zu nutzen."
+                },
+                "repeat_label": {
+                    "title": "Repeat Label",
+                    "value": "Wiederholen"
+                },
+                "repeat_once": {
+                    "title": "Repeat Once",
+                    "value": "Nur einmal"
+                },
+                "repeat_every_week": {
+                    "title": "Repeat Every Week",
+                    "value": "Jede Woche"
+                },
+                "repeat_every_weeks": {
+                    "title": "Repeat Every Weeks",
+                    "value": "Alle [weeks] Wochen"
+                },
+                "repeat_times": {
+                    "title": "Repeat Times",
+                    "value": "Wie oft"
+                },
+                "repeat_dates": {
+                    "title": "Repeat Dates",
+                    "value": "[count] Buchungen: [dates]"
+                },
+                "repeat_position": {
+                    "title": "Repeat Position",
+                    "value": "[every] · [index] von [count]"
+                },
+                "repeat_taken": {
+                    "title": "Repeat Taken",
+                    "value": "Nicht frei: [dates]. Wählen Sie weniger Termine oder eine andere Uhrzeit."
+                },
+                "cancel_scope_one": {
+                    "title": "Cancel Scope One",
+                    "value": "Nur diese"
+                },
+                "cancel_scope_series": {
+                    "title": "Cancel Scope Series",
+                    "value": "Diese und die [count] danach"
+                },
+                "resource_any": {
+                    "title": "Resource Any",
+                    "value": "Beliebig, wer frei ist"
+                },
+                "resource_group_1": {
+                    "title": "Resource Group 1",
+                    "value": "Mit"
+                },
+                "resource_group_2": {
+                    "title": "Resource Group 2",
+                    "value": "Außerdem mit"
+                },
+                "waitlist_join": {
+                    "title": "Waitlist Join",
+                    "value": "Auf die Warteliste"
+                },
+                "waitlist_full": {
+                    "title": "Waitlist Full",
+                    "value": "Ausgebucht · Auf die Warteliste"
+                },
+                "waitlist_for": {
+                    "title": "Waitlist For",
+                    "value": "Auf die Warteliste für [when]"
+                },
+                "waitlist_email": {
+                    "title": "Waitlist Email",
+                    "value": "E-Mail"
+                },
+                "waitlist_name": {
+                    "title": "Waitlist Name",
+                    "value": "Name"
+                },
+                "waitlist_next_note": {
+                    "title": "Waitlist Next Note",
+                    "value": "Wird ein Platz frei, halten wir ihn für Sie und senden Ihnen einen Link zum Buchen."
+                },
+                "waitlist_all_note": {
+                    "title": "Waitlist All Note",
+                    "value": "Wird ein Platz frei, benachrichtigen wir alle Wartenden per E-Mail. Wer zuerst bucht, bekommt ihn."
+                },
+                "waitlist_joined": {
+                    "title": "Waitlist Joined",
+                    "value": "Sie stehen auf der Warteliste. Wir benachrichtigen Sie per E-Mail, sobald ein Platz frei wird."
+                },
+                "waitlist_already": {
+                    "title": "Waitlist Already",
+                    "value": "Sie stehen bereits auf der Warteliste für diesen Termin."
+                },
+                "waitlist_bookable": {
+                    "title": "Waitlist Bookable",
+                    "value": "Für diesen Termin sind jetzt Plätze frei. Wählen Sie ihn zum Buchen."
+                },
+                "waitlist_closed": {
+                    "title": "Waitlist Closed",
+                    "value": "Die Warteliste für diesen Termin ist geschlossen."
+                },
+                "waitlist_left": {
+                    "title": "Waitlist Left",
+                    "value": "Sie stehen nicht mehr auf der Warteliste."
+                },
+                "waitlist_gone": {
+                    "title": "Waitlist Gone",
+                    "value": "Dieses Angebot ist abgelaufen, oder der Platz ist vergeben."
+                },
+                "waitlist_email_needed": {
+                    "title": "Waitlist Email Needed",
+                    "value": "Geben Sie Ihre E-Mail-Adresse ein."
+                },
+                "waitlist_not_now": {
+                    "title": "Waitlist Not Now",
+                    "value": "Nicht jetzt"
+                },
+                "email_waitlist_joined_subject": {
+                    "title": "Email Waitlist Joined Subject",
+                    "value": "Sie stehen auf der Warteliste für [title]"
+                },
+                "email_waitlist_joined_intro": {
+                    "title": "Email Waitlist Joined Intro",
+                    "value": "Wir benachrichtigen Sie, sobald für [when] ein Platz frei wird."
+                },
+                "email_waitlist_offer_subject": {
+                    "title": "Email Waitlist Offer Subject",
+                    "value": "Ein Platz ist frei geworden: [title]"
+                },
+                "email_waitlist_offer_intro": {
+                    "title": "Email Waitlist Offer Intro",
+                    "value": "Für [when] ist ein Platz frei geworden. Wir halten ihn bis [until] für Sie."
+                },
+                "email_waitlist_open_intro": {
+                    "title": "Email Waitlist Open Intro",
+                    "value": "Für [when] ist ein Platz frei geworden. Wer zuerst bucht, bekommt ihn."
+                },
+                "email_waitlist_book": {
+                    "title": "Email Waitlist Book",
+                    "value": "Meinen Platz buchen"
+                },
+                "email_waitlist_leave": {
+                    "title": "Email Waitlist Leave",
+                    "value": "Von der Warteliste nehmen"
+                }
+            }
+        },
+        "product_forms": {
+            "label": "Product forms",
+            "options": {
+                "edit_answers": {
+                    "title": "Cart line: change a product form's answers",
+                    "value": "Antworten bearbeiten"
+                },
+                "update_cart": {
+                    "title": "Product page button while answers are changed",
+                    "value": "Warenkorb aktualisieren"
+                },
+                "editing_notice": {
+                    "title": "Product page note while answers are changed",
+                    "value": "Sie ändern Ihre Antworten für diesen Artikel in Ihrem Warenkorb. Auswahl und Menge bleiben gleich."
+                },
+                "back_to_cart": {
+                    "title": "Link back to the cart",
+                    "value": "Zurück zum Warenkorb"
+                },
+                "line_gone": {
+                    "title": "The cart line being changed was removed",
+                    "value": "Dieser Artikel ist nicht mehr in Ihrem Warenkorb."
+                },
+                "answers_updated": {
+                    "title": "Cart note after the answers changed",
+                    "value": "Ihre Antworten wurden aktualisiert."
                 }
             }
         }

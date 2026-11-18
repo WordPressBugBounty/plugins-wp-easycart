@@ -228,7 +228,7 @@ if ( ! class_exists( 'ec_email' ) ) :
 		/* ------------------------------------------------------------------ */
 
 		/** Attachment filters a queued retry may replay to build its files again. */
-		const REBUILDABLE_FILTERS = array( 'wp_easycart_order_email_attachments', 'wp_easycart_shipping_email_attachments', 'wp_easycart_packing_slip_email_attachments', 'wp_easycart_invoice_email_attachments', 'wp_easycart_message_email_attachments' ); /* 6.0.2: the order screen's Message email ( WP EasyCart PRO ) */
+		const REBUILDABLE_FILTERS = array( 'wp_easycart_order_email_attachments', 'wp_easycart_shipping_email_attachments', 'wp_easycart_packing_slip_email_attachments', 'wp_easycart_invoice_email_attachments', 'wp_easycart_message_email_attachments', 'wp_easycart_refund_email_attachments' ); /* 6.0.2: the order screen's Message email ( WP EasyCart PRO ) */
 
 		/** File path => how it was made ( filter and arguments ), for the files built in this request. */
 		private static $attachment_specs = array();

@@ -984,6 +984,74 @@
 				"product_unavailable_all_locations":{
 					"title":"Unavailable at all locations",
 					"value":"Ez a termék jelenleg nem elérhető minden helyszínen."
+				},
+				"store_select_lacks":{
+					"title":"Store Select, Location Lacks Cart Items ( [location], [items] )",
+					"value":"[location] – itt nem kapható: [items]."
+				},
+				"store_select_remove":{
+					"title":"Store Select, Remove Them And Choose ( [location] )",
+					"value":"Eltávolítás és átvétel itt: [location]"
+				},
+				"store_select_keep":{
+					"title":"Store Select, Keep My Cart",
+					"value":"Megtartom a kosaram"
+				},
+				"store_select_open_ready":{
+					"title":"Store Select, Open And Ready In ( [minutes] )",
+					"value":"Nyitva · kb. [minutes] perc alatt kész"
+				},
+				"store_select_busy_ready":{
+					"title":"Store Select, Busy And Ready In ( [minutes] )",
+					"value":"Nagy a forgalom · kb. [minutes] perc alatt kész"
+				},
+				"store_select_paused":{
+					"title":"Store Select, Ordering Paused Until ( [time] )",
+					"value":"A rendelés szünetel eddig: [time]"
+				},
+				"store_select_paused_later":{
+					"title":"Store Select, Ordering Paused Until ( [time] ), Order For Later",
+					"value":"A rendelés szünetel eddig: [time] · rendeljen későbbre"
+				},
+				"store_select_full":{
+					"title":"Store Select, Open But No Pickup Times Left Today",
+					"value":"Nyitva · ma már nincs szabad átvételi időpont"
+				},
+				"sold_out_at":{
+					"title":"Sold Out At A Pickup Location",
+					"value":"[location] – elfogyott"
+				},
+				"sold_out_today":{
+					"title":"Sold Out Today",
+					"value":"Mára elfogyott"
+				},
+				"sold_out_now":{
+					"title":"Sold Out",
+					"value":"Elfogyott"
+				},
+				"store_select_opens":{
+					"title":"Store Select, Opens ( [when] )",
+					"value":"Nyit: [when]"
+				},
+				"store_select_closed_now":{
+					"title":"Store Select, Closed For Restaurant Orders",
+					"value":"Zárva"
+				},
+				"store_select_order_here":{
+					"title":"Location Cards, Order Here",
+					"value":"Rendelés itt"
+				},
+				"store_select_closed":{
+					"title":"Store Select, Location Closed",
+					"value":"Ezen a helyen jelenleg nem lehet átvenni rendelést. Válasszon másikat."
+				},
+				"store_select_none_cart":{
+					"title":"Store Select, No Location Has Every Cart Item",
+					"value":"Egyik átvételi helyen sem kapható minden termék, ami a kosarában van."
+				},
+				"store_select_none":{
+					"title":"Store Select, No Location Open",
+					"value":"Jelenleg egyik átvételi hely sincs nyitva."
 				}
 			}
 		},
@@ -3001,9 +3069,49 @@
 					"title":"Restaurant Closed, Order Now For Later",
 					"value":"Már most rendelhet, és nyitáskor átveheti."
 				},
+				"restaurant_paused":{
+					"title":"Restaurant Ordering Paused Until ( [time] )",
+					"value":"A rendelésfelvétel szünetel eddig: [time]."
+				},
+				"restaurant_paused_later":{
+					"title":"Restaurant Ordering Paused, Order For Later",
+					"value":"Későbbi átvételi időpontra továbbra is rendelhet."
+				},
+				"restaurant_full":{
+					"title":"Restaurant Pickup Times Full For Today",
+					"value":"Ma már nem tudunk több átvételes rendelést fogadni."
+				},
+				"restaurant_slot_full":{
+					"title":"Restaurant Pickup Time Just Filled Up",
+					"value":"Ez az átvételi időpont épp most telt be. Kérjük, válasszon másik időpontot."
+				},
+				"pickup_time_full":{
+					"title":"Pickup Time Full ( [time] )",
+					"value":"[time] ( betelt )"
+				},
+				"pickup_asap_about":{
+					"title":"Pickup ASAP About ( [time] )",
+					"value":"( kb. [time] )"
+				},
 				"restaurant_pickup_opening":{
 					"title":"Restaurant Closed, Pickup As Soon As We Open ( [when] )",
 					"value":"Nyitáskor ( [when] )"
+				},
+				"pickup_location_at":{
+					"title":"Cart, Pickup At The One Location ( [location] )",
+					"value":"Átvétel itt: [location]"
+				},
+				"pickup_ready_about":{
+					"title":"Cart, Restaurant Order Ready About ( [time] )",
+					"value":"Elkészül kb.: [time]"
+				},
+				"pickup_location_confirm":{
+					"title":"Cart, Confirm The Pickup Location ( [location] )",
+					"value":"Itt veszi át: [location]?"
+				},
+				"pickup_location_confirm_yes":{
+					"title":"Cart, Confirm The Pickup Location Button ( [location] )",
+					"value":"Igen, [location]"
 				}
 			}
 		},
@@ -5145,6 +5253,14 @@
 		"ec_errors":{
 			"label":"Áruház Hiba értesítései szövege",
 			"options":{
+				"product_form_unavailable":{
+					"title":"Product Form, Product Cannot Be Ordered",
+					"value":"Ez a termék jelenleg nem rendelhető."
+				},
+				"add_to_cart_refused":{
+					"title":"Add to Cart, Refused",
+					"value":"A terméket nem sikerült a kosárba tenni. Kérjük, ellenőrizze a választásait."
+				},
 				"login_failed":{
 					"title":"Belépés sikertelen",
 					"value":"A megadott felhasználónév vagy jelszó helytelen."
@@ -5368,6 +5484,30 @@
 				"download_unavailable":{
 					"title":"Download Unavailable",
 					"value":"Ez a letöltés nem érhető el. A letöltések a rendelés kifizetése után nyílnak meg, és megszűnnek, ha a rendelést visszatérítik vagy törlik."
+				},
+				"pickup_location_choose":{
+					"title":"Cart, Pickup Location Not Chosen",
+					"value":"Válassza ki, hol szeretné átvenni a rendelését."
+				},
+				"pickup_location_lacks":{
+					"title":"Cart, Pickup Location Lacks Items ( [location], [items] )",
+					"value":"[location] – itt nem kapható: [items]. Válasszon másik átvételi helyet, vagy távolítsa el ezeket a tételeket a kosárból."
+				},
+				"pickup_location_closed":{
+					"title":"Cart, Pickup Location Closed ( [location] )",
+					"value":"[location] – itt jelenleg nem lehet átvenni rendelést. Válasszon másik átvételi helyet."
+				},
+				"pickup_location_none":{
+					"title":"Cart, No Pickup Location Has Every Item",
+					"value":"Egyik átvételi helyen sem kapható minden termék, ami a kosarában van. Távolítson el néhány terméket, majd válasszon helyet."
+				},
+				"sold_out_here":{
+					"title":"Items Sold Out At The Pickup Location",
+					"value":"[location] – elfogyott: [items]. Távolítsa el ezeket a tételeket a kosárból, vagy válasszon másik átvételi helyet."
+				},
+				"sold_out_cart":{
+					"title":"Items Sold Out",
+					"value":"Elfogyott: [items]. A rendelés leadásához távolítsa el ezeket a tételeket a kosárból."
 				}
 			}
 		},
@@ -5935,6 +6075,322 @@
 				"gift_returns_note_no_number":{
 					"title":"Gift Receipt Exchanges Note ( no order number )",
 					"value":"Szeretne valamit kicserélni? Vegye fel velünk a kapcsolatot, és segítünk megtalálni az ajándékát."
+				},
+				"refund_email_subject_full":{
+					"title":"Refund Email: Subject, Full Refund ( [order_id] )",
+					"value":"Visszatérítés a megrendeléséhez: [order_id]"
+				},
+				"refund_email_subject_partial":{
+					"title":"Refund Email: Subject, Partial Refund ( [order_id] )",
+					"value":"Részleges visszatérítés a megrendeléséhez: [order_id]"
+				},
+				"refund_email_heading_full":{
+					"title":"Refund Email: Heading, Full Refund",
+					"value":"Visszatérítettük a megrendelését"
+				},
+				"refund_email_heading_partial":{
+					"title":"Refund Email: Heading, Partial Refund",
+					"value":"Visszatérítettük a megrendelése egy részét"
+				},
+				"refund_email_intro":{
+					"title":"Refund Email: First Line ( [name] the customer's first name, [order_id] )",
+					"value":"Kedves [name]! Itt találja a visszatérítés részleteit ehhez a megrendeléshez: [order_id]."
+				},
+				"refund_email_intro_no_name":{
+					"title":"Refund Email: First Line Without a Name ( [order_id] )",
+					"value":"Itt találja a visszatérítés részleteit ehhez a megrendeléshez: [order_id]."
+				},
+				"refund_to_card":{
+					"title":"Refund Email: Back to a Card ( [card] such as Visa •••• 4242 )",
+					"value":"Visszautalva a kártyájára: [card]"
+				},
+				"refund_to_payment":{
+					"title":"Refund Email: Back to How They Paid",
+					"value":"Visszautalva arra a fizetési módra, amellyel fizetett"
+				},
+				"refund_to_paypal":{
+					"title":"Refund Email: Back to PayPal",
+					"value":"Visszautalva a PayPal-fiókjába"
+				},
+				"refund_to_giftcard":{
+					"title":"Refund Email: Back on a Gift Card",
+					"value":"Jóváírva az ajándékkártyáján"
+				},
+				"refund_time_card":{
+					"title":"Refund Email: When a Card Refund Shows",
+					"value":"Általában 5–10 munkanapon belül jelenik meg, a bankjától függően."
+				},
+				"refund_time_paypal":{
+					"title":"Refund Email: When a PayPal Refund Shows",
+					"value":"A PayPal általában néhány napon belül megjeleníti."
+				},
+				"refund_time_giftcard":{
+					"title":"Refund Email: Gift Card Ready",
+					"value":"Azonnal újra felhasználhatja."
+				},
+				"refund_items_title":{
+					"title":"Refund Email: What Was Refunded ( heading )",
+					"value":"Mit térítettünk vissza"
+				},
+				"refund_line_items":{
+					"title":"Refund Email: Items ( total row )",
+					"value":"Tételek"
+				},
+				"refund_line_shipping":{
+					"title":"Refund Email: Shipping ( total row )",
+					"value":"Szállítás"
+				},
+				"refund_line_tax":{
+					"title":"Refund Email: Tax ( total row )",
+					"value":"Adó"
+				},
+				"refund_line_fees":{
+					"title":"Refund Email: Fees ( total row )",
+					"value":"Díjak"
+				},
+				"refund_total_label":{
+					"title":"Refund Email: Refund Total",
+					"value":"Visszatérítés összesen"
+				},
+				"refund_so_far":{
+					"title":"Refund Email: Refunded on the Order So Far ( [amount] )",
+					"value":"Erre a megrendelésre eddig visszatérítve: [amount]"
+				},
+				"refund_reason_label":{
+					"title":"Refund Email: Reason",
+					"value":"Indok"
+				},
+				"refund_note_title":{
+					"title":"Refund Email: The Store's Note ( heading; [store] the store name )",
+					"value":"[store] üzenete"
+				},
+				"refund_returns_days":{
+					"title":"Refund Email: Returns Line, Return Window ( [days] )",
+					"value":"Szeretne mást is visszaküldeni? Erre a kézbesítéstől számítva [days] nap áll rendelkezésére."
+				},
+				"refund_returns_any":{
+					"title":"Refund Email: Returns Line, Any Time",
+					"value":"Szeretne mást is visszaküldeni? A tételeket bármikor visszaküldheti."
+				},
+				"refund_returns_link":{
+					"title":"Refund Email: Return Policy Link",
+					"value":"Visszaküldési szabályzatunk"
+				},
+				"refund_view_order":{
+					"title":"Refund Email: View Order Button",
+					"value":"Megrendelés megtekintése"
+				},
+				"refund_closing":{
+					"title":"Refund Email: Closing Line",
+					"value":"Kérdése van ezzel a visszatérítéssel kapcsolatban? Válaszoljon erre az e-mailre, és segítünk."
+				},
+				"refund_order_title":{
+					"title":"Refund Email: Your Order ( heading above the whole order )",
+					"value":"Az Ön megrendelése"
+				},
+				"return_email_subject":{
+					"title":"Return Instructions: Subject ( [order_id] )",
+					"value":"Így küldheti vissza a(z) [order_id] számú rendelés termékeit"
+				},
+				"return_heading":{
+					"title":"Return Instructions: Heading",
+					"value":"Így küldheti vissza a termékeket"
+				},
+				"return_intro":{
+					"title":"Return Instructions: Intro ( [name], [order_id] )",
+					"value":"Kedves [name]! Így küldheti vissza nekünk a(z) [order_id] számú rendelés termékeit."
+				},
+				"return_intro_no_name":{
+					"title":"Return Instructions: Intro Without a Name ( [order_id] )",
+					"value":"Így küldheti vissza nekünk a(z) [order_id] számú rendelés termékeit."
+				},
+				"return_by_label":{
+					"title":"Return Instructions: Send It Back By",
+					"value":"Visszaküldési határidő"
+				},
+				"return_window_days":{
+					"title":"Return Instructions: Return Window ( [days] )",
+					"value":"A kézbesítéstől számított [days] napon belül"
+				},
+				"return_window_any":{
+					"title":"Return Instructions: Any Time",
+					"value":"Bármikor"
+				},
+				"return_items_title":{
+					"title":"Return Instructions: Items to Send Back",
+					"value":"Visszaküldendő termékek"
+				},
+				"return_how_title":{
+					"title":"Return Instructions: How to Send It Back",
+					"value":"A visszaküldés módja"
+				},
+				"return_how_mail":{
+					"title":"Return Instructions: By Mail",
+					"value":"Csomagolja be gondosan a termékeket, tegyen a csomagba egy cetlit a rendelésszámmal, és küldje el az alábbi címre."
+				},
+				"return_how_store":{
+					"title":"Return Instructions: In Store",
+					"value":"Hozza be a termékeket és a rendelésszámot az üzletünkbe."
+				},
+				"return_address_title":{
+					"title":"Return Instructions: Return Address",
+					"value":"Visszaküldési cím"
+				},
+				"return_fees_free":{
+					"title":"Return Instructions: Free Return Shipping",
+					"value":"A visszaküldés ingyenes."
+				},
+				"return_fees_customer":{
+					"title":"Return Instructions: Customer Pays Return Shipping",
+					"value":"A visszaküldés költsége Önt terheli."
+				},
+				"return_fees_flat":{
+					"title":"Return Instructions: Return Fee ( [amount] )",
+					"value":"A visszatérítésből [amount] visszaküldési díjat levonunk."
+				},
+				"return_outcome_title":{
+					"title":"Return Instructions: What You Get Back",
+					"value":"Mit kap vissza"
+				},
+				"return_outcome_full":{
+					"title":"Return Instructions: Full Refund",
+					"value":"Visszatérítést a fizetési módjára, amint a termékek megérkeznek."
+				},
+				"return_outcome_exchange":{
+					"title":"Return Instructions: Exchange",
+					"value":"Cserét másik méretre vagy termékre."
+				},
+				"return_outcome_credit":{
+					"title":"Return Instructions: Store Credit",
+					"value":"Vásárlási jóváírást nálunk."
+				},
+				"return_closing":{
+					"title":"Return Instructions: Closing",
+					"value":"Kérdése van a visszaküldéssel kapcsolatban? Válaszoljon erre az e-mailre, és segítünk."
+				},
+				"pickup_ready_subject":{
+					"title":"Ready for Pickup Email: Subject ( [order_id] )",
+					"value":"A(z) [order_id] számú rendelése átvehető"
+				},
+				"pickup_ready_heading":{
+					"title":"Ready for Pickup Email: Heading",
+					"value":"A rendelése elkészült"
+				},
+				"pickup_ready_intro":{
+					"title":"Ready for Pickup Email: Intro ( [name], [order_id] )",
+					"value":"Kedves [name]! A(z) [order_id] számú rendelése átvehető."
+				},
+				"pickup_ready_intro_no_name":{
+					"title":"Ready for Pickup Email: Intro Without a Name ( [order_id] )",
+					"value":"A(z) [order_id] számú rendelése átvehető."
+				},
+				"pickup_accepted_subject":{
+					"title":"Making Your Order Email: Subject ( [order_id] )",
+					"value":"Készítjük a(z) [order_id] számú rendelését"
+				},
+				"pickup_accepted_heading":{
+					"title":"Making Your Order Email: Heading",
+					"value":"Készítjük a rendelését"
+				},
+				"pickup_accepted_intro":{
+					"title":"Making Your Order Email: Intro ( [name], [order_id] )",
+					"value":"Kedves [name]! Elkezdtük elkészíteni a(z) [order_id] számú rendelését."
+				},
+				"pickup_accepted_intro_no_name":{
+					"title":"Making Your Order Email: Intro Without a Name ( [order_id] )",
+					"value":"Elkezdtük elkészíteni a(z) [order_id] számú rendelését."
+				},
+				"pickup_ready_since_label":{
+					"title":"Ready for Pickup Email: Ready Since",
+					"value":"Elkészült"
+				},
+				"pickup_ready_about_label":{
+					"title":"Making Your Order Email: Ready About",
+					"value":"Elkészül kb."
+				},
+				"pickup_where_title":{
+					"title":"Ready for Pickup Email: Where to Pick It Up",
+					"value":"Átvételi hely"
+				},
+				"pickup_bring_number":{
+					"title":"Ready for Pickup Email: Bring Your Order Number",
+					"value":"Átvételkor mutassa meg ezt az e-mailt, vagy mondja be a rendelésszámát."
+				},
+				"pickup_to_pay":{
+					"title":"Ready for Pickup Email: To Pay at Pickup ( [amount] )",
+					"value":"Átvételkor fizetendő: [amount]"
+				},
+				"pickup_items_title":{
+					"title":"Ready for Pickup Email: Your Order ( heading above the items )",
+					"value":"Az Ön rendelése"
+				},
+				"pickup_closing":{
+					"title":"Ready for Pickup Email: Closing",
+					"value":"Hamarosan találkozunk!"
+				},
+				"pickup_here_line":{
+					"title":"I’m Here: When You Arrive",
+					"value":"Amikor megérkezik, koppintson az Itt vagyok gombra, és mondja meg, hol van."
+				},
+				"pickup_here_button":{
+					"title":"I’m Here: Button",
+					"value":"Itt vagyok"
+				},
+				"pickup_here_heading":{
+					"title":"I’m Here: Heading ( [order_id] )",
+					"value":"A(z) [order_id] rendelés átvétele"
+				},
+				"pickup_here_waiting":{
+					"title":"I’m Here: Order Not Started",
+					"value":"Megkaptuk a rendelését, hamarosan elkezdjük."
+				},
+				"pickup_here_making":{
+					"title":"I’m Here: Order Being Made",
+					"value":"Készítjük a rendelését."
+				},
+				"pickup_here_ready":{
+					"title":"I’m Here: Order Ready",
+					"value":"A rendelése elkészült."
+				},
+				"pickup_here_where":{
+					"title":"I’m Here: Where Are You",
+					"value":"Hol van?"
+				},
+				"pickup_here_where_hint":{
+					"title":"I’m Here: Where Are You Hint",
+					"value":"Autója színe és márkája, vagy a parkolóhelye. Üresen is hagyhatja."
+				},
+				"pickup_here_update":{
+					"title":"I’m Here: Update Button",
+					"value":"Hely frissítése"
+				},
+				"pickup_here_thanks":{
+					"title":"I’m Here: Thanks",
+					"value":"Köszönjük, tudjuk, hogy megérkezett. Kivisszük Önnek a rendelését."
+				},
+				"pickup_here_since":{
+					"title":"I’m Here: Arrived At ( [time] )",
+					"value":"Azt jelezte, hogy [time] órakor érkezett."
+				},
+				"pickup_here_done":{
+					"title":"I’m Here: Picked Up",
+					"value":"Ezt a rendelést átvették. Jó étvágyat!"
+				},
+				"pickup_here_closed":{
+					"title":"I’m Here: Can’t Be Picked Up",
+					"value":"Ezt a rendelést nem lehet átvenni."
+				},
+				"pickup_here_off":{
+					"title":"I’m Here: Not Offered",
+					"value":"Amikor megérkezik, mondja meg a rendelésszámát a pultnál."
+				},
+				"pickup_here_busy":{
+					"title":"I’m Here: Too Many Tries",
+					"value":"Túl sok próbálkozás. Várjon egy percet, majd próbálja újra."
+				},
+				"pickup_here_link_bad":{
+					"title":"I’m Here: Link Doesn’t Work",
+					"value":"Ez a hivatkozás nem működik. Nyissa meg újra a rendelési e-mailben lévő hivatkozást."
 				},
 				"pay_loading":{
 					"title":"Pay Page Loading Message",
@@ -6912,6 +7368,1064 @@
 				"bank_details_order":{
 					"title":"Bank Details, Payment Reference Value ( [order_id] = the order number )",
 					"value":"Rendelés [order_id]"
+				}
+			}
+		},
+		"booking":{
+			"label":"Bookings",
+			"options":{
+				"book_button":{
+					"title":"Button: appointments",
+					"value":"Foglalás"
+				},
+				"reserve_button":{
+					"title":"Button: rentals and stays",
+					"value":"Lefoglalás"
+				},
+				"book_place_button":{
+					"title":"Button: classes and events",
+					"value":"Hely foglalása"
+				},
+				"tickets_button":{
+					"title":"Button: tickets",
+					"value":"Jegyvásárlás"
+				},
+				"card_from":{
+					"title":"Store card price ( [price] )",
+					"value":"Kezdő ár: [price]"
+				},
+				"per_person":{
+					"title":"Price for each person",
+					"value":"/ fő"
+				},
+				"per_night":{
+					"title":"Price for each night",
+					"value":"/ éj"
+				},
+				"per_hour":{
+					"title":"Price for each hour",
+					"value":"/ óra"
+				},
+				"per_day":{
+					"title":"Price for each day",
+					"value":"/ nap"
+				},
+				"per_week":{
+					"title":"Price for each week",
+					"value":"/ hét"
+				},
+				"per_minute":{
+					"title":"Price for each minute",
+					"value":"/ perc"
+				},
+				"choose_date":{
+					"title":"Picker: date",
+					"value":"Válasszon dátumot"
+				},
+				"choose_time":{
+					"title":"Picker: time",
+					"value":"Válasszon időpontot"
+				},
+				"choose_session":{
+					"title":"Picker: date and time",
+					"value":"Válasszon dátumot és időpontot"
+				},
+				"check_in":{
+					"title":"Picker: check-in",
+					"value":"Érkezés"
+				},
+				"check_out":{
+					"title":"Picker: check-out",
+					"value":"Távozás"
+				},
+				"who":{
+					"title":"Picker: people",
+					"value":"Kik jönnek"
+				},
+				"places":{
+					"title":"Picker: places",
+					"value":"Helyek"
+				},
+				"how_long":{
+					"title":"Picker: length",
+					"value":"Időtartam"
+				},
+				"how_many":{
+					"title":"Picker: items",
+					"value":"Mennyi"
+				},
+				"left":{
+					"title":"Picker: places left ( [count] )",
+					"value":"Még [count]"
+				},
+				"full":{
+					"title":"Picker: full",
+					"value":"Betelt"
+				},
+				"few_left":{
+					"title":"Picker: few left",
+					"value":"Kevés hely"
+				},
+				"closed":{
+					"title":"Picker: closed day",
+					"value":"Zárva"
+				},
+				"no_times":{
+					"title":"Picker: a day with nothing left",
+					"value":"Ezen a napon nincs szabad időpont. Válasszon másik napot."
+				},
+				"no_sessions":{
+					"title":"Picker: no dates on sale",
+					"value":"Jelenleg nincs foglalható időpont."
+				},
+				"total":{
+					"title":"Picker: total",
+					"value":"Összesen"
+				},
+				"previous_month":{
+					"title":"Picker: previous month",
+					"value":"Előző hónap"
+				},
+				"next_month":{
+					"title":"Picker: next month",
+					"value":"Következő hónap"
+				},
+				"loading":{
+					"title":"Picker: loading",
+					"value":"Betöltés…"
+				},
+				"attendee":{
+					"title":"Picker: guest ( [number] )",
+					"value":"[number]. vendég"
+				},
+				"attendee_name":{
+					"title":"Picker: guest name",
+					"value":"Név"
+				},
+				"attendee_email":{
+					"title":"Picker: guest email",
+					"value":"E-mail"
+				},
+				"held_until":{
+					"title":"Cart: hold ( [time] )",
+					"value":"Önnek fenntartva eddig: [time]"
+				},
+				"hold_ended":{
+					"title":"Cart: hold ended",
+					"value":"Az időpont ideiglenes foglalása lejárt. Fejezze be a rendelést, hogy lefoglalja, ha még szabad, vagy válasszon másik időpontot."
+				},
+				"request_note":{
+					"title":"Cart: the store confirms",
+					"value":"Az üzlet a foglalást véglegesítés előtt jóváhagyja."
+				},
+				"booking_choose":{
+					"title":"Error: no time chosen",
+					"value":"Válasszon időpontot, mielőtt a kosárba teszi."
+				},
+				"booking_unavailable":{
+					"title":"Error: time no longer available",
+					"value":"A kosárban lévő egyik időpont már nem elérhető. Távolítsa el, és válasszon másikat."
+				},
+				"booking_expired":{
+					"title":"Error: time taken during checkout",
+					"value":"A kosárban lévő egyik időpontot valaki más lefoglalta, amíg Ön a pénztárnál volt. Távolítsa el, és válasszon másikat."
+				},
+				"booking_off":{
+					"title":"Error: booking closed",
+					"value":"Az online foglalás jelenleg nem elérhető. Kérjük, vegye fel velünk a kapcsolatot."
+				},
+				"booking_limit":{
+					"title":"Error: too many holds",
+					"value":"Már annyi időpontot tart fenn, amennyit egyszerre lehet. Előbb fejezze be a rendelést, vagy távolítson el egyet."
+				},
+				"your_bookings":{
+					"title":"Order: heading",
+					"value":"Foglalásai"
+				},
+				"status_booked":{
+					"title":"Order: booked",
+					"value":"Lefoglalva"
+				},
+				"status_requested":{
+					"title":"Order: requested",
+					"value":"Kérelmezve, az üzlet jóváhagyja"
+				},
+				"status_cancelled":{
+					"title":"Order: cancelled",
+					"value":"Lemondva"
+				},
+				"add_calendar":{
+					"title":"Order: calendar file",
+					"value":"Hozzáadás a naptárhoz"
+				},
+				"schedule_empty":{
+					"title":"Schedule: nothing on",
+					"value":"Jelenleg nincs semmi a programban."
+				},
+				"needs_script":{
+					"title":"Picker: JavaScript off",
+					"value":"A foglaláshoz kapcsolja be a JavaScriptet a böngészőjében."
+				},
+				"request_pay_label":{
+					"title":"Checkout: the way to pay when the store confirms bookings itself",
+					"value":"Foglalási kérelem"
+				},
+				"request_pay_text":{
+					"title":"Checkout: under Request to book",
+					"value":"Jóváhagyjuk a foglalását, majd e-mailben elküldünk egy fizetési hivatkozást. Most nem történik terhelés."
+				},
+				"request_button":{
+					"title":"Checkout: the order button of a booking request ( capitals like PLACE ORDER AND PAY )",
+					"value":"FOGLALÁSI KÉRELEM ELKÜLDÉSE"
+				},
+				"status_approved":{
+					"title":"Order page and email: a request the store accepted, not paid yet ( [time] = a date and time )",
+					"value":"Elfogadva: a megtartásához fizessen eddig: [time]"
+				},
+				"status_expired":{
+					"title":"Order page and email: a request that lapsed",
+					"value":"Nem fejeződött be időben"
+				},
+				"email_hello":{
+					"title":"Booking email: greeting ( [name] = the customer's first name )",
+					"value":"Kedves [name]!"
+				},
+				"email_hello_anon":{
+					"title":"Booking email: greeting without a name",
+					"value":"Üdvözöljük!"
+				},
+				"email_subject_approved":{
+					"title":"Booking email subject: request accepted, to pay ( [title] = what was booked )",
+					"value":"Foglalása elfogadva: [title]"
+				},
+				"email_subject_confirmed":{
+					"title":"Booking email subject: request accepted, nothing to pay",
+					"value":"Foglalása megerősítve: [title]"
+				},
+				"email_subject_declined":{
+					"title":"Booking email subject: request declined",
+					"value":"A foglalási kérelmével kapcsolatban: [title]"
+				},
+				"email_subject_reminder":{
+					"title":"Booking email subject: reminder ( [date] = the day )",
+					"value":"Emlékeztető: [title], [date]"
+				},
+				"email_subject_changed":{
+					"title":"Booking email subject: moved or changed",
+					"value":"Foglalása módosult: [title]"
+				},
+				"email_subject_cancelled":{
+					"title":"Booking email subject: cancelled",
+					"value":"Foglalása lemondva: [title]"
+				},
+				"email_subject_expired":{
+					"title":"Booking email subject: lapsed ( not paid in time, or not confirmed in time )",
+					"value":"Foglalása nem fejeződött be: [title]"
+				},
+				"email_heading_approved":{
+					"title":"Booking email heading: request accepted, to pay",
+					"value":"Foglalása elfogadva"
+				},
+				"email_heading_confirmed":{
+					"title":"Booking email heading: request accepted, nothing to pay",
+					"value":"Foglalása megerősítve"
+				},
+				"email_heading_declined":{
+					"title":"Booking email heading: request declined",
+					"value":"Ezt a foglalást nem tudjuk elfogadni"
+				},
+				"email_heading_reminder":{
+					"title":"Booking email heading: reminder",
+					"value":"Hamarosan találkozunk"
+				},
+				"email_heading_changed":{
+					"title":"Booking email heading: moved or changed",
+					"value":"Foglalása módosult"
+				},
+				"email_heading_cancelled":{
+					"title":"Booking email heading: cancelled",
+					"value":"Foglalása lemondva"
+				},
+				"email_heading_expired":{
+					"title":"Booking email heading: lapsed",
+					"value":"Ez a foglalás lejárt"
+				},
+				"email_intro_approved":{
+					"title":"Booking email: first line, request accepted, to pay ( [time] = a date and time )",
+					"value":"El tudjuk fogadni a foglalását. A megtartásához fizessen eddig: [time]; ezután az időpont felszabadul."
+				},
+				"email_intro_confirmed":{
+					"title":"Booking email: first line, request accepted, nothing to pay",
+					"value":"Megerősítettük a foglalását."
+				},
+				"email_intro_declined":{
+					"title":"Booking email: first line, request declined, nothing paid",
+					"value":"Sajnos erre az időpontra nem tudjuk elfogadni a foglalását. Nem történt terhelés."
+				},
+				"email_intro_declined_paid":{
+					"title":"Booking email: first line, request declined, already paid",
+					"value":"Sajnos erre az időpontra nem tudjuk elfogadni a foglalását. A befizetett összeget visszatérítjük."
+				},
+				"email_intro_reminder":{
+					"title":"Booking email: first line, reminder",
+					"value":"Emlékeztetőül itt a foglalása."
+				},
+				"email_intro_changed":{
+					"title":"Booking email: first line, moved or changed",
+					"value":"Foglalásának új adatai vannak. Itt vannak."
+				},
+				"email_intro_cancelled":{
+					"title":"Booking email: first line, cancelled",
+					"value":"Az alábbi foglalás lemondva."
+				},
+				"email_intro_expired_unpaid":{
+					"title":"Booking email: first line, not paid in time ( [time] = the deadline )",
+					"value":"A fizetés [time] ig nem érkezett meg, ezért az időpont felszabadult."
+				},
+				"email_intro_expired_request":{
+					"title":"Booking email: first line, the store could not confirm the request in time",
+					"value":"Nem tudtuk időben megerősíteni a foglalási kérelmét. Nem történt terhelés."
+				},
+				"email_label_when":{
+					"title":"Booking email: label for the date and time",
+					"value":"Mikor"
+				},
+				"email_label_who":{
+					"title":"Booking email: label for the people booked",
+					"value":"Kik"
+				},
+				"email_label_with":{
+					"title":"Booking email: label for the staff member, room or resource",
+					"value":"Kivel"
+				},
+				"email_label_where":{
+					"title":"Booking email: label for the address",
+					"value":"Hol"
+				},
+				"email_label_order":{
+					"title":"Booking email: label for the order number",
+					"value":"Rendelés"
+				},
+				"email_label_price":{
+					"title":"Booking email: label for the price",
+					"value":"Ár"
+				},
+				"email_label_was":{
+					"title":"Booking email: label for the time it had before it moved",
+					"value":"Korábban"
+				},
+				"email_pay_button":{
+					"title":"Booking email: button to the pay page",
+					"value":"Fizetés most"
+				},
+				"email_pay_by":{
+					"title":"Booking email: under the pay button ( [time] = the deadline )",
+					"value":"Az időpont megtartásához fizessen eddig: [time]."
+				},
+				"email_view":{
+					"title":"Booking email: link to the order in the customer's account",
+					"value":"Foglalás megtekintése"
+				},
+				"email_note_title":{
+					"title":"Booking email: above a note the store wrote ( [store] = the store's name )",
+					"value":"Üzenet a(z) [store] részéről"
+				},
+				"email_refund_note":{
+					"title":"Booking email: cancelled, under the details",
+					"value":"Ha jár visszatérítés, elküldjük Önnek."
+				},
+				"email_closing":{
+					"title":"Booking email: last line",
+					"value":"Kérdése van? Válaszoljon erre az e-mailre, és segítünk."
+				},
+				"pay_waiting":{
+					"title":"Pay page: an order whose booking request the store hasn't answered yet",
+					"value":"Jelenleg jóváhagyjuk a foglalását. Amint megvan, e-mailben elküldjük a fizetési hivatkozást."
+				},
+				"with_name":{
+					"title":"Booking card: the staff or resource booked ( [name] )",
+					"value":"[name] közreműködésével"
+				},
+				"status_done":{
+					"title":"Booking card: a booking that took place",
+					"value":"Teljesítve"
+				},
+				"status_no_show":{
+					"title":"Booking card: a booking the customer missed",
+					"value":"Elmaradt"
+				},
+				"policy_title":{
+					"title":"Policy: heading",
+					"value":"Módosítás és lemondás"
+				},
+				"policy_until":{
+					"title":"Policy: one refund step ( [when] = '2 days before' or 'it starts', [what] = 'full refund' )",
+					"value":"Eddig: [when] – [what]."
+				},
+				"policy_before":{
+					"title":"Policy: a time before the start ( [time] = '2 days' )",
+					"value":"[time] előtt"
+				},
+				"policy_start":{
+					"title":"Policy: the start itself ( 'Until it starts' )",
+					"value":"a kezdésig"
+				},
+				"policy_full":{
+					"title":"Policy: a full refund",
+					"value":"teljes visszatérítés"
+				},
+				"policy_part":{
+					"title":"Policy: part of the money back ( [percent] )",
+					"value":"[percent]% visszatérítés"
+				},
+				"policy_none":{
+					"title":"Policy: no money back",
+					"value":"nincs visszatérítés"
+				},
+				"policy_full_credit":{
+					"title":"Policy: the whole amount as store credit",
+					"value":"teljes összeg vásárlási jóváírásként"
+				},
+				"policy_part_credit":{
+					"title":"Policy: part as store credit ( [percent] )",
+					"value":"[percent]% vásárlási jóváírásként"
+				},
+				"policy_hour":{
+					"title":"Policy: one hour",
+					"value":"1 órával"
+				},
+				"policy_hours":{
+					"title":"Policy: hours ( [count] )",
+					"value":"[count] órával"
+				},
+				"policy_day":{
+					"title":"Policy: one day",
+					"value":"1 nappal"
+				},
+				"policy_days":{
+					"title":"Policy: days ( [count] )",
+					"value":"[count] nappal"
+				},
+				"policy_week":{
+					"title":"Policy: one week",
+					"value":"1 héttel"
+				},
+				"policy_weeks":{
+					"title":"Policy: weeks ( [count] )",
+					"value":"[count] héttel"
+				},
+				"policy_later":{
+					"title":"Policy: after the last refund step",
+					"value":"Ezután online már nem mondható le."
+				},
+				"policy_no_cancel":{
+					"title":"Policy: no online cancellation",
+					"value":"Online nem mondható le."
+				},
+				"policy_move":{
+					"title":"Policy: moving it ( [when] = '12 hours before' )",
+					"value":"Áthelyezés másik, azonos árú időpontra: eddig: [when]."
+				},
+				"policy_no_move":{
+					"title":"Policy: no online moves",
+					"value":"Online nem helyezhető át."
+				},
+				"allows_cancel_full":{
+					"title":"Booking card: free cancellation ( [time] )",
+					"value":"Ingyenes lemondás eddig: [time]"
+				},
+				"allows_cancel_part":{
+					"title":"Booking card: cancel for part of the money ( [time], [percent] )",
+					"value":"Lemondás eddig: [time], [percent]% visszatérítéssel"
+				},
+				"allows_cancel_credit":{
+					"title":"Booking card: cancel for store credit ( [time], [percent] )",
+					"value":"Lemondás eddig: [time], [percent]% vásárlási jóváírással"
+				},
+				"allows_cancel_none":{
+					"title":"Booking card: cancel with no money back ( [time] )",
+					"value":"Lemondás eddig: [time], visszatérítés nélkül"
+				},
+				"allows_move":{
+					"title":"Booking card: move it ( [time] )",
+					"value":"Áthelyezés eddig: [time]"
+				},
+				"allows_request":{
+					"title":"Booking card: a request not paid for",
+					"value":"Ezt a kérést a kezdés előtt bármikor lemondhatja"
+				},
+				"allows_closed":{
+					"title":"Booking card: nothing can be changed online now",
+					"value":"Online módosításra most nincs lehetőség. Kérjük, vegye fel velünk a kapcsolatot."
+				},
+				"action_move":{
+					"title":"Booking card: button",
+					"value":"Áthelyezés"
+				},
+				"action_cancel":{
+					"title":"Booking card: button",
+					"value":"Foglalás lemondása"
+				},
+				"action_cancel_request":{
+					"title":"Booking card: button for a request",
+					"value":"Kérés lemondása"
+				},
+				"action_order":{
+					"title":"Booking card: link to the order",
+					"value":"Rendelés megtekintése"
+				},
+				"action_close":{
+					"title":"Booking card: close a panel",
+					"value":"Bezárás"
+				},
+				"cancel_question":{
+					"title":"Cancel: question",
+					"value":"Lemondja ezt a foglalást?"
+				},
+				"cancel_request_question":{
+					"title":"Cancel: question for a request",
+					"value":"Lemondja ezt a kérést?"
+				},
+				"cancel_back":{
+					"title":"Cancel: the money back ( [amount] )",
+					"value":"[amount] összeget kap vissza a fizetéskor használt módon."
+				},
+				"cancel_back_credit":{
+					"title":"Cancel: store credit ( [amount] )",
+					"value":"[amount] vásárlási jóváírást kap, kódként e-mailben."
+				},
+				"cancel_no_refund":{
+					"title":"Cancel: past the refund time",
+					"value":"A visszatérítési határidő lejárt, ezért nincs visszatérítés."
+				},
+				"cancel_nothing_paid":{
+					"title":"Cancel: nothing was paid",
+					"value":"Még nem fizetett, így nincs mit visszatéríteni."
+				},
+				"cancel_yes":{
+					"title":"Cancel: confirm",
+					"value":"Igen, lemondom"
+				},
+				"cancel_keep":{
+					"title":"Cancel: keep it",
+					"value":"Megtartom"
+				},
+				"cancel_done":{
+					"title":"Cancel: done",
+					"value":"Lemondva."
+				},
+				"cancel_done_back":{
+					"title":"Cancel: done, refunded ( [amount] )",
+					"value":"Lemondva. A(z) [amount] összeg visszautalása elindult."
+				},
+				"cancel_done_due":{
+					"title":"Cancel: done, the store refunds ( [amount] )",
+					"value":"Lemondva. A(z) [amount] összeget a fizetéskor használt módon térítjük vissza."
+				},
+				"cancel_done_credit":{
+					"title":"Cancel: done, store credit ( [code], [amount] )",
+					"value":"Lemondva. Jóváírási kódja: [code], értéke [amount]."
+				},
+				"change_failed":{
+					"title":"Booking card: a change that didn’t work",
+					"value":"Ez nem sikerült. Kérjük, próbálja újra, vagy vegye fel velünk a kapcsolatot."
+				},
+				"move_question":{
+					"title":"Move: heading",
+					"value":"Válasszon új időpontot"
+				},
+				"move_question_stay":{
+					"title":"Move: heading for a stay",
+					"value":"Válasszon új érkezési napot"
+				},
+				"move_note":{
+					"title":"Move: what stays the same",
+					"value":"Az ár és a résztvevők nem változnak."
+				},
+				"move_nights":{
+					"title":"Move: a stay keeps its nights ( [count] )",
+					"value":"Ugyanannyi idő: [count] éjszaka"
+				},
+				"move_yes":{
+					"title":"Move: confirm",
+					"value":"Áthelyezés erre az időpontra"
+				},
+				"move_done":{
+					"title":"Move: done ( [when] )",
+					"value":"Áthelyezve: [when]."
+				},
+				"move_price":{
+					"title":"Move: another price",
+					"value":"Ennek az időpontnak más az ára. Az áthelyezéshez kérjük, vegye fel velünk a kapcsolatot."
+				},
+				"move_taken":{
+					"title":"Move: no longer free",
+					"value":"Ez az időpont már nem szabad. Kérjük, válasszon másikat."
+				},
+				"move_none":{
+					"title":"Move: a day with nothing open",
+					"value":"Azon a napon nincs szabad időpont."
+				},
+				"move_next":{
+					"title":"Move: the next open day ( [date] )",
+					"value":"Következő szabad nap: [date]"
+				},
+				"account_title":{
+					"title":"My Account: the Bookings page and menu item",
+					"value":"Foglalások"
+				},
+				"account_upcoming":{
+					"title":"My Account: bookings to come",
+					"value":"Közelgő"
+				},
+				"account_past":{
+					"title":"My Account: bookings that are over",
+					"value":"Korábbi"
+				},
+				"account_none":{
+					"title":"My Account: no bookings to come",
+					"value":"Nincs közelgő foglalása."
+				},
+				"account_none_past":{
+					"title":"My Account: no past bookings",
+					"value":"Még nincs korábbi foglalás."
+				},
+				"account_paging":{
+					"title":"My Account: the bookings' page links ( for screen readers )",
+					"value":"Foglalási oldalak"
+				},
+				"email_intro_cancelled_you":{
+					"title":"Booking email: cancelled by the customer",
+					"value":"Az alábbi foglalását kérésére lemondtuk."
+				},
+				"email_intro_cancelled_session":{
+					"title":"Booking email: the store cancelled the session",
+					"value":"Sajnáljuk: az alábbi alkalmat le kellett mondanunk."
+				},
+				"email_refund_back":{
+					"title":"Booking email: refunded ( [amount] )",
+					"value":"A(z) [amount] összeg visszautalása a fizetéskor használt módon elindult."
+				},
+				"email_refund_due":{
+					"title":"Booking email: the store refunds ( [amount] )",
+					"value":"A(z) [amount] összeget a fizetéskor használt módon térítjük vissza."
+				},
+				"email_refund_credit":{
+					"title":"Booking email: store credit ( [amount], [code] )",
+					"value":"Vásárlási jóváírása: [amount]. Fizetéskor adja meg a(z) [code] kódot."
+				},
+				"tickets_title":{
+					"title":"Tickets: the heading of an order's tickets ( the email, the tickets page )",
+					"value":"Az Ön jegyei"
+				},
+				"tickets_view":{
+					"title":"Tickets: the link to an order's tickets page",
+					"value":"Jegyek megtekintése"
+				},
+				"tickets_pdf":{
+					"title":"Tickets: the link to the tickets as a PDF",
+					"value":"Letöltés PDF-ként"
+				},
+				"ticket_label":{
+					"title":"Tickets: the word before a ticket's code",
+					"value":"Jegy"
+				},
+				"ticket_admits":{
+					"title":"Tickets: a booking's one ticket that lets several people in ( [count] )",
+					"value":"[count] fő részére"
+				},
+				"ticket_show":{
+					"title":"Tickets: what to do with a ticket",
+					"value":"Mutassa fel ezt a kódot a bejáratnál, a telefonján vagy kinyomtatva."
+				},
+				"ticket_checked_in":{
+					"title":"Tickets: a ticket already used ( [time] )",
+					"value":"Belépve: [time]"
+				},
+				"ticket_cancelled":{
+					"title":"Tickets: the ticket of a cancelled booking",
+					"value":"A foglalást lemondták, így ez a jegy már nem érvényes."
+				},
+				"ticket_not_found":{
+					"title":"Tickets: a ticket address that matches no ticket",
+					"value":"Ezt a jegyet nem találjuk."
+				},
+				"question_required":{
+					"title":"Guest Question Required Mark",
+					"value":"( kötelező )"
+				},
+				"answers_needed":{
+					"title":"Guest Answers Needed",
+					"value":"Kérjük, válaszolja meg minden vendég kérdéseit."
+				},
+				"waiver_title":{
+					"title":"Waiver Title",
+					"value":"Felelősségkizáró nyilatkozat"
+				},
+				"waiver_sign":{
+					"title":"Waiver Sign With Full Name",
+					"value":"Az aláíráshoz írja be a teljes nevet"
+				},
+				"waiver_needed":{
+					"title":"Waiver Signature Needed",
+					"value":"A nyilatkozat aláírásához írja be minden vendég teljes nevét."
+				},
+				"deposit_line":{
+					"title":"Deposit Line",
+					"value":"Fizessen most [now] összeget, a további [later] összeget pedig [date] napjáig."
+				},
+				"deposit_line_auto":{
+					"title":"Deposit Line With Automatic Charge",
+					"value":"Fizessen most [now] összeget. A fennmaradó [later] összeg [date] napján esedékes: ha kártyával fizet, aznap erről a kártyáról terheljük."
+				},
+				"deposit_due":{
+					"title":"Deposit Balance Due",
+					"value":"[amount] összeg esedékes [date] napjáig."
+				},
+				"deposit_due_auto":{
+					"title":"Deposit Balance Charged Automatically",
+					"value":"[amount] összeget [date] napján terheljük az Ön kártyáján."
+				},
+				"deposit_order_total":{
+					"title":"Deposit Order Total",
+					"value":"Rendelés végösszege"
+				},
+				"deposit_due_later":{
+					"title":"Deposit Due Later",
+					"value":"Később fizetendő"
+				},
+				"deposit_due_today":{
+					"title":"Deposit Due Today",
+					"value":"Ma fizetendő"
+				},
+				"deposit_pay_now":{
+					"title":"Deposit Pay Now",
+					"value":"Fizetés most"
+				},
+				"damage_note":{
+					"title":"Damage Deposit Note",
+					"value":"Tartalmaz [amount] visszatérítendő kauciót, amelyet a foglalás után visszatérítünk."
+				},
+				"damage_label":{
+					"title":"Damage Deposit Label",
+					"value":"Visszatérítendő kaució"
+				},
+				"policy_no_show":{
+					"title":"Policy No Show Fee",
+					"value":"Ha nem jelenik meg, és nem mondja le, [fee] díjat számítunk fel."
+				},
+				"policy_late_cancel":{
+					"title":"Policy Late Cancellation Fee",
+					"value":"A késői lemondás díja [fee]."
+				},
+				"email_heading_balance":{
+					"title":"Booking Email Heading Balance Due",
+					"value":"A fennmaradó összeg esedékes"
+				},
+				"email_heading_charge_failed":{
+					"title":"Booking Email Heading Charge Failed",
+					"value":"Fizetés szükséges"
+				},
+				"email_heading_fee":{
+					"title":"Booking Email Heading Fee",
+					"value":"Díj a foglalásáért"
+				},
+				"email_heading_returned":{
+					"title":"Booking Email Heading Deposit Returned",
+					"value":"Az Ön kauciója"
+				},
+				"email_subject_balance":{
+					"title":"Booking Email Subject Balance Due",
+					"value":"Fizetés esedékes: [title], [date]"
+				},
+				"email_subject_charge_failed":{
+					"title":"Booking Email Subject Charge Failed",
+					"value":"Fizetés szükséges: [title], [date]"
+				},
+				"email_subject_fee":{
+					"title":"Booking Email Subject Fee",
+					"value":"Díj: [title], [date]"
+				},
+				"email_subject_returned":{
+					"title":"Booking Email Subject Deposit Returned",
+					"value":"Az Ön kauciója: [title]"
+				},
+				"email_intro_balance":{
+					"title":"Booking Email Intro Balance Due",
+					"value":"Foglalásának fennmaradó része, [amount], [date] napjáig esedékes. Fizesse ki az alábbi gombbal."
+				},
+				"email_intro_balance_auto":{
+					"title":"Booking Email Intro Balance Charged Automatically",
+					"value":"Foglalásának fennmaradó részét, [amount] összeget, [date] napján terheljük az Ön által használt kártyán. Nincs teendője. Ha előbb más módon szeretne fizetni, használja az alábbi gombot."
+				},
+				"email_intro_charge_failed":{
+					"title":"Booking Email Intro Charge Failed",
+					"value":"Nem tudtuk terhelni a(z) [amount] összeget az Ön kártyáján. Kérjük, fizesse ki az alábbi gombbal, hogy megtarthassa foglalását."
+				},
+				"email_intro_fee_no_show":{
+					"title":"Booking Email Intro No Show",
+					"value":"Hiányoltuk a foglalásán."
+				},
+				"email_intro_fee_late":{
+					"title":"Booking Email Intro Late Cancellation",
+					"value":"Foglalását későn mondták le."
+				},
+				"email_fee_charged":{
+					"title":"Booking Email Fee Charged",
+					"value":"Szabályzatunk értelmében a(z) [amount] összeget terheltük az Ön kártyáján."
+				},
+				"email_fee_pay":{
+					"title":"Booking Email Fee To Pay",
+					"value":"Szabályzatunk értelmében [amount] díj kerül felszámításra. Kérjük, fizesse ki az alábbi gombbal."
+				},
+				"email_intro_returned":{
+					"title":"Booking Email Intro Deposit Returned",
+					"value":"Az Ön [amount] összegű visszatérítendő kauciója úton van Ön felé."
+				},
+				"email_intro_returned_part":{
+					"title":"Booking Email Intro Deposit Part Returned",
+					"value":"Visszatérítendő kauciójából [amount] úton van Ön felé. [kept] összeget megtartottunk."
+				},
+				"email_intro_returned_none":{
+					"title":"Booking Email Intro Deposit Kept",
+					"value":"Visszatérítendő kauciójából [kept] összeget megtartottuk."
+				},
+				"email_returned_reason":{
+					"title":"Booking Email Deposit Reason",
+					"value":"Ok: [reason]"
+				},
+				"email_intro_expired_deposit":{
+					"title":"Booking Email Intro Expired Unpaid Rest",
+					"value":"Foglalásának fennmaradó részét nem fizették ki [date] napjáig, ezért lemondtuk."
+				},
+				"pass_title":{
+					"title":"Pass Title",
+					"value":"Bérletei"
+				},
+				"pass_left":{
+					"title":"Pass Left",
+					"value":"[total] alkalomból [left] maradt"
+				},
+				"pass_until":{
+					"title":"Pass Until",
+					"value":"Felhasználható eddig: [date]"
+				},
+				"pass_no_end":{
+					"title":"Pass No End",
+					"value":"Nincs lejárati dátum"
+				},
+				"pass_any":{
+					"title":"Pass Any",
+					"value":"Bármely foglaláshoz"
+				},
+				"pass_for":{
+					"title":"Pass For",
+					"value":"Ehhez: [products]"
+				},
+				"pass_pending":{
+					"title":"Pass Pending",
+					"value":"A bérlet a fizetés teljesítése után használható."
+				},
+				"pass_use":{
+					"title":"Pass Use",
+					"value":"A bérletem használata ( [left] maradt )"
+				},
+				"pass_line":{
+					"title":"Pass Line",
+					"value":"Bérlettel fizetve"
+				},
+				"pass_paid":{
+					"title":"Pass Paid",
+					"value":"Bérlettel fizetve: [title], felhasznált alkalmak: [count]"
+				},
+				"member_line":{
+					"title":"Member Line",
+					"value":"Tagsági ár"
+				},
+				"member_free":{
+					"title":"Member Free",
+					"value":"Ingyenes a(z) [plan] tagsággal"
+				},
+				"member_paid":{
+					"title":"Member Paid",
+					"value":"Tagsági ár a(z) [plan] tagsággal"
+				},
+				"member_limit":{
+					"title":"Member Limit",
+					"value":"A(z) [plan] tagsága havonta [limit] foglalást tartalmaz. Ez a foglalás normál áron megy."
+				},
+				"member_sign_in":{
+					"title":"Member Sign In",
+					"value":"A(z) [plan] tagjai kevesebbet fizetnek. Jelentkezzen be a tagsága használatához."
+				},
+				"repeat_label":{
+					"title":"Repeat Label",
+					"value":"Ismétlés"
+				},
+				"repeat_once":{
+					"title":"Repeat Once",
+					"value":"Csak egyszer"
+				},
+				"repeat_every_week":{
+					"title":"Repeat Every Week",
+					"value":"Minden héten"
+				},
+				"repeat_every_weeks":{
+					"title":"Repeat Every Weeks",
+					"value":"[weeks] hetente"
+				},
+				"repeat_times":{
+					"title":"Repeat Times",
+					"value":"Hányszor"
+				},
+				"repeat_dates":{
+					"title":"Repeat Dates",
+					"value":"[count] foglalás: [dates]"
+				},
+				"repeat_position":{
+					"title":"Repeat Position",
+					"value":"[every] · [index]/[count]"
+				},
+				"repeat_taken":{
+					"title":"Repeat Taken",
+					"value":"Nem szabad: [dates]. Válasszon kevesebb alkalmat vagy másik időpontot."
+				},
+				"cancel_scope_one":{
+					"title":"Cancel Scope One",
+					"value":"Csak ezt"
+				},
+				"cancel_scope_series":{
+					"title":"Cancel Scope Series",
+					"value":"Ezt és az utána következő [count] foglalást"
+				},
+				"resource_any":{
+					"title":"Resource Any",
+					"value":"Bárki, aki szabad"
+				},
+				"resource_group_1":{
+					"title":"Resource Group 1",
+					"value":"Kivel"
+				},
+				"resource_group_2":{
+					"title":"Resource Group 2",
+					"value":"Továbbá"
+				},
+				"waitlist_join":{
+					"title":"Waitlist Join",
+					"value":"Feliratkozás a várólistára"
+				},
+				"waitlist_full":{
+					"title":"Waitlist Full",
+					"value":"Betelt · Feliratkozás a várólistára"
+				},
+				"waitlist_for":{
+					"title":"Waitlist For",
+					"value":"Feliratkozás a várólistára: [when]"
+				},
+				"waitlist_email":{
+					"title":"Waitlist Email",
+					"value":"E-mail"
+				},
+				"waitlist_name":{
+					"title":"Waitlist Name",
+					"value":"Név"
+				},
+				"waitlist_next_note":{
+					"title":"Waitlist Next Note",
+					"value":"Ha felszabadul egy hely, lefoglaljuk Önnek, és e-mailben küldünk egy linket a foglaláshoz."
+				},
+				"waitlist_all_note":{
+					"title":"Waitlist All Note",
+					"value":"Ha felszabadul egy hely, mindenkinek írunk, aki várólistán van. Azé lesz, aki elsőként foglal."
+				},
+				"waitlist_joined":{
+					"title":"Waitlist Joined",
+					"value":"Felkerült a várólistára. E-mailt küldünk, ha felszabadul egy hely."
+				},
+				"waitlist_already":{
+					"title":"Waitlist Already",
+					"value":"Erre az időpontra már feliratkozott a várólistára."
+				},
+				"waitlist_bookable":{
+					"title":"Waitlist Bookable",
+					"value":"Erre az időpontra most van hely. Válassza ki a foglaláshoz."
+				},
+				"waitlist_closed":{
+					"title":"Waitlist Closed",
+					"value":"Erre az időpontra a várólista lezárult."
+				},
+				"waitlist_left":{
+					"title":"Waitlist Left",
+					"value":"Lekerült a várólistáról."
+				},
+				"waitlist_gone":{
+					"title":"Waitlist Gone",
+					"value":"Ez az ajánlat lejárt, vagy a helyet már lefoglalták."
+				},
+				"waitlist_email_needed":{
+					"title":"Waitlist Email Needed",
+					"value":"Adja meg az e-mail-címét."
+				},
+				"waitlist_not_now":{
+					"title":"Waitlist Not Now",
+					"value":"Most nem"
+				},
+				"email_waitlist_joined_subject":{
+					"title":"Email Waitlist Joined Subject",
+					"value":"Felkerült a(z) [title] várólistájára"
+				},
+				"email_waitlist_joined_intro":{
+					"title":"Email Waitlist Joined Intro",
+					"value":"E-mailt küldünk, ha felszabadul egy hely: [when]."
+				},
+				"email_waitlist_offer_subject":{
+					"title":"Email Waitlist Offer Subject",
+					"value":"Felszabadult egy hely: [title]"
+				},
+				"email_waitlist_offer_intro":{
+					"title":"Email Waitlist Offer Intro",
+					"value":"Felszabadult egy hely: [when]. Eddig foglaljuk Önnek: [until]."
+				},
+				"email_waitlist_open_intro":{
+					"title":"Email Waitlist Open Intro",
+					"value":"Felszabadult egy hely: [when]. Azé lesz, aki elsőként foglal."
+				},
+				"email_waitlist_book":{
+					"title":"Email Waitlist Book",
+					"value":"Helyem lefoglalása"
+				},
+				"email_waitlist_leave":{
+					"title":"Email Waitlist Leave",
+					"value":"Leiratkozás a várólistáról"
+				}
+			}
+		},
+		"product_forms":{
+			"label":"Product forms",
+			"options":{
+				"edit_answers":{
+					"title":"Cart line: change a product form's answers",
+					"value":"Válaszok szerkesztése"
+				},
+				"update_cart":{
+					"title":"Product page button while answers are changed",
+					"value":"Kosár frissítése"
+				},
+				"editing_notice":{
+					"title":"Product page note while answers are changed",
+					"value":"Ennek a kosárban lévő terméknek a válaszait módosítja. A választások és a mennyiség nem változnak."
+				},
+				"back_to_cart":{
+					"title":"Link back to the cart",
+					"value":"Vissza a kosárhoz"
+				},
+				"line_gone":{
+					"title":"The cart line being changed was removed",
+					"value":"Ez a termék már nincs a kosarában."
+				},
+				"answers_updated":{
+					"title":"Cart note after the answers changed",
+					"value":"A válaszai frissültek."
 				}
 			}
 		}

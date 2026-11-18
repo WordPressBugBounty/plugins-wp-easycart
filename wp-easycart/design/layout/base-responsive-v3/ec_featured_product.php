@@ -1,7 +1,7 @@
 <div class="ec_featured_product prod<?php echo esc_attr( $i ); ?>">
 	<div class="ec_featured_product_image">
 		<a href="<?php echo esc_attr( $featured_product->get_product_link( ) ); ?>" class="ec_product_image">
-			<img src="<?php if( count( $featured_product->images->product_images ) > 0 ) { 
+			<?php ob_start(); if( count( $featured_product->images->product_images ) > 0 ) { 
 				if ( 'image1' == $featured_product->images->product_images[0] ) {
 					echo esc_attr( $featured_product->get_first_image_url( ) );
 				} else if( 'image2' == $featured_product->images->product_images[0] ) {
@@ -62,7 +62,8 @@
 				}
 			} else { 
 				echo esc_attr( $featured_product->get_first_image_url( ) );
-			} ?>" alt="<?php echo esc_attr( strip_tags( $featured_product->title ) ); ?>" class="skip-lazy" />
+			}
+			$wpec_card_photo = ob_get_clean(); ?><img<?php wp_easycart_product_photos::print_attributes( $wpec_card_photo, 'widget', array( 'escaped' => true, 'loading' => 'lazy' ) ); ?> alt="<?php echo esc_attr( strip_tags( $featured_product->title ) ); ?>" class="skip-lazy" />
 		</a>
 	</div>
 	<div class="ec_featured_product_title">

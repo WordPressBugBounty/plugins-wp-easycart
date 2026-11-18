@@ -262,31 +262,31 @@ class ec_orderdetail{
 
 	public function display_image( $size ) {
 		if ( $this->is_deconetwork ) {
-			echo '<img src="https://' . esc_url( get_option( 'ec_option_deconetwork_url' ) . $this->deconetwork_image_link ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="https://' . esc_url( get_option( 'ec_option_deconetwork_url' ) . $this->deconetwork_image_link ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else if ( substr( $this->image1, 0, 7 ) == 'http://' || substr( $this->image1, 0, 8 ) == 'https://' ) {
-			echo '<img src="' . esc_url( $this->image1 ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( wp_easycart_product_photos::src( $this->image1, 'line' ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . "/products/pics1/" . $this->image1 ) && !is_dir( EC_PLUGIN_DATA_DIRECTORY . "/products/pics1/" . $this->image1 ) ) {
-			echo '<img src="' . esc_url( plugins_url( "wp-easycart-data/products/pics1/" . $this->image1, EC_PLUGIN_DATA_DIRECTORY ) ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( plugins_url( "wp-easycart-data/products/pics1/" . $this->image1, EC_PLUGIN_DATA_DIRECTORY ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else if ( file_exists( EC_PLUGIN_DIRECTORY . "/products/pics1/" . $this->image1 ) && !is_dir( EC_PLUGIN_DIRECTORY . "/products/pics1/" . $this->image1 ) ) {
-			echo '<img src="' . esc_url( plugins_url( "wp-easycart/products/pics1/" . $this->image1, EC_PLUGIN_DIRECTORY ) ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( plugins_url( "wp-easycart/products/pics1/" . $this->image1, EC_PLUGIN_DIRECTORY ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else if ( get_option( 'ec_option_product_image_default' ) && '' != get_option( 'ec_option_product_image_default' ) ) {
-			echo '<img src="' . esc_url( get_option( 'ec_option_product_image_default' ) ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( get_option( 'ec_option_product_image_default' ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else if ( file_exists( EC_PLUGIN_DIRECTORY . "/design/theme/" . get_option( 'ec_option_base_theme' ) . "/ec_image_not_found.jpg" ) ) {
-			echo '<img src="' . esc_url( plugins_url( "wp-easycart/design/theme/" . get_option( 'ec_option_base_theme' ) . "/ec_image_not_found.jpg", EC_PLUGIN_DIRECTORY ) ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( plugins_url( "wp-easycart/design/theme/" . get_option( 'ec_option_base_theme' ) . "/ec_image_not_found.jpg", EC_PLUGIN_DIRECTORY ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . "/design/theme/" . get_option( 'ec_option_base_theme' ) . "/ec_image_not_found.jpg" ) ) {
-			echo '<img src="' . esc_url( plugins_url( "wp-easycart-data/design/theme/" . get_option( 'ec_option_base_theme' ) . "/ec_image_not_found.jpg", EC_PLUGIN_DATA_DIRECTORY ) ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( plugins_url( "wp-easycart-data/design/theme/" . get_option( 'ec_option_base_theme' ) . "/ec_image_not_found.jpg", EC_PLUGIN_DATA_DIRECTORY ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . "/design/theme/" . get_option( 'ec_option_base_theme' ) . "/images/ec_image_not_found.jpg"  ) ) {
-			echo '<img src="' . esc_url( plugins_url( "wp-easycart-data/design/theme/" . get_option( 'ec_option_base_theme' ) . "/images/ec_image_not_found.jpg", EC_PLUGIN_DATA_DIRECTORY ) ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( plugins_url( "wp-easycart-data/design/theme/" . get_option( 'ec_option_base_theme' ) . "/images/ec_image_not_found.jpg", EC_PLUGIN_DATA_DIRECTORY ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 
 		} else {
-			echo '<img src="' . esc_url( plugins_url( "wp-easycart/design/theme/" . get_option( 'ec_option_latest_theme' ) . "/images/ec_image_not_found.jpg", EC_PLUGIN_DIRECTORY ) ) . '" alt"' . esc_attr( $this->model_number ) . '" />';
+			echo '<img src="' . esc_url( plugins_url( "wp-easycart/design/theme/" . get_option( 'ec_option_latest_theme' ) . "/images/ec_image_not_found.jpg", EC_PLUGIN_DIRECTORY ) ) . '" alt="' . esc_attr( $this->model_number ) . '" />';
 		}
 	}
 

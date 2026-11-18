@@ -79,6 +79,16 @@ class ec_prodimages {
 				array_push( $this->imageset, new ec_prodimageset( $product_id, $image_data[$i] ) );
 			}
 		}
+		/* 6.0.8: a list's photos are looked up together, before its first card prints ( wp_easycart_product_photos ) */
+		if ( class_exists( 'wp_easycart_product_photos' ) ) {
+			$photo_ids = $this->product_images;
+			foreach ( $this->imageset as $photo_set ) {
+				if ( isset( $photo_set->product_images ) && is_array( $photo_set->product_images ) ) {
+					$photo_ids = array_merge( $photo_ids, $photo_set->product_images );
+				}
+			}
+			wp_easycart_product_photos::expect( $photo_ids );
+		}
 	}
 
 	public function get_single_image() {

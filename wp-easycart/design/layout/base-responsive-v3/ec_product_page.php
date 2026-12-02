@@ -263,215 +263,40 @@ $GLOBALS['ec_live_editor_loaded'] = "loaded";
 
 <div class="ec_admin_loader_bg" id="ec_admin_loader_bg"></div>
 
-<div id="ec_page_editor" class="ec_slideout_editor ec_display_editor_false">
-	<div id="ec_page_editor_openclose_button" class="ec_slideout_openclose" data-post-id="<?php global $post; if( isset( $post ) ){ echo esc_attr( $post->ID ); } ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-options' ) ); ?>">
-		<div class="dashicons dashicons-admin-generic"></div>
-	</div>
+<?php
+if ( class_exists( 'wp_easycart_page_editor' ) ) {
+	/* 6.0.9: the page design panel ( Page design, at the bottom left ) in place of the old slide-out editor. */
+	global $post;
+	$wpec_pe_products = array();
+	if ( isset( $this->product_list->products ) && is_array( $this->product_list->products ) ) {
+		foreach ( $this->product_list->products as $wpec_pe_product ) {
+			$wpec_pe_products[] = $wpec_pe_product->model_number;
+		}
+	}
+	wp_easycart_page_editor::print_store(
+		array(
+			'post_id'      => ( isset( $post ) && isset( $post->ID ) ) ? $post->ID : 0,
+			'page_options' => $this->page_options,
+			'products'     => $wpec_pe_products,
+			'preview_url'  => ( isset( $post ) && isset( $post->ID ) ) ? add_query_arg( 'previewholder', 'true', get_permalink( $post->ID ) ) : '',
+			'sortable'     => true,
+		)
+	);
+}
+?>
 
-	<form method="POST">
-	<div class="ec_admin_preview_button"><a href="<?php the_permalink( ); ?>?previewholder=true" target="_blank">Show Device Preview</a></div>
-
-	<div class="ec_admin_page_size">Page Product Options</div>
-	<div><strong>Product Type:</strong></div>
-	<div><select name="ec_page_options_product_type" id="ec_page_options_product_type" class="no_wrap">
-			<option value="1"<?php if( $product_type == '1' ){ echo " selected='selected'"; }?>>Grid Type 1</option>
-			<option value="2"<?php if( $product_type == '2' ){ echo " selected='selected'"; }?>>Grid Type 2</option>
-			<option value="3"<?php if( $product_type == '3' ){ echo " selected='selected'"; }?>>Grid Type 3</option>
-			<option value="4"<?php if( $product_type == '4' ){ echo " selected='selected'"; }?>>Grid Type 4</option>
-			<option value="5"<?php if( $product_type == '5' ){ echo " selected='selected'"; }?>>Grid Type 5</option>
-			<option value="6"<?php if( $product_type == '6' ){ echo " selected='selected'"; }?>>List Type 6</option>
-	</select></div>
-
-	<div><strong>Quick View:</strong></div>
-	<div><select name="ec_page_options_quick_view" id="ec_page_options_quick_view" class="no_wrap">
-			<option value="1"<?php if( $quick_view == '1' ){ echo " selected='selected'"; }?>>On</option>
-			<option value="0"<?php if( $quick_view == '0' ){ echo " selected='selected'"; }?>>Off</option>
-	</select></div>
-
-	<div class="ec_admin_page_size">Colorize EasyCart</div>
-
-	<div style="float:left; width:100%; margin-bottom:5px;"><span style="float:left; width:50%;"><strong>Main Color:</strong></span><span style="float:left; width:50%;"><strong>Secondary Color:</strong></span></div>
-	<div><span style="float:left; width:50%;"><input name="ec_option_details_main_color" id="ec_option_details_main_color" type="color" value="<?php echo esc_attr( $color1 ); ?>" /></span><span style="float:left; width:50%;"><input name="ec_option_details_second_color" id="ec_option_details_second_color" type="color" value="<?php echo esc_attr( $color2 ); ?>" /></span></div>
-
-	<div style="float:left; width:100%; margin-top:10px; height:40px; color:#900; font-size:12px; font-family:Arial,sans-serif;">Colors will be applied after saving and refreshing the page.</div>
-
-	<div>    	
-		<div>Dynamic Image Height:</div>
-		<div>
-			<select name="ec_page_option_dynamic_image_sizing" id="ec_page_option_dynamic_image_sizing" class="no_wrap">
-				<option value="0"<?php if( !$dynamic_sizing ){ echo " selected='selected'"; }?>>No</option>
-				<option value="1"<?php if( $dynamic_sizing ){ echo " selected='selected'"; }?>>Yes</option>
-			</select>
-		</div>
-	</div>
-
-	<div style="clear:both; position:relative;">    	
-		<div class="ec_responsive_left">&#65513;</div>
-		<div class="ec_responsive_right">&#65515;</div>
-	</div>
-
-	<div id="ec_responsive_smartphone">
-		<div class="ec_admin_page_size">iPhone Size - Portrait</div>
-		<div><strong>Columns:</strong></div>
-		<div><select name="ec_page_options_columns_smartphone" id="ec_page_options_columns_smartphone" class="no_wrap">
-				<option value="1"<?php if( $columns_smartphone == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-				<option value="2"<?php if( $columns_smartphone == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-				<option value="3"<?php if( $columns_smartphone == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-				<option value="4"<?php if( $columns_smartphone == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-				<option value="5"<?php if( $columns_smartphone == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-		</select></div>
-
-		<div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-
-			<div><strong>Image Height:</strong></div>
-				<div><input name="ec_page_options_image_height_smartphone" id="ec_page_options_image_height_smartphone" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_smartphone ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-			</div>
-
-		</div>
-
-	<div id="ec_responsive_tablet">
-		<div class="ec_admin_page_size">iPhone Size - Landscape</div>
-		<div><strong>Columns:</strong></div>
-		<div><select name="ec_page_options_columns_tablet" id="ec_page_options_columns_tablet" class="no_wrap">
-				<option value="1"<?php if( $columns_tablet == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-				<option value="2"<?php if( $columns_tablet == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-				<option value="3"<?php if( $columns_tablet == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-				<option value="4"<?php if( $columns_tablet == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-				<option value="5"<?php if( $columns_tablet == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-		</select></div>
-
-		<div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-
-			<div><strong>Image Height:</strong></div>
-			<div><input name="ec_page_options_image_height_tablet" id="ec_page_options_image_height_tablet" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_tablet ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-
-		</div>
-
-	</div>
-
-	<div id="ec_responsive_tablet_wide">
-		<div class="ec_admin_page_size">iPad Size - Portrait</div>
-		<div><strong>Columns:</strong></div>
-		<div><select name="ec_page_options_columns_tablet_wide" id="ec_page_options_columns_tablet_wide" class="no_wrap">
-				<option value="1"<?php if( $columns_tablet_wide == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-				<option value="2"<?php if( $columns_tablet_wide == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-				<option value="3"<?php if( $columns_tablet_wide == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-				<option value="4"<?php if( $columns_tablet_wide == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-				<option value="5"<?php if( $columns_tablet_wide == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-		</select></div>
-
-		<div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-
-			<div><strong>Image Height:</strong></div>
-			<div><input name="ec_page_options_image_height_tablet_wide" id="ec_page_options_image_height_tablet_wide" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_tablet_wide ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-
-		</div>
-
-	</div>
-
-	<div id="ec_responsive_laptop">
-		<div class="ec_admin_page_size">iPad Size - Landscape</div>
-		<div><strong>Columns:</strong></div>
-		<div><select name="ec_page_options_columns_laptop" id="ec_page_options_columns_laptop" class="no_wrap">
-				<option value="1"<?php if( $columns_laptop == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-				<option value="2"<?php if( $columns_laptop == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-				<option value="3"<?php if( $columns_laptop == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-				<option value="4"<?php if( $columns_laptop == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-				<option value="5"<?php if( $columns_laptop == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-		</select></div>
-
-		<div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-
-			<div><strong>Image Height:</strong></div>
-			<div><input name="ec_page_options_image_height_laptop" id="ec_page_options_image_height_laptop" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_laptop ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-
-		</div>
-
-	</div>
-
-	<div id="ec_responsive_desktop">
-		<div class="ec_admin_page_size">Responsive Desktop</div>
-		<div><strong>Columns:</strong></div>
-		<div><select name="ec_page_options_columns_desktop" id="ec_page_options_columns_desktop" class="no_wrap">
-				<option value="1"<?php if( $columns_desktop == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-				<option value="2"<?php if( $columns_desktop == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-				<option value="3"<?php if( $columns_desktop == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-				<option value="4"<?php if( $columns_desktop == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-				<option value="5"<?php if( $columns_desktop == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-		</select></div>
-
-		<div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-
-			<div><strong>Image Height:</strong></div>
-			<div><input name="ec_page_options_image_height_desktop" id="ec_page_options_image_height_desktop" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_desktop ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-
-		</div>
-
-	</div>
-
-	<div style="clear:both;"></div>
-
-	<div><input type="submit" value="SAVE" onclick="ec_admin_save_page_options( '<?php  global $post; if( isset( $post ) ){ echo esc_attr( $post->ID ); } ?>', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-options' ) ); ?>' ); return false;" /></div>
-	<div><input type="submit" value="SET AS DEFAULT" onclick="ec_admin_set_default_page_options( '<?php  global $post; if( isset( $post ) ){ echo esc_attr( $post->ID ); } ?>', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-default-options' ) ); ?>' ); return false;" /></div>
-
-	<div class="ec_admin_view_more_button">
-		<a href="<?php echo esc_attr( get_admin_url( ) ); ?>admin.php?page=wp-easycart-settings&subpage=design" target="_blank" title="More Options">View More Display Options</a>
-	</div>
-
-	<div class="ec_admin_help_link"><a href="http://support.wpeasycart.com/video-tutorials/" target="_blank">Need Help? Click to Watch our Help Video</a></div>
-
-	</form>
-
-	<div class="ec_admin_page_size">Mass Change Product Options</div>
-
-	<div><strong>Image Hover Effect</strong></div>
-	<div><select id="ec_product_image_hover_type" class="no_wrap">
-			<option value="0" selected="selected">Select One</option>
-			<option value="1">Image Flip</option>
-			<option value="2">Image Crossfade</option>
-			<option value="3">Lighten</option>
-			<option value="5">Image Grow</option>
-			<option value="6">Image Shrink</option>
-			<option value="7">Grey-Color</option>
-			<option value="8">Brighten</option>
-			<option value="9">Image Slide</option>
-			<option value="10">FlipBook</option>
-			<option value="4">No Effect</option>
-	</select></div>
-
-	<div><strong>Image Effect</strong></div>
-	<div><select id="ec_product_image_effect_type" class="no_wrap">
-			<option value="0" selected="selected">Select One</option>
-			<option value="none">None</option>
-			<option value="border">Border</option>
-			<option value="shadow">Shadow</option>
-	</select></div>
-
-	<div style="color:red; margin:10px 0px; display:none;" id="ec_admin_mass_change_error">Please select each option to apply.</div>
-
-	<div><input type="submit" value="APPLY AND SAVE" onclick="ec_admin_apply_product_options( '<?php  global $post; if( isset( $post ) ){ echo esc_attr( $post->ID ); } ?>' ); return false;" /></div>
-
-</div>
-
-<div class="ec_products_sortable_holder">
-	<div class="ec_products_sortable_padding">
-		<h3>Manually Arrange Products</h3>
-		<h2>click the up and down arrows in the list to manually set the order of the products on this page</h2>
-		<ul id="ec_products_sortable">
-		<?php 
-		$product_list = $this->get_products_no_limit( );
-		if ( is_array( $product_list ) ) {
-			for( $i=0; $i<count( $product_list ); $i++ ){ ?>
-			<li class="ec_product_sort_item" data-model-number="<?php echo esc_attr( $product_list[$i]['model_number'] ); ?>"><div class="dashicons dashicons-arrow-up-alt2"></div><div class="dashicons dashicons-arrow-down-alt2"></div><span><?php echo esc_attr( $product_list[$i]['title'] ); ?></span></li>
-			<?php }
-		} ?>
-		</ul>
-		<div class="ec_products_sortable_button_container">
-			<div class="ec_products_sortable_save_button" data-post-id="<?php if( isset( $post ) ){ echo esc_attr( $post->ID ); } ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-product-order' ) ); ?>">Save Changes</div><div class="ec_products_sortable_cancel_button">Cancel</div>
-		</div>
-	</div>
-</div>
-<div class="ec_products_sortable_bg"></div>
+<?php
+if ( class_exists( 'wp_easycart_page_editor' ) && method_exists( 'wp_easycart_page_editor', 'print_arrange' ) ) {
+	/* 6.0.9: the arrange window ( Arrange products ) in place of the old Manually Arrange Products list. */
+	wp_easycart_page_editor::print_arrange(
+		array(
+			'post_id'      => ( isset( $post ) && isset( $post->ID ) ) ? $post->ID : 0,
+			'rows'         => $this->get_products_no_limit(),
+			'page_options' => $this->page_options,
+		)
+	);
+}
+?>
 <div id="ec_current_media_size"></div>
 
 <?php /* SCRIPT FUNCTIONS REQUIRED TO BE RUN ON THE PRODUCT PAGE */ ?>
@@ -545,16 +370,29 @@ function ec_admin_reorder_products( ids ){
 <?php }?>
 
 <?php // START MAIN CONTENT FOR PRODUCT PAGE // ?>
+<?php
+/* 6.0.9: the sidebar as the filter panel ( wp_easycart_store_filters, Settings › Products › Store page › Filters look ). */
+$wpec_store_filters = isset( $sidebar ) && $sidebar && class_exists( 'wp_easycart_store_filters' ) && wp_easycart_store_filters::takes();
+?>
 <?php if ( get_option( 'ec_option_pickup_enable_locations' ) && get_option( 'ec_option_pickup_location_select_enabled' ) ) {
 	wp_easycart_output_location_popup();
 }?>
-<section class="ec_product_page<?php echo esc_attr( ( !isset( $product_border ) || $product_border ) ? '' : ' ec_product_shortcode_no_borders' ); ?><?php echo esc_attr( ( isset( $sidebar ) && $sidebar ) ? ' ec_product_page_with_sidebar ' . ( ( isset( $sidebar_position ) && in_array( $sidebar_position, array( 'right', 'left', 'slide-left', 'slide-right' ) ) ) ? 'ec_product_page_sidebar_' . $sidebar_position : '' ) : '' ); ?>" id="<?php echo ( isset( $ec_image_display_id ) && '' !== $ec_image_display_id ) ? esc_attr( $ec_image_display_id ) : 'ec_product_page'; ?>">
+<section class="ec_product_page<?php echo esc_attr( ( !isset( $product_border ) || $product_border ) ? '' : ' ec_product_shortcode_no_borders' ); ?><?php echo esc_attr( ( isset( $sidebar ) && $sidebar ) ? ' ec_product_page_with_sidebar ' . ( ( isset( $sidebar_position ) && in_array( $sidebar_position, array( 'right', 'left', 'slide-left', 'slide-right' ) ) ) ? 'ec_product_page_sidebar_' . $sidebar_position : '' ) . ( $wpec_store_filters ? ' wpec-store-filters' : '' ) : '' ); ?>" id="<?php echo ( isset( $ec_image_display_id ) && '' !== $ec_image_display_id ) ? esc_attr( $ec_image_display_id ) : 'ec_product_page'; ?>">
 
 	<?php if( apply_filters( 'wp_easycart_catalog_display', get_option( 'ec_option_display_as_catalog' ) ) && get_option( 'ec_option_vacation_mode_banner_text' ) && '' != get_option( 'ec_option_vacation_mode_banner_text' ) ) { ?>
 		<div class="ec_seasonal_mode ec_vacation_mode_header"><?php echo esc_attr( wp_easycart_language( )->convert_text( get_option( 'ec_option_vacation_mode_banner_text' ) ) ); ?></div>
 	<?php } ?>
 
-	<?php if( isset( $sidebar ) && $sidebar ){ ?>
+	<?php if ( $wpec_store_filters ) {
+		$wpec_filter_settings = array();
+		foreach ( array( 'sidebar_position', 'sidebar_filter_clear', 'sidebar_include_location', 'sidebar_include_search', 'sidebar_include_categories', 'sidebar_include_categories_first', 'sidebar_categories', 'sidebar_include_category_filters', 'sidebar_category_filter_id', 'sidebar_category_filter_open', 'sidebar_include_option_filters', 'sidebar_option_filters', 'sidebar_include_manufacturers', 'sidebar_manufacturers', 'sidebar_include_pricepoints' ) as $wpec_filter_key ) {
+			$wpec_filter_settings[ $wpec_filter_key ] = isset( $$wpec_filter_key ) ? $$wpec_filter_key : null;
+		}
+		wp_easycart_store_filters::panel( $this, $wpec_filter_settings ); ?>
+
+	<div class="ec_product_page_content">
+
+	<?php } else if( isset( $sidebar ) && $sidebar ){ ?>
 	<div class="ec_product_page_sidebar_slide_bg"></div>
 
 	<div class="ec_product_page_sidebar <?php echo ( isset( $sidebar_position ) && in_array( $sidebar_position, array( 'slide-left', 'slide-right' ) ) ) ? 'ec_product_page_sidebar_' . esc_attr( $sidebar_position ) : ''; ?>">
@@ -788,7 +626,8 @@ function ec_admin_reorder_products( ids ){
 
 	<div class="ec_product_page_sort">
 
-		<?php if( isset( $sidebar ) && $sidebar && isset( $sidebar_position ) && in_array( $sidebar_position, array( 'slide-left', 'slide-right' ) ) ){ ?>
+		<?php if ( $wpec_store_filters ) { wp_easycart_store_filters::print_toggle( $sidebar_position ); ?>
+		<?php } else if( isset( $sidebar ) && $sidebar && isset( $sidebar_position ) && in_array( $sidebar_position, array( 'slide-left', 'slide-right' ) ) ){ ?>
 		<div class="ec_product_page_filters_toggle"><span class="dashicons dashicons-list-view"></span> <?php echo wp_easycart_language( )->get_text( 'product_page', 'product_page_filters' ); ?></div>
 		<?php } else if( isset( $sidebar ) && $sidebar && isset( $sidebar_position ) && in_array( $sidebar_position, array( 'left', 'right' ) ) ){ ?>
 		<div class="ec_product_page_filters_toggle ec_product_page_filters_toggle_mobile_only"><span class="dashicons dashicons-list-view"></span> <?php echo wp_easycart_language( )->get_text( 'product_page', 'product_page_filters' ); ?></div>
@@ -797,7 +636,7 @@ function ec_admin_reorder_products( ids ){
 		<?php 
 		// REORDER BUTTON IF ADMIN USER
 		if( $admin_access ){ ?>
-		<div class="ec_product_admin_reorder_button_holder"><a href="#" target="_blank" class="ec_product_admin_reorder_button" onclick="ec_admin_sort_products_open_click( ); return false;">set default sort order</a></div>
+		<?php if ( class_exists( 'wp_easycart_page_editor' ) && method_exists( 'wp_easycart_page_editor', 'print_arrange_button' ) ) { wp_easycart_page_editor::print_arrange_button(); /* 6.0.9 */ } ?>
 		<?php }?>
 
 		<?php if( $this->has_banner( ) ){ ?>
@@ -850,6 +689,8 @@ function ec_admin_reorder_products( ids ){
 
 	</div>
 
+	<?php if ( $wpec_store_filters ) { wp_easycart_store_filters::print_chips( $this ); } ?>
+
 	<div class="ec_product_added_to_cart">
 		<div class="ec_product_added_icon"></div><?php echo wp_easycart_language( )->get_text( "product_page", "product_product_added_note" ); ?> <a href="<?php echo esc_attr( $this->cart_page ); ?>" title="<?php echo wp_easycart_language( )->get_text( "product_page", "product_view_cart" ); ?>"><?php echo wp_easycart_language( )->get_text( "product_page", "product_view_cart" ); ?></a>
 	</div>
@@ -858,7 +699,7 @@ function ec_admin_reorder_products( ids ){
 	<div class="ec_filter_bar_bottom">
 		<div class="ec_paging_button_container">
 			<?php if( $this->product_list->paging->current_page > 1 ){ ?>
-			<a href="<?php echo esc_attr( $this->product_list->paging->get_prev_page_link( ) ); ?>" class="ec_num_page"><div class="dashicons dashicons-arrow-left-alt2"></div></a>
+			<a href="<?php echo esc_attr( $this->product_list->paging->get_prev_page_link( ) ); ?>" class="ec_num_page ec_num_page_prev" aria-label="<?php echo esc_attr( class_exists( 'wp_easycart_account_lists' ) ? wp_easycart_account_lists::phrase( 'account_navigation', 'account_paging_previous', 'Previous' ) : 'Previous' ); ?>"><div class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></div></a>
 			<?php }?>
 			<?php 
 			$current_page = $this->product_list->paging->current_page;
@@ -883,13 +724,13 @@ function ec_admin_reorder_products( ids ){
 
 			for( $i=$start_page; $i<=$end_page; $i++ ){ ?>
 				<?php if( $this->product_list->paging->current_page == $i ){ ?>
-				<div class="ec_num_page_selected"><?php echo esc_attr( $i ); ?></div>
+				<div class="ec_num_page_selected" aria-current="page"><?php echo esc_attr( $i ); ?></div>
 				<?php }else{ ?>
 				<a href="<?php echo esc_attr( $this->product_list->paging->get_page_link( $i ) ); ?>" class="ec_num_page"><?php echo esc_attr( $i ); ?></a>
 				<?php }?>
 			<?php }?>
 			<?php if( $this->product_list->paging->current_page < $this->product_list->paging->total_pages ){ ?>
-			<a href="<?php echo esc_attr( $this->product_list->paging->get_next_page_link( ) ); ?>" class="ec_num_page"><div class="dashicons dashicons-arrow-right-alt2"></div></a>
+			<a href="<?php echo esc_attr( $this->product_list->paging->get_next_page_link( ) ); ?>" class="ec_num_page ec_num_page_next" aria-label="<?php echo esc_attr( class_exists( 'wp_easycart_account_lists' ) ? wp_easycart_account_lists::phrase( 'account_navigation', 'account_paging_next', 'Next' ) : 'Next' ); ?>"><div class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></div></a>
 			<?php }?>
 		</div>
 	</div>
@@ -898,12 +739,13 @@ function ec_admin_reorder_products( ids ){
 
 	<?php }else{ ?>
 	<div class="ec_products_no_results">
-		<?php if( isset( $sidebar ) && $sidebar && isset( $sidebar_position ) && in_array( $sidebar_position, array( 'slide-left', 'slide-right' ) ) ){ ?>
+		<?php if ( $wpec_store_filters ) { wp_easycart_store_filters::print_toggle( $sidebar_position ); wp_easycart_store_filters::print_chips( $this ); ?>
+		<?php } else if( isset( $sidebar ) && $sidebar && isset( $sidebar_position ) && in_array( $sidebar_position, array( 'slide-left', 'slide-right' ) ) ){ ?>
 		<div class="ec_product_page_filters_toggle"><span class="dashicons dashicons-list-view"></span> <?php echo wp_easycart_language( )->get_text( 'product_page', 'product_page_filters' ); ?></div>
 		<?php } else if( isset( $sidebar ) && $sidebar && isset( $sidebar_position ) && in_array( $sidebar_position, array( 'left', 'right' ) ) ){ ?>
 		<div class="ec_product_page_filters_toggle ec_product_page_filters_toggle_mobile_only"><span class="dashicons dashicons-list-view"></span> <?php echo wp_easycart_language( )->get_text( 'product_page', 'product_page_filters' ); ?></div>
 		<?php }?>
-		<?php echo wp_easycart_language( )->get_text( "product_page", "product_no_results" ); ?>
+		<?php if ( $wpec_store_filters ) { ?><p class="wpec-filters-none"><?php } ?><?php echo wp_easycart_language( )->get_text( "product_page", "product_no_results" ); ?><?php if ( $wpec_store_filters ) { ?></p><?php } ?>
 	</div>
 	<?php }?>
 

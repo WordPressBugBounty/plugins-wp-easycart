@@ -95,6 +95,17 @@ if ( ! class_exists( 'wp_easycart_tax_provider' ) ) :
 		}
 
 		/**
+		 * The service can answer with VAT for some destination ( replaces() lists 'vat' there ). The cart then prints its
+		 * VAT row, hidden while there is none, even when the store's own VAT settings are off.
+		 *
+		 * @since 6.0.9
+		 * @return bool
+		 */
+		public function answers_vat() {
+			return false;
+		}
+
+		/**
 		 * State for Settings › Taxes: state ready | setup | test | paused | error, a line of text and a settings link.
 		 *
 		 * @return array
@@ -213,6 +224,20 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 		public $extra = array();
 
 		/**
+		 * The store's VAT ( 6.0.9 ): store ( its VAT settings are on ), included ( its prices include VAT, so the line
+		 * amounts do, at the rate WP EasyCart charges this customer ), shipping ( shipping charges VAT ). Each line says
+		 * whether its product charges VAT ( vat ) and whether its amount includes it ( tax_included ).
+		 *
+		 * @since 6.0.9
+		 * @var array
+		 */
+		public $vat = array(
+			'store'    => false,
+			'included' => false,
+			'shipping' => true,
+		);
+
+		/**
 		 * An empty address.
 		 *
 		 * @return array
@@ -272,6 +297,23 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 		}
 
 		/**
+		 * The store's VAT, normalised ( see $vat ).
+		 *
+		 * @since 6.0.9
+		 * @param array $vat store, included, shipping.
+		 * @return array
+		 */
+		public static function clean_vat( $vat ) {
+			$vat   = (array) $vat;
+			$store = ! empty( $vat['store'] );
+			return array(
+				'store'    => $store,
+				'included' => $store && ! empty( $vat['included'] ),
+				'shipping' => ! isset( $vat['shipping'] ) || ! empty( $vat['shipping'] ),
+			);
+		}
+
+		/**
 		 * One line, normalised.
 		 *
 		 * @param array $line Raw line.
@@ -279,21 +321,67 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 		 * @return array
 		 */
 		public static function clean_line( $line, $index = 0 ) {
-			$line = (array) $line;
-			$out  = array(
-				'id'         => isset( $line['id'] ) ? (string) $line['id'] : (string) ( $index + 1 ),
-				'product_id' => isset( $line['product_id'] ) ? (int) $line['product_id'] : 0,
-				'sku'        => isset( $line['sku'] ) ? trim( (string) $line['sku'] ) : '',
-				'title'      => isset( $line['title'] ) ? trim( wp_strip_all_tags( (string) $line['title'] ) ) : '',
-				'quantity'   => isset( $line['quantity'] ) ? max( 0, (float) $line['quantity'] ) : 1,
-				'amount'     => isset( $line['amount'] ) ? round( (float) $line['amount'], 2 ) : 0.0,
-				'taxable'    => isset( $line['taxable'] ) ? (bool) $line['taxable'] : true,
-				'tax_code'   => isset( $line['tax_code'] ) ? trim( (string) $line['tax_code'] ) : '',
-				'shippable'  => isset( $line['shippable'] ) ? (bool) $line['shippable'] : true,
-				'download'   => ! empty( $line['download'] ),
-				'giftcard'   => ! empty( $line['giftcard'] ),
+			$line    = (array) $line;
+			$taxable = isset( $line['taxable'] ) ? (bool) $line['taxable'] : true;
+			$out     = array(
+				'id'           => isset( $line['id'] ) ? (string) $line['id'] : (string) ( $index + 1 ),
+				'product_id'   => isset( $line['product_id'] ) ? (int) $line['product_id'] : 0,
+				'sku'          => isset( $line['sku'] ) ? trim( (string) $line['sku'] ) : '',
+				'title'        => isset( $line['title'] ) ? trim( wp_strip_all_tags( (string) $line['title'] ) ) : '',
+				'quantity'     => isset( $line['quantity'] ) ? max( 0, (float) $line['quantity'] ) : 1,
+				'amount'       => isset( $line['amount'] ) ? round( (float) $line['amount'], 2 ) : 0.0,
+				'taxable'      => $taxable,
+				'tax_code'     => isset( $line['tax_code'] ) ? trim( (string) $line['tax_code'] ) : '',
+				'shippable'    => isset( $line['shippable'] ) ? (bool) $line['shippable'] : true,
+				'download'     => ! empty( $line['download'] ),
+				'giftcard'     => ! empty( $line['giftcard'] ),
+				/* 6.0.9: the product charges VAT ( its VAT switch; a line from before 6.0.9 follows taxable ), and the amount includes it. */
+				'vat'          => isset( $line['vat'] ) ? (bool) $line['vat'] : $taxable,
+				'tax_included' => ! empty( $line['tax_included'] ),
 			);
 			return $out;
+		}
+
+		/**
+		 * 6.0.9: mark the lines whose amounts include VAT ( the store's prices include VAT and the product charges it ).
+		 *
+		 * @since 6.0.9
+		 */
+		public function apply_vat() {
+			$this->vat = self::clean_vat( $this->vat );
+			foreach ( $this->lines as $i => $line ) {
+				$this->lines[ $i ]['tax_included'] = $this->vat['included'] && ! empty( $line['vat'] );
+			}
+		}
+
+		/**
+		 * 6.0.9: shipping's amount includes VAT ( the store's prices include VAT and shipping charges it ).
+		 *
+		 * @since 6.0.9
+		 * @return bool
+		 */
+		public function shipping_tax_included() {
+			$vat = self::clean_vat( $this->vat );
+			return $vat['included'] && $vat['shipping'];
+		}
+
+		/**
+		 * The store's VAT settings as checkout reads them ( the VAT row of ec_taxrate ), for a request built outside the
+		 * tax engine.
+		 *
+		 * @since 6.0.9
+		 * @return array store, included, shipping.
+		 */
+		public static function store_vat() {
+			global $wpdb;
+			$row = $wpdb->get_row( 'SELECT vat_included FROM ec_taxrate WHERE tax_by_vat = 1 OR tax_by_single_vat = 1 ORDER BY taxrate_id ASC LIMIT 1' );
+			return self::clean_vat(
+				array(
+					'store'    => (bool) $row,
+					'included' => $row && ! empty( $row->vat_included ),
+					'shipping' => ! get_option( 'ec_option_no_vat_on_shipping' ),
+				)
+			);
 		}
 
 		/**
@@ -324,6 +412,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 					'shippable'  => (bool) $get( 'is_shippable', true ),
 					'download'   => (bool) $get( 'is_download', false ),
 					'giftcard'   => (bool) $get( 'is_giftcard', false ),
+					'vat'        => (bool) $get( 'vat_enabled', $get( 'is_taxable', true ) ),
 				),
 				$index
 			);
@@ -352,6 +441,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 					'taxfree'          => false,
 					'is_subscription'  => false,
 					'context'          => null,
+					'vat'              => null,
 				)
 			);
 			$context = is_array( $args['context'] ) ? $args['context'] : ( is_string( $args['context'] ) && '' !== $args['context'] ? array( 'context' => $args['context'] ) : array() );
@@ -385,6 +475,15 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 			if ( empty( $request->lines ) ) {
 				return null;
 			}
+
+			// 6.0.9: the store's VAT as the engine read it ( which line amounts include VAT ). A caller that passes its own
+			// lines can pass vat in its context too.
+			if ( isset( $context['vat'] ) && is_array( $context['vat'] ) ) {
+				$request->vat = self::clean_vat( $context['vat'] );
+			} elseif ( is_array( $args['vat'] ) ) {
+				$request->vat = self::clean_vat( $args['vat'] );
+			}
+			$request->apply_vat();
 
 			// Discount: everything between the taxable lines and the engine's taxable subtotal, which already has the
 			// cart-wide promotion ( ec_cart ) and the coupon / offer ( the caller ) taken off. Gift cards are never in it.
@@ -464,7 +563,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 			$request->order_id = isset( $context['order_id'] ) ? (int) $context['order_id'] : 0;
 			$request->currency = self::store_currency();
 			$request->date     = isset( $context['date'] ) ? substr( (string) $context['date'], 0, 10 ) : current_time( 'Y-m-d' );
-			$request->extra    = array_diff_key( $context, array_flip( array( 'context', 'lines', 'discount', 'address', 'billing', 'customer', 'order_id', 'session', 'user', 'pickup_location_id', 'date' ) ) );
+			$request->extra    = array_diff_key( $context, array_flip( array( 'context', 'lines', 'discount', 'address', 'billing', 'customer', 'order_id', 'session', 'user', 'pickup_location_id', 'date', 'vat' ) ) );
 			return $request;
 		}
 
@@ -524,7 +623,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 			if ( ! $order ) {
 				return null;
 			}
-			$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_orderdetail.*, ec_product.TIC AS product_tax_code FROM ec_orderdetail LEFT JOIN ec_product ON ec_product.product_id = ec_orderdetail.product_id WHERE ec_orderdetail.order_id = %d ORDER BY ec_orderdetail.orderdetail_id ASC', (int) $order_id ) );
+			$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT ec_orderdetail.*, ec_product.TIC AS product_tax_code, ec_product.vat_rate AS product_vat_rate FROM ec_orderdetail LEFT JOIN ec_product ON ec_product.product_id = ec_orderdetail.product_id WHERE ec_orderdetail.order_id = %d ORDER BY ec_orderdetail.orderdetail_id ASC', (int) $order_id ) );
 			$request = new self();
 
 			$request->context  = 'order';
@@ -547,10 +646,17 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 						'shippable'  => ! empty( $row->is_shippable ),
 						'download'   => ! empty( $row->is_download ),
 						'giftcard'   => ! empty( $row->is_giftcard ),
+						'vat'        => isset( $row->product_vat_rate ) ? ( (float) $row->product_vat_rate > 0 ) : ! empty( $row->is_taxable ),
 					),
 					$index++
 				);
 			}
+			/* 6.0.9: the store's VAT, with whether the order's prices included it as it was placed. */
+			$request->vat = self::store_vat();
+			if ( isset( $order->vat_included ) && null !== $order->vat_included ) {
+				$request->vat['included'] = $request->vat['store'] && ! empty( $order->vat_included );
+			}
+			$request->apply_vat();
 			/* Offers v2 discount the order as a whole: spread it over the taxable lines. */
 			$request->discount = max( 0, round( (float) $order->offer_discount_total, 2 ) );
 			$request->shipping = max( 0, round( (float) $order->shipping_total, 2 ) );
@@ -673,7 +779,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 		public function key() {
 			$lines = array();
 			foreach ( $this->lines as $line ) {
-				$lines[] = array( $line['product_id'], $line['sku'], (float) $line['quantity'], round( (float) $line['amount'], 2 ), $line['taxable'] ? 1 : 0, $line['tax_code'], $line['shippable'] ? 1 : 0, $line['download'] ? 1 : 0 );
+				$lines[] = array( $line['product_id'], $line['sku'], (float) $line['quantity'], round( (float) $line['amount'], 2 ), $line['taxable'] ? 1 : 0, $line['tax_code'], $line['shippable'] ? 1 : 0, $line['download'] ? 1 : 0, ! empty( $line['vat'] ) ? 1 : 0, ! empty( $line['tax_included'] ) ? 1 : 0 );
 			}
 			$address = $this->address;
 			foreach ( $address as $k => $v ) {
@@ -695,6 +801,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 						$this->currency,
 						$this->date,
 						(int) $this->order_id,
+						self::clean_vat( $this->vat ),
 					)
 				)
 			);
@@ -720,6 +827,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 				'date'               => $this->date,
 				'taxfree'            => $this->taxfree,
 				'extra'              => $this->extra,
+				'vat'                => self::clean_vat( $this->vat ),
 			);
 		}
 
@@ -750,6 +858,7 @@ if ( ! class_exists( 'wp_easycart_tax_request' ) ) :
 			$request->date               = isset( $data['date'] ) ? (string) $data['date'] : current_time( 'Y-m-d' );
 			$request->taxfree            = ! empty( $data['taxfree'] );
 			$request->extra              = isset( $data['extra'] ) && is_array( $data['extra'] ) ? $data['extra'] : array();
+			$request->vat                = self::clean_vat( isset( $data['vat'] ) ? $data['vat'] : array() ); /* a request stored before 6.0.9: no store VAT */
 			return $request;
 		}
 	}
@@ -835,6 +944,25 @@ if ( ! class_exists( 'wp_easycart_tax_quote' ) ) :
 		 * @var bool
 		 */
 		public $block = false;
+
+		/**
+		 * 6.0.9: the answer is VAT, not sales tax: '' ( sales tax, as before ), added ( on top of the line amounts ) or
+		 * included ( inside them, the request's tax_included lines ). When the service replaces VAT for the destination,
+		 * WP EasyCart records and shows it as VAT ( vat_total, vat_rate ), kept out of the total when included.
+		 *
+		 * @since 6.0.9
+		 * @var string
+		 */
+		public $vat = '';
+
+		/**
+		 * 6.0.9: the VAT by rate: rows of rate ( percent ), base ( without VAT ), vat. Two or more rates print one row each
+		 * on the order's documents, as tax classes do.
+		 *
+		 * @since 6.0.9
+		 * @var array
+		 */
+		public $vat_rows = array();
 
 		/**
 		 * A quote.
@@ -1145,6 +1273,92 @@ if ( ! class_exists( 'wp_easycart_tax_providers' ) ) :
 		 */
 		public static function last( $context = 'cart' ) {
 			return isset( self::$last[ $context ] ) ? self::$last[ $context ] : null;
+		}
+
+		/**
+		 * Notes a tax service asks to print with an order: the legally required VAT wording of an invoice ( reverse
+		 * charge, intra-community supply … ). Printed under the totals of the receipt and invoice emails, the invoice PDF,
+		 * the printable receipt, My Account's order page and the order confirmation page. A service answers the filter
+		 * wp_easycart_order_tax_notes( $notes, $order_id, $surface, $order ) with plain text lines.
+		 *
+		 * @since 6.0.9
+		 * @param object|int $order   Order row or display, or its id.
+		 * @param string     $surface receipt | invoice_email | invoice | print_receipt | account | confirmation.
+		 * @return array Plain text lines, each once.
+		 */
+		public static function order_notes( $order, $surface ) {
+			$order_id = ( is_object( $order ) && isset( $order->order_id ) ) ? (int) $order->order_id : ( is_numeric( $order ) ? (int) $order : 0 );
+			if ( $order_id <= 0 ) {
+				return array();
+			}
+			$notes = apply_filters( 'wp_easycart_order_tax_notes', array(), $order_id, (string) $surface, is_object( $order ) ? $order : null );
+			$out   = array();
+			foreach ( (array) $notes as $note ) {
+				$note = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $note ) ) );
+				if ( '' !== $note && ! in_array( $note, $out, true ) ) {
+					$out[] = $note;
+				}
+			}
+			return $out;
+		}
+
+		/**
+		 * The order's tax notes as HTML ( a block of paragraphs ), '' when there are none.
+		 *
+		 * @since 6.0.9
+		 * @param object|int $order   Order.
+		 * @param string     $surface See order_notes().
+		 * @param string     $style   Inline style of the block ( emails and PDFs carry their own ).
+		 * @return string
+		 */
+		public static function order_notes_html( $order, $surface, $style = '' ) {
+			$notes = self::order_notes( $order, $surface );
+			if ( ! $notes ) {
+				return '';
+			}
+			$html = '<div class="ec_order_tax_notes"' . ( '' !== $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>';
+			foreach ( $notes as $note ) {
+				$html .= '<p class="ec_order_tax_note" style="margin:0 0 4px;">' . esc_html( $note ) . '</p>';
+			}
+			return $html . '</div>';
+		}
+
+		/**
+		 * The order's tax notes as a section of an email or PDF document ( wp_easycart_email_design ), '' when there are none.
+		 *
+		 * @since 6.0.9
+		 * @param object|int $order   Order.
+		 * @param string     $surface See order_notes().
+		 * @return string
+		 */
+		public static function order_notes_email( $order, $surface ) {
+			$notes = self::order_notes( $order, $surface );
+			if ( ! $notes || ! class_exists( 'wp_easycart_email_design' ) ) {
+				return '';
+			}
+			$html = '';
+			foreach ( $notes as $note ) {
+				$html .= wp_easycart_email_design::get_paragraph(
+					esc_html( $note ),
+					array(
+						'tone'   => 'small',
+						'margin' => '0 0 4px 0',
+					)
+				);
+			}
+			return wp_easycart_email_design::get_block( $html, array( 'top' => 12 ) );
+		}
+
+		/**
+		 * The active service can answer with VAT for some destination ( wp_easycart_tax_provider::answers_vat() ): the
+		 * cart prints its VAT row, hidden while there is none.
+		 *
+		 * @since 6.0.9
+		 * @return bool
+		 */
+		public static function may_answer_vat() {
+			$provider = self::active();
+			return $provider && method_exists( $provider, 'answers_vat' ) && $provider->is_ready() && (bool) $provider->answers_vat();
 		}
 
 		/**

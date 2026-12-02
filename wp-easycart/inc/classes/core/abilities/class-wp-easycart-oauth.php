@@ -1,6 +1,6 @@
 <?php
 /**
- * WP EasyCart — sign in with OAuth for the store's MCP server ( 6.0.7, D12 of https://claude.ai/artifact/19GdUHzi7wXAir4tnSvPbm ).
+ * WP EasyCart — sign in with OAuth for the store's MCP server ( 6.0.7, D12 of the AI assistants plan ).
  *
  * The custom connectors of claude.ai, ChatGPT and the Gemini app ( and Claude Code, Gemini CLI ) sign in to an MCP server with OAuth
  * 2.1, never an application password. This is a small authorization server for /wp-json/wp-easycart/mcp alone, as the MCP

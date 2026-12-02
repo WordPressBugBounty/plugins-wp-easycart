@@ -1055,6 +1055,236 @@
 				}
 			}
 		},
+		"product_sections":{
+			"label":"Product Page Sections",
+			"options":{
+				"sections_label":{
+					"title":"The name screen readers give the tab row and the jump links",
+					"value":"Λεπτομέρειες προϊόντος"
+				},
+				"section_shipping":{
+					"title":"Shipping & returns: the section's name",
+					"value":"Αποστολή και επιστροφές"
+				},
+				"specs_count":{
+					"title":"Specifications' summary: how many details",
+					"value":"[count] χαρακτηριστικά"
+				},
+				"specs_one":{
+					"title":"Specifications' summary: one detail",
+					"value":"1 χαρακτηριστικό"
+				},
+				"reviews_none":{
+					"title":"Customer reviews' summary with no reviews",
+					"value":"Δεν υπάρχουν ακόμη κριτικές"
+				},
+				"reviews_link":{
+					"title":"The link beside the stars: how many reviews",
+					"value":"[count] κριτικές"
+				},
+				"reviews_link_one":{
+					"title":"The link beside the stars: one review",
+					"value":"1 κριτική"
+				},
+				"reviews_write":{
+					"title":"The link beside the stars with no reviews yet",
+					"value":"Γράψτε μια κριτική"
+				},
+				"ships_in":{
+					"title":"Shipping & returns: handling time in business days",
+					"value":"Αποστέλλεται σε [days] εργάσιμες ημέρες"
+				},
+				"ships_in_one":{
+					"title":"Shipping & returns: handling time of one business day",
+					"value":"Αποστέλλεται σε 1 εργάσιμη ημέρα"
+				},
+				"ships_short":{
+					"title":"Shipping & returns' summary: handling time",
+					"value":"Αποστέλλεται σε [days] ημέρες"
+				},
+				"delivery":{
+					"title":"Shipping & returns: delivery time",
+					"value":"Η παράδοση διαρκεί [days] ημέρες μετά την αποστολή."
+				},
+				"free_over":{
+					"title":"Shipping & returns: free shipping over an order total",
+					"value":"Δωρεάν αποστολή για παραγγελίες άνω των [price]"
+				},
+				"free_over_short":{
+					"title":"Shipping & returns' summary: free shipping",
+					"value":"Δωρεάν αποστολή άνω των [price]"
+				},
+				"no_ship":{
+					"title":"Shipping & returns on a download",
+					"value":"Τίποτα για αποστολή: το λαμβάνετε αμέσως μετά την παραγγελία σας."
+				},
+				"returns_free":{
+					"title":"Shipping & returns: free returns within a number of days",
+					"value":"Δωρεάν επιστροφές εντός [days] ημερών"
+				},
+				"returns_days":{
+					"title":"Shipping & returns: returns within a number of days",
+					"value":"Επιστροφές εντός [days] ημερών"
+				},
+				"returns_short":{
+					"title":"Shipping & returns' summary: the return window",
+					"value":"Επιστροφές σε [days] ημέρες"
+				},
+				"returns_free_short":{
+					"title":"Shipping & returns' summary: free returns",
+					"value":"Δωρεάν επιστροφές"
+				},
+				"returns_any":{
+					"title":"Shipping & returns: returns at any time",
+					"value":"Οι επιστροφές γίνονται δεκτές οποτεδήποτε"
+				},
+				"returns_none":{
+					"title":"Shipping & returns: no returns",
+					"value":"Όλες οι πωλήσεις είναι οριστικές"
+				},
+				"returns_customer":{
+					"title":"Shipping & returns: the shopper pays return shipping",
+					"value":"Τα έξοδα επιστροφής τα πληρώνετε εσείς."
+				},
+				"returns_fee":{
+					"title":"Shipping & returns: a fixed return shipping charge",
+					"value":"Η αποστολή επιστροφής κοστίζει [price]."
+				},
+				"returns_store":{
+					"title":"Shipping & returns: returns in store too",
+					"value":"Μπορείτε επίσης να το επιστρέψετε στο κατάστημα."
+				},
+				"returns_exchange":{
+					"title":"Shipping & returns: exchanges or store credit",
+					"value":"Προσφέρονται επίσης ανταλλαγές και πίστωση καταστήματος."
+				},
+				"returns_policy_link":{
+					"title":"Shipping & returns: the link to the returns page",
+					"value":"Διαβάστε ολόκληρη την πολιτική επιστροφών"
+				}
+			}
+		},
+		"store_filters":{
+			"label":"Store Page Filters",
+			"options":{
+				"filters":{
+					"title":"The filter panel's title and its button",
+					"value":"Φίλτρα"
+				},
+				"close":{
+					"title":"The drawer's close button ( screen readers )",
+					"value":"Κλείσιμο φίλτρων"
+				},
+				"applied":{
+					"title":"The row of filters applied above the products ( screen readers )",
+					"value":"Ενεργά φίλτρα"
+				},
+				"remove":{
+					"title":"A filter chip: take this filter off",
+					"value":"Αφαίρεση [filter]"
+				},
+				"clear_all":{
+					"title":"Takes every filter off",
+					"value":"Καθαρισμός όλων"
+				},
+				"show_products":{
+					"title":"The drawer's button with how many products match",
+					"value":"Εμφάνιση [count] προϊόντων"
+				},
+				"show_one":{
+					"title":"The drawer's button when one product matches",
+					"value":"Εμφάνιση 1 προϊόντος"
+				},
+				"show_none":{
+					"title":"The drawer's button when nothing matches",
+					"value":"Κανένα προϊόν δεν ταιριάζει"
+				},
+				"apply":{
+					"title":"The drawer's button once a choice changed",
+					"value":"Εμφάνιση αποτελεσμάτων"
+				},
+				"any_price":{
+					"title":"The price group's first choice: no price filter",
+					"value":"Οποιαδήποτε τιμή"
+				},
+				"search":{
+					"title":"The search box and its button ( screen readers )",
+					"value":"Αναζήτηση"
+				},
+				"search_chip":{
+					"title":"The chip for a search",
+					"value":"Αναζήτηση: [term]"
+				},
+				"chip":{
+					"title":"A filter chip: the group, then the choice ( Size: M )",
+					"value":"[group]: [value]"
+				},
+				"categories":{
+					"title":"The category links' heading",
+					"value":"Κατηγορίες"
+				},
+				"brands":{
+					"title":"The brand links' heading",
+					"value":"Μάρκες"
+				},
+				"price":{
+					"title":"The price group's heading",
+					"value":"Τιμή"
+				},
+				"in_stock":{
+					"title":"The In stock chip above the products",
+					"value":"Σε απόθεμα"
+				},
+				"in_stock_only":{
+					"title":"The In stock switch in the filter panel",
+					"value":"Μόνο σε απόθεμα"
+				},
+				"price_from":{
+					"title":"A price chip with only a lowest price ( [price] )",
+					"value":"Από [price]"
+				},
+				"price_to":{
+					"title":"A price chip with only a highest price ( [price] )",
+					"value":"Έως [price]"
+				},
+				"price_range":{
+					"title":"A price chip with both prices ( [from], [to] )",
+					"value":"[from] – [to]"
+				},
+				"min":{
+					"title":"Above the lowest price box",
+					"value":"Ελάχ."
+				},
+				"max":{
+					"title":"Above the highest price box",
+					"value":"Μέγ."
+				},
+				"show_more":{
+					"title":"Shows the rest of a long list ( [count] )",
+					"value":"Εμφάνιση [count] ακόμη"
+				},
+				"show_less":{
+					"title":"Folds a long list again",
+					"value":"Εμφάνιση λιγότερων"
+				},
+				"find":{
+					"title":"The search box over a long list ( [group]: the list’s name )",
+					"value":"Αναζήτηση σε [group]"
+				},
+				"find_none":{
+					"title":"The search box over a long list found nothing",
+					"value":"Δεν βρέθηκαν αποτελέσματα"
+				},
+				"found_many":{
+					"title":"Said to screen readers when the list changes ( [count] )",
+					"value":"Βρέθηκαν [count] προϊόντα"
+				},
+				"found_one":{
+					"title":"Said to screen readers when the list changes to one product",
+					"value":"Βρέθηκε 1 προϊόν"
+				}
+			}
+		},
 		"elementor_product":{
 			"label":"Elementor - Product Purchase Widgets",
 			"options":{
@@ -4388,7 +4618,7 @@
 			"options":{
 				"account_forgot_password_email_title":{
 					"title":"Account, Password Recovery Email, Email Title",
-					"value":"Ο καινούργιος σας κωδικός"
+					"value":"Επαναφορά του κωδικού σας"
 				},
 				"account_forgot_password_email_dear":{
 					"title":"Account, Password Recovery Email, Dear User",

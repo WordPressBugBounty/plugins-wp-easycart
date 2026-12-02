@@ -147,6 +147,17 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 					'csv'    => false,
 				);
 			}
+			/* 6.0.9: a source found on this site leads ( Ecwid's plugin on an Ecwid store ); otherwise the sources' own order. */
+			$found = array();
+			$rest  = array();
+			foreach ( $choices as $choice ) {
+				if ( 'found' === $choice['state'] ) {
+					$found[] = $choice;
+				} else {
+					$rest[] = $choice;
+				}
+			}
+			$choices   = array_merge( $found, $rest );
 			$choices[] = array(
 				'id'     => 'csv',
 				'label'  => __( 'A spreadsheet ( CSV )', 'wp-easycart' ),
@@ -303,6 +314,9 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 			if ( 'square' === $id ) {
 				return '<span class="ecv2-bring-square"></span>';
 			}
+			if ( 'sscart' === $id ) {
+				return '<span class="dashicons dashicons-cart"></span>'; /* 6.0.9 */
+			}
 			$letter = function_exists( 'mb_substr' ) ? mb_substr( $label, 0, 1 ) : substr( $label, 0, 1 );
 			return esc_html( strtoupper( '' !== $letter ? $letter : '?' ) );
 		}
@@ -339,11 +353,19 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			$sources = array();
 			foreach ( wp_easycart_import::sources() as $id => $item ) {
+				/* 6.0.9: a plugin source with nothing on this site ( Easy Digital Downloads, FluentCart ) is not listed, unless asked for. */
+				$glance = ( $id !== $source && method_exists( $item, 'glance' ) ) ? (array) $item->glance() : array();
+				if ( isset( $glance['state'] ) && 'off' === $glance['state'] ) {
+					continue;
+				}
 				$sources[] = array(
 					'id'    => $id,
 					'label' => $item->label(),
 					'desc'  => $item->description(),
 				);
+				if ( method_exists( $item, 'checklist' ) ) {
+					$sources[ count( $sources ) - 1 ]['checklist'] = array_values( (array) $item->checklist() ); /* 6.0.9: its own "Before you switch over" list */
+				}
 			}
 			return array(
 				'ajax'      => admin_url( 'admin-ajax.php' ),
@@ -402,6 +424,7 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 				'finished' => isset( $job['finished'] ) ? (int) $job['finished'] : 0,
 				'when'     => self::when( (int) $job['started'] ),
 				'busy'     => ! empty( $job['busy'] ),
+				'wait'     => ! empty( $job['wait_until'] ) ? max( 0, (int) $job['wait_until'] - time() ) : 0, /* 6.0.9: the source asked for a break */
 			);
 		}
 
@@ -460,6 +483,10 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 					return admin_url( 'admin.php?page=wp-easycart-products&subpage=manufacturers&ec_admin_form_action=edit&manufacturer_id=' . $id );
 				case 'option':
 					return admin_url( 'admin.php?page=wp-easycart-products&subpage=option&ec_admin_form_action=edit&option_id=' . $id );
+				case 'order':
+					return admin_url( 'admin.php?page=wp-easycart-orders&subpage=orders&ec_admin_form_action=edit&order_id=' . $id );
+				case 'customer':
+					return admin_url( 'admin.php?page=wp-easycart-users&subpage=accounts&user_id=' . $id . '&ec_admin_form_action=edit&wp_easycart_nonce=' . wp_create_nonce( 'wp-easycart-action-edit' ) );
 			}
 			return '';
 		}
@@ -472,12 +499,17 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 		 */
 		public static function entity_label( $entity ) {
 			$labels = array(
-				'product'  => __( 'Product', 'wp-easycart' ),
-				'category' => __( 'Category', 'wp-easycart' ),
-				'tag'      => __( 'Tag', 'wp-easycart' ),
-				'brand'    => __( 'Manufacturer', 'wp-easycart' ),
-				'review'   => __( 'Review', 'wp-easycart' ),
-				'option'   => __( 'Modifier list', 'wp-easycart' ),
+				'product'      => __( 'Product', 'wp-easycart' ),
+				'category'     => __( 'Category', 'wp-easycart' ),
+				'tag'          => __( 'Tag', 'wp-easycart' ),
+				'brand'        => __( 'Manufacturer', 'wp-easycart' ),
+				'page'         => __( 'Page', 'wp-easycart' ), /* 6.0.9: a page whose Simple Shopping Cart buttons were swapped */
+				'review'       => __( 'Review', 'wp-easycart' ),
+				'option'       => __( 'Modifier list', 'wp-easycart' ),
+				'customer'     => __( 'Customer', 'wp-easycart' ),
+				'order'        => __( 'Order', 'wp-easycart' ),
+				'subscription' => __( 'Live subscription', 'wp-easycart' ),
+				'notice'       => __( 'Note', 'wp-easycart' ), /* 6.0.9: a note about the whole import ( the spreadsheet importer's VAT ) */
 			);
 			return isset( $labels[ $entity ] ) ? $labels[ $entity ] : ucfirst( (string) $entity );
 		}
@@ -548,7 +580,10 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 				'notes'         => __( 'Notes', 'wp-easycart' ),
 				'products'      => __( 'Products', 'wp-easycart' ),
 				'categories'    => __( 'Categories', 'wp-easycart' ),
+				'collections'   => __( 'Collections', 'wp-easycart' ),
 				'reviews'       => __( 'Reviews', 'wp-easycart' ),
+				'customers'     => __( 'Customers', 'wp-easycart' ),
+				'orders'        => __( 'Past orders', 'wp-easycart' ),
 				'notesTitle'    => __( 'Notes and problems', 'wp-easycart' ),
 				'everything'    => __( 'Everything', 'wp-easycart' ),
 				'noNotes'       => __( 'No notes: everything came across as it was.', 'wp-easycart' ),
@@ -567,6 +602,31 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 					__( 'Open a few products and check their prices, choices and pictures', 'wp-easycart' ),
 					__( 'Place a test order', 'wp-easycart' ),
 					__( 'While Square stays connected, web sales are sent to Square, so the counts at your location stay right', 'wp-easycart' ),
+				),
+				/* 6.0.9: what to check after an import, by source ( the sources without a list of their own above ). */
+				'checkBy'       => array(
+					'sscart'      => array(
+						__( 'Open a few products and check their prices and choices', 'wp-easycart' ),
+						__( 'Set up your shipping rates and taxes: Simple Shopping Cart kept them on each button', 'wp-easycart' ),
+						__( 'Swap the buttons on your pages below, then switch Simple Shopping Cart off', 'wp-easycart' ),
+					),
+					'stripe'      => array(
+						__( 'Open a few products and check their prices, choices and pictures', 'wp-easycart' ),
+						__( 'Check each subscription product’s billing period and trial before you share it', 'wp-easycart' ),
+						__( 'Add your products to categories so shoppers can browse them', 'wp-easycart' ),
+					),
+					'shopify'     => array(
+						__( 'Open a few products and check their prices, variations, stock and pictures', 'wp-easycart' ),
+						__( 'Connect your payment gateway and place a test order', 'wp-easycart' ),
+						__( 'Point your domain at this site, then tick “Old Shopify addresses go to the new pages”', 'wp-easycart' ),
+						__( 'Uninstall the app you made for WP EasyCart in Shopify', 'wp-easycart' ),
+					),
+					'bigcommerce' => array(
+						__( 'Open a few products and check their prices, options, stock and pictures', 'wp-easycart' ),
+						__( 'Upload the files of your digital products, if you sell any', 'wp-easycart' ),
+						__( 'Connect your payment gateway and place a test order', 'wp-easycart' ),
+						__( 'Delete the API account in BigCommerce: its token never expires', 'wp-easycart' ),
+					),
 				),
 				'undo'          => __( 'Remove everything this import added', 'wp-easycart' ),
 				'undoAsk'       => __( 'Remove every product, category and review this import added? Products that were already in your store, or that a later import updated, stay.', 'wp-easycart' ),
@@ -590,7 +650,7 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 				'csvTitle'      => __( 'A CSV file', 'wp-easycart' ),
 				'csvDesc'       => __( 'A spreadsheet of products in the WP EasyCart format.', 'wp-easycart' ),
 				'csvButton'     => __( 'Open the CSV importer', 'wp-easycart' ),
-				'otherTitle'    => __( 'Shopify, Etsy, Wix or Squarespace', 'wp-easycart' ),
+				'otherTitle'    => __( 'Wix, Etsy or BigCommerce', 'wp-easycart' ),
 				'otherDesc'     => __( 'Importers for their export files are coming next. Until then, export a CSV and match its columns to the WP EasyCart format.', 'wp-easycart' ),
 				'comingNext'    => __( 'Coming next', 'wp-easycart' ),
 				'error'         => __( 'Something went wrong. Reload the page and try again.', 'wp-easycart' ),
@@ -602,6 +662,56 @@ if ( ! class_exists( 'wp_easycart_admin_import' ) ) :
 				'note'          => __( 'Note', 'wp-easycart' ),
 				'kind'          => __( 'Kind', 'wp-easycart' ),
 				'saved'         => __( 'Saved', 'wp-easycart' ),
+				/* 6.0.9: sources connected with a key ( Ecwid ), the report's next steps. */
+				'connect'       => __( 'Connect', 'wp-easycart' ),
+				'connecting'    => __( 'Connecting…', 'wp-easycart' ),
+				'or'            => __( 'or', 'wp-easycart' ),
+				'disconnect'    => __( 'Disconnect', 'wp-easycart' ),
+				'disconnectAsk' => __( 'Forget this connection? Everything you imported stays.', 'wp-easycart' ),
+				'show'          => __( 'Show', 'wp-easycart' ),
+				'hide'          => __( 'Hide', 'wp-easycart' ),
+				'redirectsBy'   => array(
+					'edd'         => __( 'Old Easy Digital Downloads addresses go to the new pages', 'wp-easycart' ), /* 6.0.9 */
+					'fluentcart'  => __( 'Old FluentCart addresses go to the new pages', 'wp-easycart' ), /* 6.0.9 */
+					'woocommerce' => __( 'Old WooCommerce addresses go to the new pages', 'wp-easycart' ),
+					'ecwid'       => __( 'Old Ecwid addresses go to the new pages', 'wp-easycart' ),
+					'shopify'     => __( 'Old Shopify addresses go to the new pages', 'wp-easycart' ),
+					'bigcommerce' => __( 'Old BigCommerce addresses go to the new pages', 'wp-easycart' ),
+					'surecart'    => __( 'Old SureCart addresses go to the new pages', 'wp-easycart' ),
+					'spreadsheet' => __( 'Old product addresses go to the new pages', 'wp-easycart' ),
+				),
+				'newTab'        => __( '( opens in a new tab )', 'wp-easycart' ),
+				'copy'          => __( 'Copy', 'wp-easycart' ),
+				'copied'        => __( 'Copied', 'wp-easycart' ),
+				'checkEcwid'    => array(
+					__( 'Open a few products and check their prices, choices and pictures', 'wp-easycart' ),
+					__( 'Connect your payment gateway and place a test order', 'wp-easycart' ),
+					__( 'Switch your store page over below: Undo puts Ecwid back', 'wp-easycart' ),
+				),
+				'checkSurecart' => array(
+					__( 'Open a few products and check their prices, choices and pictures', 'wp-easycart' ),
+					__( 'Check your subscription products and connect Stripe to sell them', 'wp-easycart' ),
+					__( 'Connect your payment gateway and place a test order', 'wp-easycart' ),
+				),
+				'checkSheet'    => array(
+					__( 'Open a few products and check their prices, choices and pictures', 'wp-easycart' ),
+					__( 'Add the categories your old store’s collections had, if you used them to browse', 'wp-easycart' ),
+					__( 'Connect your payment gateway and place a test order', 'wp-easycart' ),
+				),
+				/* 6.0.9: sources that read an uploaded file ( the spreadsheet importer ). */
+				'chooseFile'    => __( 'Choose a file', 'wp-easycart' ),
+				'help'          => __( 'Help', 'wp-easycart' ),
+				'uploading'     => __( 'Uploading…', 'wp-easycart' ),
+				'fileTooBig'    => __( 'That file is over this server’s upload limit. Ask your host to raise it, or export fewer products at a time.', 'wp-easycart' ),
+				'removeAsk'     => __( 'Remove this file? Nothing you imported changes.', 'wp-easycart' ),
+				'fileFirst'     => __( 'Starts with', 'wp-easycart' ),
+				'variations'    => __( 'Variations', 'wp-easycart' ),
+				'images'        => __( 'Pictures', 'wp-easycart' ),
+				'nextTitle'     => __( 'Switch your store over', 'wp-easycart' ),
+				'working'       => __( 'Working…', 'wp-easycart' ),
+				'edit'          => __( 'Edit', 'wp-easycart' ),
+				/* translators: %s: number of seconds. */
+				'waiting2'      => __( 'Asked for a short break: carrying on in %s seconds.', 'wp-easycart' ),
 			);
 		}
 
@@ -728,21 +838,192 @@ if ( ! function_exists( 'ecv2_import_detect' ) ) {
 		}
 		wp_send_json_success(
 			array(
-				'source'    => $source->id(),
-				'label'     => $source->label(),
-				'available' => ! empty( $detect['available'] ),
-				'connected' => ! empty( $detect['connected'] ),
-				'status'    => isset( $detect['status'] ) ? (string) $detect['status'] : '',
-				'counts'    => isset( $detect['counts'] ) ? (array) $detect['counts'] : array(),
-				'checks'    => $checks,
-				'action'    => isset( $detect['action'] ) ? (array) $detect['action'] : null,
-				'entities'  => $entities,
-				'fields'    => $fields,
+				'source'     => $source->id(),
+				'label'      => $source->label(),
+				'available'  => ! empty( $detect['available'] ),
+				'connected'  => ! empty( $detect['connected'] ),
+				'status'     => isset( $detect['status'] ) ? (string) $detect['status'] : '',
+				'counts'     => isset( $detect['counts'] ) ? (array) $detect['counts'] : array(),
+				'checks'     => $checks,
+				'action'     => isset( $detect['action'] ) ? (array) $detect['action'] : null,
+				'entities'   => $entities,
+				'fields'     => $fields,
+				'connect'    => $source->connect_form( $detect ), /* 6.0.9: a key the page asks for */
+				'disconnect' => ! empty( $detect['disconnect'] ),
+				'file'       => $source->file_form( $detect ), /* 6.0.9: a file the page asks for ( the spreadsheet importer ) */
 			)
 		);
 	}
 }
 add_action( 'wp_ajax_ecv2_import_detect', 'ecv2_import_detect' );
+
+if ( ! function_exists( 'ecv2_import_connect' ) ) {
+	/**
+	 * AJAX ecv2_import_connect ( 6.0.9 ): connect a source with what its connect_form() asks ( a key ), checked with the source.
+	 *
+	 * @since 6.0.9
+	 */
+	function ecv2_import_connect() {
+		ecv2_import_guard();
+		$source = wp_easycart_import::source( isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : '' );
+		if ( ! $source ) {
+			wp_send_json_error( array( 'message' => __( 'That import source is not available.', 'wp-easycart' ) ) );
+		}
+		if ( wp_easycart_import::is_open() ) {
+			wp_send_json_error( array( 'message' => __( 'An import is already running. Let it finish, or stop it first.', 'wp-easycart' ) ) );
+		}
+		$values = array();
+		if ( isset( $_POST['values'] ) && is_array( $_POST['values'] ) ) {
+			foreach ( wp_unslash( $_POST['values'] ) as $key => $value ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is sanitized below; the source checks its own.
+				$values[ sanitize_key( $key ) ] = sanitize_text_field( (string) $value );
+			}
+		}
+		$result = $source->connect( $values );
+		if ( is_wp_error( $result ) ) {
+			$data = $result->get_error_data();
+			wp_send_json_error(
+				array(
+					'message' => $result->get_error_message(),
+					'field'   => ( is_array( $data ) && isset( $data['field'] ) ) ? sanitize_key( (string) $data['field'] ) : '',
+				)
+			);
+		}
+		wp_send_json_success( (array) $result );
+	}
+}
+add_action( 'wp_ajax_ecv2_import_connect', 'ecv2_import_connect' );
+
+if ( ! function_exists( 'ecv2_import_upload' ) ) {
+	/**
+	 * AJAX ecv2_import_upload ( 6.0.9 ): a source's file ( multipart field file ), read and kept by the source.
+	 *
+	 * @since 6.0.9
+	 */
+	function ecv2_import_upload() {
+		ecv2_import_guard();
+		$source = wp_easycart_import::source( isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : '' );
+		if ( ! $source || null === $source->file_form( $source->detect() ) ) {
+			wp_send_json_error( array( 'message' => __( 'That import source is not available.', 'wp-easycart' ) ) );
+		}
+		if ( wp_easycart_import::is_open() ) {
+			wp_send_json_error( array( 'message' => __( 'An import is already running. Let it finish, or stop it first.', 'wp-easycart' ) ) );
+		}
+		$file = ( isset( $_FILES['file'] ) && is_array( $_FILES['file'] ) ) ? $_FILES['file'] : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- every member is checked by the source's upload().
+		if ( ! $file ) {
+			wp_send_json_error( array( 'message' => __( 'No file was received.', 'wp-easycart' ) ) );
+		}
+		$result = $source->upload( $file );
+		if ( is_wp_error( $result ) ) {
+			$data = $result->get_error_data();
+			wp_send_json_error(
+				array(
+					'message' => $result->get_error_message(),
+					'csv'     => is_array( $data ) && ! empty( $data['csv'] ),
+				)
+			);
+		}
+		wp_send_json_success( (array) $result );
+	}
+}
+add_action( 'wp_ajax_ecv2_import_upload', 'ecv2_import_upload' );
+
+if ( ! function_exists( 'ecv2_import_forget_file' ) ) {
+	/**
+	 * AJAX ecv2_import_forget_file ( 6.0.9 ): remove a source's uploaded file. What was imported stays.
+	 *
+	 * @since 6.0.9
+	 */
+	function ecv2_import_forget_file() {
+		ecv2_import_guard();
+		$source = wp_easycart_import::source( isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : '' );
+		if ( ! $source ) {
+			wp_send_json_error( array( 'message' => __( 'That import source is not available.', 'wp-easycart' ) ) );
+		}
+		$result = $source->forget_file();
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+		}
+		wp_send_json_success( (array) $result );
+	}
+}
+add_action( 'wp_ajax_ecv2_import_forget_file', 'ecv2_import_forget_file' );
+
+if ( ! function_exists( 'ecv2_import_disconnect' ) ) {
+	/**
+	 * AJAX ecv2_import_disconnect ( 6.0.9 ): forget a source's key. What was imported stays.
+	 *
+	 * @since 6.0.9
+	 */
+	function ecv2_import_disconnect() {
+		ecv2_import_guard();
+		$source = wp_easycart_import::source( isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : '' );
+		if ( ! $source ) {
+			wp_send_json_error( array( 'message' => __( 'That import source is not available.', 'wp-easycart' ) ) );
+		}
+		if ( wp_easycart_import::is_open() ) {
+			wp_send_json_error( array( 'message' => __( 'An import is already running. Let it finish, or stop it first.', 'wp-easycart' ) ) );
+		}
+		$result = $source->disconnect();
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+		}
+		wp_send_json_success( (array) $result );
+	}
+}
+add_action( 'wp_ajax_ecv2_import_disconnect', 'ecv2_import_disconnect' );
+
+if ( ! function_exists( 'ecv2_import_next' ) ) {
+	/**
+	 * AJAX ecv2_import_next ( 6.0.9 ): a run's next steps ( the report's "Switch your store over" ), after doing one when do is
+	 * given.
+	 *
+	 * @since 6.0.9
+	 */
+	function ecv2_import_next() {
+		ecv2_import_guard();
+		$source = wp_easycart_import::source( isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : '' );
+		if ( ! $source ) {
+			wp_send_json_error( array( 'message' => __( 'That import source is not available.', 'wp-easycart' ) ) );
+		}
+		$run_id = isset( $_POST['run'] ) ? (int) $_POST['run'] : 0;
+		$job    = $run_id ? wp_easycart_import::run( $run_id ) : null;
+		if ( is_array( $job ) && $job['source'] !== $source->id() ) {
+			$job = null;
+		}
+		$do      = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
+		$message = '';
+		/* 6.0.9: the steps customers and past orders add for every source ( passwords, live subscriptions ) come after the source's own. */
+		$steps = function () use ( $source, $job ) {
+			return array_merge( (array) $source->next_steps( $job ), class_exists( 'wp_easycart_import_history' ) ? wp_easycart_import_history::next_steps( $job ) : array() );
+		};
+		if ( '' !== $do ) {
+			$offered = false;
+			foreach ( $steps() as $step ) {
+				foreach ( isset( $step['actions'] ) ? (array) $step['actions'] : array() as $action ) {
+					if ( isset( $action['do'] ) && $do === $action['do'] ) {
+						$offered = true;
+					}
+				}
+			}
+			if ( ! $offered ) {
+				wp_send_json_error( array( 'message' => __( 'That step is not available.', 'wp-easycart' ) ) );
+			}
+			$result = ( 0 === strpos( $do, 'history_' ) ) ? wp_easycart_import_history::next_action( $do, $job ) : $source->next_action( $do );
+			if ( is_wp_error( $result ) ) {
+				wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+			}
+			$message = isset( $result['message'] ) ? (string) $result['message'] : '';
+		}
+		wp_send_json_success(
+			array(
+				'steps'     => array_values( $steps() ),
+				'message'   => $message,
+				'redirects' => wp_easycart_import::redirects_on(),
+			)
+		);
+	}
+}
+add_action( 'wp_ajax_ecv2_import_next', 'ecv2_import_next' );
 
 if ( ! function_exists( 'ecv2_import_start' ) ) {
 	/**

@@ -376,7 +376,7 @@ class ec_cartpage {
 		// Check for downloads in cart
 		$this->has_downloads = false;
 		foreach( $this->cart->cart as $cart_item ) {
-			if ( $cart_item->is_download ) {
+			if ( $cart_item->is_download || ! empty( $cart_item->requires_account ) ) { /* 6.0.9: or a product switched to "Customers need an account to buy this" */
 				$this->has_downloads = true;
 				break;
 			}
@@ -1320,6 +1320,10 @@ class ec_cartpage {
 				$is_dollar_discount = false;
 				/* 6.0.2: a code another system answers for ( PRO: an Offers code that discounts subscriptions ), also when the
 				 * legacy coupon can't be used ( a converted coupon keeps an expired legacy row ). */
+				if ( '' == $this->coupon_code ) {
+					/* 6.0.9: an Offers code on the session ( a ?ec_coupon= link, the cart's code box ), which coupon_code never holds. */
+					$this->coupon_code = $GLOBALS['ec_coupons']->subscription_session_code( $product->product_id );
+				}
 				if ( '' != $this->coupon_code ) {
 					$wpec_subscription_coupon = $GLOBALS['ec_coupons']->subscription_coupon( $this->coupon_code, $product->product_id );
 					if ( $wpec_subscription_coupon && ! empty( $wpec_subscription_coupon->is_offer ) ) {
@@ -1446,14 +1450,34 @@ class ec_cartpage {
 				if ( class_exists( 'wp_easycart_subscription_options' ) && method_exists( 'wp_easycart_subscription_options', 'viewing' ) ) {
 					wp_easycart_subscription_options::viewing( $products[0]['product_id'] );
 				}
+				$wpec_sub_payment_open = (int) $GLOBALS['ec_cart_data']->cart_data->user_id > 0 || ( class_exists( 'wp_easycart_subscription_signup' ) && '' !== wp_easycart_subscription_signup::locked_email() );
 				if ( class_exists( 'wp_easycart_store_activity' ) && method_exists( 'wp_easycart_store_activity', 'subscription_page' ) ) {
-					wp_easycart_store_activity::subscription_page( (int) $GLOBALS['ec_cart_data']->cart_data->user_id > 0 || ( class_exists( 'wp_easycart_subscription_signup' ) && '' !== wp_easycart_subscription_signup::locked_email() ) );
+					wp_easycart_store_activity::subscription_page( $wpec_sub_payment_open );
 				}
+
+				/* 6.0.9: Google Analytics 4's begin_checkout and add_payment_info and Meta's InitiateCheckout and AddPaymentInfo for the
+				 * subscription ( it has no cart, so the cart's events never fired: wp_easycart_subscription_events ). Printed after the
+				 * page, so a store's copy of the template sends them too. */
+				$wpec_sub_events_args = array(
+					'product_id'   => (int) $products[0]['product_id'],
+					'model_number' => $product->model_number,
+					'title'        => $product->title,
+					'brand'        => isset( $product->manufacturer_name ) ? $product->manufacturer_name : '',
+					'price'        => (float) $product->price + (float) $option_total,
+					'quantity'     => (int) $subscription_quantity,
+					'value'        => (float) $grand_total,
+					'coupon'       => isset( $this->coupon ) ? $this->coupon_code : '',
+					'payment_open' => $wpec_sub_payment_open,
+				);
 
 				if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_subscription.php' ) ) {
 					include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_cart_subscription.php' );
 				} else {
 					include( EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_cart_subscription.php' );
+				}
+
+				if ( class_exists( 'wp_easycart_subscription_events' ) ) {
+					wp_easycart_subscription_events::print_page( $wpec_sub_events_args );
 				}
 			}
 		}
@@ -2533,6 +2557,22 @@ class ec_cartpage {
 
 	public function get_vat_total_formatted() {
 		return $GLOBALS['currency']->get_currency_display( $this->tax->vat_total );
+	}
+
+	/**
+	 * 6.0.9: the cart's VAT row belongs to the tax service ( the store's own VAT is off and the active service can answer
+	 * with VAT ). The row is then printed for every address, hidden while there is no VAT, so an address change that
+	 * brings VAT can show it ( ec-store.js, data-wpec-vat-service ).
+	 *
+	 * @since 6.0.9
+	 * @return bool
+	 */
+	public function vat_row_service() {
+		if ( ! class_exists( 'wp_easycart_tax_providers' ) || ! method_exists( 'wp_easycart_tax_providers', 'may_answer_vat' ) || ! wp_easycart_tax_providers::may_answer_vat() ) {
+			return false;
+		}
+		$store = wp_easycart_tax_request::store_vat();
+		return empty( $store['store'] );
 	}
 
 	public function get_vat_rate_formatted( $vat_rate = false ) {
@@ -7948,6 +7988,36 @@ class ec_cartpage {
 	}
 
 	/**
+	 * The code a subscription checkout's post brings: the first of these fields that holds one, else the session's code
+	 * ( ec_coupons::subscription_session_code(): its coupon_code, else an Offers code on it for this subscription ).
+	 *
+	 * The page's code box posts what it shows, and posts nothing when the store hides the box ( Show coupon box off ): the
+	 * page still showed the discount of a code from a ?ec_coupon= link, which Stripe then never got. Before 6.0.9 the Stripe
+	 * steps read the post alone.
+	 *
+	 * @since 6.0.9
+	 * @param int      $product_id The subscription product.
+	 * @param string[] $fields     Posted fields to read, in order.
+	 * @return string '' for none.
+	 */
+	public static function subscription_request_code( $product_id, $fields = array( 'coupon_code' ) ) {
+		foreach ( (array) $fields as $field ) {
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- every caller checked its own nonce first.
+			if ( isset( $_POST[ $field ] ) && is_scalar( $_POST[ $field ] ) ) {
+				$posted = trim( sanitize_text_field( wp_unslash( $_POST[ $field ] ) ) );
+				if ( '' !== $posted ) {
+					return $posted;
+				}
+			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
+		}
+		if ( isset( $GLOBALS['ec_coupons'] ) && is_object( $GLOBALS['ec_coupons'] ) && method_exists( $GLOBALS['ec_coupons'], 'subscription_session_code' ) ) {
+			return (string) $GLOBALS['ec_coupons']->subscription_session_code( (int) $product_id );
+		}
+		return isset( $GLOBALS['ec_cart_data']->cart_data->coupon_code ) ? (string) $GLOBALS['ec_cart_data']->cart_data->coupon_code : '';
+	}
+
+	/**
 	 * The coupon a subscription checkout hands Stripe ( 6.0.2 ), by the rules of the subscription page's own code box
 	 * ( ec_ajax_redeem_subscription_coupon_code(), wp_easycart_subscription_output_ajax_totals() ): the code reaches this
 	 * product ( its product, manufacturer or category ), is not expired or used up, and takes a percent or an amount off,
@@ -8720,6 +8790,7 @@ class ec_cartpage {
 			return esc_url_raw( wpeasycart_links()->get_account_page( 'subscriptions' ) );
 		}
 		delete_transient( $binding_key );
+		$wpec_renew_session = ! empty( $binding['made_account'] ); /* 6.0.9: the purchase made the account ( see below ) */
 
 		if ( isset( $_POST['ec_cart_is_subscriber'] ) && '1' == $_POST['ec_cart_is_subscriber'] ) {
 			$first_name = $GLOBALS['ec_cart_data']->cart_data->billing_first_name;
@@ -8935,9 +9006,10 @@ class ec_cartpage {
 		$is_dollar_discount = false;
 		$is_match = false;
 		$wpec_coupon = false;
-		if ( isset( $_POST['coupon_code'] ) && $_POST['coupon_code'] != "" ) {
+		$wpec_coupon_code = self::subscription_request_code( $product->product_id ); /* 6.0.9: the code posted, else the session's */
+		if ( '' !== $wpec_coupon_code ) {
 			/* 6.0.2: the coupon submit_stripe_quick_subscription() gave Stripe, by the same rules; the order records the code. */
-			$wpec_coupon = self::subscription_checkout_coupon( sanitize_text_field( wp_unslash( $_POST['coupon_code'] ) ), $product->product_id, $product->manufacturer_id ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- ec_ajax_get_stripe_complete_payment_subscription() checked its nonce.
+			$wpec_coupon = self::subscription_checkout_coupon( $wpec_coupon_code, $product->product_id, $product->manufacturer_id );
 			if ( $wpec_coupon ) {
 				$coupon_row = $wpec_coupon['row'];
 				$is_match = true;
@@ -9078,9 +9150,15 @@ class ec_cartpage {
 			}
 
 			self::forget_subscription_options(); /* 6.0.3 */
+			if ( $wpec_renew_session ) {
+				wpeasycart_session()->renew_session_id(); /* 6.0.9: the account this purchase made is signed in on a new session id; the page goes on to the address below */
+			}
 			return esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $order_id ) ) );
 		} else {
 			self::forget_subscription_options(); /* 6.0.3 */
+			if ( $wpec_renew_session ) {
+				wpeasycart_session()->renew_session_id(); /* 6.0.9 */
+			}
 			return esc_url_raw( wpeasycart_links()->get_account_page( 'subscription_details', array( 'subscription_id' => (int) $subscription->subscription_id ) ) );
 		}
 	}
@@ -9315,10 +9393,11 @@ class ec_cartpage {
 		$shipping_discount = 0;
 
 		$wpec_coupon = false;
-		if ( isset( $_POST['coupon_code'] ) && $_POST['coupon_code'] != "" ) {
+		$wpec_coupon_code = self::subscription_request_code( $products[0]['product_id'] ); /* 6.0.9: the code posted, else the session's */
+		if ( '' !== $wpec_coupon_code ) {
 			/* 6.0.2: the code box's rules ( subscription_checkout_coupon() ). An Offers code names its own Stripe coupon; the
 			 * order still records the code typed. */
-			$wpec_coupon = self::subscription_checkout_coupon( sanitize_text_field( wp_unslash( $_POST['coupon_code'] ) ), $products[0]['product_id'], $products[0]['manufacturer_id'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- ec_ajax_get_stripe_create_subscription() checked its nonce.
+			$wpec_coupon = self::subscription_checkout_coupon( $wpec_coupon_code, $products[0]['product_id'], $products[0]['manufacturer_id'] );
 			if ( $wpec_coupon ) {
 				$coupon_row = $wpec_coupon['row'];
 				$is_match = true;
@@ -9523,6 +9602,9 @@ class ec_cartpage {
 				if ( $wpec_account_later ) {
 					wp_easycart_subscription_signup::mark_pending( $user_id ); /* 6.0.5: this session may set the password */
 				}
+				/* 6.0.9: this purchase signed the session in to a new account. The session gets a new id once the purchase is complete
+				   ( submit_stripe_quick_subscription_payment() ): the page's next call carries nonces made for this id. */
+				$wpec_made_account = true;
 			}
 
 		} else { // Customer already exists, lets update their billing address
@@ -9838,6 +9920,7 @@ class ec_cartpage {
 			array(
 				'subscription_id' => (int) $subscription_id,
 				'payment_intent'  => ( isset( $stripe_response->latest_invoice->payment_intent->id ) ) ? (string) $stripe_response->latest_invoice->payment_intent->id : '',
+				'made_account'    => ! empty( $wpec_made_account ), /* 6.0.9 */
 			),
 			HOUR_IN_SECONDS
 		);
@@ -9851,7 +9934,15 @@ class ec_cartpage {
 		);
 	}
 
-	public function submit_paypal_order( $order_status = 10 ) {
+	/**
+	 * Make the order for a payment PayPal took.
+	 *
+	 * @param int    $order_status 10 paid, 8 held by PayPal.
+	 * @param string $hold_note    6.0.9: why the payment does not match this order ( ec_paypal::capture_result() ): the order is made
+	 *                             on hold ( 12 ) with this staff note, no stock taken, no receipt sent.
+	 * @return int Order id.
+	 */
+	public function submit_paypal_order( $order_status = 10, $hold_note = '' ) {
 		global $wpdb;
 		$ec_db_admin = new ec_db_admin();
 
@@ -9861,6 +9952,10 @@ class ec_cartpage {
 		if ( '' !== $this->order->giftcard_hold_note ) {
 			$order_status = 12;
 			wp_easycart_stripe_hold_order( $this->order->order_id, $this->order->giftcard_hold_note ); /* a staff note and the order-payment-hold mark */
+		}
+		if ( '' !== (string) $hold_note ) {
+			$order_status = 12;
+			wp_easycart_stripe_hold_order( $this->order->order_id, (string) $hold_note );
 		}
 		$wpdb->query( $wpdb->prepare( "UPDATE ec_order SET orderstatus_id = %d WHERE order_id = %d", $order_status, $this->order->order_id ) );
 
@@ -11352,6 +11447,7 @@ class ec_cartpage {
 								$GLOBALS['ec_cart_data']->cart_data->is_guest = "";
 								$GLOBALS['ec_cart_data']->cart_data->guest_key = "";
 								$GLOBALS['ec_cart_data']->save_session_to_db();
+								wpeasycart_session()->renew_session_id(); /* 6.0.9: the new account is signed in on a new session id */
 								do_action( 'wpeasycart_cart_updated' );	
 								if ( ! $this->validate_vat_registration_number( $vat_registration_number ) ) {
 									header( "location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_info', array( 'ec_cart_error' => 'invalid_vat_number' ) ) ) );
@@ -11360,6 +11456,7 @@ class ec_cartpage {
 								}
 							} else {
 								$GLOBALS['ec_cart_data']->save_session_to_db();
+								wpeasycart_session()->renew_session_id(); /* 6.0.9 */
 								do_action( 'wpeasycart_cart_updated' );
 								header("location: " . esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_info', array( 'ec_cart_error' => 'invalid_address' ) ) ) );
 							}
@@ -11556,13 +11653,7 @@ class ec_cartpage {
 				/* 6.0.2: the code posted, else the one the page's code box applied ( it sits outside this form, so the post
 				 * carried no code and the subscription started without the discount the page showed ). The code box's rules
 				 * decide ( subscription_checkout_coupon() ): Stripe gets the Stripe coupon, the order the code. */
-				if ( isset( $_POST['ec_cart_coupon_code'] ) && $_POST['ec_cart_coupon_code'] != "" ) {
-					$wpec_coupon_code = sanitize_text_field( wp_unslash( $_POST['ec_cart_coupon_code'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- process_insert_subscription() checked its nonce.
-				} else if ( isset( $_POST['ec_coupon_code'] ) && $_POST['ec_coupon_code'] != "" ) {
-					$wpec_coupon_code = sanitize_text_field( wp_unslash( $_POST['ec_coupon_code'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- process_insert_subscription() checked its nonce.
-				} else {
-					$wpec_coupon_code = isset( $GLOBALS['ec_cart_data']->cart_data->coupon_code ) ? (string) $GLOBALS['ec_cart_data']->cart_data->coupon_code : '';
-				}
+				$wpec_coupon_code = self::subscription_request_code( $products[0]['product_id'], array( 'ec_cart_coupon_code', 'ec_coupon_code' ) ); /* 6.0.9: and an Offers code on the session */
 				if ( '' != $wpec_coupon_code ) {
 					$wpec_coupon = self::subscription_checkout_coupon( $wpec_coupon_code, $products[0]['product_id'], $products[0]['manufacturer_id'] );
 					if ( $wpec_coupon ) {
@@ -11754,6 +11845,7 @@ class ec_cartpage {
 						$GLOBALS['ec_cart_data']->cart_data->last_name = $last_name;
 
 						$GLOBALS['ec_user'] = new ec_user( "" );
+						$wpec_account_made = true; /* 6.0.9: the session gets a new id once it is saved below */
 
 					}
 				} else { // Customer already exists, lets update their billing address
@@ -11793,6 +11885,9 @@ class ec_cartpage {
 				$GLOBALS['ec_cart_data']->cart_data->order_notes = $order_notes;
 
 				$GLOBALS['ec_cart_data']->save_session_to_db();
+				if ( ! empty( $wpec_account_made ) ) {
+					wpeasycart_session()->renew_session_id(); /* 6.0.9: the new account is signed in on a new session id ( this post ends in a redirect ) */
+				}
 
 				$GLOBALS['ec_user']->setup_billing_info_data( $billing_first_name, $billing_last_name, $billing_address, $billing_address2, $billing_city, $billing_state, $billing_country, $billing_zip, $billing_phone, $billing_company_name );
 				$GLOBALS['ec_user']->setup_shipping_info_data( $shipping_first_name, $shipping_last_name, $shipping_address, $shipping_address2, $shipping_city, $shipping_state, $shipping_country, $shipping_zip, $shipping_phone, $shipping_company_name );

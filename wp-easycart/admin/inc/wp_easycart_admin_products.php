@@ -81,6 +81,35 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 			add_action( 'wp_easycart_process_get_form_action', array( $this, 'process_export_products_csv' ) );
 			add_action( 'wp_easycart_process_get_form_action', array( $this, 'process_export_products_csv_staged' ) );
 			add_action( 'wp_easycart_admin_product_details_googlemerchant_fields', array( $this, 'google_merchant_fields' ) );
+			add_filter( 'wp_easycart_admin_product_details_general_options_fields_list', array( $this, 'account_field' ), 9, 2 ); /* 6.0.9 */
+		}
+
+		/**
+		 * Filter wp_easycart_admin_product_details_general_options_fields_list: the switch "Customers need an account to buy this" in the
+		 * product editor's Purchase rules ( ec_product.requires_account; a cart holding the product needs an account at checkout, as a
+		 * download does: wp_easycart_checkout_signup ). Only once the 6.0.9 update added the column. Saved by
+		 * save_product_details_general_options().
+		 *
+		 * @since 6.0.9
+		 * @param array  $fields  Fields.
+		 * @param object $product Product.
+		 * @return array
+		 */
+		public function account_field( $fields, $product = null ) {
+			if ( ! class_exists( 'wp_easycart_checkout_signup' ) || ! wp_easycart_checkout_signup::product_ready() ) {
+				return $fields;
+			}
+			$fields[] = array(
+				'name'            => 'requires_account',
+				'type'            => 'checkbox',
+				'label'           => __( 'Customers need an account to buy this', 'wp-easycart' ),
+				'description'     => get_option( 'ec_option_allow_guest' ) ? __( 'Checkout asks shoppers to sign in or create an account whenever this product is in the cart. Your other products can still be bought as a guest.', 'wp-easycart' ) : __( 'Guest checkout is off, so every order needs an account already. This keeps this product needing one if you turn guest checkout back on.', 'wp-easycart' ),
+				'required'        => false,
+				'validation_type' => 'checkbox',
+				'visible'         => true,
+				'value'           => ( is_object( $product ) && isset( $product->requires_account ) ) ? (int) $product->requires_account : 0,
+			);
+			return $fields;
 		}
 
 		public function process_deactivate_product() {
@@ -2144,12 +2173,19 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 				}
 				$valid_image_effect_types = array( 'none', 'border', 'shadow' );
 				$image_effect = ( in_array( sanitize_text_field( wp_unslash( $_POST['image_effect'] ) ), $valid_image_effect_types ) ) ? sanitize_text_field( wp_unslash( $_POST['image_effect'] ) ) : 'none';
-				$tag_type = sanitize_text_field( wp_unslash( $_POST['tag_type'] ) );
+				$tag_type = (int) sanitize_text_field( wp_unslash( $_POST['tag_type'] ) );
 				$tag_text = sanitize_text_field( wp_unslash( $_POST['tag_text'] ) );
 				$tag_bg_color = sanitize_text_field( wp_unslash( $_POST['tag_bg_color'] ) );
 				$tag_text_color = sanitize_text_field( wp_unslash( $_POST['tag_text_color'] ) );
+				/* 6.0.9: a shape the card draws ( 0 = none ) and colors as #RRGGBB ( anything else is the store's look ). */
+				if ( class_exists( 'wp_easycart_product_badge' ) ) {
+					$tag_type       = wp_easycart_product_badge::clean_shape( $tag_type );
+					$tag_bg_color   = wp_easycart_product_badge::clean_color( $tag_bg_color );
+					$tag_text_color = wp_easycart_product_badge::clean_color( $tag_text_color );
+					wp_easycart_product_badge::forget();
+				}
 				$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET image_hover_type = %d, image_effect_type = %s, tag_type = %d, tag_text = %s, tag_bg_color = %s, tag_text_color = %s WHERE product_id = %d', $hover_effect, $image_effect, $tag_type, $tag_text, $tag_bg_color, $tag_text_color, $product_id ) );
-				wp_cache_flush();
+				ec_db::product_cache_changed();
 			}
 		}
 
@@ -2196,6 +2232,10 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 				if ( isset( $_POST['is_booking_pass'] ) && class_exists( 'wp_easycart_booking_passes' ) && wp_easycart_booking_passes::ready() ) {
 					$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET is_booking_pass = %d WHERE product_id = %d', (int) $_POST['is_booking_pass'] ? 1 : 0, $product_id ) ); /* 6.0.8 bookings PR 8: Class pass */
 					wp_easycart_booking_passes::forget();
+				}
+				/* 6.0.9: Customers need an account to buy this ( posted only by an editor that prints the switch ). */
+				if ( isset( $_POST['requires_account'] ) && class_exists( 'wp_easycart_checkout_signup' ) && wp_easycart_checkout_signup::product_ready() ) {
+					$wpdb->query( $wpdb->prepare( 'UPDATE ec_product SET requires_account = %d WHERE product_id = %d', (int) $_POST['requires_account'] ? 1 : 0, $product_id ) );
 				}
 				// phpcs:enable WordPress.Security.NonceVerification.Missing
 				do_action( 'wpeasycart_admin_product_details_general_saved', $product_id );
@@ -3002,6 +3042,10 @@ if ( ! class_exists( 'wp_easycart_admin_products' ) ) :
 								} else {
 									wp_easycart_post_sync()->tag_post( $post_id, 'product', $product_id ); /* 6.0.4 */
 									$this->import_yoast_description( $post_id, $rows[ $i ] );
+									/* 6.0.9: the store's hover effect and frame, when the file has neither column. */
+									if ( class_exists( 'wp_easycart_product_badge' ) && ! in_array( 'image_hover_type', (array) $this->headers, true ) && ! in_array( 'image_effect_type', (array) $this->headers, true ) ) {
+										wp_easycart_product_badge::start_look( $product_id );
+									}
 									$this->import_inserted++;
 								}
 

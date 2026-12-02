@@ -2,7 +2,7 @@
 /**
  * Settings › Analytics & ads ( V2 declaration ).
  *
- * 6.0.7 ( D6 of the remaining settings plan, as recommended: https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ): what Google, Meta and
+ * 6.0.7 ( D6 of the remaining settings plan, as recommended ): what Google, Meta and
  * the store's affiliate network learn from the store, whether shoppers agreed, and what the store's own Reports count, moved from
  * Settings › Integrations to a page of their own in the Marketing group. Every key, legacy entry and section id stays as it was on
  * Integrations, so saved settings, the admin search and older links ( Integrations sends #ecst-sec- and &highlight= links of these

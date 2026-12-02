@@ -86,7 +86,9 @@ if ( ! function_exists( 'wp_easycart_settings_render_subscription_short_status' 
 
 if ( ! function_exists( 'wp_easycart_settings_render_kitchen_display_link' ) ) {
 	/**
-	 * 6.0.8: under Use a kitchen display while it is on: where the display is ( Orders › Kitchen display ) and the address for a tablet.
+	 * 6.0.8: under Use a kitchen display while it is on: where the display is ( Orders › Kitchen display ) and the address for a tablet,
+	 * then ( 6.0.9 ) what WP EasyCart PRO adds ( action wp_easycart_admin_kitchen_display_row: setting up cloud kitchen printers for a store without
+	 * pickup locations, or where each location sets up its own ).
 	 *
 	 * @param array $field Field.
 	 * @param array $page  Page.
@@ -98,6 +100,12 @@ if ( ! function_exists( 'wp_easycart_settings_render_kitchen_display_link' ) ) {
 		$url     = admin_url( 'admin.php?page=wp-easycart-orders&subpage=board' );
 		$kitchen = add_query_arg( 'kitchen', '1', $url );
 		echo '<p class="ecst-row-desc">' . esc_html__( 'It’s under Orders › Kitchen display. On a kitchen tablet, open it in kitchen mode: the screen stays awake and wp-admin’s menus are hidden.', 'wp-easycart' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Open the kitchen display', 'wp-easycart' ) . '</a> · <a href="' . esc_url( $kitchen ) . '">' . esc_html__( 'Kitchen mode', 'wp-easycart' ) . '</a></p>';
+		/**
+		 * More under Use a kitchen display ( WP EasyCart PRO: cloud kitchen printers ).
+		 *
+		 * @since 6.0.9
+		 */
+		do_action( 'wp_easycart_admin_kitchen_display_row' );
 	}
 }
 

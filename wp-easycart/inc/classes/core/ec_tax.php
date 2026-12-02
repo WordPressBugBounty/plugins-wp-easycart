@@ -228,6 +228,13 @@ class ec_tax{
 	public $provider_request = null;
 
 	/**
+	 * 6.0.9: the VAT came from the tax service: '' ( the store's own VAT, or none ), added or included ( provider_vat() ).
+	 *
+	 * @var string
+	 */
+	public $vat_service = '';
+
+	/**
 	 * @param float        $cart_subtotal    Cart subtotal ( duty ).
 	 * @param float        $taxable_subtotal Taxable subtotal after the coupon ( sales tax ).
 	 * @param float        $vatable_total    VAT basis.
@@ -271,7 +278,8 @@ class ec_tax{
 		$this->shipping_state 					= 			apply_filters( 'wp_easycart_tax_shipping_state', strtoupper( $shipping_state ) );
 		$this->shipping_country 				= 			apply_filters( 'wp_easycart_tax_shipping_country', strtoupper( $shipping_country ) );
 
-		$this->taxfree							=			apply_filters( 'wp_easycart_cart_taxfree', $taxfree );
+		/* 6.0.9: the engine as a second argument ( WP EasyCart for Avalara AvaTax lets Avalara decide an exempt account's tax ). */
+		$this->taxfree							=			apply_filters( 'wp_easycart_cart_taxfree', $taxfree, $this );
 
 		// Initialize the Values to Zero/False
 		$this->initialize_tax_values( );
@@ -569,6 +577,16 @@ class ec_tax{
 
 	}
 
+	/**
+	 * 6.0.9: the engine was built for a cart's lines ( a checkout ), not a price shown on its own.
+	 *
+	 * @since 6.0.9
+	 * @return bool
+	 */
+	public function has_cart() {
+		return ! empty( $this->cart );
+	}
+
 	private function calculate_taxes( ){
 		$this->state_tax 						= 			0;
 		$this->country_tax 						= 			0;
@@ -607,6 +625,7 @@ class ec_tax{
 			}
 			$this->state_tax_rate = (float) $this->provider_quote->rate;
 			$this->calculate_other_taxes( $provider_replaces );
+			$this->provider_vat( $provider_replaces ); /* 6.0.9 */
 
 		} else{
 			// Add Shipping to Taxable Total
@@ -700,6 +719,11 @@ class ec_tax{
 				'taxfree'          => $this->taxfree,
 				'is_subscription'  => $this->is_subscription,
 				'context'          => $this->tax_context,
+				'vat'              => array( /* 6.0.9: which line amounts include VAT */
+					'store'    => (bool) $this->vat_enabled,
+					'included' => (bool) $this->vat_enabled && (bool) $this->vat_included,
+					'shipping' => ! get_option( 'ec_option_no_vat_on_shipping' ),
+				),
 			)
 		);
 		if ( ! $request ) {
@@ -711,6 +735,45 @@ class ec_tax{
 			$this->provider_request = $request;
 		}
 		return $quote;
+	}
+
+	/**
+	 * 6.0.9: a service's answer that is VAT ( wp_easycart_tax_quote::$vat ) for a destination where it replaces VAT is
+	 * recorded and shown as VAT, as the store's own VAT is: added to the total, or kept out of it when the line amounts
+	 * already include it. Subscriptions keep the answer as tax ( their totals add VAT on top ).
+	 *
+	 * @since 6.0.9
+	 * @param array $replaces Kinds the service replaced.
+	 */
+	private function provider_vat( $replaces ) {
+		$kind = ( $this->provider_quote && isset( $this->provider_quote->vat ) ) ? (string) $this->provider_quote->vat : '';
+		if ( ! in_array( $kind, array( 'added', 'included' ), true ) || $this->is_subscription || ! in_array( 'vat', $replaces, true ) ) {
+			return;
+		}
+		$this->vat_service        = $kind;
+		$this->vat_enabled        = true;
+		$this->vat_country_match  = true;
+		$this->vat_included       = ( 'included' === $kind );
+		$this->vat_added          = ! $this->vat_included;
+		$this->vat_total          = round( (float) $this->tax_total, 2 );
+		$this->vat_rate           = round( (float) $this->provider_quote->rate, 4 );
+		$this->shipping_vat_total = round( (float) $this->shipping_tax_total, 2 );
+		$this->vat_breakdown      = array();
+		foreach ( (array) $this->provider_quote->vat_rows as $row ) {
+			if ( is_array( $row ) && isset( $row['rate'], $row['vat'] ) && (float) $row['vat'] > 0 ) {
+				$this->vat_breakdown[] = array(
+					'rate' => (float) $row['rate'],
+					'base' => isset( $row['base'] ) ? round( (float) $row['base'], 2 ) : 0.0,
+					'vat'  => round( (float) $row['vat'], 4 ),
+				);
+			}
+		}
+		if ( 1 === count( $this->vat_breakdown ) ) {
+			$this->vat_rate = (float) $this->vat_breakdown[0]['rate']; /* one rate: the rate itself, not the total over the base */
+		}
+		$this->tax_total          = 0;
+		$this->shipping_tax_total = 0;
+		$this->state_tax_rate     = 0;
 	}
 
 	/**
@@ -1033,7 +1096,8 @@ class ec_tax{
 	 *     @type string   $zone_state   State the zone rules look up ( default: state ).
 	 *     @type string   $payment_type The payment type ( fee_type_for() ); '' = not known ( payment type rules stay off ).
 	 *     @type string   $user_level   The customer's role ( '' for a guest ).
-	 *     @type array    $items        Lines, each with product_id and total_price ( category rules ).
+	 *     @type array    $items        Lines, each with product_id and total_price ( category rules; 6.0.9 the products and
+	 *                                  categories a fee leaves out, fee_left_out() ).
 	 *     @type float    $subtotal     What a percentage fee is worked out on ( basis 'subtotal' ), what the cart subtotal rule
 	 *                                  reads and what a top-up fee tops up ( 6.0.8; a category's own subtotal when the rule has
 	 *                                  categories ).
@@ -1082,6 +1146,71 @@ class ec_tax{
 	}
 
 	/**
+	 * 6.0.9 ( a customer: a Canada export fee that their "Pay My Invoice" product should never pay ): the database update that
+	 * added ec_fee.fee_exclude_product and fee_exclude_category, the products and categories a fee leaves out. WP EasyCart PRO's
+	 * fee editor offers them once this is defined and the columns are there.
+	 */
+	const FEE_LEAVE_OUT_DB = 156;
+
+	/**
+	 * The products and categories a fee leaves out ( 6.0.9 ), as id => true maps, or null for none. A left-out product never
+	 * counts toward the fee: a cart of only left-out products is not charged, and a percentage, a top-up and the cart subtotal
+	 * rule are worked out without them. A product is left out when it is chosen or is in a chosen category.
+	 *
+	 * @since 6.0.9
+	 * @param object $fee_rule ec_fee row.
+	 * @return array|null { products, categories }
+	 */
+	public static function fee_left_out( $fee_rule ) {
+		$out     = array(
+			'products'   => array(),
+			'categories' => array(),
+		);
+		$columns = array(
+			'products'   => 'fee_exclude_product',
+			'categories' => 'fee_exclude_category',
+		);
+		foreach ( $columns as $key => $column ) {
+			if ( ! is_object( $fee_rule ) || ! isset( $fee_rule->{ $column } ) ) {
+				continue;
+			}
+			foreach ( explode( ',', (string) $fee_rule->{ $column } ) as $id ) {
+				$id = (int) trim( $id );
+				if ( $id > 0 ) {
+					$out[ $key ][ $id ] = true;
+				}
+			}
+		}
+		return ( $out['products'] || $out['categories'] ) ? $out : null;
+	}
+
+	/**
+	 * Whether a cart or order line is left out of a fee ( 6.0.9, fee_left_out() ).
+	 *
+	 * @since 6.0.9
+	 * @param object     $line     A cart line ( ec_cartitem ) or an order line, with product_id.
+	 * @param array|null $left_out fee_left_out().
+	 * @return bool
+	 */
+	public static function fee_line_left_out( $line, $left_out ) {
+		if ( ! $left_out || ! is_object( $line ) || ! isset( $line->product_id ) ) {
+			return false;
+		}
+		$product_id = (int) $line->product_id;
+		if ( isset( $left_out['products'][ $product_id ] ) ) {
+			return true;
+		}
+		if ( $left_out['categories'] && $product_id > 0 ) {
+			foreach ( (array) ec_db::get_category_values( $product_id ) as $category ) {
+				if ( is_object( $category ) && isset( $category->category_id ) && isset( $left_out['categories'][ (int) $category->category_id ] ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * fee_lines() before its filter.
 	 *
 	 * @param array $rules   ec_fee rows.
@@ -1122,6 +1251,22 @@ class ec_tax{
 			$is_cat_subtotal = false;
 			$cat_based_subtotal = 0;
 			$is_cat_fee_based = false;
+			// 6.0.9: the lines this fee leaves out ( fee_left_out() ) never count toward it. With no lines known ( a price
+			// display, a subscription's first payment ) nothing is left out, as before.
+			$left_out       = self::fee_left_out( $fee_rule );
+			$lines_left_out = array();
+			$left_out_total = 0;
+			if ( $left_out ) {
+				foreach ( $items as $item_key => $cart_item ) {
+					if ( self::fee_line_left_out( $cart_item, $left_out ) ) {
+						$lines_left_out[ $item_key ] = true;
+						$left_out_total             += isset( $cart_item->total_price ) ? (float) $cart_item->total_price : 0;
+					}
+				}
+				if ( count( $items ) > 0 && count( $lines_left_out ) === count( $items ) ) {
+					$is_applicable = false;
+				}
+			}
 			if ( ! is_null( $fee_rule->fee_country ) && '' != $fee_rule->fee_country && '[]' != $fee_rule->fee_country ) {
 				$fee_countries = explode( ',', $fee_rule->fee_country );
 				if ( ! is_null( $fee_countries ) && is_array( $fee_countries ) && ! in_array( $shipping_country, $fee_countries ) ) {
@@ -1181,7 +1326,10 @@ class ec_tax{
 					$fee_category_found = false;
 					$is_cat_fee_based = true;
 					$is_cat_subtotal = true;
-					foreach ( $items as $cart_item ) {
+					foreach ( $items as $item_key => $cart_item ) {
+						if ( isset( $lines_left_out[ $item_key ] ) ) {
+							continue; /* 6.0.9: a left-out line neither brings the fee nor counts in the categories' subtotal */
+						}
 						$cart_item_found = false;
 						$cart_item_categories = ec_db::get_category_values( $cart_item->product_id );
 						foreach ( $cart_item_categories as $cart_item_category ) {
@@ -1237,6 +1385,10 @@ class ec_tax{
 			}
 			/* 6.0.8: the cart subtotal rule reads the subtotal, or the products of the fee's categories ( as a percentage does ). */
 			$fee_rule_subtotal = $is_cat_fee_based ? $cat_based_subtotal : (float) $context['subtotal'];
+			if ( ! $is_cat_fee_based && $left_out_total > 0 ) {
+				/* 6.0.9: the subtotal without the left-out lines ( what a percentage, a top-up and the subtotal rule read ). */
+				$fee_rule_subtotal = max( 0, $fee_rule_subtotal - $left_out_total );
+			}
 			if ( $is_applicable && ! self::fee_subtotal_fits( $fee_rule, $fee_rule_subtotal ) ) {
 				$is_applicable = false;
 			}
@@ -1245,7 +1397,7 @@ class ec_tax{
 					/* 6.0.8: tops the subtotal up to fee_top_up ( $35.00 less a $33.00 cart is $2.00 ); nothing at or above it. */
 					$fee_total = round( max( 0, round( isset( $fee_rule->fee_top_up ) ? (float) $fee_rule->fee_top_up : 0, 2 ) - round( $fee_rule_subtotal, 2 ) ), 2 );
 				} elseif ( 1 == $fee_rule->fee_type ) {
-					$fee_basis_subtotal = ( $is_cat_fee_based ) ? $cat_based_subtotal : $context['subtotal'];
+					$fee_basis_subtotal = ( $is_cat_fee_based || $left_out_total > 0 ) ? $fee_rule_subtotal : $context['subtotal'];
 					// fee_basis 'order_total' ( 6.0.0 ) widens the basis to subtotal + shipping + tax - discounts;
 					// rows saved before the column existed have no fee_basis and keep the subtotal basis.
 					if ( isset( $fee_rule->fee_basis ) && 'order_total' == $fee_rule->fee_basis && is_callable( $context['basis'] ) ) {

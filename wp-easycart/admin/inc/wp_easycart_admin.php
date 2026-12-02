@@ -3999,9 +3999,9 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 							'sku_edit_hint'    => __( 'Changing the SKU changes the product URL.', 'wp-easycart' ),
 							'sku_required'     => __( 'A SKU is required.', 'wp-easycart' ),
 							'sku_duplicate'    => __( 'That SKU is already in use — choose another.', 'wp-easycart' ),
-							/* translators: %1 = list price, %2 = percent off. */
-							'disc_shows'       => __( 'Storefront shows %1 struck through · %2% off', 'wp-easycart' ),
-							'disc_not_higher'  => __( 'List price should be higher than the price.', 'wp-easycart' ),
+							/* 6.0.9: the Price card's words. translators: 1: a percent, e.g. 20, 2: what it saves, e.g. $5.00. */
+							'sale_on'          => __( 'On sale · %1$s%% off · saves %2$s', 'wp-easycart' ),
+							'sale_never'       => __( 'The compare-at price isn’t above the price, so shoppers won’t see it', 'wp-easycart' ),
 							'disc_default'     => __( 'Shows a strike-through price and "% off" badge.', 'wp-easycart' ),
 							/* translators: %s: plan name, Pro/Premium, Pro or Premium. */
 							'type_pro_hint'    => sprintf( __( 'Downloads, subscriptions, gift cards and more are %s types.', 'wp-easycart' ), ( class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::plan_name() : __( 'Pro/Premium', 'wp-easycart' ) ) ),
@@ -4185,7 +4185,7 @@ if ( ! class_exists( 'wp_easycart_admin' ) ) :
 				'confirm_option'     => esc_html__( 'Track stock per variation? Each variation gets its own count. Add the product’s variation sets first.', 'wp-easycart' ),
 				'manage_variants'    => esc_html__( 'Manage Variations', 'wp-easycart' ),
 				'price_saved'        => esc_html__( 'Price saved.', 'wp-easycart' ),
-				'list_price_not_higher' => esc_html__( 'List price should be higher than price for a sale display.', 'wp-easycart' ),
+				'list_price_not_higher' => esc_html__( 'The compare-at price isn’t above the price, so shoppers won’t see it', 'wp-easycart' ),
 				'save_label'         => esc_html__( 'Save', 'wp-easycart' ),
 				'loading'            => esc_html__( 'Loading...', 'wp-easycart' ),
 				'all'                => esc_html__( 'All', 'wp-easycart' ),
@@ -5588,6 +5588,9 @@ body { background:#f0f0f1; margin:0; padding:40px 16px; }
 			if ( ! in_array( $code, $known, true ) ) {
 				$code = 'pro-install-failed';
 			}
+			if ( 'pro-trial-exists' === $code && class_exists( 'wp_easycart_trial_again' ) ) {
+				wp_easycart_trial_again::refused(); // 6.0.9: licensing refused it after all, so Try Pro free again stops being offered for now
+			}
 			set_transient( 'wpec_pro_install_' . get_current_user_id(), array( 'code' => $code, 'step' => $step, 'detail' => wp_strip_all_tags( (string) $detail ) ), 10 * MINUTE_IN_SECONDS );
 			return add_query_arg( array( 'page' => 'wp-easycart-registration', 'ec_pro_error' => $code ), self_admin_url( 'admin.php' ) );
 		}
@@ -6513,39 +6516,205 @@ if ( ! function_exists( 'wp_easycart_admin_review_prompt_earned' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_easycart_admin_review_url' ) ) {
+	/**
+	 * WordPress.org's form for a new review of WP EasyCart ( the reviews page opened at its form, #new-post ). 6.0.1 to 6.0.8
+	 * linked the list of reviews, one more click away from writing one.
+	 *
+	 * @since 6.0.9
+	 * @return string
+	 */
+	function wp_easycart_admin_review_url() {
+		return 'https://wordpress.org/support/plugin/wp-easycart/reviews/#new-post';
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_admin_review_ask_open' ) ) {
+	/**
+	 * May WP EasyCart ask this person for a review? One answer for every place that asks ( the card above the lists, the line
+	 * on a milestone order ): nobody has followed the link or dismissed the ask yet ( ec_option_review_complete: '1' dismissed,
+	 * '2' went to the review form; ec_admin_ajax_close_review_us ), the store has put a real order through
+	 * ( wp_easycart_admin_review_prompt_earned() ), and the person can answer it ( manage_options or wpec_manager, the rule of
+	 * the dismiss handler, so staff who only work orders are never asked, and never asked by something they can't put away ).
+	 *
+	 * Everyone is asked the same way: nothing asks first whether they are happy, and nothing is offered for a review
+	 * ( WordPress.org's guidelines ). Once answered, no screen asks again.
+	 *
+	 * @since 6.0.9
+	 * @return bool
+	 */
+	function wp_easycart_admin_review_ask_open() {
+		if ( get_option( 'ec_option_review_complete' ) ) {
+			return false;
+		}
+		if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_manager' ) ) {
+			return false;
+		}
+		return wp_easycart_admin_review_prompt_earned();
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_admin_review_ask_actions' ) ) {
+	/**
+	 * Write a review and Don't ask again, shared by the card and the line. admin/js/admin.js answers both
+	 * ( [data-wpec-review] ): either one ends the ask on every screen.
+	 *
+	 * @since 6.0.9
+	 * @param string $button_class Classes of the Write a review link.
+	 * @return string
+	 */
+	function wp_easycart_admin_review_ask_actions( $button_class ) {
+		$nonce = wp_create_nonce( 'wp-easycart-review-us' );
+		return '<a class="' . esc_attr( $button_class ) . '" href="' . esc_url( wp_easycart_admin_review_url() ) . '" target="_blank" rel="noopener noreferrer" data-wpec-review="review" data-nonce="' . esc_attr( $nonce ) . '">'
+			. esc_html__( 'Write a review', 'wp-easycart' ) . '<span class="screen-reader-text"> ' . esc_html__( '( opens WordPress.org in a new tab )', 'wp-easycart' ) . '</span></a>'
+			. '<button type="button" class="ecv2-review-close wp-easycart-admin-review-us-close" data-wpec-review="dismiss" data-nonce="' . esc_attr( $nonce ) . '" aria-label="' . esc_attr__( 'Don\'t ask again', 'wp-easycart' ) . '" title="' . esc_attr__( 'Don\'t ask again', 'wp-easycart' ) . '">'
+			. '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_admin_review_stars' ) ) {
+	/**
+	 * Five small stars ( static SVG ).
+	 *
+	 * @since 6.0.9
+	 * @param int $size Pixels.
+	 * @return string
+	 */
+	function wp_easycart_admin_review_stars( $size = 15 ) {
+		$stars = '';
+		for ( $i = 0; $i < 5; $i++ ) {
+			$stars .= '<svg viewBox="0 0 24 24" width="' . (int) $size . '" height="' . (int) $size . '" fill="currentColor" aria-hidden="true" focusable="false"><path d="m12 3.6 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/></svg>';
+		}
+		return '<span class="ecv2-review-stars" aria-hidden="true">' . $stars . '</span>';
+	}
+}
+
 if ( ! function_exists( 'wp_easycart_admin_print_review_prompt' ) ) {
 	/**
-	 * The "enjoying WP EasyCart?" card above the product, order and customer lists. Shown until the merchant follows
-	 * the link or dismisses it ( ec_option_review_complete, set by ec_admin_ajax_close_review_us ).
+	 * The review card above the product, order and customer lists. Shown until the merchant follows the link or dismisses it
+	 * ( wp_easycart_admin_review_ask_open() ).
 	 *
 	 * 6.0.1: was a full-width cyan bar from v1; now a quiet V2 card that matches the rest of the admin, and it
 	 * holds off until the store has fulfilled its first real order ( wp_easycart_admin_review_prompt_earned ).
-	 * Filter 'wp_easycart_show_review_prompt' to override either way.
+	 * 6.0.9: it stays where it is printed ( data-ecsh-keep: 6.0.5's one banner a screen had folded it under the header's
+	 * Notices, so almost nobody saw it ), asks without assuming the answer ( "How is WP EasyCart working for your store?",
+	 * good or bad ), links to WordPress.org's form for a new review, and following that link ends the ask as Dismiss does.
+	 * Filter 'wp_easycart_show_review_prompt' ( $show, 'list' ) to override either way.
 	 *
 	 * @since 6.0.1
 	 */
 	function wp_easycart_admin_print_review_prompt() {
-		$show = ! get_option( 'ec_option_review_complete' ) && wp_easycart_admin_review_prompt_earned();
-		if ( ! apply_filters( 'wp_easycart_show_review_prompt', $show ) ) {
+		if ( ! apply_filters( 'wp_easycart_show_review_prompt', wp_easycart_admin_review_ask_open(), 'list' ) ) {
 			return;
 		}
-		$stars = '';
-		for ( $i = 0; $i < 5; $i++ ) {
-			$stars .= '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="m12 3.6 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/></svg>';
-		}
 		?>
-		<div class="ecv2-wrap ecv2-review-prompt wp-easycart-admin-review-us-box">
-			<span class="ecv2-review-stars" aria-hidden="true"><?php echo $stars; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG built above. ?></span>
+		<div class="ecv2-wrap ecv2-review-prompt wp-easycart-admin-review-us-box" data-ecsh-keep="1" data-thanks="<?php esc_attr_e( 'Thank you for taking a moment to tell other stores how it went.', 'wp-easycart' ); ?>">
+			<?php echo wp_easycart_admin_review_stars(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?>
 			<span class="ecv2-review-text">
-				<b><?php esc_html_e( 'Enjoying WP EasyCart?', 'wp-easycart' ); ?></b>
-				<span><?php esc_html_e( 'A review on WordPress.org helps other stores find it, and tells us what to build next.', 'wp-easycart' ); ?></span>
+				<b><?php esc_html_e( 'How is WP EasyCart working for your store?', 'wp-easycart' ); ?></b>
+				<span><?php esc_html_e( 'Good or bad, a review on WordPress.org helps other stores decide, and tells us what to build next.', 'wp-easycart' ); ?></span>
 			</span>
-			<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="https://wordpress.org/support/plugin/wp-easycart/reviews/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Leave a review', 'wp-easycart' ); ?></a>
-			<button type="button" class="ecv2-review-close wp-easycart-admin-review-us-close" onclick="wp_easycart_admin_close_review( '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-review-us' ) ); ?>' );" aria-label="<?php esc_attr_e( 'Dismiss', 'wp-easycart' ); ?>" title="<?php esc_attr_e( 'Dismiss', 'wp-easycart' ); ?>">
-				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-			</button>
+			<?php echo wp_easycart_admin_review_ask_actions( 'ecv2-btn ecv2-btn-sm ecv2-btn-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_easycart_admin_review_ask_actions() escapes every value. ?>
 		</div>
 		<?php
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_admin_review_milestones' ) ) {
+	/**
+	 * The paid orders worth a word: the order screen of a store's 5th, 10th, 25th … paid order asks for a review once it is done
+	 * ( wp_easycart_admin_review_order_milestone() ). Filter 'wp_easycart_review_ask_milestones'.
+	 *
+	 * @since 6.0.9
+	 * @return int[] Ascending.
+	 */
+	function wp_easycart_admin_review_milestones() {
+		$list = array();
+		foreach ( (array) apply_filters( 'wp_easycart_review_ask_milestones', array( 5, 10, 25, 50, 100, 250, 500, 1000 ) ) as $n ) {
+			if ( (int) $n > 0 ) {
+				$list[] = (int) $n;
+			}
+		}
+		$list = array_values( array_unique( $list ) );
+		sort( $list );
+		return $list;
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_admin_review_order_milestone' ) ) {
+	/**
+	 * Is this order one of the store's milestones? The count of paid orders up to and including it ( non-demo, a status that
+	 * counts as paid, not refunded or cancelled: wp_easycart_admin_review_prompt_earned()'s rule ) when that count is in
+	 * wp_easycart_admin_review_milestones() and the order is from the last 30 days, else 0. An old order opened months later is
+	 * no moment to celebrate, and a milestone the store never opens simply passes: the next one asks.
+	 *
+	 * The count reads at most one row more than the last milestone, and once a store has more paid orders than that the answer
+	 * is latched ( ec_option_review_milestones_past ) and no query runs again.
+	 *
+	 * @since 6.0.9
+	 * @param object $order Order row ( order_id, orderstatus_id, is_approved, is_demo_item ).
+	 * @return int
+	 */
+	function wp_easycart_admin_review_order_milestone( $order ) {
+		global $wpdb;
+		if ( ! is_object( $order ) || empty( $order->order_id ) || empty( $order->is_approved ) || ! empty( $order->is_demo_item ) || in_array( (int) $order->orderstatus_id, array( 16, 19 ), true ) ) {
+			return 0;
+		}
+		$milestones = wp_easycart_admin_review_milestones();
+		if ( ! $milestones || get_option( 'ec_option_review_milestones_past' ) ) {
+			return 0;
+		}
+		$order_id = (int) $order->order_id;
+		$recent   = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT order_id FROM ec_order WHERE order_id = %d AND order_date >= DATE_SUB( NOW(), INTERVAL 30 DAY )', $order_id ) );
+		if ( ! $recent ) {
+			return 0;
+		}
+		$last  = (int) end( $milestones );
+		$count = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM (
+					SELECT o.order_id FROM ec_order o
+					INNER JOIN ec_orderstatus s ON s.status_id = o.orderstatus_id
+					WHERE o.order_id <= %d AND o.is_demo_item = 0 AND s.is_approved = 1 AND o.orderstatus_id NOT IN ( 16, 19 )
+					LIMIT %d
+				) wpec_paid',
+				$order_id,
+				$last + 1
+			)
+		);
+		if ( $count > $last ) {
+			update_option( 'ec_option_review_milestones_past', 1 );
+			return 0;
+		}
+		return in_array( $count, $milestones, true ) ? $count : 0;
+	}
+}
+
+if ( ! function_exists( 'wp_easycart_admin_review_order_line_html' ) ) {
+	/**
+	 * The review line under a milestone order's next step panel once the order is done ( shipped, picked up, delivered or with
+	 * nothing to ship ): the moment the store just finished its 5th, 10th, 25th … paid order. Printed by
+	 * wp_easycart_admin_order_screen::next_panel_html(), so it shows the moment Ship order redraws the panel. One quiet line,
+	 * never on any other order; Write a review or Don't ask again ends every ask ( wp_easycart_admin_review_ask_open() ).
+	 * Filter 'wp_easycart_show_review_prompt' ( $show, 'order', $order ).
+	 *
+	 * @since 6.0.9
+	 * @param object $order Order row.
+	 * @return string
+	 */
+	function wp_easycart_admin_review_order_line_html( $order ) {
+		$count = wp_easycart_admin_review_ask_open() ? wp_easycart_admin_review_order_milestone( $order ) : 0;
+		if ( ! apply_filters( 'wp_easycart_show_review_prompt', $count > 0, 'order', $order ) || $count < 1 ) {
+			return '';
+		}
+		return '<div class="ecv2-review-line wp-easycart-admin-review-us-box" id="ecodv2_review_line" data-milestone="' . esc_attr( (string) $count ) . '" data-thanks="' . esc_attr__( 'Thank you for taking a moment to tell other stores how it went.', 'wp-easycart' ) . '">'
+			. wp_easycart_admin_review_stars( 13 )
+			. '<span class="ecv2-review-text"><b>'
+			/* translators: %s: number of paid orders, e.g. 25. */
+			. esc_html( sprintf( _n( 'That makes %s paid order through WP EasyCart.', 'That makes %s paid orders through WP EasyCart.', $count, 'wp-easycart' ), number_format_i18n( $count ) ) )
+			. '</b> <span>' . esc_html__( 'How is it going? Good or bad, a review on WordPress.org helps other stores decide.', 'wp-easycart' ) . '</span></span>'
+			. wp_easycart_admin_review_ask_actions( 'ecv2-review-line-go' )
+			. '</div>';
 	}
 }
 function wp_easycart_admin( ){
@@ -6710,7 +6879,10 @@ function ec_admin_ajax_close_review_us( ){
 		return false;
 	}
 
-	update_option( 'ec_option_review_complete', '1' );
+	/* 6.0.9: '2' when the person went to WordPress.org's review form ( how=review ), '1' when they dismissed it; either way no
+	   screen asks again ( wp_easycart_admin_review_ask_open() ). */
+	$how = isset( $_POST['how'] ) ? sanitize_key( wp_unslash( $_POST['how'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verify_access() checked the nonce above.
+	update_option( 'ec_option_review_complete', 'review' === $how ? '2' : '1' );
 	die();
 }
 

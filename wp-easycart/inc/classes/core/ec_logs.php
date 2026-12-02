@@ -9,6 +9,11 @@
  * 6.0.4: OAuth tokens never reach the table. ec_db::insert_response() runs every entry through scrub_tokens(), token
  * renewals log token_answer() ( what came back, never a token ), and scrub_stored_tokens() clears the tokens older
  * versions stored, once ( option wp_easycart_gateway_log_scrubbed ).
+ *
+ * 6.0.9: the same goes for the other keys a log entry can carry: an order's guest key ( the link to the order and its pay
+ * link ), a gift card code, webhook notification and signature keys, and passwords ( PayPal's NVP PWD and SIGNATURE too ).
+ * A PayPal webhook entry printed the whole order row with its guest key and gift card code. The clean-up of stored entries
+ * runs once more for them ( option wp_easycart_gateway_log_scrubbed_2 ).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -24,16 +29,27 @@ if ( ! class_exists( 'ec_logs' ) ) :
 		 * Progress of the one-time token clean-up of stored entries: cursor, max ( the newest entry when it started; later
 		 * ones were cleaned as they were written ), done ( time ).
 		 *
-		 * @since 6.0.4
-		 */
-		const SCRUB_OPTION = 'wp_easycart_gateway_log_scrubbed';
-
-		/**
-		 * Keys whose values are never kept: OAuth tokens and client secrets ( with any prefix, e.g. sandbox_access_token ).
+		 * 6.0.9: a second pass, for the keys TOKEN_KEYS gained ( the first pass's option, LEGACY_SCRUB_OPTION, goes ).
 		 *
 		 * @since 6.0.4
 		 */
-		const TOKEN_KEYS = '[A-Za-z0-9_]*(?:access_token|refresh_token|id_token|client_secret)';
+		const SCRUB_OPTION = 'wp_easycart_gateway_log_scrubbed_2';
+
+		/**
+		 * The 6.0.4 pass's option, deleted when the 6.0.9 pass starts.
+		 *
+		 * @since 6.0.9
+		 */
+		const LEGACY_SCRUB_OPTION = 'wp_easycart_gateway_log_scrubbed';
+
+		/**
+		 * Keys whose values are never kept ( with any prefix, e.g. sandbox_access_token, ec_guest_key,
+		 * X-EasyCart-Notification-Key ): OAuth tokens and client secrets; 6.0.9: guest keys, gift card codes, webhook
+		 * notification and signature keys, passwords ( PWD ).
+		 *
+		 * @since 6.0.4
+		 */
+		const TOKEN_KEYS = '[A-Za-z0-9_-]*(?:access_token|refresh_token|id_token|client_secret|guest_key|giftcard_id|notification[_-]?key|webhook_key|signature_key|password|passwd|pwd)';
 
 		public static function init() {
 			add_action( 'init', array( __CLASS__, 'maybe_schedule' ), 20 );
@@ -89,15 +105,21 @@ if ( ! class_exists( 'ec_logs' ) ) :
 		 * and Bearer header values. ec_db::insert_response() runs every gateway log entry through it, so no path stores a
 		 * token, whatever it logs. Applied to storage; redact() adds the display masks.
 		 *
+		 * 6.0.9: every key TOKEN_KEYS names ( guest keys, gift card codes, webhook keys, passwords ), and an NVP SIGNATURE
+		 * ( PayPal Payments Pro's API signature; upper case only, so other signatures stay readable ).
+		 *
 		 * @since 6.0.4
 		 * @param string $text Log text.
 		 * @return string
 		 */
 		public static function scrub_tokens( $text ) {
 			$text = (string) $text;
-			if ( ! preg_match( '/token|client_secret|bearer/i', $text ) ) {
+			if ( ! preg_match( '/token|client_secret|bearer|guest_key|giftcard_id|notification[_-]?key|webhook_key|signature|passw|pwd/i', $text ) ) {
 				return $text;
 			}
+			/* PayPal NVP's API signature: a form body ( SIGNATURE=… ) or print_r() of one ( [SIGNATURE] => … ). */
+			$text = preg_replace( '/((?<![A-Za-z0-9_-])SIGNATURE=)[^&\s"\'<>]+/', '$1REDACTED', $text );
+			$text = preg_replace( '/(\[SIGNATURE\][ \t]*=>[ \t]*)[^\s]+/', '$1REDACTED', $text );
 			$keys = self::TOKEN_KEYS;
 			/* "access_token": "…" and, inside JSON text, \"access_token\": \"…\" ( a value ends at its quote, escaped or not ). */
 			$text = preg_replace( '/(\\\\*"' . $keys . '\\\\*"\s*:\s*\\\\*")(?:[^"\\\\]|\\\\[^"])+/i', '$1REDACTED', $text );
@@ -162,6 +184,55 @@ if ( ! class_exists( 'ec_logs' ) ) :
 		}
 
 		/**
+		 * An HTTP answer for the gateway log: the status line, the address asked, the headers worth keeping ( PayPal-Debug-Id,
+		 * request and correlation ids, Retry-After; filter wp_easycart_gateway_log_headers ) and the body, once. print_r() of
+		 * a WP_Http answer stores the body three times ( body, the response object's body and its raw text ) with every header.
+		 * Not an array ( a WP_Error, a string ): its message or print_r(), as before.
+		 *
+		 * @since 6.0.9
+		 * @param mixed $response What WP_Http::request() / wp_remote_request() answered.
+		 * @return string
+		 */
+		public static function http_answer( $response ) {
+			if ( is_object( $response ) && method_exists( $response, 'get_error_message' ) ) {
+				return 'Error: ' . (string) $response->get_error_message();
+			}
+			if ( ! is_array( $response ) ) {
+				return print_r( $response, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry: something other than a WP_Http answer, kept as before.
+			}
+			$code    = isset( $response['response']['code'] ) ? (int) $response['response']['code'] : 0;
+			$message = isset( $response['response']['message'] ) && is_scalar( $response['response']['message'] ) ? trim( (string) $response['response']['message'] ) : '';
+			$lines   = array( trim( 'HTTP ' . $code . ' ' . $message ) );
+			if ( isset( $response['http_response'] ) && is_object( $response['http_response'] ) && method_exists( $response['http_response'], 'get_response_object' ) ) {
+				$object = $response['http_response']->get_response_object();
+				if ( is_object( $object ) && isset( $object->url ) && is_scalar( $object->url ) && '' !== (string) $object->url ) {
+					$lines[] = 'URL ' . (string) $object->url;
+				}
+			}
+			$keep = array( 'paypal-debug-id', 'correlation-id', 'x-correlation-id', 'request-id', 'x-request-id', 'retry-after' );
+			if ( function_exists( 'apply_filters' ) ) {
+				$keep = (array) apply_filters( 'wp_easycart_gateway_log_headers', $keep );
+			}
+			$headers = isset( $response['headers'] ) ? $response['headers'] : array();
+			if ( is_array( $headers ) || $headers instanceof ArrayAccess ) {
+				foreach ( $keep as $name ) {
+					$name = strtolower( (string) $name );
+					if ( ! isset( $headers[ $name ] ) ) {
+						continue;
+					}
+					$value = $headers[ $name ];
+					$value = is_array( $value ) ? implode( ', ', array_map( 'strval', $value ) ) : (string) $value;
+					if ( '' !== trim( $value ) ) {
+						$lines[] = $name . ': ' . trim( $value );
+					}
+				}
+			}
+			$lines[] = '';
+			$lines[] = isset( $response['body'] ) && is_scalar( $response['body'] ) ? (string) $response['body'] : '';
+			return implode( "\n", $lines );
+		}
+
+		/**
 		 * On admin_init: the one-time clean-up, a slice per admin page ( never during AJAX or WP-Cron ).
 		 *
 		 * @since 6.0.4
@@ -186,6 +257,9 @@ if ( ! class_exists( 'ec_logs' ) ) :
 		 * ranges of 1,000, up to $seconds a call, and keeps its place in SCRUB_OPTION until it reaches the newest entry there
 		 * was when it started.
 		 *
+		 * 6.0.9: a second pass ( a new SCRUB_OPTION ) also picks rows by the keys TOKEN_KEYS gained ( scrub_words() ), e.g. a
+		 * PayPal webhook entry that printed an order row with its guest key and gift card code.
+		 *
 		 * @since 6.0.4
 		 * @param int $seconds Time to work this call.
 		 * @return array State: cursor, max, cleaned ( rows changed so far ), done ( time, 0 while working ).
@@ -204,22 +278,18 @@ if ( ! class_exists( 'ec_logs' ) ) :
 					'cleaned' => 0,
 					'done'    => 0,
 				);
+				delete_option( self::LEGACY_SCRUB_OPTION );
 			}
+			$likes = array();
+			foreach ( self::scrub_words() as $word ) {
+				$likes[] = '%' . $wpdb->esc_like( $word ) . '%';
+			}
+			$sql   = 'SELECT response_id, response_text FROM ec_response WHERE response_id > %d AND response_id <= %d AND ( ' . implode( ' OR ', array_fill( 0, count( $likes ), 'response_text LIKE %s' ) ) . ' )';
 			$until = microtime( true ) + max( 0.1, (float) $seconds );
 			while ( (int) $state['cursor'] < (int) $state['max'] && microtime( true ) < $until ) {
 				$from = (int) $state['cursor'];
 				$to   = min( (int) $state['max'], $from + 1000 );
-				$rows = $wpdb->get_results(
-					$wpdb->prepare(
-						'SELECT response_id, response_text FROM ec_response WHERE response_id > %d AND response_id <= %d AND ( response_text LIKE %s OR response_text LIKE %s OR response_text LIKE %s OR response_text LIKE %s )',
-						$from,
-						$to,
-						'%' . $wpdb->esc_like( 'access_token' ) . '%',
-						'%' . $wpdb->esc_like( 'refresh_token' ) . '%',
-						'%' . $wpdb->esc_like( 'id_token' ) . '%',
-						'%' . $wpdb->esc_like( 'Bearer ' ) . '%'
-					)
-				);
+				$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $from, $to ), $likes ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is fixed text with one LIKE placeholder per word, every value passed to prepare().
 				if ( ! is_array( $rows ) || '' !== (string) $wpdb->last_error ) {
 					break; /* the table could not be read: try again on a later page. */
 				}
@@ -238,6 +308,17 @@ if ( ! class_exists( 'ec_logs' ) ) :
 			}
 			update_option( self::SCRUB_OPTION, $state );
 			return $state;
+		}
+
+		/**
+		 * What the clean-up of stored entries looks for ( LIKE, any case ): the OAuth tokens and Bearer values of 6.0.4, and
+		 * the keys TOKEN_KEYS gained in 6.0.9. Never client_secret alone ( see scrub_stored_tokens() ).
+		 *
+		 * @since 6.0.9
+		 * @return string[]
+		 */
+		public static function scrub_words() {
+			return array( 'access_token', 'refresh_token', 'id_token', 'Bearer ', 'guest_key', 'giftcard_id', 'notificationkey', 'notification_key', 'notification-key', 'webhook_key', 'signature_key', 'password', 'passwd', 'pwd', 'SIGNATURE=', '[SIGNATURE]' );
 		}
 	}
 

@@ -203,7 +203,7 @@ if ( ! class_exists( 'wp_easycart_tax_classes' ) ) :
 			if ( ! $enabled ) {
 				return;
 			}
-			$rate = method_exists( self::$tax, 'class_rate' ) ? self::$tax->class_rate( isset( $line->tax_class ) ? $line->tax_class : '' ) : (float) self::$tax->vat_rate;
+			$rate = ( method_exists( self::$tax, 'class_rate' ) && empty( self::$tax->vat_service ) ) ? self::$tax->class_rate( isset( $line->tax_class ) ? $line->tax_class : '' ) : (float) self::$tax->vat_rate; /* 6.0.9: a tax service's VAT is not the store's class rates */
 			$wpdb->update( 'ec_orderdetail', array( 'vat_rate' => (float) $rate ), array( 'orderdetail_id' => (int) $orderdetail_id ) );
 		}
 

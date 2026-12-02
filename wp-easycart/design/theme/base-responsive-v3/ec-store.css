@@ -2441,7 +2441,7 @@ html.ec_cart_modern_bar_on .ec_cart_page .ec_cart_modern{ padding-bottom:76px; }
 }
 .ec_cart_page :where(.ec_cart_page[data-wpec-fit~="w599"] .ec_cart_modern_bottom:is([data-wpec-one-column~="tablet"], [data-wpec-one-column~="smartphone"])) > .ec_cart_modern_summary{ order:1; }
 .ec_cart_page :where(.ec_cart_page[data-wpec-fit~="w599"] .ec_cart_modern_bottom:is([data-wpec-one-column~="tablet"], [data-wpec-one-column~="smartphone"])) > .ec_cart_modern_main > .ec_cart_modern_tools{ order:2; }
-/* 6.0.6 ( Matt: cart lines on phones waste space, "the scrolling too long"; research and D1–D9 https://claude.ai/artifact/Mb57WpF6CBDo6ub6eRTv5L,
+/* 6.0.6 ( Matt: cart lines on phones waste space, "the scrolling too long"; research and D1–D9,
    all as recommended ): on phones the cart page's and the one-page cart screen's lines ( .ec_cart_line_compact, ec_cart_modern.php and
    ec_cart_v2.php ) are a list with dividers rather than a card ( .ec_cart_table_compact ), the picture beside the text, the line total at the
    top right beside the title ( .ec_cart_table_mobile_total ), the options on one line with their names, the unit price with "each" only with
@@ -5011,7 +5011,7 @@ form.ec_subscription_level .ec_subscription_level_select:focus-visible, form.ec_
 .wpec-express-needs .ec_cart_error_row{ float:none; margin:0 0 8px; }
 .wpec-express-needs .wpec-express-phone{ width:100%; box-sizing:border-box; }
 /* 6.0.6 ( Matt: on a phone the classic checkout's only Continue sat under the cart, the coupon and gift card blocks and the totals; research and
-   D1–D8, all as recommended: https://claude.ai/artifact/KAHYLqtRzk9ZdWDZC11Ysy ): the details and shipping steps ( ec_checkout_details.php,
+   D1–D8, all as recommended ): the details and shipping steps ( ec_checkout_details.php,
    ec_cart_shipping_method.php ) hold their form and the order summary ( ec_checkout_summary.php ) in .ec_checkout_step. Continue ends the form at
    every width ( .ec_checkout_continue_row, 48px ). The summary: the one-page summary's lines ( read only ), the coupon or Offers code box and the
    gift card as one row each that opens its box ( .ec_checkout_code, open while a code is in use ), the totals. Beside the form ( the screen sizes
@@ -5461,7 +5461,7 @@ form.ec_subscription_level .ec_subscription_level_select:focus-visible, form.ec_
 
 /* 6.0.7: Match my theme ( Settings › Design, wp_easycart_classic_theme ): the store in the theme's colours and fonts. head_content.php prints
    the --wpec-* tokens from the theme; every rule here is under body.wpec-match-theme, with !important where the store's own rule has it. */
-body.wpec-match-theme :is(.ec_product_page, .ec_product_details_page, .ec_cart_page, .ec_account_page, .ec_product_widget, .ec_product_quickview_container, .ec_cartwidget) :is(div, span, p, a, li, label, dt, dd, td, th, strong, b, em, small, input, select, textarea, button):not([class*="icon"]){ font-family:var(--wpec-font-main, inherit) !important; }
+body.wpec-match-theme :is(.ec_product_page, .ec_product_details_page, .ec_cart_page, .ec_account_page, .ec_product_widget, .ec_product_quickview_container, .ec_cartwidget) :is(div, span, p, a, li, label, dt, dd, td, th, strong, b, em, small, input, select, textarea, button):not([class*="icon"], .ec_product_sidebar_filter_checkbox, .ec_cart_breadcrumb_divider, .ec_cartitem_delete, .ec_cartitem_deleting, .ec_cartitem_updating){ font-family:var(--wpec-font-main, inherit) !important; } /* 6.0.9: the elements drawn in dashicons on themselves keep it ( the chosen filter tick, the cart steps arrows, a cart line remove / deleting / updating ring ) */
 body.wpec-match-theme :is(.ec_product_title_type1, .ec_product_title_type2, .ec_product_title_type3, .ec_product_title_type4, .ec_product_title_type5, .ec_product_meta_type6 .ec_product_title, .ec_details_title, .ec_product_quickview_content_title, .ec_cart_header, .ec_cart_success_title, .ec_account_dashboard_title, .ec_details_related_products_area > h3, .ec_details_customer_reviews_left > h3, .ec_category_title_type){ font-family:var(--wpec-font-heading, var(--wpec-font-main, inherit)) !important; text-transform:none !important; letter-spacing:normal !important; color:var(--wpec-heading-color, inherit) !important; }
 body.wpec-match-theme :is(.ec_product_title_type1, .ec_product_title_type2, .ec_product_title_type3, .ec_product_title_type4, .ec_product_title_type5) a{ color:inherit !important; font-family:inherit !important; }
 body.wpec-match-theme :is(.ec_product_type1, .ec_product_type2, .ec_product_type3, .ec_product_type4, .ec_product_type5, .ec_product_type6){ background-color:transparent !important; border:1px solid var(--wpec-border-color) !important; border-radius:var(--wpec-radius-card, 8px); box-shadow:none !important; overflow:hidden; }
@@ -5489,6 +5489,8 @@ body:is(.wpec-card-photo-square, .wpec-card-photo-portrait, .wpec-card-photo-lan
 body.wpec-card-photo-auto .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow){ min-height:0 !important; height:auto !important; aspect-ratio:var(--wpec-card-photo-ratio, 4 / 5); }
 body.wpec-card-photo-auto .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) :is(div, a, picture){ min-height:0 !important; height:100% !important; }
 body.wpec-card-photo-auto .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) img{ width:100% !important; height:100% !important; max-height:none !important; object-fit:cover; }
+/* 6.0.9: the flipbook's arrows keep their own size ( the rules above give every div in a shaped photo the photo's height, so they reached from the middle to the bottom ). */
+body:is(.wpec-card-photo-square, .wpec-card-photo-portrait, .wpec-card-photo-landscape, .wpec-card-photo-auto) .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) :is(.ec_flipbook_left, .ec_flipbook_right){ height:35px !important; }
 body.wpec-card-fit-whole .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) img, body.wpec-card-fit-best .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow) img[data-wpec-fit="whole"]{ object-fit:contain !important; }
 body:is(.wpec-card-fit-whole, .wpec-card-fit-best) .ec_product_li :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow){ background-color:var(--wpec-card-photo-bg, rgba(127,127,127,.06)); }
 .ec_details_main_image.wpec-photo-frame{ display:flex; align-items:center; justify-content:center; }
@@ -5662,3 +5664,496 @@ form.wpec-form-editing .ec_details_min_purchase_quantity{ display:none !importan
 .ec_cart_page .ec_cart_subtitle_info.ec_cart_pickup_instructions::before{ content:""; position:absolute; top:16px; left:16px; width:18px; height:18px; background:var( --wpec-muted-color, #666666 ); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5'/%3E%3Cpath d='M12 7.5h.01'/%3E%3C/svg%3E") center / contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5'/%3E%3Cpath d='M12 7.5h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
 html[dir="rtl"] .ec_cart_page .ec_cart_subtitle_info.ec_cart_pickup_instructions{ padding:14px 44px 14px 16px; }
 html[dir="rtl"] .ec_cart_page .ec_cart_subtitle_info.ec_cart_pickup_instructions::before{ left:auto; right:16px; }
+
+/*
+ * 6.0.9: the Elementor Share Buttons widget's links ( .ec_details_social_icon_ele ). Each link is at least 24 x 24 px ( WCAG 2.2
+ * target size ) with its icon in the middle. An inline SVG icon ( Elementor's Inline Font Icons, or an uploaded SVG ) is drawn at
+ * 28px, the widget's default Icon Size, until the page's Elementor CSS sizes it, and in the link's colour until the item's own.
+ */
+.ec_details_social_icon_ele > a{ display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px; vertical-align:middle; }
+.ec_details_social_icon_ele > a > svg{ display:block; flex:none; width:28px; height:28px; fill:currentColor; }
+
+/*
+ * 6.0.9: product sections ( wp_easycart_product_sections ): the area under the buy box as collapsible rows ( accordion ), a tab row
+ * ( tabs: rows on phones and without script ) or every section open with a jump bar ( open ). Colours from the store's Design
+ * ( --wpec-main-color, --wpec-text-color, --wpec-muted-color, --wpec-border-color: dark backgrounds too ). The classic tab list's
+ * rules above stay for stores' own copies of the template.
+ */
+.ec_details_extra_area.ec_details_extra_area_sections{ margin-top:32px; }
+.wpec-sections{ --wpec-sec-line:var(--wpec-border-color, rgba(0,0,0,.12)); --wpec-sec-text:var(--wpec-text-color, #222222); --wpec-sec-muted:var(--wpec-muted-color, #666666); --wpec-sec-accent:var(--wpec-main-color, #222222); clear:both; width:100%; color:var(--wpec-sec-text); font-size:16px; line-height:1.6; text-align:start; }
+.wpec-sections .wpec-section-body{ display:flow-root; }
+.wpec-sections .wpec-section-body > .ec_details_description_tab, .wpec-sections .wpec-section-body > .ec_details_specifications_tab, .wpec-sections .wpec-section-body > .ec_details_customer_reviews_tab, .wpec-sections .wpec-section-body > [class*="ec_details_"][class*="_tab"]{ display:block !important; float:none; width:auto; }
+.wpec-sections .wpec-section-icon{ flex:none; width:20px; height:20px; color:var(--wpec-sec-muted); }
+.wpec-sections .wpec-section-title{ flex:1 1 auto; min-width:0; font-weight:700; font-size:17px; line-height:1.35; }
+.wpec-sections .wpec-section-summary{ flex:0 1 auto; max-width:45%; color:var(--wpec-sec-muted); font-size:14px; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Rows ( accordion, and the Tabs look on phones ). */
+.wpec-sections > details.wpec-section{ border-top:1px solid var(--wpec-sec-line); margin:0; padding:0; }
+.wpec-sections > details.wpec-section:last-of-type{ border-bottom:1px solid var(--wpec-sec-line); }
+.wpec-sections .wpec-section-head{ display:flex; align-items:center; gap:12px; min-height:56px; padding:14px 4px; margin:0; list-style:none; cursor:pointer; color:var(--wpec-sec-text); background:none; }
+.wpec-sections .wpec-section-head::-webkit-details-marker{ display:none; }
+.wpec-sections .wpec-section-head::marker{ content:""; }
+.wpec-sections .wpec-section-head:hover .wpec-section-title{ color:var(--wpec-sec-accent); }
+.wpec-sections .wpec-section-head:focus-visible{ outline:2px solid var(--wpec-sec-accent); outline-offset:2px; }
+.wpec-sections .wpec-section-chevron{ flex:none; color:var(--wpec-sec-muted); transition:transform .2s; }
+.wpec-sections > details[open] > .wpec-section-head .wpec-section-chevron{ transform:rotate(180deg); }
+.wpec-sections > details.wpec-section > .wpec-section-body{ padding:0 4px 24px 36px; }
+
+/* The Tabs look ( is-tabs: 768px and wider, with script ). */
+/* The row scrolls sideways when the tabs are wider than it; overflow-y:hidden keeps browsers from also making it scroll up and
+   down ( a 1px overflow drew a scrollbar on Windows ). The 4px padding, taken back by the margin, leaves room for the focus ring;
+   the line under the tabs is a background as wide as the content. */
+.wpec-sections .wpec-sections-tablist{ display:flex; gap:28px; margin:-4px -4px 4px; padding:4px 4px 0; border:0; background:linear-gradient( var(--wpec-sec-line), var(--wpec-sec-line) ) no-repeat 4px 100% / calc( 100% - 8px ) 1px; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; }
+.wpec-sections .wpec-sections-tablist[hidden]{ display:none; }
+.wpec-sections .wpec-sections-tab{ display:inline-flex; align-items:center; gap:8px; min-height:48px; margin:0; padding:12px 0 10px; border:0 !important; border-bottom:3px solid transparent !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--wpec-sec-muted) !important; font:inherit; font-size:16px; font-weight:700; line-height:1.3; letter-spacing:normal; text-transform:none; white-space:nowrap; cursor:pointer; }
+.wpec-sections .wpec-sections-tab:hover{ color:var(--wpec-sec-text) !important; }
+.wpec-sections .wpec-sections-tab[aria-selected="true"]{ color:var(--wpec-sec-text) !important; border-bottom-color:var(--wpec-sec-accent) !important; }
+.wpec-sections .wpec-sections-tab:focus-visible{ outline:2px solid var(--wpec-sec-accent); outline-offset:2px; }
+.wpec-sections .wpec-sections-count{ display:inline-block; min-width:22px; padding:3px 7px; border:1px solid var(--wpec-sec-line); border-radius:999px; font-size:12px; font-weight:700; line-height:1.1; text-align:center; color:var(--wpec-sec-text); }
+.wpec-sections.is-tabs > details.wpec-section{ border:0; }
+.wpec-sections.is-tabs > details.wpec-section > .wpec-section-head{ display:none; }
+.wpec-sections.is-tabs > details.wpec-section > .wpec-section-body{ padding:20px 0 8px; }
+
+/* Every section open ( open ). */
+.wpec-sections .wpec-sections-jump{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px; }
+.wpec-sections .wpec-sections-jump a{ display:inline-flex; align-items:center; min-height:36px; padding:4px 14px; border:1px solid var(--wpec-sec-line); border-bottom:1px solid var(--wpec-sec-line) !important; border-radius:999px; color:var(--wpec-sec-text); font-size:14px; text-decoration:none; } /* 6.0.9: the bottom border too: .ec_product_details_page a takes every link's off with !important */
+.wpec-sections .wpec-sections-jump a:hover{ border-color:var(--wpec-sec-accent); border-bottom-color:var(--wpec-sec-accent) !important; color:var(--wpec-sec-accent); }
+.wpec-sections .wpec-sections-jump a:focus-visible{ outline:2px solid var(--wpec-sec-accent); outline-offset:2px; }
+.wpec-sections > section.wpec-section{ padding:24px 0; border-top:1px solid var(--wpec-sec-line); scroll-margin-top:24px; }
+.wpec-sections .wpec-section-heading{ display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:0; color:var(--wpec-sec-text); font-size:20px; font-weight:700; line-height:1.3; letter-spacing:normal; text-transform:none; }
+.wpec-sections .wpec-section-heading .wpec-section-title{ font-size:inherit; }
+
+/* Specifications written as a list of "Label: value" lines read as a table. */
+@supports selector( :has( * ) ){
+	.wpec-sections .ec_details_specifications_content ul:has( > li > strong:first-child ){ margin:0; padding:0; list-style:none; border:1px solid var(--wpec-sec-line); border-radius:var(--wpec-radius-control, 0px); }
+	.wpec-sections .ec_details_specifications_content ul:has( > li > strong:first-child ) > li{ display:grid; grid-template-columns:minmax(110px, 35%) minmax(0, 1fr); gap:12px; margin:0; padding:10px 12px; border-top:1px solid var(--wpec-sec-line); list-style:none; }
+	.wpec-sections .ec_details_specifications_content ul:has( > li > strong:first-child ) > li:first-child{ border-top:0; }
+	.wpec-sections .ec_details_specifications_content ul:has( > li > strong:first-child ) > li > strong:first-child{ color:var(--wpec-sec-muted); font-weight:600; }
+}
+
+/* Shipping & returns. */
+.wpec-sections .wpec-shipping-returns{ display:grid; gap:14px; }
+.wpec-shipping-returns .wpec-shipping-row{ display:grid; grid-template-columns:24px minmax(0, 1fr); gap:12px; align-items:start; }
+.wpec-shipping-returns .wpec-shipping-icon{ width:20px; height:20px; margin-top:3px; color:var(--wpec-main-color, #222222); }
+.wpec-shipping-returns .wpec-shipping-row strong{ display:block; font-weight:700; }
+.wpec-shipping-returns .wpec-shipping-row span{ display:block; color:var(--wpec-muted-color, #666666); font-size:15px; }
+.wpec-shipping-returns .wpec-shipping-note, .wpec-shipping-returns .wpec-shipping-link{ margin:0; }
+.wpec-shipping-returns .wpec-shipping-link a{ color:var(--wpec-main-color, #222222); text-decoration:underline; text-underline-offset:2px; }
+
+/* The number of reviews by the stars, a link to the reviews. */
+.ec_details_rating .ec_details_reviews_link{ display:inline-block; margin-left:10px; color:var(--wpec-main-color, #222222); font-size:14px; line-height:18px; text-decoration:underline; text-underline-offset:2px; vertical-align:middle; }
+.ec_details_reviews .ec_details_reviews_link{ color:inherit; text-decoration:underline; text-underline-offset:2px; }
+
+@media only screen and ( max-width:767px ){
+	.wpec-sections .wpec-section-head{ flex-wrap:wrap; row-gap:2px; }
+	.wpec-sections .wpec-section-head .wpec-section-summary{ order:3; flex:1 0 100%; max-width:none; padding-left:32px; white-space:normal; }
+	.wpec-sections > details.wpec-section > .wpec-section-body{ padding-left:4px; }
+	.wpec-sections .wpec-section-heading{ font-size:18px; }
+}
+@media ( prefers-reduced-motion:reduce ){
+	.wpec-sections .wpec-section-chevron{ transition:none; }
+}
+
+/* 6.0.9: a product section of the store's own ( wp_easycart_product_sections::own_html() ): its text or page content. */
+.wpec-section-own > :first-child { margin-top:0; }
+.wpec-section-own > :last-child { margin-bottom:0; }
+.wpec-section-own img, .wpec-section-own video, .wpec-section-own iframe { max-width:100%; }
+.wpec-section-own img { height:auto; }
+.wpec-section-own table { width:100%; border-collapse:collapse; }
+.wpec-section-own th, .wpec-section-own td { padding:8px 10px; border-bottom:1px solid var(--wpec-sec-line, rgba(0, 0, 0, .12)); text-align:start; }
+
+/*
+ * 6.0.9: the store filters ( wp_easycart_store_filters ): the store page's sidebar as a filter panel. Groups fold ( details ),
+ * choices are real tick boxes, the filters applied show as chips above the list, and on phones ( or always, for the slide-in
+ * positions ) the panel is a drawer with Show results. Colours from the store's Design ( --wpec-main-color, --wpec-text-color,
+ * --wpec-muted-color, --wpec-border-color: dark backgrounds too ). The classic sidebar's rules above stay for the Classic look and
+ * stores' own copies of the template.
+ */
+.wpec-filters, .wpec-filters-applied, .wpec-filters-toggle, .wpec-filters-backdrop, .ec_product_page.wpec-store-filters{ --wpec-f-text:var(--wpec-text-color, #222222); --wpec-f-muted:var(--wpec-muted-color, #666666); --wpec-f-line:var(--wpec-border-color, rgba(0,0,0,.12)); --wpec-f-accent:var(--wpec-main-color, #222222); --wpec-f-on-accent:#ffffff; --wpec-f-surface:#ffffff; --wpec-f-radius:var(--wpec-radius-control, 6px); }
+@supports (color: oklch(from red l c h)){
+	.wpec-filters, .wpec-filters-applied, .wpec-filters-toggle, .ec_product_page.wpec-store-filters{ --wpec-f-on-accent:oklch(from var(--wpec-f-accent) clamp(0, (0.62 - l) * 100, 1) 0 0); --wpec-f-surface:oklch(from var(--wpec-f-text) clamp(0.18, (0.6 - l) * 100, 1) 0 0); }
+}
+.ec_product_page_with_sidebar.wpec-store-filters{ column-gap:28px; flex-wrap:nowrap; align-items:flex-start; margin-left:0; margin-right:0; width:100%; max-width:100%; }
+.ec_product_page_with_sidebar.wpec-store-filters > .ec_product_page_content{ flex:1 1 0; min-width:0; max-width:none; padding-left:0; padding-right:0; }
+.ec_product_page_with_sidebar.wpec-store-filters > .wpec-filters{ flex:0 0 clamp(220px, 24%, 290px); max-width:clamp(220px, 24%, 290px); padding:0; }
+.ec_product_page_with_sidebar.wpec-store-filters > .wpec-filters.is-slide{ display:none; }
+
+.wpec-filters{ box-sizing:border-box; color:var(--wpec-f-text); font-size:15px; line-height:1.45; text-align:start; }
+.wpec-filters *, .wpec-filters *::before, .wpec-filters *::after{ box-sizing:border-box; }
+.wpec-filters .wpec-filters-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; }
+.wpec-filters .wpec-filters-title{ margin:0; padding:0; font-size:18px; line-height:1.3; font-weight:700; color:var(--wpec-f-text); text-transform:none; letter-spacing:normal; }
+.wpec-filters .wpec-filters-close{ display:none; align-items:center; justify-content:center; width:40px; height:40px; margin:0; padding:0; border:0; border-radius:50%; background:transparent; color:var(--wpec-f-text); cursor:pointer; box-shadow:none; }
+.wpec-filters .wpec-filters-close:hover, .wpec-filters .wpec-filters-close:focus-visible{ background:rgba(127,127,127,.15); color:var(--wpec-f-text); }
+
+/* Search. */
+.wpec-filters .wpec-filters-search{ position:relative; margin:0 0 8px; }
+.wpec-filters .wpec-filters-search input[type="search"]{ width:100%; height:44px; margin:0; padding:0 44px 0 14px !important; border:1px solid var(--wpec-f-line) !important; border-radius:var(--wpec-f-radius); background:transparent; color:var(--wpec-f-text); font-size:15px; line-height:1.2; box-shadow:none; -webkit-appearance:none; appearance:none; }
+.wpec-filters .wpec-filters-search input[type="search"]:focus{ outline:2px solid var(--wpec-f-accent); outline-offset:-1px; border-color:var(--wpec-f-accent) !important; }
+.wpec-filters .wpec-filters-search .wpec-filters-search-go{ position:absolute; top:2px; right:2px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; margin:0; padding:0; border:0; border-radius:var(--wpec-f-radius); background:transparent; color:var(--wpec-f-muted); cursor:pointer; box-shadow:none; }
+.wpec-filters .wpec-filters-search .wpec-filters-search-go:hover, .wpec-filters .wpec-filters-search .wpec-filters-search-go:focus-visible{ color:var(--wpec-f-accent); background:transparent; }
+
+/* Groups. */
+.wpec-filters .wpec-filters-group, .wpec-filters .wpec-filters-nav{ margin:0; padding:0; border:0; border-bottom:1px solid var(--wpec-f-line); }
+.wpec-filters .wpec-filters-head + form + .wpec-filters-group, .wpec-filters .wpec-filters-head + form + .wpec-filters-nav, .wpec-filters .wpec-filters-search + .wpec-filters-group, .wpec-filters .wpec-filters-search + .wpec-filters-nav, .wpec-filters .wpec-filters-location + .wpec-filters-group, .wpec-filters .wpec-filters-location + .wpec-filters-nav{ border-top:1px solid var(--wpec-f-line); }
+.wpec-filters .wpec-filters-group-head{ display:flex; align-items:center; gap:8px; min-height:48px; margin:0; padding:10px 0; list-style:none; cursor:pointer; color:var(--wpec-f-text); background:none; }
+.wpec-filters .wpec-filters-group-head::-webkit-details-marker{ display:none; }
+.wpec-filters .wpec-filters-group-head::marker{ content:""; }
+.wpec-filters .wpec-filters-group-head:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; border-radius:2px; }
+.wpec-filters .wpec-filters-group-title{ flex:1 1 auto; min-width:0; font-weight:600; font-size:15px; }
+.wpec-filters .wpec-filters-picked{ flex:none; min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:var(--wpec-f-accent); color:var(--wpec-f-on-accent); font-size:12px; font-weight:700; line-height:22px; text-align:center; }
+.wpec-filters .wpec-filters-chev{ flex:none; color:var(--wpec-f-muted); transition:transform .2s; }
+.wpec-filters .wpec-filters-group[open] > .wpec-filters-group-head .wpec-filters-chev{ transform:rotate(180deg); }
+.wpec-filters .wpec-filters-fieldset{ margin:0; padding:0 0 12px; border:0; min-width:0; }
+.wpec-filters .wpec-filters-choices, .wpec-filters .wpec-filters-nav ul{ margin:0 !important; padding:0 !important; list-style:none !important; }
+.wpec-filters .wpec-filters-choices > li, .wpec-filters .wpec-filters-nav li{ margin:0 !important; padding:0 !important; list-style:none !important; }
+.wpec-filters .wpec-filters-choice{ display:flex; align-items:center; gap:10px; min-height:36px; margin:0; padding:4px 0; cursor:pointer; color:var(--wpec-f-text); font-size:15px; font-weight:400; line-height:1.35; }
+.wpec-filters .wpec-filters-choice input{ flex:none; position:relative; width:20px; height:20px; margin:0; padding:0; border:1.5px solid var(--wpec-f-muted); border-radius:4px; background:transparent; cursor:pointer; -webkit-appearance:none; appearance:none; box-shadow:none; }
+.wpec-filters .wpec-filters-choices.is-radio .wpec-filters-choice input{ border-radius:50%; }
+.wpec-filters .wpec-filters-choice input:checked{ border-color:var(--wpec-f-accent); background:var(--wpec-f-accent); }
+.wpec-filters .wpec-filters-choice input:checked::before{ content:""; position:absolute; inset:2px; background:var(--wpec-f-on-accent); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.wpec-filters .wpec-filters-choices.is-radio .wpec-filters-choice input:checked{ background:transparent; }
+.wpec-filters .wpec-filters-choices.is-radio .wpec-filters-choice input:checked::before{ inset:3px; border-radius:50%; background:var(--wpec-f-accent); -webkit-mask:none; mask:none; }
+.wpec-filters .wpec-filters-choice input:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.wpec-filters .wpec-filters-choice:hover .wpec-filters-label{ color:var(--wpec-f-accent); }
+.wpec-filters .wpec-filters-label{ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+.wpec-filters .wpec-filters-count{ flex:none; margin-inline-start:auto; color:var(--wpec-f-muted); font-size:13px; font-variant-numeric:tabular-nums; }
+
+/* Categories and brands. */
+.wpec-filters .wpec-filters-nav{ padding:10px 0 12px; }
+.wpec-filters .wpec-filters-nav-title{ margin:0 0 6px; padding:4px 0; font-size:15px; font-weight:600; line-height:1.4; color:var(--wpec-f-text); text-transform:none; letter-spacing:normal; }
+.wpec-filters .wpec-filters-nav a{ display:block; padding:6px 0; color:var(--wpec-f-text); font-size:15px; font-weight:400; text-decoration:none !important; box-shadow:none; }
+.wpec-filters .wpec-filters-nav a:hover{ color:var(--wpec-f-accent); text-decoration:underline !important; }
+.wpec-filters .wpec-filters-nav a[aria-current="page"]{ color:var(--wpec-f-accent); font-weight:700; }
+.wpec-filters .wpec-filters-nav a:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.wpec-filters .wpec-filters-location{ padding:0 0 8px; }
+
+/* Show results and Clear all. */
+.wpec-filters .wpec-filters-actions{ display:flex; flex-direction:column; gap:10px; padding:16px 0 0; }
+.wpec-filters .wpec-filters-apply{ display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; margin:0; padding:10px 16px; border:1px solid var(--wpec-f-accent); border-radius:var(--wpec-f-radius); background:var(--wpec-f-accent); color:var(--wpec-f-on-accent); font-size:16px; font-weight:600; line-height:1.2; text-transform:none; letter-spacing:normal; cursor:pointer; box-shadow:none; }
+.wpec-filters .wpec-filters-apply:hover, .wpec-filters .wpec-filters-apply:focus-visible{ background:var(--wpec-f-accent); border-color:var(--wpec-f-accent); color:var(--wpec-f-on-accent); filter:brightness(.92); }
+.wpec-filters .wpec-filters-apply:focus-visible{ outline:2px solid var(--wpec-f-text); outline-offset:2px; }
+.wpec-filters .wpec-filters-clear{ align-self:center; padding:4px; color:var(--wpec-f-text); font-size:14px; text-decoration:underline !important; }
+.wpec-filters.is-live:not(.is-open) .wpec-filters-apply{ display:none; }
+
+/* The filters applied, above the list. */
+.wpec-filters-applied{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; clear:both; margin:0 0 18px; color:var(--wpec-f-text); }
+.wpec-filters-applied .wpec-filters-chips{ display:flex; flex-wrap:wrap; gap:8px; margin:0 !important; padding:0 !important; list-style:none !important; }
+.wpec-filters-applied .wpec-filters-chips > li{ margin:0 !important; padding:0 !important; list-style:none !important; }
+.wpec-filters-applied .wpec-filters-chip{ display:inline-flex; align-items:center; gap:8px; min-height:34px; max-width:100%; padding:5px 10px 5px 14px; border:1px solid var(--wpec-f-line); border-radius:17px; color:var(--wpec-f-text); font-size:14px; line-height:1.2; text-decoration:none !important; box-shadow:none; }
+.wpec-filters-applied .wpec-filters-chip > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wpec-filters-applied .wpec-filters-chip > svg{ flex:none; color:var(--wpec-f-muted); }
+.wpec-filters-applied .wpec-filters-chip:hover, .wpec-filters-applied .wpec-filters-chip:focus-visible{ border-color:var(--wpec-f-accent); color:var(--wpec-f-text); }
+.wpec-filters-applied .wpec-filters-chip:hover > svg, .wpec-filters-applied .wpec-filters-chip:focus-visible > svg{ color:var(--wpec-f-accent); }
+.wpec-filters-applied .wpec-filters-chip:focus-visible, .wpec-filters-applied .wpec-filters-clearall:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.wpec-filters-applied .wpec-filters-clearall{ color:var(--wpec-f-text); font-size:14px; text-decoration:underline !important; }
+.ec_products_no_results .wpec-filters-applied{ margin:16px 0; text-align:start; }
+.ec_products_no_results .wpec-filters-none{ margin:8px 0 0; }
+
+/* The Filters button ( phones, and the slide-in positions ). */
+.wpec-filters-toggle{ display:none; float:left; align-items:center; gap:8px; min-height:40px; margin:0 16px 12px 0; padding:6px 14px; border:1px solid var(--wpec-f-line); border-radius:var(--wpec-f-radius); background:transparent; color:var(--wpec-f-text); font-size:15px; font-weight:600; line-height:1.2; text-transform:none; letter-spacing:normal; cursor:pointer; box-shadow:none; }
+.wpec-filters-toggle.is-always{ display:inline-flex; }
+.wpec-filters-toggle:hover, .wpec-filters-toggle:focus-visible{ border-color:var(--wpec-f-accent); background:transparent; color:var(--wpec-f-text); }
+.wpec-filters-toggle:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.wpec-filters-toggle .wpec-filters-badge{ min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:var(--wpec-f-accent); color:var(--wpec-f-on-accent); font-size:12px; line-height:22px; text-align:center; }
+.ec_products_no_results .wpec-filters-toggle{ float:none; margin:0 0 4px; }
+
+/* The drawer: moved to the end of the page while open ( ec-store.js ). */
+.wpec-filters-backdrop{ position:fixed; inset:0; z-index:999998; background:rgba(0,0,0,.45); }
+.wpec-filters.is-open{ position:fixed; top:0; bottom:0; left:0; z-index:999999; display:flex; flex-direction:column; width:min(380px, 92vw); max-width:none; margin:0; padding:0 20px; overflow-y:auto; overscroll-behavior:contain; background:var(--wpec-f-surface); box-shadow:0 0 24px rgba(0,0,0,.25); }
+.wpec-filters.is-open[data-side="right"]{ left:auto; right:0; }
+.wpec-filters.is-open .wpec-filters-head{ position:sticky; top:0; z-index:1; margin:0; padding:14px 0 12px; background:var(--wpec-f-surface); }
+.wpec-filters.is-open .wpec-filters-close{ display:inline-flex; }
+.wpec-filters.is-open .wpec-filters-actions{ position:sticky; bottom:0; z-index:1; margin-top:auto; padding:14px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background:var(--wpec-f-surface); border-top:1px solid var(--wpec-f-line); }
+html.wpec-filters-locked, html.wpec-filters-locked body{ overflow:hidden !important; }
+body.admin-bar .wpec-filters.is-open{ top:var(--wp-admin--admin-bar--height, 32px); }
+
+@media only screen and ( max-width:767px ){
+	.ec_product_page_with_sidebar.wpec-store-filters{ display:block; }
+	.ec_product_page_with_sidebar.wpec-store-filters > .wpec-filters{ display:none; }
+	.ec_product_page_with_sidebar.wpec-store-filters > .ec_product_page_content{ max-width:100%; }
+	.wpec-filters-toggle{ display:inline-flex; }
+}
+@media only screen and ( max-width:600px ){
+	body.admin-bar .wpec-filters.is-open{ top:0; }
+}
+@media (prefers-reduced-motion: reduce){
+	.wpec-filters .wpec-filters-chev{ transition:none; }
+}
+@media (forced-colors: active){
+	.wpec-filters .wpec-filters-choice input:checked{ background:Highlight; border-color:Highlight; }
+	.wpec-filters .wpec-filters-choice input:checked::before{ background:HighlightText; }
+}
+
+/* Waiting for the next page. */
+.wpec-filters.is-busy{ cursor:progress; }
+.wpec-filters.is-busy > :not(.wpec-filters-head){ opacity:.6; pointer-events:none; }
+
+/*
+ * 6.0.9: the filter engine's parts ( wp_easycart_store_facets ): choices that find nothing, the In stock switch, swatches and pills for
+ * option sets, the price boxes, Show more and a search box for long lists.
+ */
+.wpec-filters .wpec-filters-choice.is-empty{ cursor:default; opacity:.45; }
+.wpec-filters .wpec-filters-choice.is-empty input{ cursor:default; }
+.wpec-filters .wpec-filters-choice.is-empty:hover .wpec-filters-label{ color:var(--wpec-f-text); }
+.wpec-filters.is-stale .wpec-filters-count{ visibility:hidden; } /* the counts no longer say what a choice finds until Show results */
+
+/* In stock. */
+.wpec-filters .wpec-filters-stock{ margin:0; padding:4px 0 8px; }
+.wpec-filters .wpec-filters-switch{ display:flex; align-items:center; gap:10px; min-height:40px; margin:0; padding:0; cursor:pointer; color:var(--wpec-f-text); font-size:15px; font-weight:600; line-height:1.35; }
+.wpec-filters .wpec-filters-switch input{ flex:none; position:relative; width:40px; height:24px; margin:0; padding:0; border:1.5px solid var(--wpec-f-muted); border-radius:12px; background:transparent; cursor:pointer; -webkit-appearance:none; appearance:none; box-shadow:none; transition:background-color .15s, border-color .15s; }
+.wpec-filters .wpec-filters-switch input::before{ content:""; position:absolute; top:3px; left:3px; width:15px; height:15px; border-radius:50%; background:var(--wpec-f-muted); transition:transform .15s; }
+.wpec-filters .wpec-filters-switch input:checked{ border-color:var(--wpec-f-accent); background:var(--wpec-f-accent); }
+.wpec-filters .wpec-filters-switch input:checked::before{ background:var(--wpec-f-on-accent); transform:translateX(16px); }
+.wpec-filters .wpec-filters-switch input:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+[dir="rtl"] .wpec-filters .wpec-filters-switch input:checked::before{ transform:translateX(-16px); }
+[dir="rtl"] .wpec-filters .wpec-filters-switch input::before{ left:auto; right:3px; }
+
+/* Swatches and pills: the tick box sits over the whole choice, so a click anywhere picks it. */
+.wpec-filters .wpec-filters-choices.is-look-swatch, .wpec-filters .wpec-filters-choices.is-look-pill{ display:flex; flex-wrap:wrap; gap:8px; padding-top:2px !important; }
+.wpec-filters .is-look-swatch .wpec-filters-choice, .wpec-filters .is-look-pill .wpec-filters-choice{ position:relative; min-height:0; padding:0; gap:0; }
+.wpec-filters .is-look-swatch .wpec-filters-choice input, .wpec-filters .is-look-pill .wpec-filters-choice input{ position:absolute; inset:0; z-index:1; width:100%; height:100%; margin:0; border:0; border-radius:inherit; opacity:0; }
+.wpec-filters .is-look-swatch .wpec-filters-choice input::before, .wpec-filters .is-look-pill .wpec-filters-choice input::before{ display:none; }
+.wpec-filters .is-look-swatch .wpec-filters-label, .wpec-filters .is-look-swatch .wpec-filters-count{ position:absolute !important; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0, 0, 0, 0); white-space:nowrap; border:0; }
+.wpec-filters .wpec-filters-dot{ display:flex; align-items:center; justify-content:center; width:34px; height:34px; border:1px solid var(--wpec-f-line); border-radius:50%; background-color:var(--wpec-f-surface); background-position:center; background-size:cover; color:var(--wpec-f-muted); font-size:13px; font-weight:600; line-height:1; text-transform:uppercase; box-shadow:inset 0 0 0 2px rgba(255,255,255,.35); transition:box-shadow .15s; }
+.wpec-filters .is-look-swatch input:hover + .wpec-filters-dot{ box-shadow:0 0 0 2px var(--wpec-f-surface), 0 0 0 3px var(--wpec-f-muted); }
+.wpec-filters .is-look-swatch input:checked + .wpec-filters-dot{ box-shadow:0 0 0 2px var(--wpec-f-surface), 0 0 0 4px var(--wpec-f-accent); }
+.wpec-filters .is-look-swatch input:focus-visible + .wpec-filters-dot{ outline:2px solid var(--wpec-f-accent); outline-offset:6px; }
+.wpec-filters .is-look-swatch .is-empty .wpec-filters-dot{ background-image:linear-gradient(to top right, transparent calc(50% - 1px), var(--wpec-f-muted) calc(50% - 1px), var(--wpec-f-muted) calc(50% + 1px), transparent calc(50% + 1px)); }
+.wpec-filters .wpec-filters-pill{ display:inline-flex; align-items:center; gap:6px; min-width:44px; min-height:36px; padding:6px 12px; border:1px solid var(--wpec-f-line); border-radius:var(--wpec-f-radius); color:var(--wpec-f-text); font-size:14px; line-height:1.2; justify-content:center; transition:border-color .15s; }
+.wpec-filters .wpec-filters-pill .wpec-filters-label{ flex:none; }
+.wpec-filters .wpec-filters-pill .wpec-filters-count{ margin:0; font-size:12px; }
+.wpec-filters .is-look-pill input:hover + .wpec-filters-pill{ border-color:var(--wpec-f-muted); }
+.wpec-filters .is-look-pill input:checked + .wpec-filters-pill{ border-color:var(--wpec-f-accent); background:var(--wpec-f-accent); color:var(--wpec-f-on-accent); }
+.wpec-filters .is-look-pill input:checked + .wpec-filters-pill .wpec-filters-count{ color:inherit; opacity:.8; }
+.wpec-filters .is-look-pill input:focus-visible + .wpec-filters-pill{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.wpec-filters .is-look-pill .wpec-filters-choice:hover .wpec-filters-label{ color:inherit; }
+
+/* Price: from / to boxes over the store's ranges. */
+.wpec-filters .wpec-filters-price{ display:flex; align-items:flex-end; gap:8px; margin:0 0 10px; }
+.wpec-filters .wpec-filters-price-box{ display:flex; flex:1 1 0; flex-direction:column; gap:4px; min-width:0; margin:0; color:var(--wpec-f-muted); font-size:13px; font-weight:400; }
+.wpec-filters .wpec-filters-price-in{ position:relative; display:flex; align-items:center; }
+.wpec-filters .wpec-filters-price-in > span{ position:absolute; left:10px; color:var(--wpec-f-muted); font-size:14px; pointer-events:none; }
+.wpec-filters .wpec-filters-price-in input[type="number"]{ width:100%; height:40px; margin:0; padding:0 8px 0 24px !important; border:1px solid var(--wpec-f-line) !important; border-radius:var(--wpec-f-radius); background:transparent; color:var(--wpec-f-text); font-size:15px; line-height:1.2; box-shadow:none; -moz-appearance:textfield; appearance:textfield; }
+.wpec-filters .wpec-filters-price-in input[type="number"]::-webkit-inner-spin-button, .wpec-filters .wpec-filters-price-in input[type="number"]::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+.wpec-filters .wpec-filters-price-in input[type="number"]:focus{ outline:2px solid var(--wpec-f-accent); outline-offset:-1px; border-color:var(--wpec-f-accent) !important; }
+.wpec-filters .wpec-filters-price-dash{ flex:none; padding:0 0 10px; color:var(--wpec-f-muted); }
+
+/* Show more, and a search box for long lists. */
+.wpec-filters.is-live .wpec-filters-fieldset[data-more]:not(.is-more-open):not(.is-finding) li.is-extra{ display:none !important; }
+.wpec-filters .wpec-filters-more{ display:inline-flex; align-items:center; min-height:32px; margin:6px 0 0; padding:2px 0; border:0; background:transparent; color:var(--wpec-f-text); font-size:14px; font-weight:600; line-height:1.2; text-decoration:underline; text-transform:none; letter-spacing:normal; cursor:pointer; box-shadow:none; }
+.wpec-filters .wpec-filters-more:hover, .wpec-filters .wpec-filters-more:focus-visible{ background:transparent; color:var(--wpec-f-accent); }
+.wpec-filters .wpec-filters-more:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.wpec-filters .wpec-filters-fieldset.is-finding .wpec-filters-more, .wpec-filters .wpec-filters-more[hidden], .wpec-filters .wpec-filters-find[hidden]{ display:none; }
+.wpec-filters .wpec-filters-find{ margin:0 0 6px; }
+.wpec-filters .wpec-filters-find input[type="search"]{ width:100%; height:38px; margin:0; padding:0 10px !important; border:1px solid var(--wpec-f-line) !important; border-radius:var(--wpec-f-radius); background:transparent; color:var(--wpec-f-text); font-size:14px; line-height:1.2; box-shadow:none; -webkit-appearance:none; appearance:none; }
+.wpec-filters .wpec-filters-find input[type="search"]:focus{ outline:2px solid var(--wpec-f-accent); outline-offset:-1px; border-color:var(--wpec-f-accent) !important; }
+.wpec-filters .wpec-filters-find-none{ margin:6px 0 0; color:var(--wpec-f-muted); font-size:14px; }
+.wpec-filters .wpec-filters-find-none:empty{ display:none; }
+.wpec-filters li.is-found-out{ display:none !important; }
+
+@media (prefers-reduced-motion: reduce){
+	.wpec-filters .wpec-filters-switch input, .wpec-filters .wpec-filters-switch input::before, .wpec-filters .wpec-filters-dot, .wpec-filters .wpec-filters-pill{ transition:none; }
+}
+@media (forced-colors: active){
+	.wpec-filters .wpec-filters-switch input:checked{ background:Highlight; border-color:Highlight; }
+	.wpec-filters .wpec-filters-switch input:checked::before{ background:HighlightText; }
+	.wpec-filters .is-look-pill input:checked + .wpec-filters-pill{ border:2px solid Highlight; }
+	.wpec-filters .is-look-swatch input:checked + .wpec-filters-dot{ outline:3px solid Highlight; outline-offset:2px; }
+}
+
+/*
+ * 6.0.9: live updates ( S3 ): while the store's next list is fetched the products fade a little; the filters stay usable ( a newer
+ * choice replaces the request ). What the list holds is said to screen readers in a status region at the end of the page.
+ */
+.ec_product_page.wpec-store-filters.is-loading > .ec_product_page_content{ opacity:.5; cursor:progress; transition:opacity .2s ease .15s; }
+.ec_product_page.wpec-store-filters.is-loading > .ec_product_page_content *{ pointer-events:none; }
+.wpec-filters .wpec-filters-apply[aria-busy="true"]{ cursor:progress; }
+.wpec-filters .wpec-filters-title:focus{ outline:none; }
+.wpec-filters .wpec-filters-title:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.wpec-filters-said{ position:absolute !important; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0, 0, 0, 0); white-space:nowrap; border:0; }
+@media (prefers-reduced-motion: reduce){
+	.ec_product_page.wpec-store-filters.is-loading > .ec_product_page_content{ transition:none; }
+}
+
+/*
+ * 6.0.9 ( Matt's launch check, Hello Elementor ): the store page's bar and paging in the filter panel's look while the panel draws
+ * ( section.wpec-store-filters ): Showing at the start, View as one row of buttons, the sort menu as the panel's boxes, page numbers as
+ * buttons. The filter buttons hold their look against a theme's and an Elementor kit's button rules ( Hello's [type=button] set
+ * display, colours and borders, and its :hover / :focus are 0,2,0; a kit's button:focus 0,2,1 ): every state at 0,3,1.
+ */
+.ec_product_page.wpec-store-filters .ec_product_page_sort{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; float:none; width:auto; margin:0 0 16px; color:var(--wpec-f-text); }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > *{ float:none; margin:0; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_showing{ order:1; flex:1 1 auto; margin:0; color:var(--wpec-f-muted); font-family:inherit; font-size:14px; line-height:1.4; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage{ order:2; display:inline-flex; align-items:center; margin:0; color:var(--wpec-f-muted); font-family:inherit; font-size:14px; line-height:1.2; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > span{ float:none; margin:0 8px 0 0; line-height:inherit; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > a{ position:relative; display:inline-flex; align-items:center; justify-content:center; float:none; box-sizing:border-box; width:auto; min-width:38px; height:38px; margin:0 0 0 -1px; padding:0 10px; border:1px solid var(--wpec-f-line); border-radius:0; background:transparent; color:var(--wpec-f-text) !important; font-family:inherit; font-size:14px; font-weight:600; line-height:1; text-decoration:none !important; box-shadow:none; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > a:first-of-type{ margin-left:0; border-start-start-radius:var(--wpec-f-radius); border-end-start-radius:var(--wpec-f-radius); }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > a:last-of-type{ border-start-end-radius:var(--wpec-f-radius); border-end-end-radius:var(--wpec-f-radius); }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > a:hover{ z-index:1; border-color:var(--wpec-f-accent); background:transparent; color:var(--wpec-f-text) !important; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > a.ec_selected, .ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > a.ec_selected:hover{ z-index:1; border-color:var(--wpec-f-accent); background:var(--wpec-f-accent); color:var(--wpec-f-on-accent) !important; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_perpage > a:focus-visible{ z-index:2; outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort select{ order:3; float:none; display:block; box-sizing:border-box; width:auto !important; min-width:190px; max-width:100%; height:40px; margin:0; padding:0 40px 0 12px; border:1px solid var(--wpec-f-line); border-radius:var(--wpec-f-radius); background-color:transparent; background-image:linear-gradient(45deg, transparent 42%, currentColor 42%, currentColor 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, currentColor 42%, currentColor 58%, transparent 58%); background-position:calc(100% - 21px) 50%, calc(100% - 14px) 50%; background-size:7px 7px, 7px 7px; background-repeat:no-repeat; color:var(--wpec-f-text); font-family:inherit; font-size:14px; line-height:1.2; box-shadow:none; cursor:pointer; -webkit-appearance:none; appearance:none; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort select:hover{ border-color:var(--wpec-f-muted); }
+.ec_product_page.wpec-store-filters .ec_product_page_sort select:focus{ border-color:var(--wpec-f-accent); outline:2px solid var(--wpec-f-accent); outline-offset:-1px; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort select option{ color:#222222; background:#ffffff; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_admin_reorder_button_holder{ order:4; }
+.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_banner{ order:5; flex:1 1 100%; }
+
+/* The Filters button: phones and the slide-in positions only ( Hello's [type=button]{ display:inline-block } showed it beside the panel ). */
+.ec_product_page button.wpec-filters-toggle{ display:none; order:0; float:none; align-items:center; gap:8px; box-sizing:border-box; min-height:40px; margin:0; padding:0 14px; border:1px solid var(--wpec-f-line); border-radius:var(--wpec-f-radius); background:transparent; color:var(--wpec-f-text); font-family:inherit; font-size:15px; font-weight:600; line-height:1.2; text-transform:none; letter-spacing:normal; text-decoration:none; white-space:nowrap; cursor:pointer; box-shadow:none; transition:border-color .15s; }
+.ec_product_page button.wpec-filters-toggle.is-always{ display:inline-flex; }
+.ec_product_page button.wpec-filters-toggle:is(:hover, :focus, :active){ border-color:var(--wpec-f-accent); background:transparent; color:var(--wpec-f-text); text-decoration:none; box-shadow:none; }
+.ec_product_page button.wpec-filters-toggle:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.ec_product_page button.wpec-filters-toggle svg{ flex:none; }
+.ec_products_no_results button.wpec-filters-toggle{ margin:0 0 4px; }
+
+/* The panel's own buttons. */
+.wpec-filters button.wpec-filters-more{ border:0; border-radius:0; background:transparent; box-shadow:none; color:var(--wpec-f-text); font-family:inherit; text-decoration:underline; white-space:normal; }
+.wpec-filters button.wpec-filters-more:is(:hover, :focus, :active){ border:0; background:transparent; box-shadow:none; color:var(--wpec-f-accent); text-decoration:underline; }
+.wpec-filters button:is(.wpec-filters-close, .wpec-filters-search-go){ border:0; box-shadow:none; }
+.wpec-filters button.wpec-filters-close:is(:hover, :focus, :active){ border:0; background:rgba(127,127,127,.15); box-shadow:none; color:var(--wpec-f-text); }
+.wpec-filters button.wpec-filters-search-go:is(:hover, :focus, :active){ border:0; background:transparent; box-shadow:none; color:var(--wpec-f-accent); }
+.wpec-filters button.wpec-filters-apply:is(:hover, :focus, :active){ border-color:var(--wpec-f-accent); background:var(--wpec-f-accent); box-shadow:none; color:var(--wpec-f-on-accent); filter:brightness(.92); }
+
+/* Page numbers. */
+.ec_product_page.wpec-store-filters .ec_filter_bar_bottom{ display:flex; justify-content:center; float:none; width:auto; margin:28px 0 0; clear:both; }
+.ec_product_page.wpec-store-filters .ec_paging_button_container{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:0; }
+.ec_product_page.wpec-store-filters :is(.ec_num_page, .ec_num_page_selected){ display:inline-flex; align-items:center; justify-content:center; float:none; box-sizing:border-box; width:auto; min-width:40px; height:40px; margin:0; padding:0 10px; border:1px solid var(--wpec-f-line); border-radius:var(--wpec-f-radius); background:transparent; color:var(--wpec-f-text) !important; font-family:inherit; font-size:15px; font-weight:600; line-height:1; text-decoration:none !important; box-shadow:none; }
+.ec_product_page.wpec-store-filters .ec_num_page:hover{ border-color:var(--wpec-f-accent); background:transparent; color:var(--wpec-f-text) !important; }
+.ec_product_page.wpec-store-filters .ec_num_page:focus-visible{ outline:2px solid var(--wpec-f-accent); outline-offset:2px; }
+.ec_product_page.wpec-store-filters .ec_num_page_selected, .ec_product_page.wpec-store-filters .ec_num_page_selected:hover{ border-color:var(--wpec-f-accent); background:var(--wpec-f-accent); color:var(--wpec-f-on-accent) !important; cursor:default; }
+.ec_product_page.wpec-store-filters .ec_num_page > .dashicons{ width:18px; height:18px; margin:0; font-size:18px; line-height:1; }
+
+@media only screen and ( max-width:767px ){
+	.ec_product_page button.wpec-filters-toggle{ display:inline-flex; }
+	.ec_product_page.wpec-store-filters .ec_product_page_sort > .ec_product_page_showing{ flex-basis:auto; }
+	.ec_product_page.wpec-store-filters .ec_product_page_sort select{ flex:1 1 190px; }
+}
+
+/* 6.0.9: a card's What you save line follows the card's alignment in every layout ( types 4 and 5 had no rule, so it stayed left under a centred price ). */
+.ec_product_you_save.ec_product_note_align_left{ text-align:left !important; }
+.ec_product_you_save.ec_product_note_align_center{ text-align:center !important; }
+.ec_product_you_save.ec_product_note_align_right{ text-align:right !important; }
+
+/* 6.0.9: text swatches keep their own width on phones ( head_content.php makes the list 100% wide under 480px, and their width:inherit made each one a full row ) and keep space between rows. */
+.ec_details_swatches > li.wpeasycart-html-swatch{ width:auto !important; margin:0 6px 6px 0 !important; }
+
+/*
+ * 6.0.9: the reviews and the review form inside the product sections, in the rating summary's look: the list beside the form when
+ * there is room, a card for the form, the store's colours and the section's type. The older tabs keep their look.
+ */
+.wpec-sections{ --wpec-sec-on-accent:#ffffff; }
+@supports (color: oklch(from red l c h)){
+	.wpec-sections{ --wpec-sec-on-accent:oklch(from var(--wpec-sec-accent) clamp(0, (0.62 - l) * 100, 1) 0 0); }
+}
+.wpec-sections .wpec-section .wpec-section-body > .ec_details_customer_reviews_tab{ display:flex !important; flex-wrap:wrap; align-items:flex-start; gap:24px 40px; }
+.wpec-sections .ec_details_customer_reviews_tab > *{ float:none; box-sizing:border-box; margin:0; }
+.wpec-sections .ec_details_customer_reviews_tab > .ec_review_summary{ flex:1 1 100%; }
+.wpec-sections .ec_details_customer_reviews_tab > .ec_details_customer_reviews_left{ flex:1 1 360px; width:auto; min-width:0; }
+.wpec-sections .ec_details_customer_reviews_tab > .ec_details_customer_reviews_form{ flex:1 1 300px; width:auto; max-width:460px; min-width:0; margin:0; }
+.wpec-sections .ec_details_customer_reviews_left > h3, .wpec-sections .ec_details_customer_reviews_form > .ec_details_customer_reviews_form_holder > h3{ float:none; width:auto; margin:0 0 6px; padding:0; color:var(--wpec-sec-text) !important; font-family:inherit !important; font-size:18px !important; font-weight:700; line-height:1.35; letter-spacing:normal; text-transform:none; }
+.wpec-sections .ec_details_customer_review_list{ float:none; width:auto; color:var(--wpec-sec-text); font-family:inherit; font-size:15px; line-height:1.6; }
+.wpec-sections .ec_details_customer_review_list > li{ display:flow-root; float:none; width:auto; margin:0 !important; padding:16px 0; border-bottom:1px solid var(--wpec-sec-line); }
+.wpec-sections .ec_details_customer_review_list > li:last-child{ border-bottom:0; }
+.wpec-sections .ec_details_customer_review_date{ float:none; color:var(--wpec-sec-muted); font-size:14px; }
+.wpec-sections .ec_details_customer_review_date > strong{ color:var(--wpec-sec-text); font-size:15px; font-weight:700; }
+.wpec-sections .ec_details_customer_review_stars{ display:block; float:none; width:auto; margin:6px 0 0; }
+.wpec-sections .ec_details_customer_review_data{ float:none; width:auto; margin:8px 0 0; color:var(--wpec-sec-text); line-height:1.6; }
+.wpec-sections .ec_details_customer_reviews_form > .ec_details_customer_reviews_form_holder{ float:none; width:auto; padding:20px; border:1px solid var(--wpec-sec-line); border-radius:var(--wpec-radius-card, 8px); background:transparent; }
+.wpec-sections .ec_details_customer_reviews_form > .ec_details_customer_reviews_form_holder > h3{ margin-bottom:16px; }
+.wpec-sections .ec_details_customer_reviews_row{ float:none; width:auto; margin:0 0 6px; color:var(--wpec-sec-text); font-family:inherit; font-size:14px; font-weight:600; line-height:1.4; }
+.wpec-sections .ec_details_customer_reviews_row.ec_lower_space{ margin-bottom:16px; font-weight:400; }
+.wpec-sections .ec_details_customer_reviews_row.ec_stars{ margin:0 0 16px; }
+.wpec-sections .ec_details_customer_reviews_row > input[type="text"], .wpec-sections .ec_details_customer_reviews_row > textarea{ box-sizing:border-box; width:100%; min-height:44px; margin:0; padding:10px 12px; border:1px solid var(--wpec-sec-line); border-radius:var(--wpec-radius-control, 6px); background:transparent; color:var(--wpec-sec-text); font-family:inherit; font-size:15px; line-height:1.4; box-shadow:none; }
+.wpec-sections .ec_details_customer_reviews_row > textarea{ min-height:120px; resize:vertical; }
+.wpec-sections .ec_details_customer_reviews_row > input[type="text"]:focus, .wpec-sections .ec_details_customer_reviews_row > textarea:focus{ border-color:var(--wpec-sec-accent); outline:2px solid var(--wpec-sec-accent); outline-offset:-1px; }
+.wpec-sections .ec_details_customer_reviews_row > input[type="button"]{ display:block; float:none; box-sizing:border-box; width:100% !important; height:auto !important; min-height:46px; margin:4px 0 0; padding:10px 16px; border:1px solid var(--wpec-sec-accent); border-radius:var(--wpec-radius-control, 6px); background:var(--wpec-sec-accent); color:var(--wpec-sec-on-accent); font-family:inherit !important; font-size:15px; font-weight:600; line-height:1.2; letter-spacing:normal; text-transform:none; cursor:pointer; box-shadow:none; }
+.wpec-sections .ec_details_customer_reviews_row > input[type="button"]:is(:hover, :focus, :active){ border-color:var(--wpec-sec-accent); background:var(--wpec-sec-accent); color:var(--wpec-sec-on-accent); filter:brightness(.92); }
+.wpec-sections .ec_details_customer_reviews_row > input[type="button"]:focus-visible{ outline:2px solid var(--wpec-sec-accent); outline-offset:2px; }
+.wpec-sections .ec_details_customer_reviews_row > input[type="button"][disabled]{ cursor:default; opacity:.6; filter:none; }
+
+/*
+ * 6.0.9 ( Matt's launch check: the six store card types with the list's quantity box ). A card that shows the quantity box
+ * ( .ec_product_addtocart_has_qty ) lays the box and its button out as one row that wraps as a whole, so the button's words never
+ * split ( type 2 ), follows the card's alignment ( the box sat at the left of centred cards: type 3, type 4 on phones ) and stays
+ * inside the card: the slide-in buttons of types 3 and 5 show in place beside the box, and type 5's row sits under the title ( the
+ * box covered it ). Touch screens have no hover, so types 3 and 5 show their buttons there, and keyboard focus shows them too.
+ * The notes under the price follow the card, type 4 and type 5 buttons are drawn in the store's colour with white words ( grey
+ * with white or grey words was hard to read ), type 5's Out of stock sits under the title ( it was printed over the photo ) and a
+ * type 6 card grows with what it shows ( it was cut off and scrolled ).
+ */
+:is(.ec_product_type1, .ec_product_type3, .ec_product_type5) :is(.ec_product_prior_price_listing, .ec_product_unit_price_listing), .ec_product_you_save_type5{ text-align:center; }
+:is(.ec_product_type2, .ec_product_type4, .ec_product_type5) :is(.ec_product_prior_price_listing, .ec_product_unit_price_listing), .ec_product_you_save_type5{ padding:0 10px; }
+:is(.ec_product_type2, .ec_product_type4) :is(.ec_product_prior_price_listing, .ec_product_unit_price_listing){ text-align:left; }
+.ec_product_shortcode_no_borders :is(.ec_product_type2, .ec_product_type3, .ec_product_type4) :is(.ec_product_you_save_listing, .ec_product_prior_price_listing, .ec_product_unit_price_listing){ padding-left:0; padding-right:0; } /* as the price there */
+.ec_product_price_align_left ~ :is(.ec_product_prior_price_listing, .ec_product_unit_price_listing){ text-align:left; }
+.ec_product_price_align_center ~ :is(.ec_product_prior_price_listing, .ec_product_unit_price_listing){ text-align:center; }
+.ec_product_price_align_right ~ :is(.ec_product_prior_price_listing, .ec_product_unit_price_listing){ text-align:right; }
+
+/* The quantity box and its button: one row. */
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_addtocart_container.ec_product_addtocart_has_qty{ display:flex; flex-wrap:wrap; align-items:stretch; justify-content:center; gap:8px; float:none; box-sizing:border-box; height:auto; min-height:0; overflow:visible; opacity:1; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type2 .ec_product_addtocart_has_qty, :is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6 .ec_product_addtocart_has_qty{ justify-content:flex-start; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6 > .ec_product_addtocart_container.ec_product_addtocart_has_qty{ display:none; } /* type 6 shows the copy in its details column */
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type4 .ec_product_addtocart_has_qty{ float:right; justify-content:flex-end; max-width:100%; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 .ec_product_addtocart_has_qty{ position:static; z-index:auto; width:auto; margin:0; padding:0 10px 16px; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_addtocart_has_qty.ec_product_addtocart_align_left{ justify-content:flex-start; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_addtocart_has_qty.ec_product_addtocart_align_center{ justify-content:center; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_addtocart_has_qty.ec_product_addtocart_align_right{ justify-content:flex-end; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_addtocart_has_qty > .ec_product_addtocart_qty{ flex:none; height:auto; min-height:32px; margin:0; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_addtocart_has_qty > .ec_product_addtocart{ position:static; top:auto; right:auto; bottom:auto; left:auto; display:inline-flex; align-items:center; justify-content:center; flex:0 1 auto; float:none; box-sizing:border-box; width:auto; max-width:100%; min-height:32px; margin:0; transition:none; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_addtocart_has_qty > .ec_product_addtocart > a{ float:none; width:auto; margin:0 !important; text-align:center; white-space:nowrap; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 .ec_product_addtocart_has_qty > .ec_product_addtocart{ padding:0 16px; }
+
+/* Type 4: the card holds its floated price and buy row. */
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type4{ display:flow-root; }
+
+/* Type 4 and type 5 buttons in the store's colour. */
+:is(.ec_product_li, .wp-easycart-carousel-item) :is(.ec_product_type4, .ec_product_type5) .ec_product_addtocart{ background-color:var(--wpec-main-color, #222222); }
+:is(.ec_product_li, .wp-easycart-carousel-item) :is(.ec_product_type4, .ec_product_type5) .ec_product_addtocart > a:not(.ec_added_to_cart_button){ color:#FFFFFF !important; }
+
+/* Types 3 and 5: their buttons slide in on hover; keyboard focus shows them, and touch screens show them in place. */
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type3:focus-within .ec_product_addtocart{ top:0; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5:focus-within .ec_product_addtocart{ bottom:0; }
+@media (hover: none){
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type3 .ec_product_addtocart{ top:0; }
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 .ec_product_addtocart_container{ position:static; z-index:auto; display:flex; flex-wrap:wrap; justify-content:center; gap:8px; box-sizing:border-box; width:auto; height:auto; overflow:visible; margin:0; padding:0 10px 16px; }
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 .ec_product_addtocart_container.ec_product_addtocart_align_left{ justify-content:flex-start; }
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 .ec_product_addtocart_container.ec_product_addtocart_align_right{ justify-content:flex-end; }
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 .ec_product_addtocart{ position:static; display:inline-flex; align-items:center; justify-content:center; float:none; width:auto; min-height:32px; padding:0 16px; transition:none; }
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 .ec_product_addtocart > a{ float:none; width:auto; white-space:nowrap; }
+}
+
+/* Type 5: the notes under the title keep their space at the card's foot ( a borderless card let their margin out ). */
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5{ display:flow-root; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5:has(> :is(.ec_product_you_save_type5, .ec_product_prior_price_listing, .ec_product_unit_price_listing))::after{ content:""; display:block; height:10px; }
+
+/* Type 5: Out of stock and the other notes under the title, not over the photo. */
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type5 :is(.ec_out_of_stock, .ec_seasonal_mode){ position:static; top:auto; box-sizing:border-box; padding:0 10px 16px; }
+
+/* Type 6: the photo beside its details, the card as tall as they are. */
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6{ display:flex; flex-wrap:wrap; align-items:flex-start; height:auto; overflow:visible; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6 > :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow){ flex:0 0 30%; max-width:30%; }
+:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6 .ec_product_meta_type6{ position:relative; top:auto; float:none; flex:1 1 0; box-sizing:border-box; width:auto; min-width:0; margin:0; padding:0 15px 15px; }
+@media only screen and ( max-width:480px ){
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6 > :is(.ec_image_container_none, .ec_image_container_border, .ec_image_container_shadow), :is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6 .ec_product_meta_type6{ flex:1 1 100%; max-width:100%; }
+	:is(.ec_product_li, .wp-easycart-carousel-item) .ec_product_type6 .ec_product_meta_type6{ padding:15px; }
+}
+
+/*
+ * 6.0.9 ( Matt: the card design panel's Grow and Shrink slid the photo off its corner, and Frame changed nothing ).
+ * Frame: Border and Shadow are drawn on the photo's box. They were drawn on the photo itself, where #ec_store_product_list img
+ * ( border:none, an ID ) took the border away on the store page and the box around the photo ( overflow:hidden ) cut the shadow
+ * off. :where() keeps them under a theme's and an Elementor widget's own border and shadow controls.
+ * Grow and Shrink scale the photo where its size is held to the frame ( a card photo shape, an Elementor list's fixed photo
+ * height ): they changed its size and margin, and with the size held only the margin moved.
+ */
+:where(.ec_product_li, .wp-easycart-carousel-item) .ec_image_container_border{ box-sizing:border-box; border:1px solid #CACACA; }
+:where(.ec_product_li, .wp-easycart-carousel-item) .ec_image_container_shadow{ box-sizing:border-box; border:1px solid #B2B0B0; box-shadow:0 4px 9px rgba(0,0,0,.35); }
+:where(.ec_product_li, .wp-easycart-carousel-item) :is(.ec_image_container_border, .ec_image_container_shadow) img{ border:0; box-shadow:none; }
+:is(body.wpec-card-photo-square, body.wpec-card-photo-portrait, body.wpec-card-photo-landscape, body.wpec-card-photo-auto, .ec-img-mode-fixed) :is(.ec_product_li, .wp-easycart-carousel-item) :is(.ec_single_grow_container, .ec_single_shrink_container) .ec_product_image_container img{ margin:0 !important; transform-origin:50% 50%; }
+:is(body.wpec-card-photo-square, body.wpec-card-photo-portrait, body.wpec-card-photo-landscape, body.wpec-card-photo-auto, .ec-img-mode-fixed) :is(.ec_product_li, .wp-easycart-carousel-item) .ec_single_grow_container .ec_product_image_container img{ transform:scale(.86); }
+:is(body.wpec-card-photo-square, body.wpec-card-photo-portrait, body.wpec-card-photo-landscape, body.wpec-card-photo-auto, .ec-img-mode-fixed) :is(.ec_product_li, .wp-easycart-carousel-item) :is(.ec_product_type1, .ec_product_type2, .ec_product_type3, .ec_product_type4, .ec_product_type5, .ec_product_type6):hover .ec_single_grow_container .ec_product_image_container img{ transform:none; }
+:is(body.wpec-card-photo-square, body.wpec-card-photo-portrait, body.wpec-card-photo-landscape, body.wpec-card-photo-auto, .ec-img-mode-fixed) :is(.ec_product_li, .wp-easycart-carousel-item) :is(.ec_product_type1, .ec_product_type2, .ec_product_type3, .ec_product_type4, .ec_product_type5, .ec_product_type6):hover .ec_single_shrink_container .ec_product_image_container img{ transform:scale(.86); }
+@media (prefers-reduced-motion: reduce){
+	:is(.ec_product_li, .wp-easycart-carousel-item) :is(.ec_single_grow_container, .ec_single_shrink_container) .ec_product_image_container img{ transition:none !important; }
+}

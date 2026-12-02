@@ -1,7 +1,6 @@
 <?php
 /**
- * Every product photo in the store, measured and checked ( 6.0.8, the product photos plan's PR 2:
- * https://claude.ai/artifact/Twzkads4hFx7JeNj3PUqGH ).
+ * Every product photo in the store, measured and checked ( 6.0.8, the product photos plan's PR 2 ).
  *
  * The registry, ec_product_photo ( EC_UPGRADE_DB 142 ), keeps one row per photo a product uses: where it is ( the product's gallery or
  * one of its image1 to image5 columns, or an option's picture set in ec_optionitemimage ), the value stored there, and what the scan
@@ -1343,16 +1342,57 @@ if ( ! class_exists( 'wp_easycart_product_photo_scan' ) ) :
 		/**
 		 * How many photos have a problem ( the tab's "Show N more" ).
 		 *
-		 * @param string $code       Problem.
-		 * @param int    $product_id Only this product's photos ( 0 = every product's ).
+		 * @param string   $code       Problem.
+		 * @param int      $product_id Only this product's photos ( 0 = every product's ).
+		 * @param string[] $except     Photo keys left out of the count ( 6.0.9: those a Fix all already tried ).
 		 * @return int
 		 */
-		public static function count_with( $code, $product_id = 0 ) {
+		public static function count_with( $code, $product_id = 0, $except = array() ) {
 			global $wpdb;
 			if ( ! self::ready() || ! in_array( $code, self::CHECKS, true ) ) {
 				return 0;
 			}
-			return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT photo_key) FROM ' . self::TABLE . ' WHERE FIND_IN_SET( %s, problems )' . self::only_sql( $product_id ), $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- the table name is a constant, only_sql() an integer.
+			$keys = self::key_list( $except );
+			$not  = '' !== $keys ? ' AND photo_key NOT IN ( ' . $keys . ' )' : '';
+			return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT photo_key) FROM ' . self::TABLE . ' WHERE FIND_IN_SET( %s, problems )' . self::only_sql( $product_id ) . $not, $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- the table name is a constant, only_sql() an integer, key_list() quoted photo keys ( 32 hex ).
+		}
+
+		/**
+		 * Which of these photos still have a problem ( 6.0.9: Fix all hands them back, so its next batch goes on after them ).
+		 *
+		 * @param string   $code       Problem.
+		 * @param string[] $keys       Photo keys.
+		 * @param int      $product_id Only this product's photos ( 0 = every product's ).
+		 * @return string[]
+		 */
+		public static function keys_with( $code, $keys, $product_id = 0 ) {
+			global $wpdb;
+			$list = self::key_list( $keys );
+			if ( '' === $list || ! self::ready() || ! in_array( $code, self::CHECKS, true ) ) {
+				return array();
+			}
+			return array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT photo_key FROM ' . self::TABLE . ' WHERE FIND_IN_SET( %s, problems )' . self::only_sql( $product_id ) . ' AND photo_key IN ( ' . $list . ' )', $code ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- the table name is a constant, only_sql() an integer, key_list() quoted photo keys ( 32 hex ).
+		}
+
+		/**
+		 * Photo keys quoted for an IN list ( anything that is not a photo key is left out ).
+		 *
+		 * @param string[] $keys Keys.
+		 * @return string '' for none.
+		 */
+		private static function key_list( $keys ) {
+			$keys = array_unique( array_filter( array_map( 'strval', (array) $keys ), array( __CLASS__, 'is_photo_key' ) ) );
+			return $keys ? "'" . implode( "','", $keys ) . "'" : '';
+		}
+
+		/**
+		 * Whether a value is a photo key ( an md5: 32 lower-case hex ).
+		 *
+		 * @param string $key Value.
+		 * @return bool
+		 */
+		public static function is_photo_key( $key ) {
+			return 1 === preg_match( '/^[a-f0-9]{32}$/', (string) $key );
 		}
 
 		/**

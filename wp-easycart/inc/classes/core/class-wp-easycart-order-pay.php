@@ -1922,7 +1922,7 @@ if ( ! class_exists( 'wp_easycart_order_pay' ) ) :
 				$db->insert_response( 0, 1, 'PayPal Pay Link ' . $log . ' CURL ERROR', $response->get_error_message() );
 				return null;
 			}
-			$db->insert_response( 0, 0, 'PayPal Pay Link ' . $log, print_r( $response, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- the gateway log records the raw answer, as the checkout does.
+			$db->insert_response( 0, 0, 'PayPal Pay Link ' . $log, class_exists( 'ec_logs' ) ? ec_logs::http_answer( $response ) : print_r( $response, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- 6.0.9: the answer once ( ec_logs::http_answer() ), as the checkout.
 			$json = json_decode( (string) wp_remote_retrieve_body( $response ) );
 			return is_object( $json ) ? $json : null;
 		}

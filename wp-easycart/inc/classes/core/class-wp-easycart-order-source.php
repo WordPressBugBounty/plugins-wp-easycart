@@ -620,6 +620,7 @@ if ( ! class_exists( 'wp_easycart_order_source' ) ) :
 				'staff'    => __( 'Staff', 'wp-easycart' ),
 				'renewal'  => __( 'Renewal', 'wp-easycart' ),
 				'api'      => __( 'API', 'wp-easycart' ),
+				'import'   => __( 'Imported', 'wp-easycart' ), /* 6.0.9 */
 			);
 		}
 
@@ -807,9 +808,10 @@ if ( ! class_exists( 'wp_easycart_order_source' ) ) :
 				return;
 			}
 			$data = null;
-			if ( 'staff' === $kind || 'renewal' === $kind || 'api' === $kind ) {
-				/* 6.0.7: an order the WP EasyCart API made is type api, named for where the other system says it came from ( Amazon, Phone ). */
-				$name = 'api' === $kind ? self::cut( sanitize_text_field( (string) $name ), 100 ) : '';
+			if ( 'staff' === $kind || 'renewal' === $kind || 'api' === $kind || 'import' === $kind ) {
+				/* 6.0.7: an order the WP EasyCart API made is type api, named for where the other system says it came from ( Amazon, Phone ).
+				   6.0.9: an order brought across by an import is type import, named for the store it came from ( WooCommerce ). */
+				$name = ( 'api' === $kind || 'import' === $kind ) ? self::cut( sanitize_text_field( (string) $name ), 100 ) : '';
 				$row  = array(
 					'source_type'      => $kind,
 					'source_name'      => $name,

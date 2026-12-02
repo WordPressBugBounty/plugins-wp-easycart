@@ -495,13 +495,33 @@ if ( ! class_exists( 'wp_easycart_product_schema' ) ) :
 			}
 			if ( ! empty( $product->allow_backorders ) ) {
 				$out  = array( 'availability' => 'https://schema.org/BackOrder' );
-				$fill = isset( $product->backorder_fill_date ) ? strtotime( (string) $product->backorder_fill_date ) : false;
+				$fill = isset( $product->backorder_fill_date ) ? self::fill_time( (string) $product->backorder_fill_date ) : false;
 				if ( $fill && $fill > time() ) {
 					$out['availabilityStarts'] = gmdate( 'Y-m-d', $fill );
 				}
 				return $out;
 			}
 			return array( 'availability' => 'https://schema.org/OutOfStock' );
+		}
+
+		/**
+		 * 6.0.9: the day an Expected back in stock date ( a text box ) names. strtotime() reads every date with slashes month
+		 * first, so 27/11/2026 was no date at all; on a store that writes dates day first ( wp_easycart_dates::order() ) a
+		 * slash date is read day first. Anything else is read as strtotime() reads it.
+		 *
+		 * @param string $text The product's backorder_fill_date.
+		 * @return int|false Unix time ( midnight UTC for a slash date ), or false.
+		 */
+		private static function fill_time( $text ) {
+			$text = trim( (string) $text );
+			if ( '' === $text ) {
+				return false;
+			}
+			if ( preg_match( '#^(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})$#', $text, $parts ) && class_exists( 'wp_easycart_dates' ) && 'dmy' === wp_easycart_dates::order() ) {
+				$year = ( 2 === strlen( $parts[3] ) ) ? 2000 + (int) $parts[3] : (int) $parts[3];
+				return checkdate( (int) $parts[2], (int) $parts[1], $year ) ? gmmktime( 0, 0, 0, (int) $parts[2], (int) $parts[1], $year ) : false;
+			}
+			return strtotime( $text );
 		}
 
 		/**

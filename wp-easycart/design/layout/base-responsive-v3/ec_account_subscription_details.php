@@ -381,7 +381,11 @@ $ec_account_modern = $this->account_modern();
 								iconColor: '#fa755a'
 							}
 						};
-						var card = elements.create( 'card', {style: style} );
+						/* 6.0.9 ( issue #950 ): no postal box in the card field. Stripe formats that box from the card number ( a US card asks a */
+						/* five-digit ZIP ), so a customer living in another country than their card's could not save it. The account's billing */
+						/* address goes with the card instead, as checkout sends it ( wp_easycart_subscription_cards::billing_details() ). */
+						var wpecCardBilling = <?php echo ( class_exists( 'wp_easycart_subscription_cards' ) && method_exists( 'wp_easycart_subscription_cards', 'billing_details_js' ) ) ? wp_easycart_subscription_cards::billing_details_js() : '{}'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a JSON object from wp_json_encode() with JSON_HEX_TAG / AMP / APOS / QUOT. ?>;
+						var card = elements.create( 'card', { style: style, hidePostalCode: true } );
 						card.mount( '#ec_stripe_card_row' );
 						card.addEventListener( 'change', function( event ){
 							var displayError = document.getElementById( 'ec_card_errors' );
@@ -432,19 +436,27 @@ $ec_account_modern = $this->account_modern();
 							jQuery( document.getElementById( 'stripe-success-cover' ) ).show( );
 							jQuery( document.getElementById( 'ec_stripe_dynamic_error' ) ).hide( );
 							jQuery( document.getElementById( 'ec_card_errors' ) ).hide( );
-							stripe.handleCardSetup( clientSecret, card ).then( function( result ){
+							var cardFailed = function( message ){
+								var errorElement = document.getElementById( 'ec_card_errors' );
+								errorElement.textContent = message || '';
+								jQuery( errorElement ).show( );
+								jQuery( document.getElementById( 'ec_stripe_card_row' ) ).addClass( 'is-invalid' );
+								if ( saveButton ) {
+									saveButton.disabled = false;
+								}
+								jQuery( document.getElementById( 'ec_submit_order_error' ) ).show( );
+								jQuery( document.getElementById( 'ec_cart_submit_order' ) ).show( );
+								jQuery( document.getElementById( 'ec_cart_submit_order_working' ) ).hide( );
+								jQuery( document.getElementById( 'stripe-success-cover' ) ).hide( );
+							};
+							/* 6.0.9: confirmCardSetup() with the card and the account's billing details ( handleCardSetup() is deprecated ). */
+							var cardData = { card: card };
+							if ( ! jQuery.isEmptyObject( wpecCardBilling ) ) {
+								cardData.billing_details = wpecCardBilling;
+							}
+							stripe.confirmCardSetup( clientSecret, { payment_method: cardData } ).then( function( result ){
 								if( result.error ){
-									var errorElement = document.getElementById( 'ec_card_errors' );
-									errorElement.textContent = result.error.message;
-									jQuery( errorElement ).show( );
-									jQuery( document.getElementById( 'ec_stripe_card_row' ) ).addClass( 'is-invalid' );
-									if ( saveButton ) {
-										saveButton.disabled = false;
-									}
-									jQuery( document.getElementById( 'ec_submit_order_error' ) ).show( );
-									jQuery( document.getElementById( 'ec_cart_submit_order' ) ).show( );
-									jQuery( document.getElementById( 'ec_cart_submit_order_working' ) ).hide( );
-									jQuery( document.getElementById( 'stripe-success-cover' ) ).hide( );
+									cardFailed( result.error.message );
 								}else{
 									var data = {
 										action: 'ec_ajax_get_stripe_update_customer_card',
@@ -465,6 +477,9 @@ $ec_account_modern = $this->account_modern();
 										window.location.reload( );
 									} } );
 								}
+							}, function( err ){
+								/* 6.0.9: Stripe.js threw ( no answer ): the form comes back, never the busy card for good. */
+								cardFailed( ( err ? err.message : '' ) || '' );
 							} );
 						} );
 					}catch( err ){

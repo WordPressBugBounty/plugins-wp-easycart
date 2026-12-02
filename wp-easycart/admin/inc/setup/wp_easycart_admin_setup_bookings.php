@@ -1,7 +1,6 @@
 <?php
 /**
- * WP EasyCart Admin — Settings › Bookings as a setup page ( 6.0.8, bookings PR 4d; the bookings plan:
- * https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj, D8, D12, D14, D22 ).
+ * WP EasyCart Admin — Settings › Bookings as a setup page ( 6.0.8, bookings PR 4d; the bookings plan, D8, D12, D14, D22 ).
  *
  * Drawn in place of the declared page ( admin/template/settings/bookings.php keeps every setting and its sanitizing ): bookings at a
  * glance ( booking products, the next 7 days, requests waiting for the store, refunds the store owes ), how long a time is held at
@@ -100,7 +99,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_bookings' ) && class_exists( 'wp_e
 		}
 
 		public function description() {
-			return __( 'How long a time is held at checkout, and the reminders and policy every new booking product starts with.', 'wp-easycart' );
+			return __( 'How long a time is held at checkout, and the reminders and policy booking products follow.', 'wp-easycart' );
 		}
 
 		public function url() {
@@ -174,11 +173,12 @@ if ( ! class_exists( 'wp_easycart_admin_setup_bookings' ) && class_exists( 'wp_e
 				'wp_easycart_admin_setup_bookings_v2_js',
 				'ecbs_text',
 				array(
-					'failed'  => __( 'That didn’t work. Try again.', 'wp-easycart' ),
-					'confirm' => __( 'Put this on every booking product? Each product’s own setting for it is replaced.', 'wp-easycart' ),
-					'keep'    => __( 'Keep at least one step, or switch off online cancellation.', 'wp-easycart' ),
-					'yes'     => __( 'Yes, do it', 'wp-easycart' ),
-					'no'      => __( 'Cancel', 'wp-easycart' ),
+					'failed'         => __( 'That didn’t work. Try again.', 'wp-easycart' ),
+					'confirm'        => __( 'Put this on every booking product? Each product’s own setting for it is replaced.', 'wp-easycart' ),
+					'confirm_follow' => __( 'Use these on the products with their own? Their own setting is replaced, and they follow these from now on.', 'wp-easycart' ),
+					'keep'           => __( 'Keep at least one step, or switch off online cancellation.', 'wp-easycart' ),
+					'yes'            => __( 'Yes, do it', 'wp-easycart' ),
+					'no'             => __( 'Cancel', 'wp-easycart' ),
 				)
 			);
 		}
@@ -311,6 +311,10 @@ if ( ! class_exists( 'wp_easycart_admin_setup_bookings' ) && class_exists( 'wp_e
 				'oldest'     => '',
 				'refunds'    => array(),
 				'refund_sum' => 0.0,
+				'follow'     => array( /* 6.0.9 ( D5 ): booking products that follow these settings, by part */
+					'policy' => 0,
+					'remind' => 0,
+				),
 			);
 			if ( ! $facts['ready'] ) {
 				self::$cache = $facts;
@@ -334,6 +338,11 @@ if ( ! class_exists( 'wp_easycart_admin_setup_bookings' ) && class_exists( 'wp_e
 				}
 				if ( 'request' === $settings['confirm'] ) {
 					++$facts['request'];
+				}
+				foreach ( array_keys( $facts['follow'] ) as $part ) {
+					if ( ! empty( $settings['follow'][ $part ] ) ) {
+						++$facts['follow'][ $part ];
+					}
 				}
 				if ( in_array( $settings['model'], wp_easycart_bookings::EU_EXEMPT_MODELS, true ) && ! (int) $row->no_withdrawal ) {
 					$facts['eu_missing'][ (int) $row->product_id ] = (string) $row->title;
@@ -662,16 +671,47 @@ if ( ! class_exists( 'wp_easycart_admin_setup_bookings' ) && class_exists( 'wp_e
 			echo '</label>';
 		}
 
-		/** "Use on every booking product" for one part, with how many products it would change. */
+		/**
+		 * "Use on every booking product" for one part, with how many products it would change. 6.0.9 ( D5 ): reminders and the policy
+		 * say how many products follow them ( a change here reaches those at once ); the button makes the others follow too.
+		 *
+		 * @param string $part   A wp_easycart_bookings::DEFAULT_PARTS key.
+		 * @param bool   $locked No changes.
+		 */
 		private function apply_button( $part, $locked ) {
-			$count = count( self::facts()['products'] );
+			$facts = self::facts();
+			$count = count( $facts['products'] );
 			if ( ! $count ) {
 				return;
 			}
-			echo '<div class="ecbs-apply"><button type="button" class="ecv2-btn ecv2-btn-sm" data-bk-apply="' . esc_attr( $part ) . '"' . disabled( $locked, true, false ) . '>';
+			$follow = ( defined( 'wp_easycart_bookings::FOLLOW_OF' ) && isset( wp_easycart_bookings::FOLLOW_OF[ $part ] ) ) ? wp_easycart_bookings::FOLLOW_OF[ $part ] : '';
+			if ( '' === $follow ) {
+				echo '<div class="ecbs-apply"><button type="button" class="ecv2-btn ecv2-btn-sm" data-bk-apply="' . esc_attr( $part ) . '"' . disabled( $locked, true, false ) . '>';
+				/* translators: %s: number of booking products */
+				echo esc_html( sprintf( _n( 'Use on your %s booking product', 'Use on all %s booking products', $count, 'wp-easycart' ), number_format_i18n( $count ) ) );
+				echo '</button><span class="ecpr-tip">' . esc_html__( 'Otherwise only new booking products start with it.', 'wp-easycart' ) . '</span></div>';
+				return;
+			}
+			$following = (int) $facts['follow'][ $follow ];
+			$own       = max( 0, $count - $following );
+			echo '<div class="ecbs-apply" data-bk-follow="' . esc_attr( $follow ) . '">';
+			if ( ! $own ) {
+				/* translators: %s: number of booking products */
+				echo '<span class="ecbs-follow is-all"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>' . esc_html( sprintf( _n( 'Your booking product follows these settings.', 'All %s booking products follow these settings.', $count, 'wp-easycart' ), number_format_i18n( $count ) ) ) . '</span>';
+				echo '</div>';
+				return;
+			}
+			echo '<span class="ecbs-follow">';
+			if ( $following ) {
+				/* translators: %s: number of booking products */
+				echo esc_html( sprintf( _n( '%s booking product follows these settings.', '%s booking products follow these settings.', $following, 'wp-easycart' ), number_format_i18n( $following ) ) ) . ' ';
+			}
 			/* translators: %s: number of booking products */
-			echo esc_html( sprintf( _n( 'Use on your %s booking product', 'Use on all %s booking products', $count, 'wp-easycart' ), number_format_i18n( $count ) ) );
-			echo '</button><span class="ecpr-tip">' . esc_html__( 'Otherwise only new booking products start with it.', 'wp-easycart' ) . '</span></div>';
+			echo esc_html( sprintf( _n( '%s has its own.', '%s have their own.', $own, 'wp-easycart' ), number_format_i18n( $own ) ) );
+			echo '</span><button type="button" class="ecv2-btn ecv2-btn-sm" data-bk-apply="' . esc_attr( $part ) . '"' . disabled( $locked, true, false ) . '>';
+			/* translators: %s: number of booking products */
+			echo esc_html( sprintf( _n( 'Use these on that product too', 'Use these on those %s too', $own, 'wp-easycart' ), number_format_i18n( $own ) ) );
+			echo '</button><span class="ecpr-tip">' . esc_html__( 'A product that follows these changes with them. A product changed in its own Booking section keeps its own.', 'wp-easycart' ) . '</span></div>';
 		}
 
 		/* ---- The page ---- */

@@ -586,6 +586,15 @@ class ec_storepage{
 		return $this->product_list->get_products_no_limit( );
 	}
 
+	/**
+	 * 6.0.9: the list this page shows ( the store filters read its filter, total and the category browsed ).
+	 *
+	 * @return ec_productlist|null
+	 */
+	public function get_filter_product_list() {
+		return ( isset( $this->product_list ) && is_object( $this->product_list ) ) ? $this->product_list : null;
+	}
+
 	private function show_restricted_store() {
 		if ( file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_product_restricted.php' ) ) {
 			include( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option('ec_option_base_layout') . '/ec_product_restricted.php' );
@@ -694,6 +703,11 @@ class ec_storepage{
 	}
 
 	public function get_option_filter_url( $optionitem_id, $cat_i = 0, $category_id = false ) {
+		/* 6.0.9: from this page's address ( the links were "?…", which dropped ?page_id= and ?lang= ), paging starts again, and
+		 * Clear filters clears the search and a brand too. */
+		if ( class_exists( 'wp_easycart_store_filters' ) && wp_easycart_store_filters::links_ready() ) {
+			return wp_easycart_store_filters::toggle_url( $optionitem_id, $cat_i, $category_id );
+		}
 		$url = $this->get_current_url();
 		$amp_status = '';
 

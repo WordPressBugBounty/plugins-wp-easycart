@@ -1,6 +1,6 @@
 <?php
 /**
- * Diagnostics › Product photos ( 6.0.8, the product photos plan's PR 2: https://claude.ai/artifact/Twzkads4hFx7JeNj3PUqGH ).
+ * Diagnostics › Product photos ( 6.0.8, the product photos plan's PR 2 ).
  *
  * The third Diagnostics tab: every photo a product uses, checked ( wp_easycart_product_photo_scan ), grouped by what to do about it,
  * with one-click fixes, Fix all and Undo ( wp_easycart_product_photo_fixes ). AJAX ecv2_product_photos ( do = step | start | list |
@@ -1222,6 +1222,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_photos' ) ) :
 			$only = isset( $_POST['product'] ) ? absint( wp_unslash( $_POST['product'] ) ) : 0;
 			$at   = isset( $_POST['offset'] ) ? absint( wp_unslash( $_POST['offset'] ) ) : 0;
 			$undo = isset( $_POST['batch'] ) ? sanitize_key( wp_unslash( $_POST['batch'] ) ) : '';
+			/* Fix all: the photos its earlier batches tried and could not fix ( 6.0.9 ), so it goes on after them */
+			$skip = isset( $_POST['skip'] ) ? array_slice( array_filter( explode( ',', strtolower( sanitize_text_field( wp_unslash( $_POST['skip'] ) ) ) ), array( 'wp_easycart_product_photo_scan', 'is_photo_key' ) ), 0, 5000 ) : array();
 			/* the problem card a fix was asked from ( a frame fix fits a main photo to the cards, the others to their product page's frame ) */
 			$problem = isset( $_POST['problem'] ) ? sanitize_key( wp_unslash( $_POST['problem'] ) ) : '';
 			/* the product the page shows ( its parts are drawn for it ) */
@@ -1335,10 +1337,11 @@ if ( ! class_exists( 'wp_easycart_admin_product_photos' ) ) :
 					if ( ! isset( wp_easycart_product_photo_fixes::FIXES[ $code ] ) ) {
 						wp_send_json_error( array( 'message' => __( 'That fix does not apply to this photo.', 'wp-easycart' ) ) );
 					}
-					$result                 = wp_easycart_product_photo_fixes::run_all( $code, 8, self::filter() );
+					/* done once every photo was tried: a batch that fixed nothing ( one slow photo took its time ) is not the end */
+					$result                 = wp_easycart_product_photo_fixes::run_all( $code, 8, self::filter(), $skip );
 					$result['batch']        = wp_easycart_product_photo_fixes::commit( 'product-photos' );
 					$result['parts']        = self::parts();
-					$result['done']         = 0 === (int) $result['left'] || ( 0 === (int) $result['fixed'] );
+					$result['done']         = 0 === (int) $result['left'] || 0 === (int) $result['tried'];
 					$result['failed_count'] = count( $result['failed'] );
 					unset( $result['failed'] );
 					wp_send_json_success( $result );

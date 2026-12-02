@@ -1,6 +1,6 @@
 <?php
 /**
- * WP EasyCart — abilities for AI assistants ( 6.0.7; plan and D1–D19: https://claude.ai/artifact/19GdUHzi7wXAir4tnSvPbm ).
+ * WP EasyCart — abilities for AI assistants ( 6.0.7; plan and D1–D19 ).
  *
  * What a store owner's own assistant ( Claude, ChatGPT, Cursor … ) can do in the store, registered through WordPress's Abilities
  * API ( core since 6.9 ) and, when the MCP Adapter plugin is active, served as the store's own MCP server at

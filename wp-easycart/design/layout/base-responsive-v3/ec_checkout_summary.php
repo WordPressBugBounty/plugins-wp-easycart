@@ -4,7 +4,6 @@
  *
  * Drawn by ec_cartpage::display_checkout_summary() ( a store's copy in wp-easycart-data first ). Matt: on a phone the step's only Continue
  * sat under this column ( the cart lines, a coupon block, a gift card block and the totals ); research and D1–D8, all as recommended:
- * https://claude.ai/artifact/KAHYLqtRzk9ZdWDZC11Ysy
  *
  * - The lines as the one-page checkout's summary draws them ( wp_easycart_summary_lines(), read only here: a picture with a quantity badge,
  *   the title, the options with their names, the line total ), with Edit Cart by the heading ( D4 ).

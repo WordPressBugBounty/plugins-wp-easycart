@@ -27,6 +27,10 @@
 .ecbs-tier-remove:hover, .ecbs-tier-remove:focus-visible { border-color:#b91c1c; color:#b91c1c; }
 .ecbs-tier-remove:disabled { opacity:.5; cursor:default; }
 .ecbs-tier-tools, .ecbs-apply { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+/* 6.0.9 ( D5 ): how many booking products follow these settings */
+.ecbs-follow { flex:1 1 100%; display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var( --ecv2-g700, #374151 ); }
+.ecbs-follow.is-all { color:#166534; }
+.ecbs-follow .dashicons { width:18px; height:18px; font-size:18px; }
 .ecbs-ask { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 10px; border:1px solid #f2c46d; border-radius:10px; background:#fffbeb; }
 .ecbs-ask-text { font-size:13px; color:var(--ecv2-g800); }
 

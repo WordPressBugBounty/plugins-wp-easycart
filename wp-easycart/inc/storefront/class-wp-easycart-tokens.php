@@ -457,6 +457,12 @@ if ( ! class_exists( 'WP_EasyCart_Tokens' ) ) :
 					$out[ $token ] = array( $value, 'design' );
 				} elseif ( isset( $theme[ $token ] ) ) {
 					$out[ $token ] = $theme[ $token ];
+					// 6.0.9 ( #940 ): a theme's colour variable that a page never sets ( an Elementor kit with no stylesheet on the store's pages )
+					// falls through to what the token would have been without the theme, never to nothing ( a transparent button ). Fonts are
+					// left as they are: an unset font variable already leaves the theme's own font.
+					if ( isset( $def[0] ) && 'color' === $def[0] ) {
+						$out[ $token ][0] = self::with_fallback( $token, $out[ $token ][0], isset( $store[ $token ] ) && '' !== self::sanitize( $token, $store[ $token ] ) ? $store[ $token ] : ( isset( $def[1] ) ? (string) $def[1] : '' ) );
+					}
 				} elseif ( isset( $store[ $token ] ) && '' !== self::sanitize( $token, $store[ $token ] ) ) {
 					$out[ $token ] = array( self::sanitize( $token, $store[ $token ] ), 'store' );
 				} else {
@@ -471,6 +477,24 @@ if ( ! class_exists( 'WP_EasyCart_Tokens' ) ) :
 			}
 			self::$values[ $key ] = $out;
 			return $out;
+		}
+
+		/**
+		 * A theme's bare variable ( var( --x ) ) with a fallback, so a page that does not set the variable still has a value.
+		 *
+		 * @since 6.0.9
+		 * @param string $token    The token.
+		 * @param string $value    The theme's value.
+		 * @param string $fallback The value without the theme ( the store's own, else the token's default ).
+		 * @return string
+		 */
+		public static function with_fallback( $token, $value, $fallback ) {
+			$fallback = self::sanitize( $token, $fallback );
+			if ( '' === $fallback || ! preg_match( '/^var\(\s*(--[A-Za-z0-9_-]+)\s*\)$/', trim( (string) $value ), $m ) ) {
+				return $value;
+			}
+			$with = self::sanitize( $token, 'var(' . $m[1] . ', ' . $fallback . ')' );
+			return '' !== $with ? $with : $value;
 		}
 
 		/**

@@ -1,8 +1,7 @@
 <?php
 /**
  * WP EasyCart Admin — Store setup › Products, and Settings › Products as a Store setup page ( 6.0.7, Matt: "the product settings looks
- * good, lets build it", with what his Store details review asked for: searchable boxes, helpful tips, missing things made obvious;
- * mockup https://claude.ai/artifact/5QKTJHGyLuwGmhSAHNfvTY ).
+ * good, lets build it", with what his Store details review asked for: searchable boxes, helpful tips, missing things made obvious ).
  *
  * Products are made and managed under Products, never here ( v3 of the guided setup plan ): the area counts them for the overview and
  * Store Status. Its page is drawn by the setup frame in place of the declared page, at its own address ( page_slug(): subpage=products ):
@@ -127,6 +126,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 			'ec_option_display_as_catalog', 'ec_option_vacation_mode_button_text', 'ec_option_vacation_mode_banner_text', 'ec_option_restrict_store',
 			'ec_option_show_breadcrumbs', 'ec_option_show_model_number', 'ec_option_show_categories', 'ec_option_show_manufacturer', 'ec_option_show_magnification',
 			'ec_option_show_large_popup', 'ec_option_product_safety', 'ec_option_product_image_default',
+			'ec_option_product_sections_look', 'ec_option_product_sections_first_open', 'ec_option_product_sections', 'ec_option_product_sections_own', 'ec_option_product_sections_shipping_note',
 			'ec_option_use_facebook_icon', 'ec_option_use_twitter_icon', 'ec_option_use_pinterest_icon', 'ec_option_use_email_icon', 'ec_option_use_linkedin_icon',
 			'ec_option_use_delicious_icon', 'ec_option_use_myspace_icon', 'ec_option_use_digg_icon', 'ec_option_use_googleplus_icon',
 			'ec_option_show_sort_box', 'ec_option_default_store_filter', 'ec_option_product_filter_0', 'ec_option_product_filter_1', 'ec_option_product_filter_2',
@@ -136,7 +136,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 			'ec_option_store_sidebar_include_categories', 'ec_option_store_sidebar_categories', 'ec_option_store_sidebar_include_manufacturers',
 			'ec_option_store_sidebar_manufacturers', 'ec_option_store_sidebar_include_pricepoints', 'ec_option_sidebar_include_option_filters',
 			'ec_option_store_sidebar_option_filters', 'ec_option_sidebar_include_category_filters', 'ec_option_sidebar_category_filter_id',
-			'ec_option_sidebar_category_filter_method', 'ec_option_sidebar_category_filter_open', 'ec_option_store_sidebar_filter_clear',
+			'ec_option_sidebar_category_filter_method', 'ec_option_sidebar_category_filter_open', 'ec_option_store_sidebar_filter_clear', 'ec_option_store_filters_look', 'ec_option_store_filters_counts', 'ec_option_store_sidebar_include_in_stock',
 			'ec_option_store_sidebar_include_location', 'ec_option_sidebar_include_categories_first', 'ec_option_show_card_savings', 'ec_option_show_prior_price', 'ec_option_show_promotion_discount_total',
 			'ec_option_show_coupon_discount_total', 'ec_option_tiered_price_format', 'ec_option_hide_price_seasonal', 'ec_option_hide_price_inquiry',
 			'ec_option_show_stock_quantity', 'ec_option_hide_out_of_stock', 'ec_option_cancel_restock', 'ec_option_stock_removed_in_cart',
@@ -276,6 +276,12 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 						'all_picked'  => __( 'Everything that matches is already chosen.', 'wp-easycart' ),
 						/* translators: %s: a category, manufacturer, option set or customer role */
 						'remove'      => __( 'Remove %s', 'wp-easycart' ),
+						/* translators: %s: a category */
+						'remove_one'  => __( 'Remove %s', 'wp-easycart' ),
+						'own_title'   => __( 'Give the section a name.', 'wp-easycart' ),
+						'own_text'    => __( 'Write what the section says, or pick a page.', 'wp-easycart' ),
+						'own_page'    => __( 'Pick a published page.', 'wp-easycart' ),
+						'own_pick'    => __( 'Pick at least one category.', 'wp-easycart' ),
 					),
 				)
 			);
@@ -1050,6 +1056,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 			echo '<div class="ecsd2 ecpr">';
 			$this->print_who();
 			$this->print_product_page();
+			$this->print_details();
 			$this->print_store_page();
 			echo '<div class="ecsd2-grid">';
 			$this->print_prices();
@@ -1394,6 +1401,449 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 			<?php
 		}
 
+		/**
+		 * 1b Product details ( 6.0.9, wp_easycart_product_sections ): how the sections under the buy box show ( three drawn choices ),
+		 * which sections, their names, icons and order, and the note under Shipping & returns. The page beside is drawn again after
+		 * each save.
+		 */
+		private function print_details() {
+			if ( ! class_exists( 'wp_easycart_product_sections' ) ) {
+				return;
+			}
+			$look  = wp_easycart_product_sections::look();
+			$list  = wp_easycart_product_sections::saved_list();
+			$names = wp_easycart_product_sections::icon_names();
+			$looks = array(
+				'accordion' => array( __( 'Collapsible sections', 'wp-easycart' ), __( 'Shoppers open the ones they want.', 'wp-easycart' ) ),
+				'tabs'      => array( __( 'Tabs', 'wp-easycart' ), __( 'One row of tabs. Sections on phones.', 'wp-easycart' ) ),
+				'open'      => array( __( 'Open sections', 'wp-easycart' ), __( 'Everything shown, with links to each.', 'wp-easycart' ) ),
+			);
+			$facts = wp_easycart_product_sections::shipping_content(
+				(object) array(
+					'is_shippable' => 1,
+					'is_download'  => 0,
+					'is_giftcard'  => 0,
+					'is_donation'  => 0,
+				)
+			);
+			$shown = array();
+			foreach ( $list as $row ) {
+				if ( 0 === strpos( $row['key'], 'own-' ) ) {
+					$section = wp_easycart_product_sections::own_section( $row['key'] );
+					if ( $row['on'] && $section ) {
+						$where = $this->own_where( $section );
+						if ( $where['shows'] ) {
+							$shown[] = $row;
+						}
+					}
+					continue;
+				}
+				if ( $row['on'] && ( 'safety' !== $row['key'] || ( class_exists( 'wp_easycart_product_safety' ) && wp_easycart_product_safety::applies() ) ) && ( 'shipping' !== $row['key'] || $facts['rows'] || '' !== $facts['note'] ) ) {
+					$shown[] = $row;
+				}
+			}
+			?>
+			<section class="ecsd2-card" id="pr_details" aria-labelledby="pr_details_title" data-ecsu-key="ec_option_product_sections_look ec_option_product_sections_first_open ec_option_product_sections ec_option_product_sections_own ec_option_product_sections_shipping_note">
+				<?php $this->card_head( 'pr_details', 'layout', __( 'Product details', 'wp-easycart' ), __( 'The sections under the buy box: how they show, which ones and in what order.', 'wp-easycart' ) ); ?>
+				<?php $this->print_tabs_takeover(); ?>
+				<div class="ecpr-split">
+					<figure class="ecpr-pd is-<?php echo esc_attr( $look ); ?>" aria-labelledby="pr_pd_cap">
+						<figcaption class="screen-reader-text" id="pr_pd_cap"><?php esc_html_e( 'How the product details look with these settings', 'wp-easycart' ); ?></figcaption>
+						<?php $this->details_preview( $look, $shown ); ?>
+					</figure>
+					<div class="ecpr-controls">
+						<div class="ecpr-group" data-pr-key="ec_option_product_sections_look">
+							<span class="ecsd2-label" id="pr_pd_look_label"><?php esc_html_e( 'Show them as', 'wp-easycart' ); ?></span>
+							<div class="ecpr-pd-looks" role="radiogroup" aria-labelledby="pr_pd_look_label">
+								<?php foreach ( $looks as $value => $words ) : ?>
+									<?php $on = $value === $look; ?>
+									<button type="button" class="ecpr-pd-look<?php echo $on ? ' is-on' : ''; ?>" role="radio" aria-checked="<?php echo $on ? 'true' : 'false'; ?>" tabindex="<?php echo $on ? '0' : '-1'; ?>" id="pr_pd_look_<?php echo esc_attr( $value ); ?>" data-pr-do="set" data-pr-set="ec_option_product_sections_look" data-pr-value="<?php echo esc_attr( $value ); ?>" title="<?php echo esc_attr( $words[1] ); ?>">
+										<?php echo $this->look_drawing( $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?>
+										<span><?php echo esc_html( $words[0] ); ?></span>
+									</button>
+								<?php endforeach; ?>
+							</div>
+							<span class="ecsd2-help" id="pr_pd_look_help"><?php echo esc_html( $looks[ $look ][1] ); ?></span>
+						</div>
+						<?php if ( 'accordion' === $look ) : ?>
+							<div class="ecpr-group">
+								<?php $this->switch_row( 'ec_option_product_sections_first_open', __( 'Open the first section', 'wp-easycart' ), '', array(), array( __( 'The first section starts open.', 'wp-easycart' ), __( 'Every section starts closed.', 'wp-easycart' ) ) ); ?>
+							</div>
+						<?php endif; ?>
+						<div class="ecpr-group" data-pr-key="ec_option_product_sections">
+							<span class="ecsd2-label" id="pr_pd_rows_label"><?php esc_html_e( 'Sections', 'wp-easycart' ); ?></span>
+							<ol class="ecpr-pd-rows" id="pr_pd_rows" aria-labelledby="pr_pd_rows_label">
+								<?php foreach ( $list as $i => $row ) : ?>
+									<?php $this->details_row( $row, $i, count( $list ), $names, $facts ); ?>
+								<?php endforeach; ?>
+							</ol>
+							<?php $this->print_own_add(); ?>
+						</div>
+						<div class="ecpr-group" data-pr-key="ec_option_product_sections_shipping_note">
+							<label class="ecsd2-label" for="pr_pd_note"><?php esc_html_e( 'A note under Shipping & returns', 'wp-easycart' ); ?></label>
+							<textarea class="ecsd2-input ecpr-pd-note" id="pr_pd_note" rows="2" data-pr-text="ec_option_product_sections_shipping_note" placeholder="<?php esc_attr_e( 'Orders placed by 2pm ship the same day.', 'wp-easycart' ); ?>"><?php echo esc_textarea( wp_easycart_product_sections::note() ); ?></textarea>
+						</div>
+					</div>
+				</div>
+				<?php $this->print_tabs_offer(); ?>
+				<?php $this->print_own_dialog(); ?>
+			</section>
+			<?php
+		}
+
+		/**
+		 * 6.0.9: while WP EasyCart Tabs draws the product page's tabs in its own style ( any style but classic ), these settings don't
+		 * show on the store: say so at the top of the card.
+		 */
+		private function print_tabs_takeover() {
+			if ( ! class_exists( 'wp_easycart_admin_tabs_offer' ) || ! wp_easycart_admin_tabs_offer::takes_over() ) {
+				return;
+			}
+			echo '<div class="ecpr-pd-takeover" role="note"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><p><b>' . esc_html__( 'WP EasyCart Tabs draws your product pages\' tabs.', 'wp-easycart' ) . '</b> ' . esc_html__( 'Its own style shows instead of these sections. Choose its Classic style to show them, with each product\'s tabs added.', 'wp-easycart' ) . ' <a href="' . esc_url( wp_easycart_admin_extensions::url( 'tabs' ) ) . '">' . esc_html__( 'Tabs settings', 'wp-easycart' ) . '</a></p></div>';
+		}
+
+		/**
+		 * 6.0.9: under the sections, what WP EasyCart Tabs ( Premium ) adds: tabs of each product's own, from blocks and templates, in
+		 * ten styles. The button opens the Tabs window ( wp_easycart_admin_tabs_offer ), which ends with this store's next step.
+		 */
+		private function print_tabs_offer() {
+			if ( ! class_exists( 'wp_easycart_admin_tabs_offer' ) || ! wp_easycart_admin_tabs_offer::available() ) {
+				return;
+			}
+			$ext    = wp_easycart_admin_extensions::get( 'tabs' );
+			$active = wp_easycart_admin_extensions::is_active( 'tabs' );
+			echo '<div class="ecpr-pd-tabs' . ( $active ? ' is-active' : '' ) . '">';
+			echo wp_easycart_admin_extensions::logo_html( $ext, 'ecpr-pd-tabs-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in logo_html().
+			echo '<div class="ecpr-pd-tabs-text">';
+			if ( $active ) {
+				echo '<b>' . esc_html__( 'WP EasyCart Tabs is active', 'wp-easycart' ) . '</b>';
+				echo '<span>' . esc_html__( 'Each product can have tabs of its own beside these sections. Add them in the product\'s editor.', 'wp-easycart' ) . '</span>';
+				echo '</div><div class="ecpr-pd-tabs-go"><a class="ecv2-btn ecv2-btn-sm" href="' . esc_url( wp_easycart_admin_extensions::url( 'tabs' ) ) . '">' . esc_html__( 'Tabs settings', 'wp-easycart' ) . '</a></div>';
+			} else {
+				echo '<b>' . esc_html__( 'Different tabs on each product?', 'wp-easycart' ) . ' ' . wp_easycart_admin_tabs_offer::chip() . '</b>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in chip().
+				echo '<span>' . esc_html__( 'These sections are the same on every product. WP EasyCart Tabs gives each product tabs of its own: size charts, nutrition labels, FAQs and video, from 14 ready-made templates, in ten styles.', 'wp-easycart' ) . '</span>';
+				echo '</div><div class="ecpr-pd-tabs-go">' . wp_easycart_admin_tabs_offer::button( 'settings', __( 'See what Tabs adds', 'wp-easycart' ), 'ecv2-btn ecv2-btn-sm' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in button().
+			}
+			echo '</div>';
+		}
+
+		/** A small drawing of a look ( decorative ). */
+		private function look_drawing( $look ) {
+			$a = 'var(--ecsu-accent)';
+			$g = 'var(--ecv2-g300)';
+			$l = 'var(--ecv2-g200)';
+			if ( 'tabs' === $look ) {
+				$shapes = '<rect x="2" y="3" width="13" height="3" rx="1" fill="' . $a . '"/><rect x="19" y="3" width="13" height="3" rx="1" fill="' . $g . '"/><rect x="36" y="3" width="13" height="3" rx="1" fill="' . $g . '"/><rect x="2" y="9" width="52" height="1" fill="' . $g . '"/><rect x="2" y="14" width="52" height="4" rx="1" fill="' . $l . '"/><rect x="2" y="21" width="40" height="4" rx="1" fill="' . $l . '"/><rect x="2" y="28" width="46" height="4" rx="1" fill="' . $l . '"/>';
+			} elseif ( 'open' === $look ) {
+				$shapes = '<rect x="2" y="2" width="20" height="3" rx="1" fill="' . $a . '"/><rect x="2" y="8" width="52" height="4" rx="1" fill="' . $l . '"/><rect x="2" y="13" width="44" height="4" rx="1" fill="' . $l . '"/><rect x="2" y="21" width="20" height="3" rx="1" fill="' . $a . '"/><rect x="2" y="27" width="52" height="4" rx="1" fill="' . $l . '"/>';
+			} else {
+				$shapes = '<rect x="2" y="2" width="52" height="6" rx="1.5" fill="' . $a . '"/><rect x="2" y="10" width="52" height="8" rx="1.5" fill="' . $l . '"/><rect x="2" y="21" width="52" height="5" rx="1.5" fill="' . $g . '"/><rect x="2" y="28" width="52" height="5" rx="1.5" fill="' . $g . '"/>';
+			}
+			return '<svg class="ecpr-pd-look-art" viewBox="0 0 56 35" width="56" height="35" aria-hidden="true" focusable="false">' . $shapes . '</svg>';
+		}
+
+		/**
+		 * One section's row: move up and down, its icon, its name ( the default as the placeholder ), shown or not, and what it says.
+		 *
+		 * @param array $row   key, on, label, icon.
+		 * @param int   $i     Position.
+		 * @param int   $count How many rows.
+		 * @param array $names Icon names.
+		 * @param array $facts What Shipping & returns says ( shipping_content() ).
+		 */
+		private function details_row( $row, $i, $count, $names, $facts ) {
+			$key     = $row['key'];
+			$phrases = array(
+				'description'    => __( 'Description', 'wp-easycart' ),
+				'specifications' => __( 'Specifications', 'wp-easycart' ),
+				'shipping'       => __( 'Shipping & returns', 'wp-easycart' ),
+				'safety'         => __( 'Product safety', 'wp-easycart' ),
+				'reviews'        => __( 'Customer reviews', 'wp-easycart' ),
+			);
+			$base = isset( $phrases[ $key ] ) ? $phrases[ $key ] : $key;
+			$id   = 'pr_pd_' . sanitize_html_class( $key );
+			$note = '';
+			$own  = 0 === strpos( $key, 'own-' ) ? wp_easycart_product_sections::own_section( $key ) : null;
+			$warn = false;
+			if ( $own ) {
+				$base  = '' !== $own['title'] ? $own['title'] : __( 'Your section', 'wp-easycart' );
+				$where = $this->own_where( $own );
+				$from  = $this->own_source_words( $own );
+				$note  = $from['words'] . ' · ' . $where['words'];
+				$warn  = ! $where['shows'] || $from['warn'];
+			} elseif ( 'shipping' === $key ) {
+				$note = ( $facts['rows'] || '' !== $facts['note'] ) ? $facts['summary'] : __( 'Nothing to say yet: add handling days or a return policy.', 'wp-easycart' );
+			} elseif ( 'safety' === $key ) {
+				$note = __( 'Shown by the Product safety setting above.', 'wp-easycart' );
+			} elseif ( 'specifications' === $key ) {
+				$note = __( 'On products with specifications.', 'wp-easycart' );
+			} elseif ( 'reviews' === $key ) {
+				$note = __( 'On products that take reviews.', 'wp-easycart' );
+			}
+			/* translators: %s: a section, such as Description */
+			$up = sprintf( __( 'Move %s up', 'wp-easycart' ), $base );
+			/* translators: %s: a section, such as Description */
+			$down = sprintf( __( 'Move %s down', 'wp-easycart' ), $base );
+			echo '<li class="ecpr-pd-row' . ( $row['on'] ? '' : ' is-off' ) . ( $own ? ' is-own' : '' ) . '" data-pd-key="' . esc_attr( $key ) . '" data-pd-icon="' . esc_attr( $row['icon'] ) . '" data-pd-on="' . ( $row['on'] ? '1' : '0' ) . '"' . ( $own ? ' data-pd-own="' . esc_attr( (string) wp_json_encode( $this->own_data( $own ) ) ) . '"' : '' ) . '>';
+			echo '<span class="ecpr-pd-move"><button type="button" class="ecpr-pd-up" data-pd-move="-1" aria-label="' . esc_attr( $up ) . '"' . ( 0 === $i ? ' disabled' : '' ) . '><span aria-hidden="true">▲</span></button><button type="button" class="ecpr-pd-down" data-pd-move="1" aria-label="' . esc_attr( $down ) . '"' . ( $count - 1 === $i ? ' disabled' : '' ) . '><span aria-hidden="true">▼</span></button></span>';
+			echo '<label class="ecpr-pd-icon"><span class="screen-reader-text">' . esc_html(
+				/* translators: %s: a section, such as Description */
+				sprintf( __( 'Icon for %s', 'wp-easycart' ), $base )
+			) . '</span>';
+			echo wp_easycart_product_sections::icon( $row['icon'], 'ecpr-pd-icon-art' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup from the class's own icon set.
+			echo '<select data-pd-field="icon" id="' . esc_attr( $id . '_icon' ) . '">';
+			foreach ( $names as $value => $word ) {
+				echo '<option value="' . esc_attr( $value ) . '"' . selected( $row['icon'], $value, false ) . '>' . esc_html( $word ) . '</option>';
+			}
+			echo '</select></label>';
+			if ( $own ) {
+				/* translators: %s: a section's name, such as Size guide */
+				$edit = sprintf( __( 'Edit %s', 'wp-easycart' ), $base );
+				echo '<span class="ecpr-pd-name"><span class="ecpr-pd-own-head"><b class="ecpr-pd-own-title">' . esc_html( $base ) . '</b><button type="button" class="ecsd2-link ecpr-pd-own-edit" id="' . esc_attr( $id . '_edit' ) . '" data-pd-own-edit aria-label="' . esc_attr( $edit ) . '">' . esc_html__( 'Edit', 'wp-easycart' ) . '</button></span>';
+				echo '<small class="ecpr-pd-says' . ( $warn ? ' is-warn' : '' ) . '">' . esc_html( $note ) . '</small></span>';
+				/* translators: %s: a section's name, such as Size guide */
+				$show = sprintf( __( 'Show %s', 'wp-easycart' ), $base );
+				echo '<label class="ecst-toggle' . ( $row['on'] ? ' is-on' : '' ) . '"><input type="checkbox" role="switch" data-pd-field="on" id="' . esc_attr( $id . '_on' ) . '" aria-label="' . esc_attr( $show ) . '"' . checked( $row['on'], true, false ) . '><span class="ecst-toggle-track"></span><span class="ecst-toggle-knob"></span></label>';
+				echo '</li>';
+				return;
+			}
+			echo '<span class="ecpr-pd-name"><label class="screen-reader-text" for="' . esc_attr( $id . '_name' ) . '">' . esc_html(
+				/* translators: %s: a section, such as Description */
+				sprintf( __( 'Name of %s', 'wp-easycart' ), $base )
+			) . '</label><input type="text" class="ecsd2-input" id="' . esc_attr( $id . '_name' ) . '" data-pd-field="label" maxlength="60" value="' . esc_attr( $row['label'] ) . '" placeholder="' . esc_attr( wp_easycart_product_sections::default_title( $key, $base ) ) . '" />';
+			if ( '' !== $note ) {
+				echo '<small class="ecpr-pd-says">' . esc_html( $note ) . ( 'shipping' === $key ? ' <a class="ecsd2-link" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-settings&subpage=search-ai' ) ) . '">' . esc_html__( 'Delivery and returns', 'wp-easycart' ) . '</a>' : '' ) . '</small>';
+			}
+			echo '</span>';
+			if ( 'safety' === $key ) {
+				echo '<span class="ecpr-pd-fixed">' . esc_html__( 'Automatic', 'wp-easycart' ) . '</span>';
+			} else {
+				/* translators: %s: a section, such as Description */
+				$show = sprintf( __( 'Show %s', 'wp-easycart' ), $base );
+				echo '<label class="ecst-toggle' . ( $row['on'] ? ' is-on' : '' ) . '"><input type="checkbox" role="switch" data-pd-field="on" id="' . esc_attr( $id . '_on' ) . '" aria-label="' . esc_attr( $show ) . '"' . checked( $row['on'], true, false ) . '><span class="ecst-toggle-track"></span><span class="ecst-toggle-knob"></span></label>';
+			}
+			echo '</li>';
+		}
+
+		/* ---- Sections of the store's own ( 6.0.9, P2 ) ---- */
+
+		/**
+		 * Where an own section shows, in words, and whether it shows at all. With WP EasyCart PRO's targeting: every product or its
+		 * categories; else the one section Free shows ( the first with no categories ) and why the others don't.
+		 *
+		 * @param array $section wp_easycart_product_sections::own() row.
+		 * @return array shows, words, names ( the categories' names )
+		 */
+		private function own_where( $section ) {
+			$names = array();
+			if ( $section['categories'] && function_exists( 'wp_easycart_settings_products_picker_lookup' ) ) {
+				foreach ( (array) wp_easycart_settings_products_picker_lookup( 'categories', $section['categories'] ) as $cat ) {
+					$names[] = array(
+						'value' => (string) $cat['value'],
+						'label' => (string) $cat['label'],
+						'hint'  => (string) $cat['hint'],
+					);
+				}
+			}
+			if ( wp_easycart_product_sections::targeting() ) {
+				if ( ! $section['categories'] ) {
+					return array( 'shows' => true, 'words' => __( 'On every product', 'wp-easycart' ), 'names' => $names );
+				}
+				if ( ! $names ) {
+					return array( 'shows' => false, 'words' => __( 'Not shown: its categories are gone', 'wp-easycart' ), 'names' => $names );
+				}
+				$list = wp_list_pluck( $names, 'label' );
+				/* translators: %s: category names, such as Shirts, Hats */
+				return array( 'shows' => true, 'words' => sprintf( __( 'On products in %s', 'wp-easycart' ), $this->join( array_slice( $list, 0, 3 ) ) . ( count( $list ) > 3 ? ' …' : '' ) ), 'names' => $names );
+			}
+			$first = '';
+			foreach ( wp_easycart_product_sections::own() as $one ) {
+				if ( empty( $one['categories'] ) ) {
+					$first = $one['id'];
+					break;
+				}
+			}
+			if ( $first === $section['id'] ) {
+				return array( 'shows' => true, 'words' => __( 'On every product', 'wp-easycart' ), 'names' => $names );
+			}
+			$plan = $this->plan_words( 'pro' );
+			if ( $section['categories'] ) {
+				/* translators: %s: the plan, such as Pro */
+				return array( 'shows' => false, 'words' => sprintf( __( 'Not shown: a section for some categories needs %s', 'wp-easycart' ), $plan ), 'names' => $names );
+			}
+			/* translators: %s: the plan, such as Pro */
+			return array( 'shows' => false, 'words' => sprintf( __( 'Not shown: more than one section of your own needs %s', 'wp-easycart' ), $plan ), 'names' => $names );
+		}
+
+		/** What an own section shows, in words ( its text, or a page and whether that page is published ). */
+		private function own_source_words( $section ) {
+			if ( 'page' !== $section['source'] ) {
+				return array( 'words' => __( 'Your text', 'wp-easycart' ), 'warn' => false );
+			}
+			$post    = $section['page'] ? get_post( $section['page'] ) : null;
+			$problem = wp_easycart_product_sections::own_problem( $section );
+			if ( $problem ) {
+				/* translators: 1: a page's title, 2: why, such as it isn't published */
+				return array( 'words' => $post && 'missing' !== $problem['code'] ? sprintf( __( 'The page “%1$s” shows nothing: %2$s', 'wp-easycart' ), get_the_title( $post ), $problem['reason'] ) : $problem['text'], 'warn' => true );
+			}
+			/* translators: %s: a page's title */
+			return array( 'words' => sprintf( __( 'The page “%s”', 'wp-easycart' ), get_the_title( $post ) ), 'warn' => false );
+		}
+
+		/** An own section as the dialog reads it ( data-pd-own ). */
+		private function own_data( $section ) {
+			$where = $this->own_where( $section );
+			return array(
+				'id'         => $section['id'],
+				'title'      => $section['title'],
+				'source'     => $section['source'],
+				'text'       => $section['text'],
+				'page'       => (int) $section['page'],
+				'categories' => $where['names'],
+			);
+		}
+
+		/** Add a section, or what stops it ( a plan, an older WP EasyCart PRO ). */
+		private function print_own_add() {
+			$count = count( wp_easycart_product_sections::own() );
+			$limit = wp_easycart_product_sections::own_limit();
+			echo '<div class="ecpr-pd-add" id="pr_pd_add">';
+			if ( wp_easycart_product_sections::can_add() ) {
+				echo '<button type="button" class="ecv2-btn ecv2-btn-sm" id="pr_pd_own_add" data-pd-own-add aria-haspopup="dialog">' . esc_html( $count ? __( '+ Add another section', 'wp-easycart' ) : __( '+ Add a section of your own', 'wp-easycart' ) ) . '</button>';
+				echo '<small class="ecpr-pd-says">' . esc_html( 0 === $limit ? __( 'A size guide, care instructions or anything else, each on the products it fits.', 'wp-easycart' ) : __( 'A size guide, care instructions or anything else, on every product.', 'wp-easycart' ) ) . '</small>';
+				echo '</div>';
+				return;
+			}
+			if ( $count >= wp_easycart_product_sections::OWN_MAX ) {
+				/* translators: %s: how many */
+				echo '<small class="ecpr-pd-says">' . esc_html( sprintf( __( 'You have %s sections of your own, the most a store can have.', 'wp-easycart' ), number_format_i18n( $count ) ) ) . '</small></div>';
+				return;
+			}
+			$lock = 'update' === $this->pro_lock( '6.0.9' ) ? 'update' : 'pro';
+			echo '<span class="ecpr-pd-add-locked">' . esc_html__( 'Add another section', 'wp-easycart' ) . '</span>' . $this->pro_chip() . ' ' . $this->pro_button( $lock, 'product_sections', 'more' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pro_chip() and pro_button() escape.
+			/* translators: %s: the plan, such as Pro */
+			echo '<small class="ecpr-pd-says">' . esc_html( sprintf( __( 'Your plan has one section of your own, on every product. %s adds as many as you like, each on the categories it fits.', 'wp-easycart' ), $this->plan_words( 'pro' ) ) ) . '</small>';
+			echo '</div>';
+		}
+
+		/** The dialog that adds or changes an own section ( setup-products-v2.js fills it from the row's data-pd-own ). */
+		private function print_own_dialog() {
+			$targeting = wp_easycart_product_sections::targeting();
+			$pages     = get_pages(
+				array(
+					'post_status' => 'publish',
+					'sort_column' => 'post_title',
+					'number'      => 300,
+				)
+			);
+			$lock      = $targeting ? '' : ( 'update' === $this->pro_lock( '6.0.9' ) ? 'update' : 'pro' );
+			?>
+			<dialog class="ecsu-dialog ecpr-own-dialog" id="pr_own_dialog" aria-labelledby="pr_own_dialog_title" data-title-new="<?php esc_attr_e( 'Add a section of your own', 'wp-easycart' ); ?>" data-title-edit="<?php esc_attr_e( 'Edit section', 'wp-easycart' ); ?>">
+				<div class="ecsu-dialog-head"><h2 id="pr_own_dialog_title"><?php esc_html_e( 'Add a section of your own', 'wp-easycart' ); ?></h2><button type="button" class="ecsu-dialog-x" data-ecsu-dialog-close aria-label="<?php esc_attr_e( 'Close', 'wp-easycart' ); ?>"><span aria-hidden="true">×</span></button></div>
+				<div class="ecsu-dialog-body">
+					<input type="hidden" id="pr_own_id" value="" />
+					<div class="ecpr-own-field">
+						<label class="ecsd2-label" for="pr_own_title"><?php esc_html_e( 'Name', 'wp-easycart' ); ?></label>
+						<input type="text" class="ecsd2-input" id="pr_own_title" maxlength="60" placeholder="<?php esc_attr_e( 'Size guide', 'wp-easycart' ); ?>" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" />
+					</div>
+					<fieldset class="ecpr-own-field">
+						<legend class="ecsd2-label"><?php esc_html_e( 'What it shows', 'wp-easycart' ); ?></legend>
+						<div class="ecpr-own-choices">
+							<label class="ecpr-own-choice"><input type="radio" name="pr_own_source" value="text" checked /><span><b><?php esc_html_e( 'Text you write', 'wp-easycart' ); ?></b><small><?php esc_html_e( 'A few lines, the same on every product.', 'wp-easycart' ); ?></small></span></label>
+							<label class="ecpr-own-choice"><input type="radio" name="pr_own_source" value="page" /><span><b><?php esc_html_e( 'A page of your site', 'wp-easycart' ); ?></b><small><?php esc_html_e( 'Pictures, tables, a long guide. Change the page and every product follows.', 'wp-easycart' ); ?></small></span></label>
+						</div>
+					</fieldset>
+					<div class="ecpr-own-field" data-pr-own-src="text">
+						<label class="ecsd2-label" for="pr_own_text"><?php esc_html_e( 'Text', 'wp-easycart' ); ?></label>
+						<textarea class="ecsd2-input" id="pr_own_text" rows="7" maxlength="<?php echo esc_attr( (string) wp_easycart_product_sections::OWN_TEXT_MAX ); ?>" aria-describedby="pr_own_text_help"></textarea>
+						<small class="ecsd2-help" id="pr_own_text_help"><?php esc_html_e( 'A blank line starts a new paragraph. Links, bold, lists and shortcodes such as a contact form work.', 'wp-easycart' ); ?></small>
+					</div>
+					<div class="ecpr-own-field" data-pr-own-src="page" hidden>
+						<label class="ecsd2-label" for="pr_own_page"><?php esc_html_e( 'Page', 'wp-easycart' ); ?></label>
+						<select class="ecsd2-input" id="pr_own_page">
+							<option value="0"><?php esc_html_e( 'Choose a page', 'wp-easycart' ); ?></option>
+							<?php foreach ( (array) $pages as $page ) : ?>
+								<option value="<?php echo esc_attr( (string) $page->ID ); ?>"><?php echo esc_html( '' !== $page->post_title ? $page->post_title : '#' . $page->ID ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<small class="ecsd2-help"><?php esc_html_e( 'Only published pages show. Store pages ( the store, cart and account ) show nothing here.', 'wp-easycart' ); ?></small>
+					</div>
+					<fieldset class="ecpr-own-field">
+						<legend class="ecsd2-label"><?php esc_html_e( 'Show it on', 'wp-easycart' ); ?></legend>
+						<div class="ecpr-own-choices">
+							<label class="ecpr-own-choice"><input type="radio" name="pr_own_where" value="all" checked /><span><b><?php esc_html_e( 'Every product', 'wp-easycart' ); ?></b></span></label>
+							<label class="ecpr-own-choice<?php echo $targeting ? '' : ' is-locked'; ?>"><input type="radio" name="pr_own_where" value="some"<?php echo $targeting ? '' : ' disabled'; ?> /><span><b><?php esc_html_e( 'Products in some categories', 'wp-easycart' ); ?><?php echo $targeting ? '' : ' ' . $this->pro_chip(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pro_chip() escapes. ?></b><small><?php esc_html_e( 'A size guide for clothing, care instructions for wood.', 'wp-easycart' ); ?></small></span></label>
+						</div>
+						<?php if ( ! $targeting ) : ?>
+							<p class="ecpr-own-locked"><?php echo $this->pro_button( $lock, 'product_sections', 'categories' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pro_button() escapes. ?></p>
+						<?php endif; ?>
+						<div class="ecpr-picker ecpr-own-cats" id="pr_own_cats" data-pr-local="1" data-pr-picker="categories" data-pr-multi="1" data-pr-ids="" hidden>
+							<span class="ecsd2-label" id="pr_own_cats_label"><?php esc_html_e( 'Categories', 'wp-easycart' ); ?></span>
+							<p class="ecpr-picked-none"><?php esc_html_e( 'Pick at least one category.', 'wp-easycart' ); ?></p>
+							<div class="ecpr-find"><input type="text" class="ecsd2-input ecpr-find-q" id="pr_own_cats_q" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="pr_own_cats_list" aria-labelledby="pr_own_cats_label" placeholder="<?php esc_attr_e( 'Find a category', 'wp-easycart' ); ?>" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" /><ul class="ecpr-find-list" id="pr_own_cats_list" role="listbox" aria-labelledby="pr_own_cats_label" hidden></ul></div>
+							<small class="ecsd2-help"><?php esc_html_e( 'Products in a category under one of these count too.', 'wp-easycart' ); ?></small>
+						</div>
+					</fieldset>
+					<p class="ecpr-note is-warn ecpr-own-err" id="pr_own_err" role="alert" hidden></p>
+					<div class="ecsu-dialog-foot ecpr-own-foot">
+						<span class="ecpr-own-remove-wrap">
+							<button type="button" class="ecv2-btn ecpr-own-remove" id="pr_own_remove" hidden><?php esc_html_e( 'Remove section', 'wp-easycart' ); ?></button>
+							<span class="ecpr-own-confirm" id="pr_own_confirm" hidden><span id="pr_own_confirm_text" data-words="<?php /* translators: %s: a section's name */ echo esc_attr( __( 'Remove “%s” from every product?', 'wp-easycart' ) ); ?>"></span> <button type="button" class="ecv2-btn ecpr-own-remove" id="pr_own_remove_yes"><?php esc_html_e( 'Remove', 'wp-easycart' ); ?></button> <button type="button" class="ecv2-btn" id="pr_own_remove_no"><?php esc_html_e( 'Keep it', 'wp-easycart' ); ?></button></span>
+						</span>
+						<button type="button" class="ecv2-btn" data-ecsu-dialog-close><?php esc_html_e( 'Cancel', 'wp-easycart' ); ?></button>
+						<button type="button" class="ecv2-btn ecv2-btn-primary" id="pr_own_save"><?php esc_html_e( 'Save section', 'wp-easycart' ); ?></button>
+					</div>
+				</div>
+			</dialog>
+			<?php
+		}
+
+		/**
+		 * The preview beside the controls: the sections as the store's look draws them ( first open ).
+		 *
+		 * @param string $look  accordion | tabs | open.
+		 * @param array  $shown The rows shown.
+		 */
+		private function details_preview( $look, $shown ) {
+			if ( ! $shown ) {
+				echo '<p class="ecpr-pd-empty">' . esc_html__( 'No sections are shown.', 'wp-easycart' ) . '</p>';
+				return;
+			}
+			$sample  = self::sample();
+			$p       = $sample['first'];
+			$lines   = '<span class="ecpr-pd-lines" aria-hidden="true"><i></i><i></i><i class="is-short"></i></span>';
+			$summary = array(
+				'specifications' => __( '6 details', 'wp-easycart' ),
+				'reviews'        => __( '★ 4.5 (2)', 'wp-easycart' ),
+			);
+			echo '<div class="ecpr-pd-product"><b>' . esc_html( $p['title'] ) . '</b></div>';
+			if ( 'tabs' === $look ) {
+				echo '<div class="ecpr-pd-tabrow">';
+				foreach ( $shown as $i => $row ) {
+					echo '<span class="' . ( 0 === $i ? 'is-on' : '' ) . '">' . esc_html( wp_easycart_product_sections::title( $row['key'], $row['key'] ) ) . ( 'reviews' === $row['key'] ? ' <em>2</em>' : '' ) . '</span>';
+				}
+				echo '</div>' . $lines; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup.
+				return;
+			}
+			if ( 'open' === $look ) {
+				echo '<div class="ecpr-pd-jump">';
+				foreach ( $shown as $row ) {
+					echo '<span>' . esc_html( wp_easycart_product_sections::title( $row['key'], $row['key'] ) ) . '</span>';
+				}
+				echo '</div>';
+				foreach ( array_slice( $shown, 0, 3 ) as $row ) {
+					echo '<div class="ecpr-pd-open-sec"><b>' . wp_easycart_product_sections::icon( $row['icon'], 'ecpr-pd-row-icon' ) . esc_html( wp_easycart_product_sections::title( $row['key'], $row['key'] ) ) . '</b>' . $lines . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- icon() is static SVG; $lines is static markup.
+				}
+				return;
+			}
+			$first = wp_easycart_product_sections::first_open();
+			foreach ( $shown as $i => $row ) {
+				$open = 0 === $i && $first;
+				$say  = isset( $summary[ $row['key'] ] ) ? $summary[ $row['key'] ] : '';
+				echo '<div class="ecpr-pd-acc' . ( $open ? ' is-open' : '' ) . '"><span class="ecpr-pd-acc-head">' . wp_easycart_product_sections::icon( $row['icon'], 'ecpr-pd-row-icon' ) . '<b>' . esc_html( wp_easycart_product_sections::title( $row['key'], $row['key'] ) ) . '</b>' . ( '' !== $say ? '<small>' . esc_html( $say ) . '</small>' : '' ) . '<span class="ecpr-pd-chev" aria-hidden="true">' . ( $open ? '⌃' : '⌄' ) . '</span></span>' . ( $open ? $lines : '' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- icon() is static SVG; $lines is static markup.
+			}
+		}
+
 		/** What the product safety choice does, in words. */
 		private function safety_words( $setting, $shows ) {
 			if ( 'show' === $setting ) {
@@ -1531,6 +1981,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 			$side_on  = self::on( 'ec_option_show_store_sidebar' );
 			$position = (string) self::val( 'ec_option_store_sidebar_position' );
 			$slides   = 0 === strpos( $position, 'slide' );
+			$new_look = class_exists( 'wp_easycart_store_filters' ) && 'new' === wp_easycart_store_filters::look();
 			$points   = self::price_points();
 			$savings  = self::on( 'ec_option_show_card_savings' );
 			$filters  = array(
@@ -1542,6 +1993,11 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 				'ec_option_sidebar_include_category_filters'    => __( 'Category groups', 'wp-easycart' ),
 				'ec_option_store_sidebar_filter_clear'          => __( '“Clear filters” link', 'wp-easycart' ),
 			);
+			if ( $new_look ) {
+				/* The filter engine: brands as tick boxes, and In stock ( 6.0.9 ). */
+				$filters['ec_option_store_sidebar_include_manufacturers'] = __( 'Brands', 'wp-easycart' );
+				$filters = array_slice( $filters, 0, 1, true ) + array( 'ec_option_store_sidebar_include_in_stock' => __( 'In stock switch', 'wp-easycart' ) ) + array_slice( $filters, 1, null, true );
+			}
 			$shown    = array();
 			foreach ( $filters as $key => $label ) {
 				if ( self::on( $key ) ) {
@@ -1631,7 +2087,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 								</div>
 							<?php endif; ?>
 						</div>
-						<div class="ecpr-group" data-pr-key="ec_option_show_store_sidebar" data-ecsu-key="ec_option_store_sidebar_position ec_option_store_sidebar_filter_clear ec_option_store_sidebar_include_search ec_option_store_sidebar_include_categories ec_option_store_sidebar_categories ec_option_sidebar_include_categories_first ec_option_sidebar_include_category_filters ec_option_sidebar_category_filter_id ec_option_sidebar_category_filter_method ec_option_sidebar_category_filter_open ec_option_store_sidebar_include_manufacturers ec_option_store_sidebar_manufacturers ec_option_store_sidebar_include_pricepoints ec_option_sidebar_include_option_filters ec_option_store_sidebar_option_filters ec_option_store_sidebar_include_location">
+						<div class="ecpr-group" data-pr-key="ec_option_show_store_sidebar" data-ecsu-key="ec_option_store_sidebar_position ec_option_store_sidebar_filter_clear ec_option_store_sidebar_include_search ec_option_store_sidebar_include_categories ec_option_store_sidebar_categories ec_option_sidebar_include_categories_first ec_option_sidebar_include_category_filters ec_option_sidebar_category_filter_id ec_option_sidebar_category_filter_method ec_option_sidebar_category_filter_open ec_option_store_sidebar_include_manufacturers ec_option_store_sidebar_manufacturers ec_option_store_sidebar_include_pricepoints ec_option_sidebar_include_option_filters ec_option_store_sidebar_option_filters ec_option_store_sidebar_include_location ec_option_store_filters_look ec_option_store_filters_counts ec_option_store_sidebar_include_in_stock">
 							<span class="ecsd2-label"><?php esc_html_e( 'Filter sidebar', 'wp-easycart' ); ?></span>
 							<?php
 							$this->seg(
@@ -1672,6 +2128,14 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 								<?php endif; ?>
 							</div>
 						</div>
+						<div class="ecpr-sub" data-pr-key="ec_option_store_filters_look">
+							<span class="ecsd2-label"><?php esc_html_e( 'Filters look', 'wp-easycart' ); ?></span>
+							<?php $this->seg( 'ec_option_store_filters_look', self::choices( 'ec_option_store_filters_look' ), $new_look ? 'new' : 'classic', __( 'Filters look', 'wp-easycart' ) ); ?>
+							<span class="ecsd2-help"><?php echo esc_html( $new_look ? __( 'Tick boxes, the filters applied shown above the products, and a drawer with Show results on phones.', 'wp-easycart' ) : __( 'The sidebar from before 6.0.9: links that reload the page.', 'wp-easycart' ) ); ?></span>
+						</div>
+						<?php if ( $new_look ) : ?>
+							<?php $this->switch_row( 'ec_option_store_filters_counts', __( 'Show how many products each choice finds', 'wp-easycart' ), __( 'Choices that would find nothing are greyed out either way.', 'wp-easycart' ) ); ?>
+						<?php endif; ?>
 						<?php if ( self::on( 'ec_option_store_sidebar_include_categories' ) && self::on( 'ec_option_sidebar_include_option_filters' ) ) : ?>
 							<?php $this->switch_row( 'ec_option_sidebar_include_categories_first', __( 'Category links above the option filters', 'wp-easycart' ) ); ?>
 						<?php endif; ?>
@@ -1694,7 +2158,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 						<div class="ecpr-pickers">
 							<?php
 							if ( self::on( 'ec_option_store_sidebar_include_categories' ) ) {
-								$this->picker( 'ec_option_store_sidebar_categories', __( 'Categories to link', 'wp-easycart' ), __( 'Search categories to add', 'wp-easycart' ), __( 'None picked yet, so the list is empty.', 'wp-easycart' ) );
+								$this->picker( 'ec_option_store_sidebar_categories', __( 'Categories to link', 'wp-easycart' ), __( 'Search categories to add', 'wp-easycart' ), $new_look ? __( 'None picked, so your top-level categories show.', 'wp-easycart' ) : __( 'None picked yet, so the list is empty.', 'wp-easycart' ) );
 							}
 							if ( self::on( 'ec_option_store_sidebar_include_manufacturers' ) ) {
 								$this->picker( 'ec_option_store_sidebar_manufacturers', __( 'Manufacturers to link', 'wp-easycart' ), __( 'Search manufacturers to add', 'wp-easycart' ), __( 'None picked yet, so the list is empty.', 'wp-easycart' ) );
@@ -2191,7 +2655,7 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 					if ( ! in_array( $key, self::DRAWN, true ) ) {
 						return new WP_Error( 'wp_easycart_setup_key', __( 'That setting can’t be changed here.', 'wp-easycart' ) );
 					}
-					if ( 'ec_option_inquiry_blocklist' === $key ) {
+					if ( 'ec_option_inquiry_blocklist' === $key || 'ec_option_product_sections_shipping_note' === $key ) {
 						$value = isset( $_POST['value'] ) ? sanitize_textarea_field( wp_unslash( $_POST['value'] ) ) : '';
 					} elseif ( 'ec_option_product_image_default' === $key ) {
 						$value = isset( $_POST['value'] ) ? esc_url_raw( wp_unslash( $_POST['value'] ) ) : '';
@@ -2257,6 +2721,23 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 					/* translators: %s: Off, Standard or Strict */
 					$message = sprintf( __( 'Inquiry protection: %s.', 'wp-easycart' ), $names[ $value ] );
 					return self::save_many( array_map( 'strval', self::INQUIRY[ $value ] ) );
+				case 'sections':
+					// 6.0.9: the product sections in order ( a JSON list of key, on, label, icon; wp_easycart_product_sections::clean_list() keeps what is allowed ).
+					$rows = isset( $_POST['sections'] ) ? json_decode( wp_unslash( $_POST['sections'] ), true ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, cleaned field by field in clean_list().
+					if ( ! is_array( $rows ) || ! class_exists( 'wp_easycart_product_sections' ) ) {
+						return new WP_Error( 'wp_easycart_setup_value', __( 'That isn’t one of the choices.', 'wp-easycart' ) );
+					}
+					wp_easycart_product_sections::forget();
+					return self::save_field( self::PAGE, 'ec_option_product_sections', wp_easycart_product_sections::clean_list( $rows ) );
+				case 'own_save':
+					// 6.0.9 ( P2 ): a section of the store's own, new or changed ( a JSON object; cleaned in save_own() ).
+					$raw = isset( $_POST['own'] ) ? json_decode( wp_unslash( $_POST['own'] ), true ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, cleaned field by field in wp_easycart_product_sections::clean_own().
+					if ( ! is_array( $raw ) || ! class_exists( 'wp_easycart_product_sections' ) ) {
+						return new WP_Error( 'wp_easycart_setup_value', __( 'That isn’t one of the choices.', 'wp-easycart' ) );
+					}
+					return self::save_own( $raw, $message, $extra );
+				case 'own_remove':
+					return class_exists( 'wp_easycart_product_sections' ) ? self::remove_own( $value, $message ) : new WP_Error( 'wp_easycart_setup_value', __( 'That isn’t one of the choices.', 'wp-easycart' ) );
 				case 'retired_share':
 					$message = __( 'Links to closed services are off.', 'wp-easycart' );
 					return self::save_many( array_fill_keys( array_keys( self::RETIRED_SHARE ), '0' ) );
@@ -2274,6 +2755,132 @@ if ( ! class_exists( 'wp_easycart_admin_setup_products' ) && class_exists( 'wp_e
 			}
 			// phpcs:enable WordPress.Security.NonceVerification.Missing
 			return new WP_Error( 'wp_easycart_setup_do', __( 'Nothing to do.', 'wp-easycart' ) );
+		}
+
+		/**
+		 * Saves a section of the store's own ( 6.0.9, P2 ): a new one only while wp_easycart_product_sections::can_add(), some
+		 * categories only with WP EasyCart PRO's targeting ( a section that already had them keeps them ). A new section joins the
+		 * list before Customer reviews. Both options are noted for Recent changes ( Undo puts them back together ).
+		 *
+		 * @param array  $raw     id ( '' = new ), title, source, text, page, categories.
+		 * @param string $message What the answer says ( changed in place ).
+		 * @param array  $extra   More for the answer ( changed in place ).
+		 * @return string|WP_Error
+		 */
+		private static function save_own( $raw, &$message, &$extra ) {
+			wp_easycart_product_sections::forget();
+			$id  = isset( $raw['id'] ) ? sanitize_key( (string) $raw['id'] ) : '';
+			$old = '' !== $id ? wp_easycart_product_sections::own_section( $id ) : null;
+			if ( '' !== $id && ! $old ) {
+				return new WP_Error( 'wp_easycart_setup_value', __( 'That section is gone. Reload the page.', 'wp-easycart' ) );
+			}
+			if ( ! $old && ! wp_easycart_product_sections::can_add() ) {
+				$feature = __( 'More sections of your own', 'wp-easycart' );
+				return new WP_Error( 'wp_easycart_setup_locked', class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::requires_text( $feature ) : __( 'Your plan has one section of your own.', 'wp-easycart' ) );
+			}
+			$raw['id'] = $old ? $old['id'] : wp_easycart_product_sections::next_own_id();
+			$clean     = wp_easycart_product_sections::clean_own( array( $raw ) );
+			$row       = isset( $clean[0] ) ? $clean[0] : null;
+			if ( ! $row || '' === $row['title'] ) {
+				return new WP_Error( 'wp_easycart_setup_title', __( 'Give the section a name.', 'wp-easycart' ) );
+			}
+			if ( 'page' === $row['source'] ) {
+				$post = $row['page'] ? get_post( $row['page'] ) : null;
+				if ( ! $post || 'publish' !== $post->post_status ) {
+					return new WP_Error( 'wp_easycart_setup_page', __( 'Pick a published page.', 'wp-easycart' ) );
+				}
+			} elseif ( '' === trim( wp_strip_all_tags( $row['text'] ) ) && false === stripos( $row['text'], '<img' ) ) {
+				return new WP_Error( 'wp_easycart_setup_text', __( 'Write what the section says, or pick a page.', 'wp-easycart' ) );
+			}
+			if ( $row['categories'] && function_exists( 'wp_easycart_settings_products_picker_lookup' ) ) {
+				$row['categories'] = array_map( 'intval', wp_list_pluck( (array) wp_easycart_settings_products_picker_lookup( 'categories', $row['categories'] ), 'value' ) );
+				if ( ! $row['categories'] ) {
+					return new WP_Error( 'wp_easycart_setup_categories', __( 'Pick at least one category.', 'wp-easycart' ) );
+				}
+			}
+			if ( $row['categories'] && ! wp_easycart_product_sections::targeting() ) {
+				$before = $old ? $old['categories'] : array();
+				$now    = $row['categories'];
+				sort( $before );
+				sort( $now );
+				if ( $before !== $now ) {
+					$feature = __( 'A section for some categories', 'wp-easycart' );
+					return new WP_Error( 'wp_easycart_setup_locked', class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::requires_text( $feature ) : __( 'A section for some categories needs Pro.', 'wp-easycart' ) );
+				}
+			}
+			$all  = array();
+			$done = false;
+			foreach ( wp_easycart_product_sections::own() as $one ) {
+				if ( $one['id'] === $row['id'] ) {
+					$all[] = $row;
+					$done  = true;
+				} else {
+					$all[] = $one;
+				}
+			}
+			if ( ! $done ) {
+				$all[] = $row;
+			}
+			if ( false === get_option( wp_easycart_product_sections::OWN_OPTION, false ) ) {
+				add_option( wp_easycart_product_sections::OWN_OPTION, '', '', false );
+			}
+			$saved = self::save_field( self::PAGE, wp_easycart_product_sections::OWN_OPTION, $all );
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
+			wp_easycart_product_sections::forget();
+			if ( ! $old ) {
+				$list = self::save_field( self::PAGE, 'ec_option_product_sections', self::stored_list() );
+				if ( is_wp_error( $list ) ) {
+					return $list;
+				}
+			}
+			wp_easycart_product_sections::forget();
+			/* translators: %s: a section's name */
+			$message       = sprintf( $old ? __( '“%s” saved.', 'wp-easycart' ) : __( '“%s” added.', 'wp-easycart' ), $row['title'] );
+			$extra['own']  = $row['id'];
+			$extra['focus'] = 'pr_pd_' . sanitize_html_class( $row['id'] ) . '_edit';
+			return '';
+		}
+
+		/**
+		 * Removes a section of the store's own, and its row from the list.
+		 *
+		 * @param string $id      own-<n>.
+		 * @param string $message What the answer says ( changed in place ).
+		 * @return string|WP_Error
+		 */
+		private static function remove_own( $id, &$message ) {
+			wp_easycart_product_sections::forget();
+			$old = wp_easycart_product_sections::own_section( sanitize_key( (string) $id ) );
+			if ( ! $old ) {
+				return new WP_Error( 'wp_easycart_setup_value', __( 'That section is gone. Reload the page.', 'wp-easycart' ) );
+			}
+			$all = array();
+			foreach ( wp_easycart_product_sections::own() as $one ) {
+				if ( $one['id'] !== $old['id'] ) {
+					$all[] = $one;
+				}
+			}
+			$saved = self::save_field( self::PAGE, wp_easycart_product_sections::OWN_OPTION, $all );
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
+			wp_easycart_product_sections::forget();
+			$list = self::save_field( self::PAGE, 'ec_option_product_sections', self::stored_list() );
+			if ( is_wp_error( $list ) ) {
+				return $list;
+			}
+			wp_easycart_product_sections::forget();
+			/* translators: %s: a section's name */
+			$message = sprintf( __( '“%s” removed.', 'wp-easycart' ), $old['title'] );
+			return '';
+		}
+
+		/** The sections' list as stored, cleaned ( never what a filter adds ): the defaults while it was never saved. */
+		private static function stored_list() {
+			$saved = get_option( 'ec_option_product_sections', '' );
+			return wp_easycart_product_sections::clean_list( ( '' === $saved || false === $saved || null === $saved ) ? wp_easycart_product_sections::defaults() : $saved );
 		}
 
 		/** AJAX ecv2_setup_products. */

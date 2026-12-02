@@ -224,7 +224,7 @@ body.ecosv2-open { overflow:hidden; }
 	.ecosv2-head-split { flex-wrap:wrap; gap:2px 10px; }
 }
 /* ==========================================================================
-   6.0.7: the option builder window ( plan and D1–D9: https://claude.ai/artifact/PKnM67TKbwkAus7YGRfqcQ ). A centred wide window in the
+   6.0.7: the option builder window ( plan and D1–D9 ). A centred wide window in the
    New category window's look ( D1 ): the form, and beside it the product page preview and what the change does. Full screen on a phone.
    ========================================================================== */
 #ecosv2_box.ecosv2-overlay { justify-content:center; align-items:flex-start; padding:32px 24px; box-sizing:border-box; overflow-y:auto; background:rgba(17,24,39,.5); }

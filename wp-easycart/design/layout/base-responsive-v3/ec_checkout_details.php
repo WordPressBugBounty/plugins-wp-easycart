@@ -6,7 +6,7 @@
 
 <?php
 /* 6.0.6 ( Matt: on a phone the only Continue sat at the bottom, under the cart, the coupon and gift card boxes and the totals; research
-   and D1–D8 as recommended: https://claude.ai/artifact/KAHYLqtRzk9ZdWDZC11Ysy ): the form and its summary in one step box
+   and D1–D8 as recommended ): the form and its summary in one step box
    ( .ec_checkout_step ). Where the page shows one column ( data-wpec-one-column: the cart's columns per screen size ) the summary comes
    first as a closed bar ( ec_checkout_summary.php ) and Continue ends the form at every width ( D1 ). */
 $wpec_step_one_column = ( class_exists( 'wp_easycart_cart_fit' ) && method_exists( 'wp_easycart_cart_fit', 'one_column_sizes' ) ) ? wp_easycart_cart_fit::one_column_sizes() : 'tablet_wide tablet smartphone';

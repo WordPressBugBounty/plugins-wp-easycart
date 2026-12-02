@@ -1,7 +1,6 @@
 <?php
 /**
- * WP EasyCart Admin — Settings › Documents as a setup page ( 6.0.7, D14 of the remaining settings plan, as recommended:
- * https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ).
+ * WP EasyCart Admin — Settings › Documents as a setup page ( 6.0.7, D14 of the remaining settings plan, as recommended ).
  *
  * A tile per document ( the receipt, the shipped email, the packing slip; the invoice PDF and email, gift receipts and credit notes on
  * Pro ), each with when it goes out, its profiles and Preview ( drawn for the latest order, the Email page's dialog ); then a card each

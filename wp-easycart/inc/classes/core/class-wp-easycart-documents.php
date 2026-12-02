@@ -287,6 +287,8 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 					'discounts'      => array( 'group' => 'prices', 'label' => __( 'Discounts', 'wp-easycart' ), 'default' => 1, 'parent' => 'prices', 'legacy' => $ps . 'discounttotal', 'sync' => true ),
 					'shipping_total' => array( 'group' => 'prices', 'label' => __( 'Shipping total', 'wp-easycart' ), 'default' => 1, 'parent' => 'prices', 'legacy' => $ps . 'shippingtotal', 'sync' => true ),
 					'tax'            => array( 'group' => 'prices', 'label' => __( 'Tax or VAT', 'wp-easycart' ), 'default' => 1, 'parent' => 'prices', 'legacy' => $ps . 'taxtotal', 'sync' => true ),
+					/* 6.0.9: the order's Flex-Fees ( a card surcharge, a handling fee ), so the totals add up to the grand total. */
+					'fees'           => array( 'group' => 'prices', 'label' => __( 'Fees', 'wp-easycart' ), 'desc' => __( 'Flex-Fees on the order, such as a card surcharge.', 'wp-easycart' ), 'default' => 1, 'parent' => 'prices' ),
 					'tip'            => array( 'group' => 'prices', 'label' => __( 'Tip', 'wp-easycart' ), 'default' => 1, 'parent' => 'prices', 'legacy' => $ps . 'tiptotal', 'sync' => true ),
 					'grand_total'    => array( 'group' => 'prices', 'label' => __( 'Grand total', 'wp-easycart' ), 'default' => 1, 'parent' => 'prices', 'legacy' => $ps . 'grandtotal', 'sync' => true ),
 					'order_notes'    => array( 'group' => 'text', 'label' => __( 'Customer’s order notes', 'wp-easycart' ), 'default' => 1, 'legacy' => $ps . 'order_notes', 'sync' => true ),
@@ -469,7 +471,7 @@ if ( ! class_exists( 'wp_easycart_documents' ) ) :
 				$builtins['prices']   = array(
 					'name'   => __( 'With prices', 'wp-easycart' ),
 					'desc'   => __( 'Prices and every total.', 'wp-easycart' ),
-					'fields' => array( 'prices' => 1, 'subtotal' => 1, 'discounts' => 1, 'shipping_total' => 1, 'tax' => 1, 'tip' => 1, 'grand_total' => 1 ),
+					'fields' => array( 'prices' => 1, 'subtotal' => 1, 'discounts' => 1, 'shipping_total' => 1, 'tax' => 1, 'fees' => 1, 'tip' => 1, 'grand_total' => 1 ),
 				);
 				$builtins['gift']     = array(
 					'name'   => __( 'Gift', 'wp-easycart' ),

@@ -1,7 +1,6 @@
 <?php
 /**
- * WP EasyCart Admin — Settings › Search & AI as a setup page ( 6.0.7, D12 of the remaining settings plan, as recommended:
- * https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ).
+ * WP EasyCart Admin — Settings › Search & AI as a setup page ( 6.0.7, D12 of the remaining settings plan, as recommended ).
  *
  * Lightly: the declared page keeps every section and setting ( wp_easycart_admin_search_ai draws its parts, WP EasyCart PRO the Google
  * product feed ); this page draws each as a card saying what is shared now, with a Change button that opens its box under the page

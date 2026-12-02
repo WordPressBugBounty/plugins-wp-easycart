@@ -1,6 +1,6 @@
 <?php
 /**
- * Bookings ( 6.0.8, the bookings plan: https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj ).
+ * Bookings ( 6.0.8, the bookings plan ).
  *
  * A booking is a time, some places and maybe a resource, and it always belongs to an order line ( D5 ). WP EasyCart keeps the booking
  * tables and shows bookings already made: their settings read back, their words on cart lines, orders, emails and My Account, the
@@ -108,6 +108,23 @@ if ( ! class_exists( 'wp_easycart_bookings' ) ) :
 
 		/** The models whose products default to the EU exemption ( Art. 16(l): leisure, accommodation, car hire on a set date ). */
 		const EU_EXEMPT_MODELS = array( 'rental', 'stay', 'sessions' );
+
+		/**
+		 * 6.0.9 ( D5 of the booking editor plan ): the parts of a product's settings
+		 * that can follow Settings › Bookings, and their keys ( policy's are inside settings['policy'], the rest at the top ). A product
+		 * whose settings say follow[ part ] reads that part from the store's settings each time, so a change on Settings › Bookings
+		 * reaches it; the no-show and late-cancel fees are always the product's own ( the store sets none ).
+		 */
+		const FOLLOW_PARTS = array(
+			'policy' => array( 'cancel', 'credit', 'move_hours', 'auto_refund' ),
+			'remind' => array( 'remind', 'remind_2' ),
+		);
+
+		/** Which follow part each DEFAULT_PARTS part is ( apply_store_defaults() makes those products follow the store ). */
+		const FOLLOW_OF = array(
+			'reminders' => 'remind',
+			'policy'    => 'policy',
+		);
 
 		/**
 		 * Rows read this request, by booking id.
@@ -496,6 +513,10 @@ if ( ! class_exists( 'wp_easycart_bookings' ) ) :
 					'stop_hours' => 2,      /* no offers this long before the start */
 					'max'        => 0,      /* people waiting for one time at most; 0 = no limit */
 				),
+				'follow'        => array( /* 6.0.9 ( D5 ): a new product's refunds and reminders follow Settings › Bookings ( FOLLOW_PARTS ) */
+					'policy' => true,
+					'remind' => true,
+				),
 			);
 			$base = self::with_store_defaults( $base );
 			switch ( $model ) {
@@ -671,7 +692,12 @@ if ( ! class_exists( 'wp_easycart_bookings' ) ) :
 				foreach ( $keys as $key ) {
 					$new[ $key ] = $defaults[ $key ];
 				}
-				$new = self::clean( $new );
+				foreach ( (array) $parts as $part ) {
+					if ( isset( self::FOLLOW_OF[ $part ] ) ) {
+						$new['follow'][ self::FOLLOW_OF[ $part ] ] = true; /* 6.0.9: from now on it follows the store's */
+					}
+				}
+				$new = self::clean( $new, true );
 				if ( $new === $settings ) {
 					continue;
 				}
@@ -713,7 +739,8 @@ if ( ! class_exists( 'wp_easycart_bookings' ) ) :
 		}
 
 		/**
-		 * A product's booking settings, cleaned and filled with its model's defaults.
+		 * A product's booking settings as stored, cleaned and filled with its model's defaults; the parts it follows ( FOLLOW_PARTS )
+		 * are the store's now.
 		 *
 		 * @param mixed $source A product row / ec_product / array, a JSON string, or an array of settings.
 		 * @return array
@@ -729,18 +756,26 @@ if ( ! class_exists( 'wp_easycart_bookings' ) ) :
 				$decoded = '' !== trim( $raw ) ? json_decode( $raw, true ) : array();
 				$raw     = is_array( $decoded ) ? $decoded : array();
 			}
-			return self::clean( is_array( $raw ) ? $raw : array() );
+			return self::clean( is_array( $raw ) ? $raw : array(), true );
 		}
 
 		/**
 		 * Settings made safe: every key known, every value in range. Unknown keys are dropped.
 		 *
-		 * @param array $raw Settings as posted or stored.
+		 * 6.0.9: follow ( FOLLOW_PARTS ) says which parts follow Settings › Bookings; those parts are the store's values. Settings stored
+		 * before 6.0.9 have no follow: a part they hold is their own, a part they never saved follows. Settings as posted ( $stored false )
+		 * that say a part follows but hold other values than the store's are the product's own: an editor that doesn't know follow
+		 * ( WP EasyCart PRO 6.0.8 ) posts the flag back unchanged with what the merchant typed. One that does ( 6.0.9 ) posts
+		 * follow.known and is taken at its word ( the store's settings may have changed since the page was drawn ).
+		 *
+		 * @param array $raw    Settings as posted or stored.
+		 * @param bool  $stored Whether they were read from the product ( settings() ), not posted.
 		 * @return array
 		 */
-		public static function clean( $raw ) {
+		public static function clean( $raw, $stored = false ) {
 			$model = ( isset( $raw['model'] ) && in_array( $raw['model'], self::MODELS, true ) ) ? $raw['model'] : 'appointment';
 			$out   = self::defaults( $model );
+			$store = $out;
 			$ints  = array(
 				'length'        => array( 5, 1440 * self::MAX_DAYS ),
 				'interval'      => array( 5, 1440 ),
@@ -857,6 +892,7 @@ if ( ! class_exists( 'wp_easycart_bookings' ) ) :
 					$out['series']['late'] = $raw['series']['late'];
 				}
 			}
+			$out = self::apply_follow( $out, $store, $raw, $stored );
 			/**
 			 * A product's booking settings, cleaned.
 			 *
@@ -865,6 +901,74 @@ if ( ! class_exists( 'wp_easycart_bookings' ) ) :
 			 * @param array $raw As stored or posted.
 			 */
 			return apply_filters( 'wp_easycart_booking_settings', $out, $raw );
+		}
+
+		/**
+		 * 6.0.9 ( D5 ): which parts follow the store's settings, and those parts set to the store's values.
+		 *
+		 * @param array $out    Cleaned settings.
+		 * @param array $store  The model's defaults ( the store's settings applied ).
+		 * @param array $raw    As posted or stored.
+		 * @param bool  $stored Read from the product, not posted.
+		 * @return array
+		 */
+		private static function apply_follow( $out, $store, $raw, $stored ) {
+			$follow = array();
+			$known  = isset( $raw['follow'] ) && is_array( $raw['follow'] ) && ! empty( $raw['follow']['known'] ); /* WP EasyCart PRO 6.0.9's editor: it clears the flag itself when a value is changed */
+			foreach ( array_keys( self::FOLLOW_PARTS ) as $part ) {
+				if ( isset( $raw['follow'] ) && is_array( $raw['follow'] ) && array_key_exists( $part, $raw['follow'] ) ) {
+					$on = ! empty( $raw['follow'][ $part ] );
+				} elseif ( 'policy' === $part ) {
+					$on = ! isset( $raw['policy'] ); /* stored before 6.0.9: a policy it saved is its own */
+				} else {
+					$on = ! isset( $raw['remind'] ) && ! isset( $raw['remind_2'] );
+				}
+				if ( $on && ! $stored && ! $known && self::part_values( $out, $part ) !== self::part_values( $store, $part ) ) {
+					$on = false;
+				}
+				if ( $on ) {
+					foreach ( self::FOLLOW_PARTS[ $part ] as $key ) {
+						if ( 'policy' === $part ) {
+							$out['policy'][ $key ] = $store['policy'][ $key ];
+						} else {
+							$out[ $key ] = $store[ $key ];
+						}
+					}
+				}
+				$follow[ $part ] = $on;
+			}
+			$out['follow'] = $follow;
+			return $out;
+		}
+
+		/**
+		 * One follow part's values, to compare with the store's.
+		 *
+		 * @param array  $settings Cleaned settings.
+		 * @param string $part     A FOLLOW_PARTS key.
+		 * @return array
+		 */
+		private static function part_values( $settings, $part ) {
+			$out = array();
+			foreach ( self::FOLLOW_PARTS[ $part ] as $key ) {
+				if ( 'policy' === $part ) {
+					$out[ $key ] = isset( $settings['policy'][ $key ] ) ? $settings['policy'][ $key ] : null;
+				} else {
+					$out[ $key ] = isset( $settings[ $key ] ) ? $settings[ $key ] : null;
+				}
+			}
+			return $out;
+		}
+
+		/**
+		 * 6.0.9: whether a part of a product's settings follows Settings › Bookings.
+		 *
+		 * @param array  $settings settings()'s answer.
+		 * @param string $part     A FOLLOW_PARTS key ( policy | remind ).
+		 * @return bool
+		 */
+		public static function follows( $settings, $part ) {
+			return is_array( $settings ) && ! empty( $settings['follow'][ $part ] );
 		}
 
 		/**

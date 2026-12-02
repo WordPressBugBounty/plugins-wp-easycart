@@ -1898,7 +1898,13 @@ if ( ! class_exists( 'wp_easycart_admin_table_v2' ) ) :
 			if ( isset( $action['href'] ) ) {
 				echo esc_url( str_replace( '{id}', $result->{ $this->key }, $action['href'] ) );
 			} else if ( isset( $action['action'] ) ) {
-				echo esc_url( $this->get_url( $this->key, $result->{ $this->key }, false, 'ec_admin_form_action', $action['action'] ) );
+				$action_url = $this->get_url( $this->key, $result->{ $this->key }, false, 'ec_admin_form_action', $action['action'] );
+				/* 6.0.9: the link carries wp-easycart-action-<action> unless the row action names the nonce its handler checks
+				   ( 'nonce' ): Login as Customer's handler checks wp-easycart-action-login-as-user, so the list's item did nothing. */
+				if ( ! empty( $action['nonce'] ) ) {
+					$action_url = add_query_arg( 'wp_easycart_nonce', wp_create_nonce( $action['nonce'] ), $action_url );
+				}
+				echo esc_url( $action_url );
 			} else {
 				echo '#';
 			}
@@ -2245,7 +2251,7 @@ if ( ! class_exists( 'wp_easycart_admin_table_v2' ) ) :
 			switch ( $field['type'] ) {
 				case 'select':
 					/* 6.0.8: a field another plugin adds ( 'extra' ) is sent by the list's script by its name ( data-ecv2-be-extra ). */
-					echo '<select id="ecv2-be-' . esc_attr( $field['name'] ) . '" class="ecv2-select"' . ( ! empty( $field['extra'] ) ? ' data-ecv2-be-extra="' . esc_attr( $field['name'] ) . '"' : '' ) . '>';
+					echo '<select id="ecv2-be-' . esc_attr( $field['name'] ) . '" class="ecv2-select" aria-label="' . esc_attr( isset( $field['label'] ) ? $field['label'] : $field['name'] ) . '"' . ( ! empty( $field['extra'] ) ? ' data-ecv2-be-extra="' . esc_attr( $field['name'] ) . '"' : '' ) . '>';
 					echo '<option value="">- ' . esc_html__( 'No Change', 'wp-easycart' ) . ' -</option>';
 					foreach ( $field['options'] as $option ) {
 						echo '<option value="' . esc_attr( $option['value'] ) . '">' . esc_html( $option['label'] ) . '</option>';

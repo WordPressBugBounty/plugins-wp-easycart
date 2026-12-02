@@ -1,0 +1,96 @@
+/* WP EasyCart Admin: a Pro trial's first-year offer ( 6.0.9, wp_easycart_trial_offer ): the bar, the Registration card, the sidebar line. */
+.ecto-bar {
+	--ecto-accent: var( --ec-brand, #4e7230 );
+	position: relative;
+	display: grid;
+	grid-template-columns: auto minmax( 0, 1fr ) auto;
+	gap: 12px 16px;
+	align-items: start;
+	margin: 0 0 16px;
+	padding: 14px 16px;
+	background: #fff;
+	color: #1d2327;
+	border: 1px solid #c3c4c7;
+	border-left: 4px solid var( --ecto-accent );
+	border-radius: 6px;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.ecto-bar[hidden] { display: none; }
+.ecto-pct {
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1;
+	color: #fff;
+	background: var( --ecto-accent );
+	border-radius: 6px;
+	padding: 8px 10px;
+	text-align: center;
+}
+.ecto-pct small { display: block; font-size: 10px; letter-spacing: 0.08em; margin-top: 3px; }
+.ecto-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ecto-head { font-size: 14.5px; font-weight: 600; margin: 0; }
+.ecto-meta { color: #50575e; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 0; }
+.ecto-when, .ecto-codeline { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ecto-left { font-weight: 600; color: #1d2327; font-variant-numeric: tabular-nums; }
+.ecto-code {
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+	font-size: 12.5px;
+	color: #1d2327;
+	border: 1px dashed #8c8f94;
+	border-radius: 4px;
+	padding: 1px 6px;
+	user-select: all;
+}
+.ecto-copy {
+	font: inherit;
+	font-size: 12px;
+	color: #2271b1;
+	background: none;
+	border: 0;
+	padding: 2px 4px;
+	cursor: pointer;
+	text-decoration: underline;
+	min-height: 24px;
+}
+.ecto-copy:focus-visible, .ecto-close:focus-visible { outline: 2px solid #2271b1; outline-offset: 1px; border-radius: 3px; }
+.ecto-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.ecto-help { color: #2271b1; }
+.ecto-close {
+	font-size: 20px;
+	line-height: 1;
+	color: #787c82;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	width: 28px;
+	height: 28px;
+	border-radius: 4px;
+}
+.ecto-close:hover { color: #1d2327; background: #f0f0f1; }
+.ecto-card {
+	--ecto-accent: var( --ec-brand, #4e7230 );
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0 0 20px;
+	padding: 18px 20px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-top: 4px solid var( --ecto-accent );
+	border-radius: 8px;
+}
+.ecto-card .ecto-head { font-size: 17px; }
+.ecto-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var( --ecto-accent ); }
+.ecto-renews { margin: 0; color: #50575e; }
+.ecto-ended { margin: 0; color: #50575e; }
+.ecto-strip { display: block; color: var( --ec-on-brand, #fff ); font-weight: 600; margin-top: 2px; }
+.ecto-strip[hidden] { display: none; }
+@media ( max-width: 600px ) {
+	.ecto-bar { grid-template-columns: minmax( 0, 1fr ); padding-right: 44px; }
+	.ecto-pct { justify-self: start; }
+	.ecto-close { position: absolute; top: 8px; right: 8px; }
+}
+@media ( prefers-reduced-motion: no-preference ) {
+	.ecto-copy { transition: color 0.15s; }
+}

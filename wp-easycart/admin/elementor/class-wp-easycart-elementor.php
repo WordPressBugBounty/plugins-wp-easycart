@@ -181,11 +181,12 @@ class WP_EasyCart_Elementor {
 	 * --wpec-chosen-*; 6.0.6-checkout-sample: the Checkout widget's Edit cart link, summary bar and payment choices controls
 	 * reach the classic checkout's summary and payment step; 6.0.6-payment-choices: its Chosen background / text colour reach the
 	 * classic payment step's chosen card; 6.0.6-account-align: the account widgets' button colours and corner radius also write
-	 * --wpec-acc-chosen-*, Site Settings › WP EasyCart's sizes --wpec-chosen-*, the menu's Icon colour reaches the Modern menu's icons ). Raise it in a
+	 * --wpec-acc-chosen-*, Site Settings › WP EasyCart's sizes --wpec-chosen-*, the menu's Icon colour reaches the Modern menu's icons;
+	 * 6.0.9-share-icons: the legacy Share Buttons widget's Icon Size, Icon Spacing and icon colours also reach an inline SVG icon ). Raise it in a
 	 * release that changes a control's selector or what widgets list in get_script_depends() /
 	 * get_style_depends(): Elementor keeps those per page ( _elementor_page_assets ) and the next admin visit clears its cache.
 	 */
-	const ASSETS_VERSION = '6.0.7-hover-sizes';
+	const ASSETS_VERSION = '6.0.9-shop-facets';
 
 	/**
 	 * Elementor keeps each page's widget scripts and styles in post meta ( _elementor_page_assets ) and its CSS files; the

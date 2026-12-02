@@ -1,6 +1,6 @@
 <?php
 /**
- * WP EasyCart Admin — Store setup ( 6.0.7, guided setup; plan and D1–D25 https://claude.ai/artifact/Rc5zURNPsCVMxten8S6enz ).
+ * WP EasyCart Admin — Store setup ( 6.0.7, guided setup; plan and D1–D25 ).
  *
  * Settings opens on the Store setup overview ( D1 ): each area ( products, shipping, tax, payments, checkout and accounts, emails and
  * documents, the storefront ) in one sentence worked out from its settings each time ( D3 ), "Worth a look" for real problems only

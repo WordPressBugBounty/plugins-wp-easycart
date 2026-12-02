@@ -19,8 +19,6 @@
  *   files:  list of "<folder>/<file>" the answer keeps
  *   title:  the form's title as the shopper saw it; hash: the form's version, for checks later
  *
- * Plan and decisions: https://claude.ai/artifact/88JknAZeS9D6Cc4dYWxZY1
- *
  * @package WP EasyCart
  * @since 6.0.8
  */

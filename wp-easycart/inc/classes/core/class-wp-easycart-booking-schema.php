@@ -1,6 +1,6 @@
 <?php
 /**
- * Event markup for sessions ( 6.0.8, bookings PR 4d; the bookings plan: https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj ).
+ * Event markup for sessions ( 6.0.8, bookings PR 4d; the bookings plan ).
  *
  * A product sold as sessions ( classes, workshops, tours, ticketed events ) is described to search engines as one schema.org Event
  * per upcoming session instead of a Product, so its dates can show in Google's event results: name, start and end in the store's

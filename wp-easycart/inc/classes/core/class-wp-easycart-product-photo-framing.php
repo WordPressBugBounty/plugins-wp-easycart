@@ -1,6 +1,6 @@
 <?php
 /**
- * A product photo fitted to the store's shape ( 6.0.8, the product photos plan's PR 3: https://claude.ai/artifact/Twzkads4hFx7JeNj3PUqGH ).
+ * A product photo fitted to the store's shape ( 6.0.8, the product photos plan's PR 3 ).
  *
  * Five fits, each a new photo in the shape the cards use ( wp_easycart_product_photo_display::target_ratio() ); the original is never
  * changed ( D3 ):

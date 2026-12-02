@@ -784,7 +784,18 @@ if ( ! class_exists( 'wp_easycart_admin_initial_setup' ) ) :
 				$wpdb->query( $wpdb->prepare( 'UPDATE ec_order SET sub_total = %s, grand_total = %s WHERE order_id = %d', $subtotal, $grand_total, $order_id ) );
 			}
 
-			$wpdb->query( "INSERT INTO `ec_shippingrate` ( `is_demo_item`, `zone_id`, `is_price_based`, `is_weight_based`, `is_method_based`, `is_ups_based`, `is_usps_based`, `is_fedex_based`, `is_auspost_based`, `is_dhl_based`, `trigger_rate`, `shipping_rate`, `shipping_label`, `shipping_order`, `shipping_code`, `shipping_override_rate`, `is_quantity_based`, `is_percentage_based`, `is_canadapost_based`, `free_shipping_at`) VALUES (1,0,0,0,1,0,0,0,0,0,0.000,0.000,__( 'In-Store Pickup', 'wp-easycart' ),1,'',NULL,0,0,0,0.000), (1,0,0,0,1,0,0,0,0,0,0.000,7.950,__( 'Ground Delivery (5-7  Days)', 'wp-easycart' ),2,'',NULL,0,0,0,0.000), (1,0,0,0,1,0,0,0,0,0,0.000,15.950,__( 'Next Day Air (1 Day)', 'wp-easycart' ),3,'',NULL,0,0,0,0.000)" );
+			/* 6.0.9: the labels are translated in PHP and passed as values ( __() written inside the SQL was sent to MySQL, which refused the insert ). */
+			$wpdb->query(
+				$wpdb->prepare(
+					'INSERT INTO `ec_shippingrate` ( `is_demo_item`, `zone_id`, `is_price_based`, `is_weight_based`, `is_method_based`, `is_ups_based`, `is_usps_based`, `is_fedex_based`, `is_auspost_based`, `is_dhl_based`, `trigger_rate`, `shipping_rate`, `shipping_label`, `shipping_order`, `shipping_code`, `shipping_override_rate`, `is_quantity_based`, `is_percentage_based`, `is_canadapost_based`, `free_shipping_at` ) VALUES ( 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.000, 0.000, %s, 1, \'\', NULL, 0, 0, 0, 0.000 ), ( 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.000, 7.950, %s, 2, \'\', NULL, 0, 0, 0, 0.000 ), ( 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.000, 15.950, %s, 3, \'\', NULL, 0, 0, 0, 0.000 )',
+					__( 'In-Store Pickup', 'wp-easycart' ),
+					__( 'Ground Delivery (5-7  Days)', 'wp-easycart' ),
+					__( 'Next Day Air (1 Day)', 'wp-easycart' )
+				)
+			);
+			if ( class_exists( 'wp_easycart_shipping_rates' ) && method_exists( 'wp_easycart_shipping_rates', 'changed' ) ) {
+				wp_easycart_shipping_rates::changed();
+			}
 			// $wpdb->query( "UPDATE ec_setting SET shipping_method = 'method'" );
 
 			global $wp_rewrite;	

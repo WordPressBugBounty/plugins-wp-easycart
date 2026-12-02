@@ -1,6 +1,6 @@
 <?php
 /**
- * The option builder window ( 6.0.7; plan, mockup and D1–D9 as recommended: https://claude.ai/artifact/PKnM67TKbwkAus7YGRfqcQ ).
+ * The option builder window ( 6.0.7; plan, mockup and D1–D9 as recommended ).
  *
  * One window ( admin/template/products/options/option-set-slideout-v2.php, admin/js/option-set-slideout-v2.js ) makes, picks and
  * changes option sets wherever they are added: Products › Option sets › New option set, and the product editor's Add and Edit.

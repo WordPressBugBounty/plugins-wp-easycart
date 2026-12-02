@@ -1,7 +1,6 @@
 <?php
 /**
- * WP EasyCart Admin — Settings › Analytics & ads as a setup page ( 6.0.7, D6–D9 of the remaining settings plan, as recommended:
- * https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ).
+ * WP EasyCart Admin — Settings › Analytics & ads as a setup page ( 6.0.7, D6–D9 of the remaining settings plan, as recommended ).
  *
  * Consent first ( D7 ): do shoppers have to agree, with the cookie banner WP EasyCart found and what it answers. Then each tag ( Google
  * Analytics 4, Google Ads, the Meta Pixel; Pro ) in three steps: on every page, also from your server ( Google Ads: count purchases ),

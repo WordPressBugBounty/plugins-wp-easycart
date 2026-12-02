@@ -43,6 +43,10 @@ if ( ! $product->tag_bg_color ) {
 if ( ! $product->tag_text_color ) {
 	$product->tag_text_color = "#FFFFFF";
 }
+/* 6.0.9: the words in the colour chosen, unless filter wp_easycart_product_badge_colors changes it ( never the Text only shape ). */
+if ( class_exists( 'wp_easycart_product_badge' ) && 4 != $product->tag_type ) {
+	$product->tag_text_color = wp_easycart_product_badge::readable_text( $product->tag_bg_color, $product->tag_text_color );
+}
 $ec_db = new ec_db();
 $product_cats = $ec_db->get_category_values( $product->product_id );
 /* 6.0.6: the price the card shows: an offer the shopper is sure to get takes its price off, as on the product page ( offer, price,

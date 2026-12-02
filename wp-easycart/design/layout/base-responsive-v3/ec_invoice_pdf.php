@@ -450,6 +450,10 @@ if ( $ec_in_price ) {
 			array( wp_easycart_documents::text( 'pay_balance_label', __( 'Balance due', 'wp-easycart' ) ), $ed::money( $ec_in_paid['due'] ) )
 		);
 	}
+	/* 6.0.9: tax notes under the totals ( a tax service's invoice messages: reverse charge, intra-community supply … ). */
+	if ( class_exists( 'wp_easycart_tax_providers' ) && method_exists( 'wp_easycart_tax_providers', 'order_notes_email' ) ) {
+		echo wp_easycart_tax_providers::order_notes_email( $ec_in_order, 'invoice' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by the email design from escaped notes.
+	}
 	if ( $document->show( 'invoice_details' ) && '' !== $ec_in_due ) {
 		$ed::section_start( array( 'top' => 4, 'align' => 'end' ) );
 		echo '<span style="font-weight:bold;color:#9a3412;">' . wp_easycart_documents::text( 'due_date_label', __( 'Due:', 'wp-easycart' ) ) . ' ' . esc_html( date_i18n( get_option( 'date_format' ), strtotime( $ec_in_due ) ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_easycart_documents::text() returns escaped HTML.

@@ -88,6 +88,23 @@
 	border-color: var( --ec-brand, #2563eb );
 	background: color-mix( in srgb, var( --ec-brand, #2563eb ) 6%, #fff );
 }
+/* 6.0.9: Try Pro free again ( wp_easycart_trial_again::card_html() ) leads; Keep Pro steps back beside it. */
+.ectw-opt.is-again {
+	position: relative;
+}
+.ectw-again-tag {
+	display: inline-block;
+	margin: 0 0 6px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var( --ec-brand, #2563eb );
+}
+.ectw-win:has( #ectw_again ) .ectw-opt.is-main:not( .is-again ) {
+	border-color: #e2e5e9;
+	background: none;
+}
 .ectw .ectw-opt h2 {
 	font-size: 15px;
 	line-height: 1.4;

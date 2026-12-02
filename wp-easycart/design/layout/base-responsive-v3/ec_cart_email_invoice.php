@@ -359,7 +359,7 @@ if ( 0 != $this->discount_total ) { // phpcs:ignore Universal.Operators.StrictCo
 if ( $has_duty ) {
 	$ec_invoice_totals[] = array( wp_kses_post( $ec_invoice_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_duty' ) ), $ed::ltr( $duty ) );
 }
-if ( is_object( $tax_struct ) && $tax_struct->is_vat_enabled() ) {
+if ( ( is_object( $tax_struct ) && $tax_struct->is_vat_enabled() ) || ( isset( $this->vat_total ) && 0 != (float) $this->vat_total ) ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- a float compare; 6.0.9: VAT from a tax service with the store's own VAT off.
 	$ec_invoice_totals[] = array( wp_kses_post( $ec_invoice_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_vat' ) ) . esc_html( $vat_rate ) . '%', $ed::ltr( $vat ) );
 }
 foreach ( array(
@@ -378,6 +378,10 @@ if ( isset( $this->order_fees ) && is_array( $this->order_fees ) ) {
 	}
 }
 $ed::totals( $ec_invoice_totals, array( wp_kses_post( $ec_invoice_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_grand_total' ) ), $ed::ltr( $total ) ) );
+/* 6.0.9: tax notes under the totals ( a tax service's invoice messages: reverse charge, intra-community supply … ). */
+if ( class_exists( 'wp_easycart_tax_providers' ) && method_exists( 'wp_easycart_tax_providers', 'order_notes_email' ) ) {
+	echo wp_easycart_tax_providers::order_notes_email( $this, 'invoice_email' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by the email design from escaped notes.
+}
 
 /* Second pay button under the totals */
 if ( $ec_invoice_pay_on ) {

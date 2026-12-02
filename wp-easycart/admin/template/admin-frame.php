@@ -184,9 +184,15 @@ document.addEventListener( 'DOMContentLoaded', function() {
 			</button>
 			<?php if ( $ecsh_trial_ended ) { ?>
 			<?php } else if ( $ecsh_status['has_license'] && $ecsh_status['is_trial'] ) { ?>
+			<?php $ecsh_offer_line = class_exists( 'wp_easycart_trial_offer' ) ? wp_easycart_trial_offer::strip_html() : ''; /* 6.0.9: the trial's first-year offer while it runs */ ?>
 			<div class="ecsh-sb-trial">
 				<strong><?php esc_attr_e( 'Pro trial', 'wp-easycart' ); ?> &middot; <?php echo esc_attr( $ecsh_status['days_left'] ); ?> <?php esc_attr_e( 'days left', 'wp-easycart' ); ?></strong>
+				<?php if ( '' !== $ecsh_offer_line ) { ?>
+				<?php echo $ecsh_offer_line; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in strip_html(). ?>
+				<a href="admin.php?page=wp-easycart-registration#wpec_trial_offer"><?php esc_attr_e( 'Choose a plan', 'wp-easycart' ); ?></a>
+				<?php } else { ?>
 				<a href="admin.php?page=wp-easycart-license-status"><?php esc_attr_e( 'Upgrade now', 'wp-easycart' ); ?></a>
+				<?php } ?>
 			</div>
 			<?php } else if ( isset( $ecsh_renewal ) && $ecsh_renewal && 'ok' !== $ecsh_renewal['tone'] ) { ?>
 			<button type="button" class="ecsh-sb-renew is-<?php echo esc_attr( $ecsh_renewal['tone'] ); ?>" onclick="ecsh_renewal_open(); return false;">

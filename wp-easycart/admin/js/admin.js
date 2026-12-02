@@ -1400,14 +1400,35 @@ function wp_easycart_deny_tracking( nonce ){
 	jQuery.ajax({url: wpeasycart_admin_ajax_object.ajax_url, type: 'post', data: data, success: function(data){ } } );
 }
 
-function wp_easycart_admin_close_review( nonce ){
-	jQuery( '.wp-easycart-admin-review-us-box' ).fadeOut( 'slow' );
+function wp_easycart_admin_close_review( nonce, how ){
 	var data = {
 		action: 'ec_admin_ajax_close_review_us',
-		wp_easycart_nonce: nonce
+		wp_easycart_nonce: nonce,
+		how: how || 'dismiss'
 	};
+	if ( 'review' === how ) {
+		/* 6.0.9: the review form opened in a new tab; this tab says thank you and asks nothing more ( after the click, so the
+		   link it came from still opens ). */
+		jQuery( '.wp-easycart-admin-review-us-box' ).attr( 'role', 'status' );
+		window.setTimeout( function() {
+			jQuery( '.wp-easycart-admin-review-us-box' ).each( function() {
+				var box = jQuery( this );
+				box.addClass( 'is-thanked' ).find( '.ecv2-review-text' ).empty().append( jQuery( '<b/>' ).text( box.attr( 'data-thanks' ) || '' ) );
+				box.find( '[data-wpec-review]' ).remove();
+			} );
+		}, 0 );
+	} else {
+		jQuery( '.wp-easycart-admin-review-us-box' ).fadeOut( 'slow' );
+	}
 	jQuery.ajax({url: wpeasycart_admin_ajax_object.ajax_url, type: 'post', data: data, success: function(data){ } } );
 }
+
+/* 6.0.9: the review ask's Write a review and Don't ask again ( wp_easycart_admin_review_ask_actions() ), on the card above the
+   lists and the line of a milestone order, which the order screen draws again without a reload. The link keeps opening
+   WordPress.org's form in its new tab. */
+jQuery( document ).on( 'click', '[data-wpec-review]', function() {
+	wp_easycart_admin_close_review( this.getAttribute( 'data-nonce' ), this.getAttribute( 'data-wpec-review' ) );
+} );
 
 function ec_admin_install_demo_data( ){
 	

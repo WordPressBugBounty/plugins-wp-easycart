@@ -1618,6 +1618,10 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 				$queue .= '<a class="ecodv2-queue-all" href="' . esc_url( admin_url( 'admin.php?page=wp-easycart-orders&subpage=orders&health_filter=awaiting' ) ) . '">' . esc_html__( 'All orders to ship', 'wp-easycart' ) . '</a></aside>';
 			}
 
+			/* 6.0.9: once the store's 5th, 10th, 25th … paid order is done, one quiet line asks for a review
+			   ( wp_easycart_admin_review_order_line_html() in wp_easycart_admin.php: never on another order, never again once answered ). */
+			$review = ( 'done' === $kind && function_exists( 'wp_easycart_admin_review_order_line_html' ) ) ? wp_easycart_admin_review_order_line_html( $order ) : '';
+
 			/* has-tracking: the panel lists the tracking itself, so WP EasyCart PRO's Track ( and 6.0.1's Copy ) in the banner hook
 			   below would repeat it ( the stylesheet leaves them out ). */
 			$eyebrow = in_array( $kind, array( 'ship', 'step' ), true ) ? __( 'Next step', 'wp-easycart' ) : __( 'Where it stands', 'wp-easycart' );
@@ -1630,6 +1634,7 @@ if ( ! class_exists( 'wp_easycart_admin_order_screen' ) ) :
 				. $body
 				. '<p class="ecodv2-ship-status" id="ecodv2_ship_status" role="status" aria-live="polite"></p>'
 				. ( '' !== $links || '' !== $extra ? '<div class="ecodv2-next-links">' . $links . $extra . '</div>' : '' )
+				. $review
 				. '</div>'
 				. $queue
 				. '</section>';

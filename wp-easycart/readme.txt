@@ -4,7 +4,7 @@ Tags: ecommerce, shopping cart, online store, store, sell online
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.3
-Stable tag: 6.0.8
+Stable tag: 6.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,10 +20,11 @@ It suits online shops that ship, restaurants, cafés and bakeries taking pickup 
 
 = Sell and get paid =
 
-* Unlimited products and orders, with options, variations and stock tracking.
-* Stripe, Square and PayPal checkout, including Apple Pay and Google Pay.
+* Unlimited products and orders, with stock tracking and two options a product, such as size and color.
+* Stripe, Square and PayPal checkout, plus bank transfer.
 * Checkout protection, on by default, that stops bots from testing stolen cards at your checkout.
 * Catalog mode to show products without selling them.
+* Bring your store across from WooCommerce, Shopify, Square, Ecwid, BigCommerce, SureCart and more, with ten products to try first.
 
 = Ship, fulfill and tax =
 
@@ -37,12 +38,12 @@ It suits online shops that ship, restaurants, cafés and bakeries taking pickup 
 * Reports with your sales, orders and taxes, and a weekly summary email.
 * See where each order came from, including AI assistants such as ChatGPT, Perplexity, Gemini and Copilot.
 * Product pages that tell Google, Bing and AI assistants your prices, stock, reviews, return policy and shipping.
-* Meta Pixel and Google Analytics, with support for your cookie banner.
 * Customer reviews with review request emails.
 
 = Design it your way =
 
 * Works with any theme, with store, cart and account pages created for you.
+* Product pages with tabs or collapsible sections, and a store filter panel that shows how many products each choice finds.
 * Elementor widgets and templates for product, category, shop, cart, checkout and account pages, plus blocks and shortcodes.
 * Change any wording your store shows, in any language.
 
@@ -54,12 +55,15 @@ It suits online shops that ship, restaurants, cafés and bakeries taking pickup 
 
 = Pro: everything in Free, plus =
 
-* No WP EasyCart fee on your sales, and 30+ more payment gateways.
+* No WP EasyCart fee on your sales, Apple Pay and Google Pay with Stripe or Square, and 30+ more payment gateways.
 * One-page checkout, your own checkout questions, and gift orders.
+* Up to five options a product, with stock, SKU and price for each variation, and modifiers such as engraving text or gift wrap.
 * Subscriptions, digital downloads and gift cards, including Square gift cards that work at your register too.
 * Live shipping rates from UPS, FedEx, USPS, DHL, Canada Post and Australia Post, Royal Mail prices for UK shops, plus store schedules and pickup locations.
+* Bookings for appointments, rentals, stays, classes and events, with deposits, waitlists, class passes and tickets.
 * Automatic sales tax from TaxCloud or TaxJar.
 * Coupons, promotions and abandoned cart emails.
+* Google Analytics, Google Ads and the Meta Pixel, with Google Analytics and Meta events also sent from your server.
 * Order editing and refunds, invoices and credit notes, payment terms, and orders you create for phone customers.
 * Full reports on products, customers, profit, carts and more, a Google product feed, and MailerLite, Kit and ActiveCampaign sync.
 * One-to-one support and updates for as long as your plan is active, billed yearly or monthly. Try Pro free for 14 days from WP EasyCart › Registration; no card needed.
@@ -115,7 +119,7 @@ Yes. Turn on catalog mode to show your products without the Add to Cart button.
 
 = Which payment gateways can I use? =
 
-The free plugin takes payments through Stripe, Square and PayPal, including Apple Pay and Google Pay, and can take manual payments such as bank transfer. Pro adds 30+ more, including Authorize.net, Braintree, NMI, PayTrace, Intuit Payments, Moneris, eWAY and Global Payments.
+The free plugin takes payments through Stripe, Square and PayPal, and can take manual payments such as bank transfer. Pro adds Apple Pay and Google Pay with Stripe or Square, and 30+ more gateways, including Authorize.net, Braintree, NMI, PayTrace, Intuit Payments, Moneris, eWAY and Global Payments.
 
 = Can I sell on Facebook and Instagram? =
 
@@ -158,7 +162,7 @@ Please report security bugs found in the source code of the WP EasyCart plugin t
 
 WP EasyCart connects to these services only when you use the feature that needs them.
 
-* **WP EasyCart Connect** ( connect.wpeasycart.com ) connects your Stripe, Square and PayPal accounts and passes their payment notifications to your store, installs WP EasyCart PRO when you start a trial or add a license, and, only if you choose to share anonymous usage data, receives a weekly summary of how the store is set up ( no customer or order details ); turning sharing off deletes what it kept. [Privacy policy](https://www.wpeasycart.com/privacy-policy/), [terms](https://www.wpeasycart.com/terms-and-conditions/).
+* **WP EasyCart Connect** ( connect.wpeasycart.com ) connects your Stripe, Square and PayPal accounts and passes their payment notifications to your store, installs WP EasyCart PRO when you start a trial or add a license, during a Pro trial receives the site address, the trial key and its email to send back the trial's first-year offer, and, only if you choose to share anonymous usage data, receives a weekly summary of how the store is set up ( no customer or order details ); turning sharing off deletes what it kept. [Privacy policy](https://www.wpeasycart.com/privacy-policy/), [terms](https://www.wpeasycart.com/terms-and-conditions/).
 * **WP EasyCart documentation** ( docs.wpeasycart.com ) supplies the list of help articles the admin search looks through, once a week, while you manage the store. Nothing you type in the search is sent. [Privacy policy](https://www.wpeasycart.com/privacy-policy/).
 * **WP EasyCart demo data** ( support.wpeasycart.com ) supplies sample products and images when you install demo data from the setup wizard, and the pictures of the two example products in the products CSV starter template.
 * **Stripe** processes card and wallet payments when you connect Stripe. It receives the order total and the customer's payment and billing details. [Privacy policy](https://stripe.com/privacy), [terms](https://stripe.com/legal).
@@ -170,10 +174,56 @@ WP EasyCart connects to these services only when you use the feature that needs 
 * **HMRC** ( through WP EasyCart Connect ), the UK's Check a UK VAT number service, receives a UK ( GB ) VAT number a customer enters, and nothing else, when your store collects VAT numbers and needs to know whether a UK business is registered. Connect passes the number to HMRC and returns the answer. [HMRC privacy notice](https://www.gov.uk/government/publications/data-protection-act-dpa-information-hm-revenue-and-customs-hold-about-you), [WP EasyCart privacy policy](https://www.wpeasycart.com/privacy-policy/).
 * **Vatlayer** receives the VAT number a customer enters, when you turn on VAT number checks. **TaxCloud** receives the order's address and items when you turn it on with WP EasyCart PRO.
 * **Amazon S3** serves download files you choose to store there.
+* **YouTube** ( i.ytimg.com ) and **Vimeo** ( vimeo.com ) supply a video's picture, which is copied into your Media Library, when a store manager adds a YouTube or Vimeo link to a product's photos and videos; only the video's link is sent. Shoppers who play the video on a product page load it from YouTube or Vimeo. [YouTube terms](https://www.youtube.com/t/terms), [Google privacy policy](https://policies.google.com/privacy), [Vimeo terms](https://vimeo.com/terms), [Vimeo privacy policy](https://vimeo.com/privacy).
 * **Your site's AI service** ( the provider you set up in WordPress under Settings › Connectors ) receives a product's name, its details such as brand, options and categories, and the text you ask it to improve, only when a store manager clicks Write with AI; WordPress's AI Client sends it, and that provider's own terms and privacy policy apply.
+* **Ecwid** ( by Lightspeed: app.ecwid.com and its image server ) sends your Ecwid store's catalog ( products, categories, reviews, pictures and download files ) only when you import from Ecwid ( Products › Import ), using the connection your Ecwid plugin made or a key you add; WP EasyCart only reads it, and sends Ecwid nothing but that key. [Privacy policy](https://www.lightspeedhq.com/legal/privacy-policy/), [terms](https://www.lightspeedhq.com/legal/lightspeed-service-agreement/).
+* **Shopify** ( your store's myshopify.com address, Shopify's file storage and its image server ) sends your Shopify store's products, collections, customers and orders only when you import from Shopify ( Products › Import ), using an app you make in your Shopify account; WP EasyCart only reads, and sends Shopify nothing but that app's Client ID and secret. [Privacy policy](https://www.shopify.com/legal/privacy), [terms](https://www.shopify.com/legal/api-terms).
+* **BigCommerce** ( api.bigcommerce.com and its image server ) sends your BigCommerce store's products, categories, brands, customers and orders only when you import from BigCommerce ( Products › Import ), using an API account you make there; WP EasyCart only reads, and sends BigCommerce nothing but that account's token. [Privacy policy](https://www.bigcommerce.com/privacy/), [terms](https://www.bigcommerce.com/terms/api-terms/).
 * **An AI app you connect** ( such as Claude, ChatGPT or Gemini ) receives what you ask it for, as the WordPress user who pressed Allow on your site, only after you connect it in Settings › AI assistants. When an app names itself by a web address, your store reads that address, at most once a day, to learn the app's name and where to send you back after you sign in. The app's own terms and privacy policy apply.
 
 == Changelog ==
+= 6.0.9 =
+* New Feature - Bring your store across from Shopify, BigCommerce, Ecwid, SureCart, Easy Digital Downloads, FluentCart, Simple Shopping Cart or Stripe, or from a Shopify, Squarespace, Wix, Etsy or BigCommerce products export ( Products › Import ), with ten products to try first, a report of what came across and old product links that keep working.
+* New Feature - Bring your WooCommerce, Shopify and BigCommerce customers and past orders across with your products, without sending emails or taking stock, and email each customer a link to choose a password.
+* New Feature - Product page sections: show the description, specifications and reviews as tabs, collapsible sections or all open, and add a Shipping & returns section and sections of your own, such as a size guide.
+* New Feature - A modern store filter panel with how many products each choice finds, colour swatches and size pills, price ranges, an In stock switch and the chosen filters shown above the products, updating without a reload and in a drawer on phones.
+* New Feature - Flex-Fees can leave out products and categories, so a cart with only those products pays no fee.
+* New Feature - A product can need an account to buy, so checkout asks shoppers to sign in or create one only when that product is in the cart.
+* New Feature - Offers codes can end at a time you set, and a Pro trial shows its first-year offer with the code and the time left.
+* Improvement - A product's photos and videos are one gallery on every plan, with drag and drop, YouTube and Vimeo links, alt text written with AI, a focus point for each photo and different photos for each choice.
+* Improvement - A product's price is one card with the compare-at price, your cost and margin, a sale in one click and a preview of the price as shoppers see it, and price breaks show as a ladder.
+* Improvement - A product's shipping says what your rates need from it and what a shopper pays to ship it as you type, with your boxes as tiles and help finding a customs HS code.
+* Improvement - Product badges are quicker to set, with a warning and a one-click fix when their words would be hard to read, and new products start with the hover effect and picture frame chosen in Settings › Design.
+* Improvement - A booking product's settings fit on one screen, with opening hours drawn as a week and one timeline of refunds, reminders and deposits, and booking products follow Settings › Bookings until you give one its own.
+* Improvement - The design tools store managers see on store pages are redone: card styles as pictures, every screen size in one table, a button that puts a page back on your store's settings, a design button on each product's photo for its badge and hover effect, a phone and tablet preview in a window on the page, and a window that arranges a page's products by dragging.
+* Improvement - Cloud kitchen printers are set up in each pickup location's details, and the kitchen display shows each printer's state.
+* Improvement - The Elementor Shop widget's filters count what each choice finds and take several choices at once.
+* Improvement - A tax service such as Avalara AvaTax can work out VAT for stores whose prices include it.
+* Improvement - A store whose Pro trial was a while ago can start a fresh 14-day Pro trial.
+* Improvement - The password reset email matches your order receipt, and every email looks right in Outlook on Windows.
+* Improvement - Danish, German, Spanish, French and Italian translations cover everything new in this release.
+* Bug Fix - The Google product feed sends a backordered product's availability date and each product's shipping weight in your store's unit, and an Expected back in stock date written day first is read right.
+* Bug Fix - The store sidebar's top price range finds products again for customers who have a role price.
+* Bug Fix - Fix all in Diagnostics › Product photos goes on past a photo it can't fix.
+* Bug Fix - The Elementor Share Buttons widget shows its icons again.
+* Bug Fix - Updates install again on a licensed site that had another license key saved, such as an ended trial from a copied test site.
+* Bug Fix - Installing the demo data adds its sample shipping rates.
+* Bug Fix - A packing slip with prices lists the order's fees, so its totals add up.
+* Bug Fix - With Match my theme on, the sidebar's filter ticks, the classic cart's remove buttons and Add to cart buttons show again.
+* Bug Fix - Customers whose card comes from another country can update their subscription's card and add a card in My Account again.
+* Bug Fix - Signing in or out of My Account starts a fresh session, with the cart kept.
+* Bug Fix - Login as Customer and Resend Activation work again from the Customers list.
+* Bug Fix - A coupon link with an offer code now discounts subscriptions.
+* Bug Fix - With "Go straight to checkout when adding from a list" on, a store card's Add to Cart adds the quantity chosen, and its Backorder button works.
+* Bug Fix - The subscription checkout tells Google Analytics and Meta when a checkout begins, so stores selling subscriptions see their checkout funnel.
+* Bug Fix - The order screen shows a PayPal order's transaction ID with its link to PayPal.
+* Bug Fix - PayPal checkout keeps each payment with the checkout that started it.
+* Bug Fix - Themes no longer show a "Tagged" line under your products.
+* Bug Fix - On a site with a page cache, the cart and account pages load again once the cached copy is a day old, instead of showing an empty cart.
+* Bug Fix - Every store card style keeps the quantity box and its Add to Cart button together in one row and shows its buttons on phones, the Flipbook hover effect keeps its arrows small and Grow and Shrink scale the photo on cards with a photo shape, and the Border and Shadow picture frames show on store cards.
+* Bug Fix - My Account no longer stays on "Loading…" after a customer clicks Download on an order.
+* Bug Fix - A product QR code that can't be made no longer stops the product editor from opening.
+
 = 6.0.8 =
 * New Feature - Pickup locations can be closed for a while with their Open for pickups switch: they keep their products and schedules, and shoppers can't choose them.
 * New Feature - Each pickup location can have its own prep time, time between pickup times, opening hours and new order email addresses, and the store copy of a pickup order's receipt names the location and pickup time in its subject.
@@ -1943,6 +1993,9 @@ WP EasyCart connects to these services only when you use the feature that needs 
 * Bug Fix - PayPal fixed for orders below 0.50.
 
 == Upgrade Notice ==
+
+= 6.0.9 =
+Your store page's filter sidebar becomes the new filter panel and product page tabs get a fresh look; you can switch either back in Settings › Products. Update WP EasyCart PRO to 6.0.9 at the same time if you use it.
 
 = 6.0.2 =
 A large update with a redesigned order screen, checkout protection and rebuilt reports. Requires WordPress 6.5 or newer. Back up your site first, and update WP EasyCart PRO to 6.0.2 at the same time if you use it.

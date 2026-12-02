@@ -574,6 +574,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Product_Badges_Widget' ) && class_ex
 			if ( $on( 'show_tag' ) && (int) $product->tag_type > 0 && '' !== trim( (string) $product->tag_text ) ) {
 				$bg    = sanitize_hex_color( (string) $product->tag_bg_color );
 				$color = sanitize_hex_color( (string) $product->tag_text_color );
+				if ( $bg && $color && class_exists( 'wp_easycart_product_badge' ) ) {
+					$color = wp_easycart_product_badge::readable_text( $bg, $color ); /* 6.0.9: the colour chosen, unless filter wp_easycart_product_badge_colors changes it */
+				}
 				$style = ( $bg ? '--wpec-badge-tag-bg:' . $bg . ';' : '' ) . ( $color ? '--wpec-badge-tag-color:' . $color . ';' : '' );
 				$tag   = function_exists( 'wp_easycart_language' ) ? wp_easycart_language()->convert_text( $product->tag_text ) : $product->tag_text;
 				$out  .= $this->badge( 'tag', $tag, false, $icon( 'tag' ), $style );

@@ -335,6 +335,62 @@ return array(
 					'keywords' => array( 'gpsr', 'safety', 'warnings', 'responsible person', 'eu', 'manufacturer address', 'compliance' ),
 					'legacy'   => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => '( new in 6.0.6 )' ),
 				),
+				// 6.0.9: product sections ( wp_easycart_product_sections; Settings › Products › Product details draws them ).
+				'ec_option_product_sections_look' => array(
+					'type'     => 'pills',
+					'label'    => __( 'Show the product details as', 'wp-easycart' ),
+					'desc'     => __( 'Collapsible sections under the buy box ( shoppers open the ones they want ), one row of tabs ( sections on phones ), or every section open with links to each.', 'wp-easycart' ),
+					'default'  => 'tabs',
+					'options'  => array(
+						'accordion' => __( 'Collapsible sections', 'wp-easycart' ),
+						'tabs'      => __( 'Tabs', 'wp-easycart' ),
+						'open'      => __( 'Open sections', 'wp-easycart' ),
+					),
+					'keywords' => array( 'tabs', 'accordion', 'sections', 'description', 'specifications', 'reviews', 'product details', 'collapsible' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => '( new in 6.0.9 )' ),
+				),
+				'ec_option_product_sections_first_open' => array(
+					'type'      => 'toggle',
+					'label'     => __( 'Open the first section', 'wp-easycart' ),
+					'desc'      => __( 'The first section ( usually the description ) starts open. Shoppers can open several at once.', 'wp-easycart' ),
+					'default'   => 1,
+					'parent'    => 'ec_option_product_sections_look',
+					'show_when' => 'accordion',
+					'keywords'  => array( 'accordion', 'open', 'description' ),
+					'legacy'    => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => '( new in 6.0.9 )' ),
+				),
+				'ec_option_product_sections' => array(
+					'type'     => 'textarea',
+					'label'    => __( 'Product sections, in order', 'wp-easycart' ),
+					'desc'     => __( 'Which sections show, their names and icons. Change them on Settings › Products › Product details.', 'wp-easycart' ),
+					'default'  => '',
+					'advanced' => true,
+					'sanitize' => function ( $value ) {
+						return class_exists( 'wp_easycart_product_sections' ) ? wp_easycart_product_sections::sanitize_list( $value ) : '';
+					},
+					'keywords' => array( 'tabs', 'sections', 'rename tabs', 'hide tabs', 'shipping and returns', 'order' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => '( new in 6.0.9 )' ),
+				),
+				'ec_option_product_sections_own' => array(
+					'type'     => 'textarea',
+					'label'    => __( 'Your own product sections', 'wp-easycart' ),
+					'desc'     => __( 'Sections you write yourself, such as a size guide or care instructions, with their text or a page. Add and change them on Settings › Products › Product details.', 'wp-easycart' ),
+					'default'  => '',
+					'advanced' => true,
+					'sanitize' => function ( $value ) {
+						return class_exists( 'wp_easycart_product_sections' ) ? wp_easycart_product_sections::sanitize_own( $value ) : '';
+					},
+					'keywords' => array( 'custom tab', 'custom section', 'size guide', 'care instructions', 'faq', 'add a tab', 'own section' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => '( new in 6.0.9 )' ),
+				),
+				'ec_option_product_sections_shipping_note' => array(
+					'type'     => 'textarea',
+					'label'    => __( 'A note under Shipping & returns', 'wp-easycart' ),
+					'desc'     => __( 'Shown on every product page in the Shipping & returns section, under what your shipping and returns settings say.', 'wp-easycart' ),
+					'default'  => '',
+					'keywords' => array( 'shipping', 'returns', 'delivery', 'note', 'policy' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Product Details Display', 'label' => '( new in 6.0.9 )' ),
+				),
 				'ec_option_show_magnification' => array(
 					'type'     => 'toggle',
 					'label'    => __( 'Zoom on image hover', 'wp-easycart' ),
@@ -703,6 +759,41 @@ return array(
 					'parent'   => 'ec_option_show_store_sidebar',
 					'keywords' => array( 'sidebar', 'left', 'right', 'slideout' ),
 					'legacy'   => array( 'page' => 'products', 'section' => 'Store Default Settings', 'label' => 'Store Defaults: Sidebar Position' ),
+				),
+				// 6.0.9: the filter panel ( wp_easycart_store_filters; Settings › Products › Store page draws it ).
+				'ec_option_store_filters_look' => array(
+					'type'     => 'pills',
+					'label'    => __( 'Filters look', 'wp-easycart' ),
+					'desc'     => __( 'New: tick boxes, the filters applied shown above the products, and a drawer on phones. Classic: the sidebar from before 6.0.9.', 'wp-easycart' ),
+					'default'  => 'new',
+					'options'  => array(
+						'new'     => __( 'New', 'wp-easycart' ),
+						'classic' => __( 'Classic', 'wp-easycart' ),
+					),
+					'parent'   => 'ec_option_show_store_sidebar',
+					'keywords' => array( 'filters', 'facets', 'sidebar', 'drawer', 'chips', 'classic' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Store Default Settings', 'label' => '( new in 6.0.9 )' ),
+				),
+				// 6.0.9: the filter engine ( wp_easycart_store_facets, the New look only ).
+				'ec_option_store_filters_counts' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'Show how many products each choice finds', 'wp-easycart' ),
+					'desc'     => __( 'A count beside each filter choice. Choices that would find nothing are greyed out either way.', 'wp-easycart' ),
+					'default'  => 1,
+					'parent'   => 'ec_option_store_filters_look',
+					'show_when' => 'new',
+					'keywords' => array( 'counts', 'numbers', 'facets', 'filters' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Store Default Settings', 'label' => '( new in 6.0.9 )' ),
+				),
+				'ec_option_store_sidebar_include_in_stock' => array(
+					'type'     => 'toggle',
+					'label'    => __( 'In stock filter', 'wp-easycart' ),
+					'desc'     => __( 'A switch that hides products shoppers can’t buy now. It shows only while some products are out of stock.', 'wp-easycart' ),
+					'default'  => 1,
+					'parent'   => 'ec_option_store_filters_look',
+					'show_when' => 'new',
+					'keywords' => array( 'in stock', 'available', 'sold out', 'filter', 'sidebar' ),
+					'legacy'   => array( 'page' => 'products', 'section' => 'Store Default Settings', 'label' => '( new in 6.0.9 )' ),
 				),
 				'ec_option_store_sidebar_filter_clear' => array(
 					'type'     => 'toggle',

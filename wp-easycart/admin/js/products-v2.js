@@ -1682,7 +1682,16 @@
 	});
 
 	window.ecv2_open_bulk_edit = function() {
-		var $checked = $( '.ecv2-row-check:checked' );
+		/* 6.0.9: each product once ( the table, card and spreadsheet views each have a row tick box ). */
+		var seen = {};
+		var $checked = $( '.ecv2-row-check:checked' ).filter( function() {
+			var v = String( $( this ).val() );
+			if ( seen[ v ] ) {
+				return false;
+			}
+			seen[ v ] = true;
+			return true;
+		} );
 		var count = $checked.length;
 		$( '#ecv2-bulk-edit-count' ).text( '(' + count + ' ' + ecv2_lang.products + ')' );
 
@@ -1697,6 +1706,12 @@
 
 		// Remove any previous banner before re-opening.
 		$( '#ecv2-bulk-square-notice' ).remove();
+		/* 6.0.9: the Badge field starts at No Change. */
+		$( '#ecv2-be-badge-mode' ).val( '' );
+		$( '#ecv2-be-badge-value' ).val( '' );
+		if ( 'function' === typeof ecv2_be_badge_paint ) {
+			ecv2_be_badge_paint();
+		}
 
 		var $priceField = $( '#ecv2-be-price-mode' ).closest( '.ecv2-modal-field' );
 		var $stockField = $( '#ecv2-be-stock_quantity-mode' ).closest( '.ecv2-modal-field' );
@@ -1737,6 +1752,28 @@
 		$( '#ecv2-bulk-edit-modal' ).fadeIn( 200 );
 	};
 
+	/* 6.0.9 ( the product design plan's D9 ): the Badge field. Set to opens the words and the store's badges as chips. */
+	function ecv2_be_badge_paint() {
+		var set = 'set' === $( '#ecv2-be-badge-mode' ).val();
+		var words = $.trim( $( '#ecv2-be-badge-value' ).val() || '' );
+		$( '#ecv2-be-badge-value' ).prop( 'disabled', ! set );
+		$( '#ecv2-be-badge-chips' ).prop( 'hidden', ! set );
+		$( '[data-ecv2-be-badge]' ).each( function() {
+			$( this ).attr( 'aria-pressed', set && $( this ).attr( 'data-ecv2-be-badge' ) === words ? 'true' : 'false' );
+		} );
+	}
+	$( document ).on( 'change', '#ecv2-be-badge-mode', function() {
+		ecv2_be_badge_paint();
+		if ( 'set' === $( this ).val() ) {
+			$( '#ecv2-be-badge-value' ).trigger( 'focus' );
+		}
+	} );
+	$( document ).on( 'input', '#ecv2-be-badge-value', ecv2_be_badge_paint );
+	$( document ).on( 'click', '[data-ecv2-be-badge]', function() {
+		$( '#ecv2-be-badge-value' ).val( $( this ).attr( 'data-ecv2-be-badge' ) );
+		ecv2_be_badge_paint();
+	} );
+
 	window.ecv2_close_bulk_edit = function() {
 		$( '#ecv2-bulk-edit-modal' ).fadeOut( 200 );
 	};
@@ -1766,6 +1803,13 @@
 		if ( stock_mode !== '' ) {
 			changes.stock_quantity_mode = stock_mode;
 			changes.stock_quantity_value = $( '#ecv2-be-stock_quantity-value' ).val();
+		}
+		/* 6.0.9: the badge ( Set to needs words ). */
+		var badge_mode = $( '#ecv2-be-badge-mode' ).val();
+		var badge_text = $.trim( $( '#ecv2-be-badge-value' ).val() || '' );
+		if ( 'remove' === badge_mode || ( 'set' === badge_mode && '' !== badge_text ) ) {
+			changes.badge_mode = badge_mode;
+			changes.badge_text = badge_text;
 		}
 		/* 6.0.8: fields another plugin added ( wp_easycart_admin_product_list_bulk_edit_fields, 'extra' ), by their name. */
 		$( '#ecv2-bulk-edit-modal [data-ecv2-be-extra]' ).each( function() {
@@ -2189,8 +2233,8 @@
 		var price_val = parseFloat( $cell.find( '.ecv2-price-menu-input[data-field="price"]' ).val() ) || 0;
 		var list_val = parseFloat( $cell.find( '.ecv2-price-menu-input[data-field="list_price"]' ).val() ) || 0;
 
-		if ( list_val > 0 && list_val > price_val && price_val > 0 ) {
-			var pct = Math.round( ( list_val - price_val ) / list_val * 100 );
+		if ( list_val > 0 && list_val - price_val >= 0.005 && price_val > 0 ) {
+			var pct = Math.min( 99, Math.max( 1, Math.round( 100 - ( price_val / list_val ) * 100 ) ) ); /* 6.0.9: the Price card's rule */
 			$preview.html(
 				'<span class="ecv2-price-menu-preview-list">' + list_val.toFixed( 2 ) + '</span> ' +
 				'<span class="ecv2-price-menu-preview-current">' + price_val.toFixed( 2 ) + '</span> ' +
@@ -3595,7 +3639,8 @@
 
 })( jQuery );
 window.ecv2_open_variant_popup            = window.ecv2_open_variant_popup            || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'variants' } ); };
-window.ecv2_open_image_manager_for_variant = window.ecv2_open_image_manager_for_variant || function(){};
+/* 6.0.9 ( the product media plan's PR 3 ): the Photos window ( product-media-v2.js ), opened on a choice's photos for a variation */
+window.ecv2_open_image_manager_for_variant = window.ecv2_open_image_manager_for_variant || function( product_id, nonce, optionitem_id ){ if ( window.wpecMediaGallery && window.wpecMediaGallery.openDialog ) { window.wpecMediaGallery.openDialog( product_id, { tab: optionitem_id } ); } };
 window.ecv2_open_volume_pricing           = window.ecv2_open_volume_pricing           || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'volume' } ); };
 window.ecv2_open_b2b_pricing              = window.ecv2_open_b2b_pricing              || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'b2b' } ); };
 window.ecv2_open_advanced_pricing         = window.ecv2_open_advanced_pricing         || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'advanced' } ); };
@@ -3603,6 +3648,6 @@ window.ecv2_open_variant_from_badge       = window.ecv2_open_variant_from_badge 
 window.ecv2_open_volume_from_badge        = window.ecv2_open_volume_from_badge        || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'volume' } ); };
 window.ecv2_open_b2b_from_badge           = window.ecv2_open_b2b_from_badge           || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'b2b' } ); };
 window.ecv2_open_advanced_from_badge      = window.ecv2_open_advanced_from_badge      || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'advanced' } ); };
-window.ecv2_open_image_manager            = window.ecv2_open_image_manager            || function(){ if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'images' } ); };
+window.ecv2_open_image_manager            = window.ecv2_open_image_manager            || function( product_id ){ if ( window.wpecMediaGallery && window.wpecMediaGallery.openDialog && window.wpecMediaGallery.openDialog( product_id ) ) { return; } if (typeof ecdv2_upsell === 'function') ecdv2_upsell( { context: 'products', feature: 'images' } ); };
 window.ecv2_close_image_manager           = window.ecv2_close_image_manager           || function(){};
 window.ecv2_load_variants                 = window.ecv2_load_variants                 || function(){};

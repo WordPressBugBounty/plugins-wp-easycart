@@ -551,6 +551,10 @@ if ( $this->refund_total > 0 ) {
 if ( $ec_receipt_after_totals ) {
 	$ed::totals( $ec_receipt_after_totals );
 }
+/* 6.0.9: tax notes under the totals ( a tax service's invoice messages: reverse charge, intra-community supply … ). */
+if ( class_exists( 'wp_easycart_tax_providers' ) && method_exists( 'wp_easycart_tax_providers', 'order_notes_email' ) ) {
+	echo wp_easycart_tax_providers::order_notes_email( $this, 'receipt' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by the email design from escaped notes.
+}
 endif;
 
 /**

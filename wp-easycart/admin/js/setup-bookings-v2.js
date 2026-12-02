@@ -89,7 +89,7 @@
 
 	$( document ).on( 'click', '#ecsu [data-bk-apply]', function() {
 		var $btn = $( this ), part = String( $btn.attr( 'data-bk-apply' ) );
-		ask( $btn, T.confirm || 'Put this on every booking product?', function() { return send( { do: 'apply', part: part } ); } );
+		ask( $btn, ( $btn.closest( '[data-bk-follow]' ).length && T.confirm_follow ) || T.confirm || 'Put this on every booking product?', function() { return send( { do: 'apply', part: part } ); } );
 	} );
 
 	$( document ).on( 'click', '#ecsu [data-bk-exempt]', function() {

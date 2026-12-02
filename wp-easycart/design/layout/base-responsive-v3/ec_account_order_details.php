@@ -338,6 +338,7 @@ $ec_account_nav    = $ec_account_modern && $this->account_signed_in();
 			<div class="ec_cart_input_row ec_account_order_details_total"><strong><?php echo wp_easycart_language( )->get_text( 'account_order_details', 'account_orders_details_refund_total' )?></strong> <?php $this->order->display_refund_total( ); ?></div>
 			<?php } ?>
 			<div class="ec_cart_input_row ec_account_order_details_total ec_account_order_details_grand_total"><strong><?php echo wp_easycart_language( )->get_text( 'account_order_details', 'account_orders_details_grand_total' )?></strong> <?php $this->order->display_grand_total( ); ?></div>
+			<?php if ( class_exists( 'wp_easycart_tax_providers' ) && method_exists( 'wp_easycart_tax_providers', 'order_notes_html' ) ) { echo wp_easycart_tax_providers::order_notes_html( $this->order, 'account', 'margin:12px 0 0;font-size:14px;line-height:1.5;' ); /* 6.0.9: a tax service's invoice messages */ } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by order_notes_html(). ?>
 			<?php do_action( 'wpeasycart_order_details_after_totals', $this->order ); ?>
 		</div>
 

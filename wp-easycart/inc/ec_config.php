@@ -203,6 +203,8 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-stripe-co
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-square-relay.php' ); /* 6.0.4: every call to WP EasyCart Connect's Square relay ( /square-v3/: tokens never in an address ) and its Connect Square links */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-square-apple-pay.php' ); /* 6.0.5: Apple Pay on a live Square store: Square's domain file served or written, checked and the domain registered */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-docs-index.php' ); /* 6.0.5: the help articles the admin search looks through ( bundled, refreshed weekly ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-trial-again.php' ); /* 6.0.9: Connect's answer to whether a store that tried Pro long ago may try it again */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-trial-offer.php' ); /* 6.0.9: a Pro trial's first-year offer, Connect's answer kept and shown */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-paypal-connect.php' ); /* 6.0.2: every call to WP EasyCart Connect's PayPal relay ( /paypal-v3/ ) and its Connect PayPal links, whatever the gateway in use */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/gateway/class-wp-easycart-paypal-ipn.php' ); /* 6.0.6: PayPal Standard's IPN, confirmed with PayPal, marks its order paid */
 
@@ -446,6 +448,7 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-gift.php' ); /* 6.0.2: gift orders on the storefront, in emails and on the order screen ( asked by WP EasyCart PRO ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-consent.php' ); /* 6.0.2: cookie consent ( WP Consent API, Google Consent Mode, Cookiebot, CookieYes, Complianz ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-meta.php' ); /* 6.0.2: Meta content IDs, the browser Pixel and storefront event announcements */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-subscription-events.php' ); /* 6.0.9: the subscription page's Google Analytics 4 and Meta checkout events */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-google-ads.php' ); /* 6.0.7: Google Ads purchases through the Google tag */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-packages.php' ); /* 6.0.2: box library and packing */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-shipments.php' ); /* 6.0.2: an order's packages, labels, tracking and delivery */
@@ -468,6 +471,10 @@ include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-unit-price.p
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-pricing.php' ); /* 6.0.5: what the cart charges, for the product page's price */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-order-currency.php' ); /* 6.0.5: an order keeps the currency it was placed in */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-safety.php' ); /* 6.0.6: EU product safety details ( GPSR ) on product pages */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-sections.php' ); /* 6.0.9: the product page's sections ( collapsible, tabs or open ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-store-filters.php' ); /* 6.0.9: the store page's filter panel ( chips, groups, the phone drawer ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-store-facets.php' ); /* 6.0.9: the filter engine ( counts, AND across option sets, price, In stock ) */
+include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-page-editor.php' ); /* 6.0.9: the design panel store managers see on store pages */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-option-names.php' ); /* 6.0.6: an option's name in the cart, emails and orders */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-size-option.php' ); /* 6.0.5: the size add-on's width and height, read safely ( an empty size is no size ) */
 include( EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-tax-setup.php' ); /* 6.0.5: recommended tax settings by store country */
@@ -707,6 +714,9 @@ require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-site-loo
 /* 6.0.7: Match my theme for the Classic store ( Settings › Design ), on 6.1's theme reader shared unchanged ( inc/storefront ). */
 require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-classic-theme.php';
 wp_easycart_classic_theme::init();
+
+/* 6.0.9: a product's badge ( words, shape, colours that read ) and its picture's hover effect and frame on store cards. */
+require_once EC_PLUGIN_DIRECTORY . '/inc/classes/core/class-wp-easycart-product-badge.php';
 
 /* 6.0.7: what AI assistants can do in the store ( WordPress's Abilities API, 6.9+ ) and the store's own MCP server ( with the MCP
    Adapter plugin ). Nothing loads on an older WordPress. */

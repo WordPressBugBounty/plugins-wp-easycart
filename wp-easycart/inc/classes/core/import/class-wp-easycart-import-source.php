@@ -9,7 +9,11 @@
  * - entities( $detect ): key => array( label, desc, count, available, note, default, requires ( other keys ) ).
  * - fields( $detect ): the merchant's choices, key => array( type select | toggle, label, desc, options, default ).
  * - phases( $settings, $trial ) and run( $phase, $cursor, &$job, $deadline ): run() does what it can before $deadline and
- *   answers array( cursor, done, count, total?, error? ). An error pauses the job with that message.
+ *   answers array( cursor, done, count, total?, error?, wait? ). An error pauses the job with that message; wait ( seconds,
+ *   6.0.9 ) ends the slice and the next one starts once that time is over.
+ * - 6.0.9: connect_form( $detect ), connect( $values ), disconnect() for a source the Import page connects with a key,
+ *   file_form( $detect ), upload( $file ), forget_file() for a source that reads an uploaded file ( the spreadsheet importer ),
+ *   and next_steps( $job ) / next_action( $do ) for what the report offers after a run.
  * - finish( &$job ) once every phase is done.
  *
  * record() writes an item's map row and counts it in the job ( counts: entity => status => n, notes ).
@@ -224,6 +228,97 @@ if ( ! class_exists( 'wp_easycart_import_source' ) ) :
 		 * @param array $job The job.
 		 */
 		public function finish( &$job ) {
+		}
+
+		/**
+		 * What the Import page asks before the source can be read ( 6.0.9, a key ): null when nothing is asked, else title, intro,
+		 * fields ( list of key, type text | secret, label, help, placeholder, value, inputmode ), button, note, help ( label, url ),
+		 * site ( a connection this site already has: title, text, button, other ), error.
+		 *
+		 * @since 6.0.9
+		 * @param array $detect From detect().
+		 * @return array|null
+		 */
+		public function connect_form( $detect ) {
+			return null;
+		}
+
+		/**
+		 * Connect with what connect_form() asked ( 6.0.9 ).
+		 *
+		 * @since 6.0.9
+		 * @param array $values key => value.
+		 * @return array|WP_Error message.
+		 */
+		public function connect( $values ) {
+			return new WP_Error( 'wp_easycart_import_connect', __( 'This source connects another way.', 'wp-easycart' ) );
+		}
+
+		/**
+		 * Forget the connection ( 6.0.9 ).
+		 *
+		 * @since 6.0.9
+		 * @return array|WP_Error message.
+		 */
+		public function disconnect() {
+			return new WP_Error( 'wp_easycart_import_connect', __( 'This source connects another way.', 'wp-easycart' ) );
+		}
+
+		/**
+		 * The file the Import page asks for before the source can be read ( 6.0.9, the spreadsheet importer ): null when the source
+		 * reads no file, else title, intro, accept ( file input's accept ), button, drop, limit ( the upload limit in words ),
+		 * formats ( list of label, how, url ), file ( the file kept now: name, size, label, summary; null = none ), change, error.
+		 *
+		 * @since 6.0.9
+		 * @param array $detect From detect().
+		 * @return array|null
+		 */
+		public function file_form( $detect ) {
+			return null;
+		}
+
+		/**
+		 * Take an uploaded file ( 6.0.9 ): one $_FILES entry, checked and kept until the import is done.
+		 *
+		 * @since 6.0.9
+		 * @param array $file The upload.
+		 * @return array|WP_Error message, other ( another kind of export: a line saying what it is ), url.
+		 */
+		public function upload( $file ) {
+			return new WP_Error( 'wp_easycart_import_file', __( 'This source reads no file.', 'wp-easycart' ) );
+		}
+
+		/**
+		 * Forget the uploaded file ( 6.0.9 ).
+		 *
+		 * @since 6.0.9
+		 * @return array|WP_Error message.
+		 */
+		public function forget_file() {
+			return new WP_Error( 'wp_easycart_import_file', __( 'This source reads no file.', 'wp-easycart' ) );
+		}
+
+		/**
+		 * What is left after a run ( 6.0.9: the report's steps, such as switching the store over ).
+		 *
+		 * @since 6.0.9
+		 * @param array|null $job The run.
+		 * @return array list of array( key, state ok | todo | warn | info, title, text, actions: list of array( label, do, primary,
+		 *               confirm, url ), pages ).
+		 */
+		public function next_steps( $job ) {
+			return array();
+		}
+
+		/**
+		 * Do one of next_steps()' actions ( 6.0.9 ).
+		 *
+		 * @since 6.0.9
+		 * @param string $action The action's do.
+		 * @return array|WP_Error message.
+		 */
+		public function next_action( $action ) {
+			return new WP_Error( 'wp_easycart_import_step', __( 'That step is not available.', 'wp-easycart' ) );
 		}
 
 		/**

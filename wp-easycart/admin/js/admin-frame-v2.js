@@ -661,9 +661,10 @@
 	} );
 } )( jQuery );
 
-/* 6.0.5 ( admin review M11 ): one banner a screen. The shell's notices ( wp_easycart_admin_messages, the review card above the
-   lists ) are counted: the most urgent shows ( none on an edit screen ), the rest wait closed under it, opened from the header's
-   Notices button. A result of what the person just did ( .ecsh-result ) always shows. */
+/* 6.0.5 ( admin review M11 ): one banner a screen. The shell's notices ( wp_easycart_admin_messages ) are counted: the most urgent
+   shows ( none on an edit screen ), the rest wait closed under it, opened from the header's Notices button. A result of what the
+   person just did ( .ecsh-result ) always shows. 6.0.9: the review card above the lists is no longer gathered in: folded under
+   Notices almost nobody saw it. It stays where it is printed, quiet and dismissible ( data-ecsh-keep, never counted ). */
 ( function() {
 	'use strict';
 	function init() {
@@ -679,9 +680,6 @@
 	function urgent( el ) { return el.matches( URGENT ) || !! el.querySelector( '.wpec-pro-notice--danger' ); }
 	var found = [];
 	Array.prototype.forEach.call( box.children, function( el ) { if ( shown( el ) ) { found.push( el ); } } );
-	Array.prototype.forEach.call( document.querySelectorAll( '.ecsh-content .ecv2-review-prompt' ), function( el ) {
-		if ( shown( el ) && found.indexOf( el ) < 0 ) { found.push( el ); }
-	} );
 	var list = found.filter( urgent ).concat( found.filter( function( el ) { return ! urgent( el ); } ) );
 	var keep = '1' === box.getAttribute( 'data-edit' ) ? 0 : 1;
 	if ( list.length <= keep ) { return; }

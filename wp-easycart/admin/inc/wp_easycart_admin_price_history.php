@@ -249,6 +249,33 @@ if ( ! class_exists( 'wp_easycart_admin_price_history' ) ) :
 		}
 
 		/**
+		 * 6.0.9 ( the Pricing plan, D12 ): the same body under the Price card's preview, folded. The preview draws the note as a line
+		 * where shoppers read it; this opens the form for the price before a sale ( open from the start while a sale's note is
+		 * missing ). Same ids and attributes as print_card(), so the script and the AJAX are unchanged.
+		 *
+		 * @since 6.0.9
+		 * @param object $product The product.
+		 */
+		public static function print_inline( $product ) {
+			if ( ! self::available() || ! is_object( $product ) || empty( $product->product_id ) ) {
+				return;
+			}
+			$state   = self::state( (int) $product->product_id );
+			$missing = $state['reduced'] && null === $state['prior'] && ! self::is_aside( (int) $product->product_id, $state );
+			if ( $missing ) {
+				$said = __( 'Missing on this sale', 'wp-easycart' );
+			} elseif ( ! $state['reduced'] ) {
+				$said = __( 'Shown under a reduced price', 'wp-easycart' );
+			} else {
+				$said = ( null === $state['prior'] ) ? __( 'Not shown on this sale', 'wp-easycart' ) : __( 'Shown on this sale', 'wp-easycart' ); /* put aside ( Not now ), or shown */
+			}
+			echo '<details class="ecpp-prior" id="ecdv2_prior_price_card" data-ecdv2-nodirty data-product-id="' . esc_attr( (int) $product->product_id ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'wp-easycart-ecv2-product-editor' ) ) . '" data-saving="' . esc_attr__( 'Saving…', 'wp-easycart' ) . '" data-failed="' . esc_attr__( 'Could not save. Try again.', 'wp-easycart' ) . '"' . ( $missing ? ' open' : '' ) . '>';
+			echo '<summary class="ecpp-prior-head"><span class="ecpp-prior-i" aria-hidden="true">i</span><span class="ecpp-prior-name">' . esc_html__( 'Lowest price in the last 30 days', 'wp-easycart' ) . '</span><span class="ecpp-prior-state' . ( $missing ? ' is-warn' : '' ) . '" id="ecpp_prior_state">' . esc_html( $said ) . '</span></summary>';
+			echo '<div class="ecpp-prior-body" id="ecdv2_prior_price_body" aria-live="polite">' . self::body_html( (int) $product->product_id ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- body_html() escapes every part.
+			echo '</details>';
+		}
+
+		/**
 		 * AJAX ecv2_product_prior_price: product_id, price, start ( Y-m-d, site time ). Answers the card's body.
 		 */
 		public static function ajax_save() {

@@ -71,62 +71,13 @@ $GLOBALS['ec_live_editor_loaded'] = "loaded";
 	</div>
 </div>
 <div class="ec_admin_loader_bg" id="ec_admin_loader_bg"></div>
-<div id="ec_page_editor" class="ec_slideout_editor ec_display_editor_false ec_details_editor">
-	<div id="ec_page_editor_openclose_button" class="ec_slideout_openclose" data-post-id="<?php global $post; echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-options' ) ); ?>">
-		<div class="dashicons dashicons-admin-generic"></div>
-	</div>
-	<div class="ec_admin_preview_button"><a href="<?php the_permalink( ); ?>?model_number=<?php echo esc_attr( $this->product->model_number ); ?>&amp;previewholder=true" target="_blank">Show Device Preview</a></div>
-	<div class="ec_admin_page_size">Colorize EasyCart</div>
-    <div style="float:left; width:100%; margin-bottom:5px;"><span style="float:left; width:50%;"><strong>Main Color:</strong></span><span style="float:left; width:50%;"><strong>Secondary Color:</strong></span></div>
-    <div><span style="float:left; width:50%;"><input name="ec_option_details_main_color" id="ec_option_details_main_color" type="color" value="<?php echo esc_attr( $color1 ); ?>" /></span><span style="float:left; width:50%;"><input name="ec_option_details_second_color" id="ec_option_details_second_color" type="color" value="<?php echo esc_attr( $color2 ); ?>" /></span></div>
-    
-    <div style="float:left; width:100%; margin-top:10px; height:40px; color:#900; font-size:12px; font-family:Arial,sans-serif;">Colors will be applied after saving and refreshing the page.</div>
-	
-	<div class="ec_admin_page_size" style="clear:both;">Product Details Options</div>
-	<div><strong>Desktop Columns</strong></div>
-	<div><select id="ec_option_details_columns_desktop">
-			<option value="0"<?php if( get_option( 'ec_option_details_columns_desktop' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-			<option value="1"<?php if( get_option( 'ec_option_details_columns_desktop' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-			<option value="2"<?php if( get_option( 'ec_option_details_columns_desktop' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-	</select></div>
-	<div><strong>Tablet Landscape Columns</strong></div>
-	<div><select id="ec_option_details_columns_laptop">
-			<option value="0"<?php if( get_option( 'ec_option_details_columns_laptop' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-			<option value="1"<?php if( get_option( 'ec_option_details_columns_laptop' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-			<option value="2"<?php if( get_option( 'ec_option_details_columns_laptop' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-	</select></div>
-	<div><strong>Tablet Portrait Columns</strong></div>
-	<div><select id="ec_option_details_columns_tablet_wide">
-			<option value="0"<?php if( get_option( 'ec_option_details_columns_tablet_wide' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-			<option value="1"<?php if( get_option( 'ec_option_details_columns_tablet_wide' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-			<option value="2"<?php if( get_option( 'ec_option_details_columns_tablet_wide' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-	</select></div>
-	<div><strong>Smartphone Landscape Columns</strong></div>
-	<div><select id="ec_option_details_columns_tablet">
-			<option value="0"<?php if( get_option( 'ec_option_details_columns_tablet' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-			<option value="1"<?php if( get_option( 'ec_option_details_columns_tablet' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-			<option value="2"<?php if( get_option( 'ec_option_details_columns_tablet' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-	</select></div>
-	<div><strong>Smartphone Portrait Columns</strong></div>
-	<div><select id="ec_option_details_columns_smartphone">
-			<option value="0"<?php if( get_option( 'ec_option_details_columns_smartphone' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-			<option value="1"<?php if( get_option( 'ec_option_details_columns_smartphone' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-			<option value="2"<?php if( get_option( 'ec_option_details_columns_smartphone' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-	</select></div>
-	<div><strong>Dark/Light Text</strong></div>
-	<div><select id="ec_option_use_dark_bg">
-			<option value="0"<?php if( get_option( 'ec_option_use_dark_bg' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-			<option value="1"<?php if( get_option( 'ec_option_use_dark_bg' ) == "1" ){?> selected="selected"<?php }?>>White Text</option>
-			<option value="0"<?php if( get_option( 'ec_option_use_dark_bg' ) == "0" ){?> selected="selected"<?php }?>>Dark Text</option>
-	</select></div>
+<?php
+if ( class_exists( 'wp_easycart_page_editor' ) ) {
+	/* 6.0.9: the page design panel ( Page design, at the bottom left ) in place of the old slide-out editor. */
+	wp_easycart_page_editor::print_details( array( 'preview_url' => add_query_arg( array( 'model_number' => $this->product->model_number, 'previewholder' => 'true' ), get_permalink() ) ) );
+}
+?>
 
-	<div><input type="button" value="APPLY AND SAVE" onclick="ec_admin_save_product_details_options( ); return false;" /></div>
-
-	<div class="ec_admin_view_more_button">
-		<a href="<?php echo esc_attr( get_admin_url( ) ); ?>admin.php?page=wp-easycart-settings&subpage=design" target="_blank" title="More Options">View More Display Options</a>
-	</div>
-
-</div>
 <div id="ec_current_media_size"></div>
 <input type="hidden" id="product_details_save_options_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-product-details-options' ) ); ?>" />
 <?php }// Close editor content ?>
@@ -243,7 +194,8 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 					<div class="ec_product_details_star_<?php if( $rating > 3.49 ){ ?>on<?php }else{ ?>off<?php }?>"></div>
 					<div class="ec_product_details_star_<?php if( $rating > 4.49 ){ ?>on<?php }else{ ?>off<?php }?>"></div>
 				</span>
-				<div class="ec_details_reviews"><?php $this->product->display_product_number_reviews(); ?> <?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_reviews_text' ); ?></div>
+				<?php /* 6.0.9: the number of reviews links to the Customer reviews section ( wp_easycart_product_sections::reviews_link() ). */ $wpec_reviews_link = class_exists( 'wp_easycart_product_sections' ) ? wp_easycart_product_sections::reviews_link( $this->product, $wpeasycart_addtocart_shortcode_rand ) : ''; ?>
+				<div class="ec_details_reviews"><?php if ( '' !== $wpec_reviews_link ) { echo $wpec_reviews_link; /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built and escaped in reviews_link(). */ } else { ?><?php $this->product->display_product_number_reviews(); ?> <?php echo wp_easycart_language( )->get_text( 'product_details', 'product_details_reviews_text' ); ?><?php } ?></div>
 			</div>
 			<?php }?>
 			<?php 
@@ -1385,6 +1337,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 				<div class="ec_product_details_star_<?php if( $rating > 2.49 ){ ?>on<?php }else{ ?>off<?php }?>"></div>
 				<div class="ec_product_details_star_<?php if( $rating > 3.49 ){ ?>on<?php }else{ ?>off<?php }?>"></div>
 				<div class="ec_product_details_star_<?php if( $rating > 4.49 ){ ?>on<?php }else{ ?>off<?php }?>"></div>
+				<?php /* 6.0.9: the number of reviews, a link to the Customer reviews section. */ if ( class_exists( 'wp_easycart_product_sections' ) ) { echo wp_easycart_product_sections::reviews_link( $this->product, $wpeasycart_addtocart_shortcode_rand ); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built and escaped in reviews_link(). */ } ?>
 			</div>
 			<?php }?>
 			<?php if( ( isset( $this->atts['show_model_number'] ) && $this->atts['show_model_number'] ) || ( ! isset( $this->atts['show_model_number'] ) && get_option( 'ec_option_show_model_number' ) ) ){ ?>
@@ -2347,10 +2300,10 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 
 	<?php /* START EXTRA CONTENT AREA */ ?>
 	<?php if( ( ( isset( $this->atts['show_description'] ) && $this->atts['show_description'] ) || ( ! isset( $this->atts['show_description'] ) ) ) || ( ( isset( $this->atts['show_specifications'] ) && $this->atts['show_specifications'] ) || ( ! isset( $this->atts['show_specifications'] ) && $this->product->use_specifications ) ) || ( ( isset( $this->atts['show_customer_reviews'] ) && $this->atts['show_customer_reviews'] ) || ( ! isset( $this->atts['show_customer_reviews'] ) && $this->product->use_customer_reviews ) ) ){ ?>
-	<?php /* 6.0.2: an extension may draw this area itself ( see wp_easycart_product_tabs_takeover() ). */ $wpec_tabs_takeover = function_exists( 'wp_easycart_product_tabs_takeover' ) && wp_easycart_product_tabs_takeover( $this->product, $wpeasycart_addtocart_shortcode_rand, $this->atts ); $wpec_tab_panels = array(); ?>
-	<div class="ec_details_extra_area ec_details_extra_area_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?><?php echo $wpec_tabs_takeover ? ' ec_details_extra_area_custom' : ''; ?>">
+	<?php /* 6.0.2: an extension may draw this area itself ( see wp_easycart_product_tabs_takeover() ). 6.0.9: else WP EasyCart's own product sections ( wp_easycart_product_sections ). */ $wpec_tabs_takeover = function_exists( 'wp_easycart_product_tabs_takeover' ) && wp_easycart_product_tabs_takeover( $this->product, $wpeasycart_addtocart_shortcode_rand, $this->atts ); $wpec_sections = ! $wpec_tabs_takeover && class_exists( 'wp_easycart_product_sections' ) && wp_easycart_product_sections::takes( $this->product, $wpeasycart_addtocart_shortcode_rand, $this->atts ); $wpec_tab_buffer = $wpec_tabs_takeover || $wpec_sections; $wpec_tab_panels = array(); ?>
+	<div class="ec_details_extra_area ec_details_extra_area_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?><?php echo $wpec_tabs_takeover ? ' ec_details_extra_area_custom' : ''; ?><?php echo $wpec_sections ? ' ec_details_extra_area_sections' : ''; ?>">
 
-		<?php if ( $wpec_tabs_takeover ) {
+		<?php if ( $wpec_tab_buffer ) {
 			$wpec_tab_panels['addon_tabs'] = wp_easycart_product_tabs_capture_gaps( $this->product->product_id, $wpeasycart_addtocart_shortcode_rand );
 		} else { ?>
 		<ul class="ec_details_tabs" data-product-id="<?php echo esc_attr( $this->product->product_id ); ?>" data-rand-id="<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>">
@@ -2376,7 +2329,7 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 		<?php } ?>
 
 		<?php if( ( isset( $this->atts['show_description'] ) && $this->atts['show_description'] ) || ( ! isset( $this->atts['show_description'] ) ) ){ ?>
-		<?php if ( $wpec_tabs_takeover ) { ob_start(); } ?>
+		<?php if ( $wpec_tab_buffer ) { ob_start(); } ?>
 		<div class="ec_details_description_tab ec_details_description_tab_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"<?php echo wp_easycart_product_tab_panel_attributes( apply_filters( 'wpeasycart_description_content_initally_active', '', $this->product->product_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup: '' or ' style="display:none;"'. ?>>
 
 			<?php
@@ -2410,11 +2363,11 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 			</div>
 
 		</div>
-		<?php if ( $wpec_tabs_takeover ) { $wpec_tab_panels['description'] = wp_easycart_product_tabs_panel( 'description', ob_get_clean(), $this->product ); } ?>
+		<?php if ( $wpec_tab_buffer ) { $wpec_tab_panels['description'] = wp_easycart_product_tabs_panel( 'description', ob_get_clean(), $this->product ); } ?>
 		<?php } ?>
 
 		<?php if( ( isset( $this->atts['show_specifications'] ) && $this->atts['show_specifications'] ) || ( ! isset( $this->atts['show_specifications'] ) && $this->product->use_specifications ) ){ ?>
-		<?php if ( $wpec_tabs_takeover ) { ob_start(); } ?>
+		<?php if ( $wpec_tab_buffer ) { ob_start(); } ?>
 		<div class="ec_details_specifications_tab ec_details_specifications_tab_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"<?php if( isset( $this->atts['show_description'] ) && ! $this->atts['show_description'] ){ echo ' style="display:block;"'; } ?>>
 
 			<?php 
@@ -2448,13 +2401,13 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 			</div>
 
 		</div>
-		<?php if ( $wpec_tabs_takeover ) { $wpec_tab_panels['specifications'] = wp_easycart_product_tabs_panel( 'specifications', ob_get_clean(), $this->product ); } ?>
+		<?php if ( $wpec_tab_buffer ) { $wpec_tab_panels['specifications'] = wp_easycart_product_tabs_panel( 'specifications', ob_get_clean(), $this->product ); } ?>
 		<?php }?>
 
 		<?php
 		/* START CUSTOMER REVIEW AREA */
 		if( ( isset( $this->atts['show_customer_reviews'] ) && $this->atts['show_customer_reviews'] ) || ( ! isset( $this->atts['show_customer_reviews'] ) && $this->product->use_customer_reviews ) ){ ?>
-		<?php if ( $wpec_tabs_takeover ) { ob_start(); } ?>
+		<?php if ( $wpec_tab_buffer ) { ob_start(); } ?>
 		<div class="ec_details_customer_reviews_tab ec_details_customer_reviews_tab_<?php echo esc_attr( $this->product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"<?php if( isset( $this->atts['show_description'] ) && ! $this->atts['show_description'] && isset( $this->atts['show_specifications'] ) && ! $this->atts['show_specifications'] ){ echo ' style="display:block;"'; } ?>>
 			<?php /* Native reviews: rating summary + distribution ( design/layout/…/ec_product_details_reviews_summary.php ) */
 			$ec_rs_file = file_exists( EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_product_details_reviews_summary.php' ) ? EC_PLUGIN_DATA_DIRECTORY . '/design/layout/' . get_option( 'ec_option_base_layout' ) . '/ec_product_details_reviews_summary.php' : EC_PLUGIN_DIRECTORY . '/design/layout/' . get_option( 'ec_option_latest_layout' ) . '/ec_product_details_reviews_summary.php';
@@ -2533,10 +2486,12 @@ var ec_advanced_logic_rules_<?php echo esc_attr( $this->product->product_id ); ?
 			</div>
 			<?php }?>
 		</div>
-		<?php if ( $wpec_tabs_takeover ) { $wpec_tab_panels['reviews'] = wp_easycart_product_tabs_panel( 'reviews', ob_get_clean(), $this->product ); } ?>
+		<?php if ( $wpec_tab_buffer ) { $wpec_tab_panels['reviews'] = wp_easycart_product_tabs_panel( 'reviews', ob_get_clean(), $this->product ); } ?>
 		<?php }?>
 
-		<?php if ( $wpec_tabs_takeover ) {
+		<?php if ( $wpec_sections ) {
+			wp_easycart_product_sections::area( $this->product, $wpeasycart_addtocart_shortcode_rand, $wpec_tab_panels, $this->atts );
+		} elseif ( $wpec_tabs_takeover ) {
 			wp_easycart_product_tabs_area( $this->product, $wpeasycart_addtocart_shortcode_rand, $wpec_tab_panels, $this->atts );
 		} else {
 			do_action( 'wpeasycart_addon_product_details_tab_content', $this->product->product_id, $wpeasycart_addtocart_shortcode_rand );

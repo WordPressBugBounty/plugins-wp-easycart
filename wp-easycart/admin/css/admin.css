@@ -123,9 +123,20 @@ background: linear-gradient(to bottom,  #678c41 2%,#415928 100%); filter: progid
 .ecv2-review-text b{ font-size:13.5px; color:var(--ecv2-g900,#111827); }
 .ecv2-review-text span{ font-size:12.5px; color:var(--ecv2-g600,#4b5563); line-height:1.5; }
 .ecv2-review-prompt .ecv2-btn{ white-space:nowrap; text-decoration:none; }
-.ecv2-review-close{ display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:0; border-radius:7px; background:transparent; color:var(--ecv2-g400,#9ca3af); cursor:pointer; }
+.ecv2-review-close{ display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:0; border-radius:7px; background:transparent; color:var(--ecv2-g500,#6b7280); cursor:pointer; }
 .ecv2-review-close:hover{ background:var(--ecv2-g100,#f3f4f6); color:var(--ecv2-g700,#374151); }
 @media screen and (max-width:600px){ .ecv2-review-prompt .ecv2-btn{ flex:1 1 auto; justify-content:center; } }
+/* 6.0.9: after Write a review the card ( and the line ) only says thank you. */
+.ecv2-review-prompt.is-thanked .ecv2-review-text b, .ecv2-review-line.is-thanked .ecv2-review-text b{ font-weight:600; color:var(--ecv2-g700,#374151); }
+/* 6.0.9: the review line under a milestone order's next step panel ( wp_easycart_admin_review_order_line_html() ), one quiet line. */
+.ecv2-review-line{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; margin:4px 0 0; padding:10px 0 0; border-top:1px solid var(--ecv2-g100,#f3f4f6); font-size:12.5px; line-height:1.5; color:var(--ecv2-g600,#4b5563); }
+.ecv2-review-line .ecv2-review-stars{ gap:0; }
+.ecv2-review-line .ecv2-review-text{ display:block; flex:1 1 300px; min-width:0; }
+.ecv2-review-line .ecv2-review-text b{ font-size:12.5px; font-weight:600; color:var(--ecv2-g800,#1f2937); }
+.ecv2-review-line .ecv2-review-text span{ font-size:12.5px; }
+.ecv2-review-line .ecv2-review-line-go{ font-weight:600; color:var(--ecv2-blue,#2563eb); text-decoration:none; white-space:nowrap; }
+.ecv2-review-line .ecv2-review-line-go:hover, .ecv2-review-line .ecv2-review-line-go:focus-visible{ text-decoration:underline; }
+.ecv2-review-line .ecv2-review-close{ width:28px; height:28px; margin:-4px -6px -4px 0; }
 
 /* Setup Wizard */
 .ec_admin_wizard_container{ float:left; width:100%; }

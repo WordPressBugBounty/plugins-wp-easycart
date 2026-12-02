@@ -1051,6 +1051,236 @@
 				}
             }
         },
+        "product_sections": {
+            "label": "Product Page Sections",
+            "options": {
+                "sections_label": {
+                    "title": "The name screen readers give the tab row and the jump links",
+                    "value": "Produktdetails"
+                },
+                "section_shipping": {
+                    "title": "Shipping & returns: the section's name",
+                    "value": "Versand und Rückgabe"
+                },
+                "specs_count": {
+                    "title": "Specifications' summary: how many details",
+                    "value": "[count] Angaben"
+                },
+                "specs_one": {
+                    "title": "Specifications' summary: one detail",
+                    "value": "1 Angabe"
+                },
+                "reviews_none": {
+                    "title": "Customer reviews' summary with no reviews",
+                    "value": "Noch keine Bewertungen"
+                },
+                "reviews_link": {
+                    "title": "The link beside the stars: how many reviews",
+                    "value": "[count] Bewertungen"
+                },
+                "reviews_link_one": {
+                    "title": "The link beside the stars: one review",
+                    "value": "1 Bewertung"
+                },
+                "reviews_write": {
+                    "title": "The link beside the stars with no reviews yet",
+                    "value": "Bewertung schreiben"
+                },
+                "ships_in": {
+                    "title": "Shipping & returns: handling time in business days",
+                    "value": "Versand innerhalb von [days] Werktagen"
+                },
+                "ships_in_one": {
+                    "title": "Shipping & returns: handling time of one business day",
+                    "value": "Versand innerhalb von 1 Werktag"
+                },
+                "ships_short": {
+                    "title": "Shipping & returns' summary: handling time",
+                    "value": "Versand in [days] Tagen"
+                },
+                "delivery": {
+                    "title": "Shipping & returns: delivery time",
+                    "value": "Die Lieferung dauert nach dem Versand [days] Tage."
+                },
+                "free_over": {
+                    "title": "Shipping & returns: free shipping over an order total",
+                    "value": "Kostenloser Versand ab einem Bestellwert von [price]"
+                },
+                "free_over_short": {
+                    "title": "Shipping & returns' summary: free shipping",
+                    "value": "Kostenloser Versand ab [price]"
+                },
+                "no_ship": {
+                    "title": "Shipping & returns on a download",
+                    "value": "Kein Versand: Sie erhalten es direkt nach Ihrer Bestellung."
+                },
+                "returns_free": {
+                    "title": "Shipping & returns: free returns within a number of days",
+                    "value": "Kostenlose Rückgabe innerhalb von [days] Tagen"
+                },
+                "returns_days": {
+                    "title": "Shipping & returns: returns within a number of days",
+                    "value": "Rückgabe innerhalb von [days] Tagen"
+                },
+                "returns_short": {
+                    "title": "Shipping & returns' summary: the return window",
+                    "value": "[days] Tage Rückgaberecht"
+                },
+                "returns_free_short": {
+                    "title": "Shipping & returns' summary: free returns",
+                    "value": "Kostenlose Rückgabe"
+                },
+                "returns_any": {
+                    "title": "Shipping & returns: returns at any time",
+                    "value": "Rückgabe jederzeit möglich"
+                },
+                "returns_none": {
+                    "title": "Shipping & returns: no returns",
+                    "value": "Alle Verkäufe sind endgültig"
+                },
+                "returns_customer": {
+                    "title": "Shipping & returns: the shopper pays return shipping",
+                    "value": "Die Rücksendekosten tragen Sie."
+                },
+                "returns_fee": {
+                    "title": "Shipping & returns: a fixed return shipping charge",
+                    "value": "Die Rücksendung kostet [price]."
+                },
+                "returns_store": {
+                    "title": "Shipping & returns: returns in store too",
+                    "value": "Sie können es auch im Geschäft zurückgeben."
+                },
+                "returns_exchange": {
+                    "title": "Shipping & returns: exchanges or store credit",
+                    "value": "Umtausch und Gutschrift sind ebenfalls möglich."
+                },
+                "returns_policy_link": {
+                    "title": "Shipping & returns: the link to the returns page",
+                    "value": "Vollständige Rückgaberichtlinie lesen"
+                }
+            }
+        },
+        "store_filters": {
+            "label": "Store Page Filters",
+            "options": {
+                "filters": {
+                    "title": "The filter panel's title and its button",
+                    "value": "Filter"
+                },
+                "close": {
+                    "title": "The drawer's close button ( screen readers )",
+                    "value": "Filter schließen"
+                },
+                "applied": {
+                    "title": "The row of filters applied above the products ( screen readers )",
+                    "value": "Aktive Filter"
+                },
+                "remove": {
+                    "title": "A filter chip: take this filter off",
+                    "value": "[filter] entfernen"
+                },
+                "clear_all": {
+                    "title": "Takes every filter off",
+                    "value": "Alle löschen"
+                },
+                "show_products": {
+                    "title": "The drawer's button with how many products match",
+                    "value": "[count] Produkte anzeigen"
+                },
+                "show_one": {
+                    "title": "The drawer's button when one product matches",
+                    "value": "1 Produkt anzeigen"
+                },
+                "show_none": {
+                    "title": "The drawer's button when nothing matches",
+                    "value": "Keine passenden Produkte"
+                },
+                "apply": {
+                    "title": "The drawer's button once a choice changed",
+                    "value": "Ergebnisse anzeigen"
+                },
+                "any_price": {
+                    "title": "The price group's first choice: no price filter",
+                    "value": "Alle Preise"
+                },
+                "search": {
+                    "title": "The search box and its button ( screen readers )",
+                    "value": "Suchen"
+                },
+                "search_chip": {
+                    "title": "The chip for a search",
+                    "value": "Suche: [term]"
+                },
+                "chip": {
+                    "title": "A filter chip: the group, then the choice ( Size: M )",
+                    "value": "[group]: [value]"
+                },
+                "categories": {
+                    "title": "The category links' heading",
+                    "value": "Kategorien"
+                },
+                "brands": {
+                    "title": "The brand links' heading",
+                    "value": "Marken"
+                },
+                "price": {
+                    "title": "The price group's heading",
+                    "value": "Preis"
+                },
+                "in_stock": {
+                    "title": "The In stock chip above the products",
+                    "value": "Auf Lager"
+                },
+                "in_stock_only": {
+                    "title": "The In stock switch in the filter panel",
+                    "value": "Nur auf Lager"
+                },
+                "price_from": {
+                    "title": "A price chip with only a lowest price ( [price] )",
+                    "value": "Ab [price]"
+                },
+                "price_to": {
+                    "title": "A price chip with only a highest price ( [price] )",
+                    "value": "Bis [price]"
+                },
+                "price_range": {
+                    "title": "A price chip with both prices ( [from], [to] )",
+                    "value": "[from] – [to]"
+                },
+                "min": {
+                    "title": "Above the lowest price box",
+                    "value": "Min."
+                },
+                "max": {
+                    "title": "Above the highest price box",
+                    "value": "Max."
+                },
+                "show_more": {
+                    "title": "Shows the rest of a long list ( [count] )",
+                    "value": "[count] weitere anzeigen"
+                },
+                "show_less": {
+                    "title": "Folds a long list again",
+                    "value": "Weniger anzeigen"
+                },
+                "find": {
+                    "title": "The search box over a long list ( [group]: the list’s name )",
+                    "value": "[group] durchsuchen"
+                },
+                "find_none": {
+                    "title": "The search box over a long list found nothing",
+                    "value": "Keine Treffer"
+                },
+                "found_many": {
+                    "title": "Said to screen readers when the list changes ( [count] )",
+                    "value": "[count] Produkte gefunden"
+                },
+                "found_one": {
+                    "title": "Said to screen readers when the list changes to one product",
+                    "value": "1 Produkt gefunden"
+                }
+            }
+        },
         "elementor_product": {
             "label": "Elementor - Product Purchase Widgets",
             "options": {
@@ -4380,7 +4610,7 @@
             "options": {
                 "account_forgot_password_email_title": {
                     "title": "Benutzerkonto, Passwort vergessen Email, Email Titel",
-                    "value": "Ihr neues Passwort"
+                    "value": "Setzen Sie Ihr Passwort zurück"
                 },
                 "account_forgot_password_email_dear": {
                     "title": "Benutzerkonto, Passwort vergessen Email, Sehr geehrter Benutzer",

@@ -25,6 +25,15 @@ jQuery( function( $ ) {
 	function mark_saved() { dirty = false; $( '#eclite_dirty' ).addClass( 'is-visible is-saved' ).text( 'Saved' ); setTimeout( function() { if ( ! dirty ) { $( '#eclite_dirty' ).removeClass( 'is-visible' ); } }, 2500 ); }
 
 	$root.on( 'input change', '[data-track]', mark_dirty );
+	/* 6.0.9: long lists you can search ( select[data-eclite-search], e.g. the manufacturer's country ): select2, which every
+	 * WP EasyCart screen loads; its change reaches [data-track] above and the select keeps the value the save reads. */
+	if ( 'function' === typeof $.fn.select2 ) {
+		$root.find( 'select[data-eclite-search]' ).each( function() {
+			if ( ! $( this ).data( 'select2' ) ) {
+				$( this ).select2( { width: '100%' } );
+			}
+		} );
+	}
 	/* The leave-page warning follows the visible "Unsaved changes" badge as well as the private flag: editors that
 	 * replace eclite.save ( store schedule, user roles, gift cards, subscription plans, fees ) hide the badge on success
 	 * but cannot reach `dirty`, which left a false "unsaved changes" prompt after a successful save. */

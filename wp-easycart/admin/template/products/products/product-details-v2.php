@@ -440,6 +440,13 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 
 				<?php if ( ! $is_new ) { ?>
 					<?php
+					/* 6.0.9 ( the Pricing plan, D1 ): the short description is no product page section ( it shows beside the price, on store
+					   cards and in quick view ), so it sits under the name and SKU with where it shows, not among the text tabs. */
+					$this->section_open( 'short_description', __( 'Short description', 'wp-easycart' ), '', array( 'heading' => false, 'class' => 'ecdv2-short-card', 'id' => 'ecdv2_short_card' ) );
+					do_action( 'wp_easycart_admin_product_details_short_description_fields' );
+					$this->section_close();
+					?>
+					<?php
 					/* 6.0.4: the price ( Pricing ) and the manufacturer ( the summary column ) were under the title before; a quick
 					   link to each says what it is and takes the merchant there ( products-details-v2.js keeps the values current ). */
 					$this->print_quick_links_v2();
@@ -455,12 +462,15 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 						$ecdv2_tabs_card = trim( (string) ob_get_clean() );
 					}
 					$ecdv2_is_blank = function( $html ) {
+						/* 6.0.9: the product page's own rule ( a blank paragraph is empty, a picture is not ), so the chip and the page agree. */
+						if ( class_exists( 'wp_easycart_product_sections' ) ) {
+							return wp_easycart_product_sections::text_empty( $html );
+						}
 						return '' === trim( html_entity_decode( wp_strip_all_tags( (string) $html ), ENT_QUOTES ) );
 					};
 					$ecdv2_text_tabs = array(
-						'description'       => array( 'label' => __( 'Description', 'wp-easycart' ), 'empty' => $ecdv2_is_blank( $product->description ), 'check' => 'description' ),
-						'short_description' => array( 'label' => __( 'Short description', 'wp-easycart' ), 'empty' => $ecdv2_is_blank( $product->short_description ), 'check' => 'short_description' ),
-						'specifications'    => array( 'label' => __( 'Specifications', 'wp-easycart' ), 'empty' => $ecdv2_is_blank( $product->specifications ), 'check' => 'specifications' ),
+						'description'       => array( 'label' => __( 'Description', 'wp-easycart' ), 'empty' => $ecdv2_is_blank( $product->description ), 'check' => 'description', 'empty_note' => __( 'Not shown on the product page while empty', 'wp-easycart' ) ),
+						'specifications'    => array( 'label' => __( 'Specifications', 'wp-easycart' ), 'empty' => $ecdv2_is_blank( $product->specifications ), 'check' => 'specifications', 'empty_note' => __( 'Not shown on the product page while empty', 'wp-easycart' ) ),
 					);
 					/* 6.0.4: the Tabs extension's own card ( installed and active ) lists every tab of the product page in order, so it
 					   sits above the text it orders; its upsell or install prompt stays a tab. */
@@ -474,20 +484,17 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 							'chip'  => ( false !== strpos( $ecdv2_tabs_card, 'ecv2-cl-pro-badge' ) ) ? '<span class="ecv2-cl-pro-badge">' . esc_html__( 'Premium', 'wp-easycart' ) . '</span>' : '',
 						);
 					}
-					$this->tabset_open( 'content', __( 'Product page text', 'wp-easycart' ), __( 'What shoppers read about it', 'wp-easycart' ), $ecdv2_text_tabs, array( 'heading' => false ) );
+					/* 6.0.9: at the right of the tabs, how the product page shows this text ( the store's look; its button opens this product's
+					   sections and the link to change them for every product ). */
+					$this->tabset_open( 'content', __( 'Product page text', 'wp-easycart' ), __( 'What shoppers read about it', 'wp-easycart' ), $ecdv2_text_tabs, array( 'heading' => false, 'aside' => $this->page_sections_v2() ) );
 					$this->pane_open( 'description' );
-					$this->section_open( 'basic', __( 'Description', 'wp-easycart' ), __( 'The main text on the product page.', 'wp-easycart' ), array( 'only' => array( 'description' ), 'hidden' => false, 'pane' => true ) );
+					$this->section_open( 'basic', __( 'Description', 'wp-easycart' ), __( 'The main text on the product page. Left empty, the page leaves the Description section out.', 'wp-easycart' ), array( 'only' => array( 'description' ), 'hidden' => false, 'pane' => true ) );
 					do_action( 'wp_easycart_admin_product_details_basic_start', $product );
 					do_action( 'wp_easycart_admin_product_details_basic_fields' );
 					$this->section_close();
 					$this->pane_close();
-					$this->pane_open( 'short_description' );
-					$this->section_open( 'short_description', __( 'Short description', 'wp-easycart' ), __( 'A line or two shown on product listings and grids.', 'wp-easycart' ), array( 'pane' => true ) );
-					do_action( 'wp_easycart_admin_product_details_short_description_fields' );
-					$this->section_close();
-					$this->pane_close();
 					$this->pane_open( 'specifications' );
-					$this->section_open( 'specifications', __( 'Specifications', 'wp-easycart' ), __( 'Shown in a Specifications tab on the product page when it has text.', 'wp-easycart' ), array( 'pane' => true ) );
+					$this->section_open( 'specifications', __( 'Specifications', 'wp-easycart' ), __( 'Shown in a Specifications section on the product page when it has text.', 'wp-easycart' ), array( 'pane' => true ) );
 					do_action( 'wp_easycart_admin_product_details_specifications_fields' );
 					$this->section_close();
 					$this->pane_close();
@@ -513,7 +520,10 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 
 			<!-- ===== MEDIA ===== -->
 			<?php $ecdv2_open_panel( 'media', ' ecdv2-requires-save' ); ?>
-				<?php if ( $has_pro_media_v2 ) { ?>
+				<?php if ( ! $is_new && class_exists( 'wp_easycart_admin_product_media' ) && wp_easycart_admin_product_media::draws( $product ) ) { ?>
+					<?php /* 6.0.9: one gallery for every plan, saved with the editor's Save ( wp_easycart_admin_product_media ). */ ?>
+					<?php wp_easycart_admin_product_media::print_panel( $product ); ?>
+				<?php } else if ( $has_pro_media_v2 ) { ?>
 					<?php /* 6.0.1: wrapped so the panel can be refetched after the option slots change, instead of
 					   showing the choices that existed when the page loaded ( products-details-v2.js ). */ ?>
 					<div id="ecdv2_media_pro_wrap">
@@ -542,7 +552,13 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 
 			<!-- ===== PRICING ===== -->
 			<?php $ecdv2_open_panel( 'pricing', ' ecdv2-requires-save' ); ?>
-				<?php if ( ! $is_new ) { ?>
+				<?php if ( ! $is_new && class_exists( 'wp_easycart_admin_product_pricing' ) ) { ?>
+					<?php /* 6.0.9 ( the Pricing plan, PR 1 ): the price, the compare-at price and the cost in one row, what they mean, a sale
+					   in one click and how shoppers see it ( wp_easycart_admin_product_pricing ). The price and the compare-at price save
+					   with Basics as before ( the basic section's card, same ids ); the cost with Pricing. 6.0.5's lowest price of the last
+					   30 days is a line of its preview. */ ?>
+					<?php wp_easycart_admin_product_pricing::print_card( $this, $ecdv2_card_image ); ?>
+				<?php } else if ( ! $is_new ) { ?>
 					<?php /* 6.0.4 ( editor plan Phase 2 ): the price and compare-at price lead Pricing, with every other place the
 					   price is set ( variants, tiers, roles ) listed under them. It is the basic section's second card: it saves
 					   with Product Details ( same endpoint, same element ids ), and its fields, cover and lock print only here. */ ?>
@@ -554,12 +570,18 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 					<?php if ( class_exists( 'wp_easycart_admin_price_history' ) ) { wp_easycart_admin_price_history::print_card( $product ); } ?>
 				<?php } ?>
 				<?php do_action( 'wp_easycart_admin_product_details_pricing_start', $product ); ?>
-				<?php $this->section_open( 'pricing', __( 'Cost and price display', 'wp-easycart' ), __( 'What one item costs you, and how the price shows to shoppers', 'wp-easycart' ) ); ?>
-					<?php do_action( 'wp_easycart_admin_product_details_pricing_fields', $product ); ?>
-				<?php $this->section_close(); ?>
+				<?php if ( ! $is_new && class_exists( 'wp_easycart_admin_product_pricing' ) ) { ?>
+					<?php /* 6.0.9 ( the Pricing plan, PR 2 ): How the price shows as four tiles over the pricing section's fields ( the
+					   cost is in the Price card ). Same ids, same save. */ ?>
+					<?php wp_easycart_admin_product_pricing::print_display( $this ); ?>
+				<?php } else { ?>
+					<?php $this->section_open( 'pricing', __( 'Cost and price display', 'wp-easycart' ), __( 'What one item costs you, and how the price shows to shoppers', 'wp-easycart' ) ); ?>
+						<?php do_action( 'wp_easycart_admin_product_details_pricing_fields', $product ); ?>
+					<?php $this->section_close(); ?>
+				<?php } ?>
 
 				<?php /* 6.0.4: volume pricing and role prices wait for Save ( section price_rules ). */ ?>
-				<div class="ecdv2-card" id="ecdv2_advanced_pricing"<?php echo $is_new ? '' : ' data-ecdv2-section="price_rules"'; ?>><div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Volume and B2B prices', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php esc_html_e( 'Lower prices for larger quantities, or for a customer role', 'wp-easycart' ); ?></span></div><div class="ecdv2-card-body">
+				<div class="ecdv2-card" id="ecdv2_advanced_pricing"<?php echo $is_new ? '' : ' data-ecdv2-section="price_rules"'; ?>><div class="ecdv2-card-header"><h3 class="ecdv2-card-title"><?php esc_html_e( 'Price breaks and role prices', 'wp-easycart' ); ?></h3><span class="ecdv2-card-hint"><?php esc_html_e( 'A lower price for larger quantities, or a price of its own for a customer role', 'wp-easycart' ); ?></span></div><div class="ecdv2-card-body">
 					<?php do_action( 'wp_easycart_admin_product_details_advanced_pricing_fields' ); ?>
 				</div></div>
 
@@ -638,9 +660,9 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 			<!-- ===== SHIPPING ===== -->
 			<?php
 			/* 6.0.4: one box. The Ships to the customer switch leads; when it is off the rest folds away behind a note, and the
-			   section starts folded saying so ( products-details-v2.js keeps .is-noship current ). The groups ( Package, Charges,
-			   Where it goes, Customs ) hold header-less cards of the shipping, packaging and customs sections, which save as before. */
-			$ecdv2_packs_ready = class_exists( 'wp_easycart_packages' ) && wp_easycart_packages::ready();
+			   section starts folded saying so ( products-details-v2.js keeps .is-noship current ). The groups ( Package, How shipping
+			   is charged, Where it goes, Customs ) hold header-less cards of the shipping, packaging and customs sections, which save
+			   as before. */
 			$ecdv2_open_panel( 'shipping', ' ecdv2-requires-save' . ( ( ! $is_new && empty( $product->is_shippable ) ) ? ' is-noship' : '' ) );
 			$this->section_open( 'shipping', __( 'Ships to the customer', 'wp-easycart' ), '', array( 'only' => array( 'is_shippable' ), 'heading' => false, 'class' => 'ecdv2-ship-master' ) );
 			do_action( 'wp_easycart_admin_product_details_shipping_fields' );
@@ -652,41 +674,11 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 				</div>
 				<div class="ecdv2-ship-body" id="ecdv2_ship_body">
 					<?php
-					$this->group_open( __( 'Package', 'wp-easycart' ), __( 'As it leaves you, packed. Live rates and boxes use it.', 'wp-easycart' ), array( 'id' => 'ecdv2_ship_package' ) );
-					$this->section_open( 'packaging', __( 'Weight and size', 'wp-easycart' ), '', array( 'heading' => false ) );
-					do_action( 'wp_easycart_admin_product_details_packaging_fields' );
-					$this->section_close();
-					if ( $ecdv2_packs_ready ) {
-						$this->section_open( 'customs', __( 'Packs in', 'wp-easycart' ), '', array( 'only' => array( 'packs_in' ), 'heading' => false ) );
-						do_action( 'wp_easycart_admin_product_details_customs_fields' );
-						$this->section_close();
-					}
-					$this->group_close();
-
-					$this->group_open( __( 'Charges', 'wp-easycart' ), __( 'What this product adds to the shipping price', 'wp-easycart' ), array( 'id' => 'ecdv2_ship_charges' ) );
-					$this->section_open( 'shipping', __( 'Charges', 'wp-easycart' ), '', array( 'only' => array( 'exclude_shippable_calculation', 'handling_price', 'handling_price_each' ), 'hidden' => false, 'heading' => false ) );
-					do_action( 'wp_easycart_admin_product_details_shipping_fields' );
-					$this->section_close();
-					$this->group_close();
-
-					/* Everything else of the shipping section ( an extension's fields too ); a new product's backorders as well. */
-					$this->group_open( __( 'Where it goes', 'wp-easycart' ), __( 'The address checkout asks for, and where it can ship', 'wp-easycart' ), array( 'id' => 'ecdv2_ship_where' ) );
-					$this->section_open( 'shipping', __( 'Where it goes', 'wp-easycart' ), '', array( 'except' => array_merge( array( 'is_shippable', 'exclude_shippable_calculation', 'handling_price', 'handling_price_each' ), $is_new ? array() : array( 'allow_backorders', 'backorder_fill_date' ) ), 'hidden' => false, 'heading' => false ) );
-					do_action( 'wp_easycart_admin_product_details_shipping_fields' );
-					$this->section_close();
-					$this->group_close();
+					/* 6.0.9 ( the product shipping plan, PR 1 ): what the store's shipping reads, the package, how shipping is charged and
+					   where it goes ( wp_easycart_admin_product_shipping, admin/js/product-shipping-v2.js ). The cards still save as the
+					   shipping, packaging and customs sections. */
+					wp_easycart_admin_product_shipping::print_body( $this, $is_new );
 					?>
-					<?php if ( $ecdv2_packs_ready ) { ?>
-						<?php /* 6.0.2: what customs forms say about it. */ ?>
-						<details class="ecdv2-group ecdv2-disclosure" id="ecdv2_ship_customs">
-							<summary class="ecdv2-group-head"><span class="ecdv2-group-title"><?php esc_html_e( 'Customs', 'wp-easycart' ); ?></span><span class="ecdv2-group-hint" id="ecdv2_customs_sum"><?php esc_html_e( 'For international labels', 'wp-easycart' ); ?></span></summary>
-							<?php
-							$this->section_open( 'customs', __( 'Customs', 'wp-easycart' ), '', array( 'except' => array( 'packs_in' ), 'hidden' => false, 'heading' => false ) );
-							do_action( 'wp_easycart_admin_product_details_customs_fields' );
-							$this->section_close();
-							?>
-						</details>
-					<?php } ?>
 				</div>
 			</div>
 
@@ -740,11 +732,8 @@ $ecdv2_open_panel = function( $key, $extra_class = '', $head = array() ) use ( $
 			<?php /* 6.0.4: its own section after Storefront ( it was under Media ); the panel's heading says what it is. */ ?>
 			<?php $ecdv2_open_panel( 'design', ' ecdv2-requires-save' ); ?>
 				<?php $this->section_open( 'tags', __( 'Badges and image effects', 'wp-easycart' ), '', array( 'heading' => false ) ); ?>
-					<?php do_action( 'wp_easycart_admin_product_details_tags_fields' ); ?>
-					<div class="ecdv2-field ecdv2-field-full" id="ecdv2_badge_preview_wrap" style="display:none;">
-						<label class="ecdv2-label"><?php esc_attr_e( 'Badge Preview', 'wp-easycart' ); ?></label>
-						<span class="ecdv2-badge-preview" id="ecdv2_badge_preview"></span>
-					</div>
+					<?php /* 6.0.9: the badge, its colors and a live card; the Classic card look folded ( the product design plan PR 1 ). */ ?>
+					<?php if ( class_exists( 'wp_easycart_admin_product_badge' ) ) { wp_easycart_admin_product_badge::print_body( $this ); } else { do_action( 'wp_easycart_admin_product_details_tags_fields' ); } ?>
 				<?php $this->section_close(); ?>
 			</div>
 

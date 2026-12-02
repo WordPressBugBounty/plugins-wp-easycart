@@ -105,6 +105,29 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	 */
 	private $review_counts = null;
 
+	/**
+	 * 6.0.9: the Price card is being printed ( wp_easycart_admin_product_pricing::print_card() ): its own chips say what else changes
+	 * the price, so the older "Also affects pricing" strip is left out.
+	 *
+	 * @var bool
+	 */
+	public $price_card = false;
+
+	/**
+	 * 6.0.9 ( the Pricing plan, PR 2 ): a How the price shows tile's boxes are being printed ( print_pricing_group_v2() ): no Price
+	 * label / Unit price frame around them, the tile is the frame.
+	 *
+	 * @var bool
+	 */
+	public $tile_set = false;
+
+	/**
+	 * 6.0.9: the ⓘ explanations printed so far ( tip_v2() ), for their ids.
+	 *
+	 * @var int
+	 */
+	private $tip_seq = 0;
+
 	public function load_template() {
 		include( EC_PLUGIN_DIRECTORY . '/admin/template/products/products/product-details-v2.php' );
 	}
@@ -149,7 +172,9 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		   parts of the Shipping box, the summary column's parts ). */
 		$pane    = ! empty( $args['pane'] );
 		$classes = 'ecdv2-card' . ( $pane ? ' ecdv2-card-pane' : '' ) . ( ( isset( $args['heading'] ) && false === $args['heading'] ) ? ' ecdv2-card-headless' : '' ) . ( ! empty( $args['class'] ) ? ' ' . $args['class'] : '' ) . ( $lock['fields'] ? ' is-managed' : '' );
-		echo '<div class="' . esc_attr( $classes ) . '"' . ( ! empty( $args['id'] ) ? ' id="' . esc_attr( $args['id'] ) . '"' : '' ) . ' data-ecdv2-section="' . esc_attr( $section ) . '"' . ( $lock['ids'] ? ' data-ecdv2-locked-ids="' . esc_attr( implode( ',', $lock['ids'] ) ) . '"' : '' ) . '>';
+		/* 6.0.9: 'also' names another section whose fields the card holds ( the Price card's cost saves with Pricing ), so the card
+		   shows unsaved for either ( products-details-v2.js mark_dirty() ). */
+		echo '<div class="' . esc_attr( $classes ) . '"' . ( ! empty( $args['id'] ) ? ' id="' . esc_attr( $args['id'] ) . '"' : '' ) . ' data-ecdv2-section="' . esc_attr( $section ) . '"' . ( ! empty( $args['also'] ) ? ' data-ecdv2-also="' . esc_attr( $args['also'] ) . '"' : '' ) . ( $lock['ids'] ? ' data-ecdv2-locked-ids="' . esc_attr( implode( ',', $lock['ids'] ) ) . '"' : '' ) . '>';
 		echo '<div class="ecdv2-card-saving"></div>';
 		echo '<div class="ecdv2-card-header">';
 		echo '<h3 class="ecdv2-card-title">' . esc_html( $title ) . '</h3>';
@@ -289,7 +314,9 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	 * @param string $title The card's title.
 	 * @param string $hint  What the card is for.
 	 * @param array  $tabs  key => array( label, chip ( escaped HTML after the label ), empty ( bool: show "Empty" ), check ( the
-	 *                      field whose text decides "Empty" as it changes ) ), in order.
+	 *                      field whose text decides "Empty" as it changes ), empty_note ( 6.0.9: what "Empty" means there, as its
+	 *                      tooltip and for screen readers ) ), in order.
+	 * @param array  $args  heading ( false = the title for screen readers only ), aside ( 6.0.9: HTML at the right of the tabs' row ).
 	 */
 	public function tabset_open( $id, $title, $hint, $tabs, $args = array() ) {
 		$this->tabset_id    = $id;
@@ -304,6 +331,10 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			echo '<span class="ecdv2-tabset-hint">' . esc_html( $hint ) . '</span>';
 		}
 		echo '</div>';
+		$aside = isset( $args['aside'] ) ? (string) $args['aside'] : '';
+		if ( '' !== $aside ) {
+			echo '<div class="ecdv2-tabset-row">';
+		}
 		echo '<div class="ecdv2-tabset-tabs" role="tablist" aria-labelledby="' . esc_attr( $base . '_title' ) . '">';
 		$first = true;
 		foreach ( $tabs as $key => $tab ) {
@@ -314,13 +345,18 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				echo $tab['chip']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the caller's chip is escaped markup ( wp_easycart_admin_edition::badge() ).
 			}
 			if ( isset( $tab['empty'] ) ) {
-				echo '<span class="ecdv2-tabset-empty"' . ( $tab['empty'] ? '' : ' hidden' ) . '>' . esc_html__( 'Empty', 'wp-easycart' ) . '</span>';
+				$note = isset( $tab['empty_note'] ) ? (string) $tab['empty_note'] : '';
+				echo '<span class="ecdv2-tabset-empty"' . ( $tab['empty'] ? '' : ' hidden' ) . ( '' !== $note ? ' title="' . esc_attr( $note ) . '"' : '' ) . '>' . esc_html__( 'Empty', 'wp-easycart' ) . ( '' !== $note ? '<span class="screen-reader-text">, ' . esc_html( $note ) . '</span>' : '' ) . '</span>';
 			}
 			echo '<span class="ecdv2-tabset-dot" title="' . esc_attr__( 'Unsaved changes', 'wp-easycart' ) . '"></span>';
 			echo '</button>';
 			$first = false;
 		}
-		echo '</div></div>';
+		echo '</div>';
+		if ( '' !== $aside ) {
+			echo '<div class="ecdv2-tabset-aside">' . $aside . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the caller's markup, escaped where it is built ( page_sections_v2() ).
+		}
+		echo '</div>';
 	}
 
 	/**
@@ -819,6 +855,59 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	}
 
 	/**
+	 * 6.0.9 ( the Pricing plan, D1 ): the short description sits in Basics under the name and SKU, a plain box with what it is for
+	 * in an ⓘ, a 160 character guide ( never cut off ) and where it shows on this store.
+	 */
+	public function short_description_fields() {
+		add_filter( 'wp_easycart_admin_product_details_short_description_fields_list', array( $this, 'v2_short_description_field' ), 99 );
+		parent::short_description_fields();
+		remove_filter( 'wp_easycart_admin_product_details_short_description_fields_list', array( $this, 'v2_short_description_field' ), 99 );
+	}
+
+	/**
+	 * The short description's ⓘ, placeholder and character guide.
+	 *
+	 * @param array $fields Short description fields.
+	 * @return array
+	 */
+	public function v2_short_description_field( $fields ) {
+		foreach ( $fields as $i => $field ) {
+			if ( ! is_array( $field ) || ! isset( $field['name'] ) || 'short_description' !== $field['name'] ) {
+				continue;
+			}
+			$fields[ $i ] += array(
+				'tip'         => __( 'A line or two that sells the product at a glance. Shoppers read it beside the price on the product page and, where your store shows it, on store cards and in quick view. Around 160 characters reads well; longer is never cut off.', 'wp-easycart' ),
+				'tip_about'   => __( 'About the short description', 'wp-easycart' ),
+				'placeholder' => __( 'Soft organic cotton, cut for long afternoons outside.', 'wp-easycart' ),
+				'count'       => 160,
+				'rows'        => 3,
+			);
+		}
+		return $fields;
+	}
+
+	/**
+	 * 6.0.9 ( D1 ): where the short description shows on this store, as chips ( a place the store switched off links to its setting ).
+	 *
+	 * @return string HTML.
+	 */
+	public function short_where_html_v2() {
+		if ( ! class_exists( 'wp_easycart_admin_product_pricing' ) ) {
+			return '';
+		}
+		$html = '<span class="ecdv2-short-where" role="list" aria-label="' . esc_attr__( 'Where shoppers read it', 'wp-easycart' ) . '">';
+		foreach ( wp_easycart_admin_product_pricing::short_where() as $key => $place ) {
+			$inner = '<span class="ecdv2-short-dot" aria-hidden="true"></span>' . esc_html( $place['label'] );
+			if ( $place['on'] ) {
+				$html .= '<span class="ecdv2-short-place is-on" role="listitem" data-place="' . esc_attr( $key ) . '">' . $inner . '</span>';
+			} else {
+				$html .= '<span role="listitem"><a class="ecdv2-short-place" data-place="' . esc_attr( $key ) . '" href="' . esc_url( $place['url'] ) . '" target="_blank" rel="noopener">' . $inner . '<span class="screen-reader-text"> ' . esc_html__( '( opens Settings in a new tab )', 'wp-easycart' ) . '</span></a></span>';
+			}
+		}
+		return $html . '</span>';
+	}
+
+	/**
 	 * 6.0.5 ( admin review M16 ): what one item holds and the base its price is shown per, last on the Cost and price display card
 	 * ( saved by the pricing endpoint; wp_easycart_unit_price shows "€13.27 / kg" beside the price ).
 	 *
@@ -959,17 +1048,93 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			array(
 				'name'            => 'product_cost',
 				'type'            => 'currency',
-				'label'           => __( 'Cost per item', 'wp-easycart' ),
+				'label'           => __( 'Cost', 'wp-easycart' ),
 				'required'        => false,
 				'validation_type' => 'price',
 				'visible'         => true,
 				'default'         => '0.00',
 				'value'           => isset( $this->product->product_cost ) ? $this->product->product_cost : 0,
 				'placeholder'     => '0.00',
-				'description'     => __( 'What one unit costs you ( your supplier or fulfillment partner price ). Shoppers never see it; orders record it for profit reports.', 'wp-easycart' ),
+				/* 6.0.9 ( D2 ): an ⓘ, not a paragraph under the box. */
+				'tip'             => __( 'What one item costs you ( your supplier or fulfillment partner price ). Shoppers never see it; orders record it for profit reports, and the chip under the price works out your profit and margin.', 'wp-easycart' ),
+				'tip_about'       => __( 'About the cost', 'wp-easycart' ),
 			)
 		);
 		return $fields;
+	}
+
+	/**
+	 * 6.0.9 ( the Pricing plan, D2 ): the cost beside the price in the Price card. It is the pricing section's field ( it saves with
+	 * Pricing ), printed through the editor's own pricing fields so its filters apply; the Cost and price display card leaves it out.
+	 */
+	public function print_cost_v2() {
+		$this->print_pricing_group_v2( array( 'product_cost' ) );
+	}
+
+	/**
+	 * 6.0.9 ( the Pricing plan, PR 2 ): some of the pricing section's fields, printed through the editor's own pricing fields ( so
+	 * every filter on the list applies ) wherever a card wants them: the cost in the Price card, each How the price shows tile's
+	 * boxes. With $tiles the fields print bare ( no Price label / Unit price frame: the tile is the frame ), labels may be renamed
+	 * for the place ( $labels ), and the unit price's "Shoppers see" line follows its boxes.
+	 *
+	 * @param array $names  Field names.
+	 * @param bool  $tiles  Print for a tile's set.
+	 * @param array $labels Field name => label.
+	 */
+	public function print_pricing_group_v2( $names, $tiles = false, $labels = array() ) {
+		$section   = $this->current_section;
+		$only      = $this->print_only;
+		$except    = $this->print_except;
+		$hidden    = $this->print_hidden;
+		$tile_set  = $this->tile_set;
+		$overrides = $this->label_overrides;
+		$this->current_section = 'pricing';
+		$this->print_only      = array_values( (array) $names );
+		$this->print_except    = array();
+		$this->print_hidden    = false;
+		$this->tile_set        = (bool) $tiles;
+		$this->label_overrides = array_merge( (array) $overrides, (array) $labels );
+		$this->pricing_fields();
+		$this->current_section = $section;
+		$this->print_only      = $only;
+		$this->print_except    = $except;
+		$this->print_hidden    = $hidden;
+		$this->tile_set        = $tile_set;
+		$this->label_overrides = $overrides;
+	}
+
+	/**
+	 * 6.0.9: an ⓘ that explains a field on hover, keyboard focus or a tap ( products-details-v2.js draws #ecdv2_tipbox ). The
+	 * words are also the button's description for screen readers.
+	 *
+	 * @param string $text  The explanation.
+	 * @param string $about The button's name ( About … ).
+	 * @return string HTML.
+	 */
+	public function tip_v2( $text, $about = '' ) {
+		$text = trim( (string) $text );
+		if ( '' === $text ) {
+			return '';
+		}
+		++$this->tip_seq;
+		$id = 'ecdv2_tip_' . $this->tip_seq;
+		return '<button type="button" class="ecdv2-tip" data-ecdv2-tip="' . esc_attr( $text ) . '" aria-describedby="' . esc_attr( $id ) . '"><span class="screen-reader-text">' . esc_html( '' !== $about ? $about : __( 'More about this', 'wp-easycart' ) ) . '</span><span aria-hidden="true">i</span></button><span class="screen-reader-text" id="' . esc_attr( $id ) . '">' . esc_html( $text ) . '</span>';
+	}
+
+	/**
+	 * 6.0.9: a text box's or a list's label, with its ⓘ beside it when the field has a 'tip' ( the product shipping plan's
+	 * customs fields ). A field without one prints the label it always had.
+	 *
+	 * @param array  $field    The field.
+	 * @param string $name     Its name ( the box's id ).
+	 * @param string $label    Its label.
+	 * @param string $required The required mark ( a static literal ) or ''.
+	 */
+	private function print_label_v2( $field, $name, $label, $required ) {
+		$tip_html = ! empty( $field['tip'] ) ? $this->tip_v2( $field['tip'], isset( $field['tip_about'] ) ? $field['tip_about'] : '' ) : '';
+		echo '' !== $tip_html ? '<div class="ecdv2-label-row">' : '';
+		echo '<label class="ecdv2-label" for="' . esc_attr( $name ) . '">' . esc_html( $label ) . $required . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $required is a static markup literal.
+		echo '' !== $tip_html ? $tip_html . '</div>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tip_v2() escapes its parts.
 	}
 
 	/** Splice Previous Price directly after Price on the General tab. */
@@ -984,7 +1149,9 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			'default'         => '0.00',
 			'value'           => $this->product->list_price,
 			'placeholder'     => '0.00',
-			'description'     => __( 'Optional. When it is higher than the price, shoppers see it crossed out next to the price. Leave 0 to hide.', 'wp-easycart' ),
+			/* 6.0.9 ( D2 ): an ⓘ, not a paragraph under the box. */
+			'tip'             => __( 'Optional. When it is higher than the price, shoppers see it crossed out beside the price, with what they save. Leave it empty or 0 for none. Put it on sale fills it in for you.', 'wp-easycart' ),
+			'tip_about'       => __( 'About the compare-at price', 'wp-easycart' ),
 		);
 		$out = array();
 		$inserted = false;
@@ -1237,7 +1404,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		/* Field clusters: wrap a set of related fields in a contained
 		 * sub-group so their relationship reads clearly. */
 		$clusters = array();
-		if ( 'pricing' === $this->current_section ) {
+		if ( 'pricing' === $this->current_section && ! $this->tile_set ) {
 			$clusters[] = array( array( 'enable_price_label', 'replace_price_label', 'custom_price_label' ), __( 'Price label', 'wp-easycart' ) );
 			/* 6.0.5 ( admin review M16 ): side by side, with what they are for and what shoppers will see. */
 			$clusters[] = array( array( 'unit_measure', 'unit_measure_unit', 'unit_base' ), __( 'Unit price', 'wp-easycart' ), __( 'For products sold by weight, volume, length or in packs: how much one item holds. Shoppers then see the price per kg, litre, metre or item beside the price, as the EU and UK require. Leave Contents empty for none.', 'wp-easycart' ), 'ecdv2-subgroup-row' );
@@ -1250,7 +1417,8 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 
 			if ( ! $cluster_open ) {
 				foreach ( $clusters as $cluster ) {
-					if ( $fname === $cluster[0][0] ) {
+					/* 6.0.9: never a cluster's frame around fields the card leaves out ( the Price card prints only the cost ). */
+					if ( $fname === $cluster[0][0] && $this->prints_field( $fname ) ) {
 						echo '<div class="ecdv2-subgroup ecdv2-field-full' . ( ! empty( $cluster[3] ) ? ' ' . esc_attr( $cluster[3] ) : '' ) . '"><div class="ecdv2-subgroup-title">' . esc_html( $cluster[1] ) . '</div>';
 						if ( ! empty( $cluster[2] ) ) {
 							echo '<p class="ecdv2-field-desc ecdv2-subgroup-hint">' . esc_html( $cluster[2] ) . '</p>';
@@ -1276,7 +1444,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			/* General tab: right under the Price / Previous Price pair, surface
 			 * every other place this product's pricing is defined ( variants,
 			 * volume tiers, B2B roles, labels ) with one-click navigation. */
-			if ( 'basic' === $this->current_section && 'list_price' === $fname && $this->prints_field( 'list_price' ) ) {
+			if ( 'basic' === $this->current_section && 'list_price' === $fname && $this->prints_field( 'list_price' ) && ! $this->price_card ) {
 				$this->print_price_context();
 			}
 
@@ -1285,7 +1453,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				$this->print_subscription_gateway_notice();
 			}
 
-			if ( $cluster_open && 'unit_base' === $fname ) {
+			if ( ( $cluster_open || $this->tile_set ) && 'unit_base' === $fname && $this->prints_field( 'unit_base' ) ) {
 				$this->print_unit_price_preview();
 			}
 
@@ -2435,7 +2603,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 					$onchange .= ' data-ecdv2-ajax="' . esc_attr( $field['ajax'] ) . '" data-ecdv2-exclude="' . esc_attr( (int) $this->product->product_id ) . '"';
 				}
 				echo '<div class="ecdv2-field"' . $deps . ( $hidden_dep ? ' style="display:none;"' : '' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $deps is built from esc_attr() in dep_attrs().
-				echo '<label class="ecdv2-label" for="' . esc_attr( $name ) . '">' . esc_html( $label ) . $required . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $required is a static markup literal.
+				$this->print_label_v2( $field, $name, $label, $required );
 				echo '<select name="' . esc_attr( $name ) . ( $multiple ? '[]' : '' ) . '" id="' . esc_attr( $name ) . '" class="' . esc_attr( trim( $select2 ) ) . '"' . $multiple . $sec . $onchange . $validation . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $multiple is a static literal; $sec, $onchange and $validation are built from esc_attr() above.
 				if ( isset( $field['data_label'] ) ) {
 					$dl_selected = ( isset( $field['default_selected'] ) && $field['default_selected'] ) ? ' selected' : '';
@@ -2464,7 +2632,11 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				$formatted = ( '' === $value || null === $value ) ? '' : number_format( (float) $value, $this->currency_decimals(), '.', '' );
 				$desc_html = ( isset( $field['description'] ) && '' !== $field['description'] ) ? '<span class="ecdv2-field-desc">' . esc_html( $field['description'] ) . '</span>' : '';
 				echo '<div class="ecdv2-field"' . $deps . ( $hidden_dep ? ' style="display:none;"' : '' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $deps is built from esc_attr() in dep_attrs().
+				/* 6.0.9: a field's help is an ⓘ beside its label ( 'tip' ), never a paragraph under the box. */
+				$tip_html = ! empty( $field['tip'] ) ? $this->tip_v2( $field['tip'], isset( $field['tip_about'] ) ? $field['tip_about'] : '' ) : '';
+				echo '' !== $tip_html ? '<div class="ecdv2-label-row">' : '';
 				echo '<label class="ecdv2-label" for="' . esc_attr( $name ) . '">' . esc_html( $label ) . $required . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $required is a static markup literal.
+				echo '' !== $tip_html ? $tip_html . '</div>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tip_v2() escapes its parts.
 				echo '<span class="ecdv2-currency-wrap"><span class="ecdv2-currency-symbol">' . esc_html( apply_filters( 'wp_easycart_admin_currency_symbol', $this->currency_symbol() ) ) . '</span>';
 				echo '<input type="number" step="' . esc_attr( $this->currency_step() ) . '" min="0" name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '" value="' . esc_attr( $formatted ) . '"' . $sec . $placeholder . $validation . $onchange . ' /></span>' . $desc_html . $msg . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec, $placeholder, $validation and $onchange are built from esc_attr(), $desc_html from esc_html() and $msg from wp_kses_post() above.
 				break;
@@ -2500,13 +2672,21 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				echo '<div class="ecdv2-field ecdv2-field-full"' . $deps . ( $hidden_dep ? ' style="display:none;"' : '' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $deps is built from esc_attr() in dep_attrs().
 				/* 6.0.7: Write with AI beside the label, while the site's AI can write ( wp_easycart_admin_ai ). */
 				$ai_button = class_exists( 'wp_easycart_admin_ai' ) ? wp_easycart_admin_ai::button( $name, $this->product ) : '';
-				echo '' !== $ai_button ? '<div class="ecdv2-field-head">' : '';
+				$tip_html  = ! empty( $field['tip'] ) ? $this->tip_v2( $field['tip'], isset( $field['tip_about'] ) ? $field['tip_about'] : '' ) : ''; /* 6.0.9 */
+				echo ( '' !== $ai_button || '' !== $tip_html ) ? '<div class="ecdv2-field-head">' : '';
+				echo '' !== $tip_html ? '<span class="ecdv2-label-row">' : '';
 				echo '<label class="ecdv2-label" for="' . esc_attr( $name ) . '">' . esc_html( $label ) . $required . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $required is a static markup literal.
-				echo '' !== $ai_button ? $ai_button . '</div>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_easycart_admin_ai::button() escapes its parts.
-				echo '<textarea name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '"' . $sec . $placeholder . $validation . '>' . esc_textarea( $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec, $placeholder and $validation are built from esc_attr() above.
-				if ( 'seo_description' === $name ) {
-					echo '<span class="ecdv2-char-count" data-ecdv2-count-for="seo_description" data-ecdv2-count-max="160"></span>';
+				echo '' !== $tip_html ? $tip_html . '</span>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tip_v2() escapes its parts.
+				echo ( '' !== $ai_button || '' !== $tip_html ) ? $ai_button . '</div>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_easycart_admin_ai::button() escapes its parts.
+				echo '<textarea name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '"' . $sec . $placeholder . $validation . ( ! empty( $field['rows'] ) ? ' rows="' . (int) $field['rows'] . '"' : '' ) . '>' . esc_textarea( $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec, $placeholder and $validation are built from esc_attr() above.
+				/* 6.0.9: under the short description, where it shows on this store ( D1 ), beside its character guide. */
+				$foot = ( 'short_description' === $name && $this->id ) ? $this->short_where_html_v2() : '';
+				$max  = ( 'seo_description' === $name ) ? 160 : ( ! empty( $field['count'] ) ? (int) $field['count'] : 0 );
+				echo ( '' !== $foot ) ? '<div class="ecdv2-field-foot">' . $foot : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- short_where_html_v2() escapes its parts.
+				if ( $max > 0 ) {
+					echo '<span class="ecdv2-char-count" data-ecdv2-count-for="' . esc_attr( $name ) . '" data-ecdv2-count-max="' . (int) $max . '"></span>';
 				}
+				echo ( '' !== $foot ) ? '</div>' : '';
 				echo $msg . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $msg is built from wp_kses_post() above.
 				break;
 
@@ -2628,11 +2808,13 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 			default:
 				$is_slug = ( 'post_slug' === $name );
 				echo '<div class="ecdv2-field"' . $deps . ( $hidden_dep ? ' style="display:none;"' : '' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $deps is built from esc_attr() in dep_attrs().
-				echo '<label class="ecdv2-label" for="' . esc_attr( $name ) . '">' . esc_html( $label ) . $required; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $required is a static markup literal.
 				if ( $is_slug ) {
+					echo '<label class="ecdv2-label" for="' . esc_attr( $name ) . '">' . esc_html( $label ) . $required; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $required is a static markup literal.
 					echo ' <span class="ecdv2-label-hint">' . esc_html__( '( follows the title )', 'wp-easycart' ) . '</span>';
+					echo '</label>';
+				} else {
+					$this->print_label_v2( $field, $name, $label, $required );
 				}
-				echo '</label>';
 				if ( $is_slug ) {
 					echo '<div class="ecdv2-slug-wrap">';
 				}
@@ -2687,46 +2869,118 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 		echo '</div>';
 	}
 
+	/**
+	 * 6.0.9 ( the Pricing plan, PR 3, D9 ): price breaks as a ladder. The base rung is the price; each break is a rung with its
+	 * quantity range, a bar as long as its price against the price, the price each and what it takes off ( product-pricing-v2.js
+	 * draws the ranges, bars, chips, the example and the flag for a break at or above the price ). A break is added as a price each
+	 * or a percent off the price ( worked out to a price each, what ec_pricetier keeps ). The rows keep their ids and inputs, so
+	 * the price_rules save reads them as before. While the store can't add breaks ( the Free plan, an older or unlicensed WP
+	 * EasyCart PRO ) the breaks it has show, read only and removable ( checkout keeps applying them ), under one lock; with none
+	 * the lock lies over a sample ( print_price_rules_lock_v2() ).
+	 *
+	 * @param string $label The field's label.
+	 */
 	private function print_tier_pricing_v2( $label ) {
 		global $wpdb;
-		$pro_enabled = $this->gate_row(
-			$label ? $label : __( 'Volume Pricing', 'wp-easycart' ),
-			__( 'Reward larger orders with automatic quantity-based discounts. Set price breaks like 10+ for $9.99, 50+ for $8.49.', 'wp-easycart' ),
-			array( 'min_version' => wp_easycart_admin_pro_gate::MIN_PRO_VERSION ) /* 6.0.2: the same PRO versions its saves accept ( price_rules() ) */
-		);
-		if ( ! $pro_enabled ) {
-			return;
-		}
+		$lock  = class_exists( 'wp_easycart_admin_product_pricing' ) ? wp_easycart_admin_product_pricing::price_rules_lock() : null;
 		$tiers = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_pricetier WHERE product_id = %d ORDER BY quantity ASC', $this->id ) );
-		echo '<div class="ecdv2-field ecdv2-field-full ecdv2-advblock ecdv2-tier-block">';
-		echo '<div class="ecdv2-advblock-head">';
-		echo '<span class="ecdv2-advblock-title">' . esc_html( $label ? $label : __( 'Volume Pricing', 'wp-easycart' ) ) . '</span>';
-		echo '<span class="ecdv2-advblock-hint">' . esc_html__( 'Quantity-based price breaks', 'wp-easycart' ) . '</span>';
+		if ( ! class_exists( 'wp_easycart_admin_product_pricing' ) ) {
+			/* Without the Price card's class: the gate row, as before. */
+			$pro_enabled = $this->gate_row(
+				$label ? $label : __( 'Volume Pricing', 'wp-easycart' ),
+				__( 'Reward larger orders with automatic quantity-based discounts. Set price breaks like 10+ for $9.99, 50+ for $8.49.', 'wp-easycart' ),
+				array( 'min_version' => wp_easycart_admin_pro_gate::MIN_PRO_VERSION )
+			);
+			if ( ! $pro_enabled ) {
+				return;
+			}
+		}
+		if ( $lock ) {
+			$roles = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ec_roleprice WHERE product_id = %d', $this->id ) );
+			$this->print_price_rules_lock_v2( $lock, ! empty( $tiers ) || $roles > 0 );
+			if ( empty( $tiers ) ) {
+				return;
+			}
+		}
+		echo '<div class="ecdv2-field ecdv2-field-full ecdv2-advblock ecdv2-tier-block ecpp-ladder' . ( $lock ? ' is-locked' : '' ) . '" id="ecpp_ladder">';
+		echo '<div class="ecdv2-advblock-head"><span class="ecdv2-advblock-title" id="ecpp_ladder_title">' . esc_html__( 'Price breaks', 'wp-easycart' ) . '</span>';
+		echo $this->tip_v2( __( 'A lower price for each item once a shopper buys this many. The cart takes the break a quantity reaches.', 'wp-easycart' ), __( 'About price breaks', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tip_v2() escapes its parts.
 		echo '</div>';
 
-		/* Add row at the TOP, written as a fill-in-the-blank sentence so the
-		 * columns are self-labeling; the list rows below read the same way. */
-		echo '<div class="ecdv2-tier-add" data-ecdv2-nodirty="1">'; /* 6.0.4: typing a new tier changes nothing until Add Tier */
-		echo '<span class="ecdv2-tier-sentence">';
-		echo '<span class="ecdv2-tier-word">' . esc_html__( 'Buy', 'wp-easycart' ) . '</span>';
-		echo '<input type="number" id="ec_admin_new_price_tier_quantity" min="2" step="1" placeholder="10" />';
-		echo '<span class="ecdv2-tier-word">' . esc_html__( 'or more', 'wp-easycart' ) . '</span>';
-		echo '<span class="ecdv2-tier-word">' . esc_html__( 'for', 'wp-easycart' ) . ' ' . esc_html( $this->currency_symbol() ) . '</span>';
-		echo '<input type="number" id="ec_admin_new_price_tier_price" min="0" step="' . esc_attr( $this->currency_step() ) . '" placeholder="0.00" />';
-		echo '<span class="ecdv2-tier-word">' . esc_html__( 'each', 'wp-easycart' ) . '</span>';
-		echo '</span>';
-		echo '<button type="button" class="ecdv2-tier-add-btn" onclick="return ec_admin_product_details_add_price_tier();"><span class="dashicons dashicons-plus-alt2"></span>' . esc_html__( 'Add Tier', 'wp-easycart' ) . '</button>';
-		echo '</div>';
+		/* The base rung: the price, for fewer than the first break. */
+		echo '<div class="ecpp-rung ecpp-rung-base" id="ecpp_rung_base"><span class="ecpp-rung-q"><span class="ecpp-rung-range" id="ecpp_rung_base_range">' . esc_html__( '1 item', 'wp-easycart' ) . '</span></span>';
+		echo '<span class="ecpp-rung-bar" aria-hidden="true"><i style="width:100%"></i></span>';
+		echo '<span class="ecpp-rung-p"><b id="ecpp_rung_base_price">' . esc_html( $this->format_price( $this->product->price ) ) . '</b></span>';
+		echo '<span class="ecpp-rung-off"><span class="ecpp-chip">' . esc_html__( 'the price', 'wp-easycart' ) . '</span></span><span class="ecpp-rung-x"></span></div>';
 
-		echo '<div id="price_tiers_holder" class="ecdv2-tier-list">';
+		echo '<div id="price_tiers_holder" class="ecdv2-tier-list ecpp-rungs" aria-labelledby="ecpp_ladder_title">';
 		if ( empty( $tiers ) ) {
-			echo '<div id="ec_admin_no_price_tiers" class="ecdv2-advblock-empty">' . esc_html__( 'No volume pricing tiers yet. Add your first price break above.', 'wp-easycart' ) . '</div>';
+			echo '<div id="ec_admin_no_price_tiers" class="ecdv2-advblock-empty">' . esc_html__( 'No price breaks yet: one price for any quantity.', 'wp-easycart' ) . '</div>';
 		} else {
 			foreach ( $tiers as $tier ) {
-				echo $this->tier_row_html( $tier ); // phpcs:ignore WordPress.Security.EscapeOutput
+				echo $this->tier_row_html( $tier, (bool) $lock ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tier_row_html() escapes its parts.
 			}
 		}
 		echo '</div>';
+		/* The flag for a break at or above the price, with its fix while on sale ( D5 / D9 ), and the example. */
+		echo '<div class="ecpp-ladder-warn" id="ecpp_ladder_warn" hidden><span class="ecpp-chip-mark" aria-hidden="true">!</span><span id="ecpp_ladder_warn_text"></span><button type="button" class="ecv2-btn ecv2-btn-sm" id="ecpp_ladder_lower" hidden></button></div>';
+		echo '<p class="ecpp-ladder-example" id="ecpp_ladder_example" hidden></p>';
+		echo '<span class="screen-reader-text" id="ecpp_ladder_said" role="status" aria-live="polite"></span>';
+
+		if ( ! $lock ) {
+			echo '<div class="ecdv2-tier-add ecpp-rung-add" data-ecdv2-nodirty="1">'; /* 6.0.4: typing a new break changes nothing until Add a break */
+			echo '<span class="ecdv2-tier-sentence">';
+			echo '<label class="ecdv2-tier-word" for="ec_admin_new_price_tier_quantity">' . esc_html__( 'Buy', 'wp-easycart' ) . '</label>';
+			echo '<input type="number" id="ec_admin_new_price_tier_quantity" min="2" step="1" placeholder="10" />';
+			echo '<span class="ecdv2-tier-word">' . esc_html__( 'or more for', 'wp-easycart' ) . '</span>';
+			echo '<label class="screen-reader-text" for="ec_admin_new_price_tier_price" id="ecpp_tier_value_label">' . esc_html__( 'Price each', 'wp-easycart' ) . '</label>';
+			echo '<span class="ecpp-tier-value">' . $this->money_box( '<input type="number" id="ec_admin_new_price_tier_price" min="0" step="' . esc_attr( $this->currency_step() ) . '" placeholder="0.00" />', 'ecpp-tier-cur', 'ecpp_tier_cur' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- money_box() escapes the symbol; the input is built here with esc_attr().
+			echo '<span class="ecpp-tier-modes" role="group" aria-label="' . esc_attr__( 'Enter it as', 'wp-easycart' ) . '">';
+			echo '<button type="button" class="ecpp-pick" data-ecpp-tier-mode="each" aria-pressed="true">' . esc_html__( 'each', 'wp-easycart' ) . '</button>';
+			echo '<button type="button" class="ecpp-pick" data-ecpp-tier-mode="pct" aria-pressed="false">' . esc_html__( '% off', 'wp-easycart' ) . '</button>';
+			echo '</span></span>';
+			echo '<button type="button" class="ecdv2-tier-add-btn" onclick="return ( window.wpecPricing &amp;&amp; window.wpecPricing.add_break ) ? window.wpecPricing.add_break() : ec_admin_product_details_add_price_tier();"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span>' . esc_html__( 'Add a break', 'wp-easycart' ) . '</button>';
+			echo '</div>';
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * 6.0.9 ( PR 3 ): while price breaks and role prices can't be added here, one lock for both. With none on the product it lies
+	 * over a sample ( soft: the sample is inert ); with some it is a line above them ( they stay, read only and removable ).
+	 *
+	 * @param array $lock     wp_easycart_admin_product_pricing::price_rules_lock().
+	 * @param bool  $has_some The product has breaks or role prices.
+	 */
+	private function print_price_rules_lock_v2( $lock, $has_some ) {
+		$chip_class = 'ecv2-chip ecv2-chip-plan' . ( class_exists( 'wp_easycart_admin_upsell' ) ? ' ' . wp_easycart_admin_upsell::chip_state( $lock['chip'] ) : '' );
+		$action     = ( '' !== $lock['url'] ) ? '<a class="ecv2-btn ecv2-btn-primary ecv2-btn-sm" href="' . esc_url( $lock['url'] ) . '">' . esc_html( $lock['words'] ) . '</a>' : '<button type="button" class="ecv2-btn ecv2-btn-primary ecv2-btn-sm" onclick="' . esc_attr( $lock['onclick'] ) . '">' . esc_html( $lock['words'] ) . '</button>';
+		/* Above the product's own the card's title already names them: the line is the plan's chip, what still works, the step. */
+		$card  = '<div class="ecpp-rules-card"><span class="ecpp-rules-card-head">' . ( $has_some ? '' : '<b>' . esc_html__( 'Price breaks and role prices', 'wp-easycart' ) . '</b>' ) . '<span class="' . esc_attr( trim( $chip_class ) ) . '">' . esc_html( $lock['chip'] ) . '</span></span>';
+		$card .= '<span class="ecpp-rules-card-text">' . esc_html( $has_some ? __( 'This product’s own still apply at checkout, and you can remove them. Adding or changing them is part of the plan.', 'wp-easycart' ) : __( 'Lower prices for larger quantities, and a price of its own for wholesale or member customers.', 'wp-easycart' ) ) . '</span>' . $action . '</div>';
+		if ( $has_some ) {
+			echo '<div class="ecdv2-field ecdv2-field-full ecpp-rules-lock is-line" id="ecpp_rules_lock">' . $card . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_html() / esc_attr() / esc_url() above.
+			return;
+		}
+		$base   = (float) $this->product->price > 0 ? (float) $this->product->price : 20;
+		$sample = array(
+			array( __( '1–9 items', 'wp-easycart' ), $base, 100, __( 'the price', 'wp-easycart' ) ),
+			/* translators: %s: a percent. */
+			array( __( '10–49 items', 'wp-easycart' ), $base * 0.9, 90, sprintf( __( '%s%% off', 'wp-easycart' ), 10 ) ),
+			/* translators: %s: a percent. */
+			array( __( '50+ items', 'wp-easycart' ), $base * 0.8, 80, sprintf( __( '%s%% off', 'wp-easycart' ), 20 ) ),
+		);
+		echo '<div class="ecdv2-field ecdv2-field-full ecpp-rules-lock" id="ecpp_rules_lock">';
+		echo '<div class="ecpp-rules-sample" aria-hidden="true" inert>';
+		echo '<span class="ecdv2-advblock-title">' . esc_html__( 'Price breaks', 'wp-easycart' ) . '</span>';
+		foreach ( $sample as $rung ) {
+			echo '<div class="ecpp-rung"><span class="ecpp-rung-q"><span class="ecpp-rung-range">' . esc_html( $rung[0] ) . '</span></span><span class="ecpp-rung-bar"><i style="width:' . esc_attr( $rung[2] ) . '%"></i></span><span class="ecpp-rung-p"><b>' . esc_html( $this->format_price( $rung[1] ) ) . '</b></span><span class="ecpp-rung-off"><span class="ecpp-chip' . ( 100 === $rung[2] ? '' : ' is-sale' ) . '">' . esc_html( $rung[3] ) . '</span></span><span class="ecpp-rung-x"></span></div>';
+		}
+		echo '<span class="ecdv2-advblock-title">' . esc_html__( 'Prices by customer role', 'wp-easycart' ) . '</span>';
+		/* translators: %s: a percent. */
+		echo '<div class="ecpp-rung"><span class="ecpp-rung-q"><span class="ecpp-role-chip">' . esc_html__( 'Wholesale', 'wp-easycart' ) . '</span></span><span class="ecpp-rung-bar"><i style="width:70%"></i></span><span class="ecpp-rung-p"><b>' . esc_html( $this->format_price( $base * 0.7 ) ) . '</b></span><span class="ecpp-rung-off"><span class="ecpp-chip is-sale">' . esc_html( sprintf( __( '%s%% off', 'wp-easycart' ), 30 ) ) . '</span></span><span class="ecpp-rung-x"></span></div>';
+		echo '</div>';
+		echo '<div class="ecpp-rules-over">' . $card . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_html() / esc_attr() / esc_url() above.
 		echo '</div>';
 	}
 
@@ -2739,83 +2993,117 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	}
 
 	/**
-	 * Renders a tier row. Quantity/price inputs auto-save through their
-	 * onchange ( the edit endpoint ), so there is no separate save button;
-	 * delete is a clean inline-SVG "x". Server-added rows are normalized to
-	 * this same shape by the JS.
+	 * One price break, a rung of the ladder ( 6.0.9 ): the quantity, its range, a bar, the price each and what it takes off. The
+	 * two inputs keep their ids and order ( the price_rules payload reads them ); products-details-v2.js tier_add() makes the
+	 * same shape. Read only while the store can't change breaks ( it can still remove them ).
+	 *
+	 * @param object $tier      ec_pricetier row.
+	 * @param bool   $read_only Read only.
+	 * @return string HTML.
 	 */
-	private function tier_row_html( $tier ) {
-		$id  = $tier->pricetier_id;
-		$rid = 'ec_admin_product_details_price_tier_row_' . $id;
+	private function tier_row_html( $tier, $read_only = false ) {
+		$id    = $tier->pricetier_id;
+		$rid   = 'ec_admin_product_details_price_tier_row_' . $id;
 		$price = number_format( (float) $tier->price, 2, '.', '' );
-		$h  = '<div class="ec_admin_price_tier_row" id="' . esc_attr( $rid ) . '">';
-		$h .= '<span><input type="number" value="' . esc_attr( $tier->quantity ) . '" id="' . esc_attr( $rid ) . '_quantity" onchange="ec_admin_product_details_edit_price_tier( \'' . esc_attr( $id ) . '\' );" /></span>';
-		$h .= '<span><input type="number" min="0" step=".001" value="' . esc_attr( $price ) . '" id="' . esc_attr( $rid ) . '_price" onchange="ec_admin_product_details_edit_price_tier( \'' . esc_attr( $id ) . '\' );" /></span>';
-		$h .= '<span class="ecdv2-row-actions"><a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_price_tier( \'' . esc_attr( $id ) . '\' );" title="' . esc_attr__( 'Delete', 'wp-easycart' ) . '">' . $this->x_icon() . '</a></span>';
-		$h .= '</div>';
+		$off   = $read_only ? ' disabled' : '';
+		$h     = '<div class="ec_admin_price_tier_row ecpp-rung" id="' . esc_attr( $rid ) . '">';
+		$h    .= '<span class="ecpp-rung-q"><label class="screen-reader-text" for="' . esc_attr( $rid ) . '_quantity">' . esc_html__( 'Buy this many or more', 'wp-easycart' ) . '</label><input type="number" min="2" step="1" value="' . esc_attr( $tier->quantity ) . '" id="' . esc_attr( $rid ) . '_quantity" onchange="ec_admin_product_details_edit_price_tier( \'' . esc_attr( $id ) . '\' );"' . $off . ' /><span class="ecpp-rung-range"></span></span>';
+		$h    .= '<span class="ecpp-rung-bar" aria-hidden="true"><i></i></span>';
+		$h    .= '<span class="ecpp-rung-p"><label class="screen-reader-text" for="' . esc_attr( $rid ) . '_price">' . esc_html__( 'Price each', 'wp-easycart' ) . '</label>' . $this->money_box( '<input type="number" min="0" step=".001" value="' . esc_attr( $price ) . '" id="' . esc_attr( $rid ) . '_price" onchange="ec_admin_product_details_edit_price_tier( \'' . esc_attr( $id ) . '\' );"' . $off . ' />', 'ecpp-rung-cur' ) . '</span>';
+		$h    .= '<span class="ecpp-rung-off"></span>';
+		$h    .= '<span class="ecdv2-row-actions"><a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_price_tier( \'' . esc_attr( $id ) . '\' );" title="' . esc_attr__( 'Remove this break', 'wp-easycart' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %d: a quantity. */ __( 'Remove the break at %d', 'wp-easycart' ), (int) $tier->quantity ) ) . '">' . $this->x_icon() . '</a></span>';
+		$h    .= '</div>';
 		return $h;
 	}
 
+	/**
+	 * 6.0.9 ( PR 3, D10 ): prices by customer role, rows of a role chip, its price and what it takes off the price, with a picker
+	 * that lists only the roles without a price. Read only ( removable ) while the store can't add them.
+	 *
+	 * @param string $label The field's label.
+	 */
 	private function print_b2b_pricing_v2( $label ) {
 		global $wpdb;
-		$pro_enabled = $this->gate_row(
-			$label ? $label : __( 'B2B Pricing', 'wp-easycart' ),
-			__( 'Offer wholesale or member pricing by user role. Each role can see its own price for this product.', 'wp-easycart' ),
-			array( 'min_version' => wp_easycart_admin_pro_gate::MIN_PRO_VERSION ) /* 6.0.2: the same PRO versions its saves accept ( price_rules() ) */
-		);
-		if ( ! $pro_enabled ) {
-			return;
-		}
+		$lock        = class_exists( 'wp_easycart_admin_product_pricing' ) ? wp_easycart_admin_product_pricing::price_rules_lock() : null;
 		$role_prices = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ec_roleprice WHERE product_id = %d ORDER BY role_label ASC', $this->id ) );
-		$roles = $wpdb->get_results( 'SELECT role_label FROM ec_role ORDER BY role_label ASC' );
-		echo '<div class="ecdv2-field ecdv2-field-full ecdv2-advblock ecdv2-role-block">';
-		echo '<div class="ecdv2-advblock-head">';
-		echo '<span class="ecdv2-advblock-title">' . esc_html( $label ? $label : __( 'B2B Pricing', 'wp-easycart' ) ) . '</span>';
-		echo '<span class="ecdv2-advblock-hint">' . esc_html__( 'Wholesale or member pricing by user role', 'wp-easycart' ) . '</span>';
-		echo '</div>';
-
-		/* Add row on top, same fill-in-the-blank sentence pattern as volume. */
-		echo '<div class="ecdv2-tier-add ecdv2-role-add" data-ecdv2-nodirty="1">';
-		echo '<span class="ecdv2-tier-sentence">';
-		echo '<select id="add_new_role_price_role">';
-		/* 6.0.2: nothing is picked until the merchant picks a role ( the first role, admin, was chosen silently ). */
-		echo '<option value="">' . esc_html__( 'Choose a role', 'wp-easycart' ) . '</option>';
-		foreach ( $roles as $role ) {
-			echo '<option value="' . esc_attr( $role->role_label ) . '">' . esc_html( $role->role_label ) . '</option>';
+		if ( ! class_exists( 'wp_easycart_admin_product_pricing' ) ) {
+			$pro_enabled = $this->gate_row(
+				$label ? $label : __( 'B2B Pricing', 'wp-easycart' ),
+				__( 'Offer wholesale or member pricing by user role. Each role can see its own price for this product.', 'wp-easycart' ),
+				array( 'min_version' => wp_easycart_admin_pro_gate::MIN_PRO_VERSION )
+			);
+			if ( ! $pro_enabled ) {
+				return;
+			}
 		}
-		echo '</select>';
-		echo '<span class="ecdv2-tier-word">' . esc_html__( 'pays', 'wp-easycart' ) . ' ' . esc_html( $this->currency_symbol() ) . '</span>';
-		echo '<input type="number" id="ec_admin_new_role_price" min="0" step="' . esc_attr( $this->currency_step() ) . '" placeholder="0.00" />';
-		echo '</span>';
-		echo '<button type="button" class="ecdv2-tier-add-btn" onclick="return ecdv2.add_role_price();"><span class="dashicons dashicons-plus-alt2"></span>' . esc_html__( 'Add Role Price', 'wp-easycart' ) . '</button>';
+		if ( $lock && empty( $role_prices ) ) {
+			return; /* the lock above the breaks covers both */
+		}
+		$roles = $wpdb->get_results( 'SELECT role_label FROM ec_role ORDER BY role_label ASC' );
+		echo '<div class="ecdv2-field ecdv2-field-full ecdv2-advblock ecdv2-role-block ecpp-roles' . ( $lock ? ' is-locked' : '' ) . '" id="ecpp_roles">';
+		echo '<div class="ecdv2-advblock-head"><span class="ecdv2-advblock-title" id="ecpp_roles_title">' . esc_html__( 'Prices by customer role', 'wp-easycart' ) . '</span>';
+		echo $this->tip_v2( __( 'A price of its own for signed-in customers with a role, such as Wholesale. It replaces the price for them, whatever it is.', 'wp-easycart' ), __( 'About role prices', 'wp-easycart' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tip_v2() escapes its parts.
 		echo '</div>';
-
-		echo '<div id="role_prices_holder" class="ecdv2-role-list">';
+		echo '<div id="role_prices_holder" class="ecdv2-role-list ecpp-rungs" aria-labelledby="ecpp_roles_title">';
 		if ( empty( $role_prices ) ) {
-			echo '<div id="ec_admin_no_role_prices" class="ecdv2-advblock-empty">' . esc_html__( 'No B2B role pricing yet. Add a role price above.', 'wp-easycart' ) . '</div>';
+			echo '<div id="ec_admin_no_role_prices" class="ecdv2-advblock-empty">' . esc_html__( 'No role prices yet: every customer pays the price.', 'wp-easycart' ) . '</div>';
 		} else {
 			foreach ( $role_prices as $rp ) {
-				echo $this->role_price_row_html( $rp ); // phpcs:ignore WordPress.Security.EscapeOutput
+				echo $this->role_price_row_html( $rp ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- role_price_row_html() escapes its parts.
 			}
 		}
 		echo '</div>';
+		if ( ! $lock ) {
+			echo '<div class="ecdv2-tier-add ecdv2-role-add ecpp-rung-add" data-ecdv2-nodirty="1">';
+			echo '<span class="ecdv2-tier-sentence">';
+			echo '<label class="screen-reader-text" for="add_new_role_price_role">' . esc_html__( 'Customer role', 'wp-easycart' ) . '</label>';
+			echo '<select id="add_new_role_price_role">';
+			/* 6.0.2: nothing is picked until the merchant picks a role ( the first role, admin, was chosen silently ). */
+			echo '<option value="">' . esc_html__( 'Choose a role', 'wp-easycart' ) . '</option>';
+			foreach ( $roles as $role ) {
+				echo '<option value="' . esc_attr( $role->role_label ) . '">' . esc_html( $role->role_label ) . '</option>';
+			}
+			echo '</select>';
+			echo '<label class="ecdv2-tier-word" for="ec_admin_new_role_price">' . esc_html__( 'pays', 'wp-easycart' ) . '</label>';
+			echo '<span class="ecpp-tier-value">' . $this->money_box( '<input type="number" id="ec_admin_new_role_price" min="0" step="' . esc_attr( $this->currency_step() ) . '" placeholder="0.00" />', 'ecpp-tier-cur' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- money_box() escapes the symbol; the input is built here with esc_attr().
+			echo '</span>';
+			echo '<button type="button" class="ecdv2-tier-add-btn" onclick="return ecdv2.add_role_price();"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span>' . esc_html__( 'Add a role price', 'wp-easycart' ) . '</button>';
+			echo '</div>';
+		}
 		echo '</div>';
 	}
 
 	/**
-	 * One B2B role-price row. The row id matches what the legacy
-	 * delete_role_price() targets, and data-role lets the add handler block
-	 * duplicate roles. Read price from the ec_roleprice.role_price column.
+	 * One role price ( 6.0.9: a role chip, its price and what it takes off the price, which product-pricing-v2.js fills ). The row
+	 * id matches what the legacy delete_role_price() targets, and data-role lets the add handler block duplicate roles.
+	 *
+	 * @param object $rp ec_roleprice row.
+	 * @return string HTML.
 	 */
 	private function role_price_row_html( $rp ) {
 		$id  = $rp->roleprice_id;
 		$rid = 'ec_admin_product_details_role_price_row_' . $id;
-		$h  = '<div class="ec_admin_role_price_row" id="' . esc_attr( $rid ) . '" data-role="' . esc_attr( $rp->role_label ) . '" data-price="' . esc_attr( (float) $rp->role_price ) . '">';
-		$h .= '<span class="ecdv2-role-label">' . esc_html( $rp->role_label ) . '</span>';
-		$h .= '<span class="ecdv2-role-price">' . esc_html( $this->format_price( $rp->role_price ) ) . '</span>';
-		$h .= '<span class="ecdv2-role-actions"><a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_role_price( \'' . esc_attr( $id ) . '\' );" title="' . esc_attr__( 'Delete', 'wp-easycart' ) . '">' . $this->x_icon() . '</a></span>';
-		$h .= '</div>';
+		$h   = '<div class="ec_admin_role_price_row ecpp-rung" id="' . esc_attr( $rid ) . '" data-role="' . esc_attr( $rp->role_label ) . '" data-price="' . esc_attr( (float) $rp->role_price ) . '">';
+		$h  .= '<span class="ecpp-rung-q"><span class="ecdv2-role-label ecpp-role-chip">' . esc_html( $rp->role_label ) . '</span></span>';
+		$h  .= '<span class="ecpp-rung-bar" aria-hidden="true"><i></i></span>';
+		$h  .= '<span class="ecdv2-role-price ecpp-rung-p">' . esc_html( $this->format_price( $rp->role_price ) ) . '</span>';
+		$h  .= '<span class="ecpp-rung-off"></span>';
+		$h  .= '<span class="ecdv2-role-actions"><a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_role_price( \'' . esc_attr( $id ) . '\' );" title="' . esc_attr__( 'Remove this role price', 'wp-easycart' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: a customer role. */ __( 'Remove the price for %s', 'wp-easycart' ), $rp->role_label ) ) . '">' . $this->x_icon() . '</a></span>';
+		$h  .= '</div>';
 		return $h;
+	}
+
+	/**
+	 * 6.0.9: a money input with the store's symbol on the side the store writes it.
+	 *
+	 * @param string $input     The input's HTML ( escaped by the caller ).
+	 * @param string $cur_class The symbol's class.
+	 * @param string $cur_id    The symbol's id, or ''.
+	 * @return string HTML.
+	 */
+	private function money_box( $input, $cur_class, $cur_id = '' ) {
+		$cur = '<span class="' . esc_attr( $cur_class ) . '"' . ( '' !== $cur_id ? ' id="' . esc_attr( $cur_id ) . '"' : '' ) . ' aria-hidden="true">' . esc_html( $this->currency_symbol() ) . '</span>';
+		return $this->currency_symbol_left() ? $cur . $input : $input . $cur;
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -3318,32 +3606,33 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	 * packs and what it adds, or why it does not ship; amber when it ships with no weight while the store's rates read
 	 * weights. One button to the Shipping section. products-details-v2.js keeps it current ( paint_ship_card() ).
 	 *
+	 * 6.0.9 ( the product shipping plan, D9 ): one line ( 1.5 lb · 11 × 8 × 3 in · Medium box · Your rates ) and the section's own
+	 * warning ( wp_easycart_admin_product_shipping::line() / warning(); product-shipping-v2.js keeps both current ).
+	 *
 	 * @since 6.0.4
 	 */
 	public function print_ship_card_v2() {
 		$p      = $this->product;
 		$units  = class_exists( 'wp_easycart_packages' ) ? wp_easycart_packages::units() : array( 'weight' => 'lb', 'dim' => 'in' );
+		$ship   = class_exists( 'wp_easycart_admin_product_shipping' );
+		$facts  = $ship ? wp_easycart_admin_product_shipping::facts() : null;
 		$method = ( isset( $GLOBALS['ec_setting'] ) && is_object( $GLOBALS['ec_setting'] ) && method_exists( $GLOBALS['ec_setting'], 'get_shipping_method' ) ) ? (string) $GLOBALS['ec_setting']->get_shipping_method() : '';
 		/* Rates that read a product's weight: by weight, live carrier rates and Fraktjakt. */
-		$needs  = in_array( $method, array( 'weight', 'live', 'fraktjakt' ), true );
+		$needs  = $facts ? $facts['reads_weight'] : in_array( $method, array( 'weight', 'live', 'fraktjakt' ), true );
 		$ships  = ! empty( $p->is_shippable );
 		$weight = (float) $p->weight;
-		echo '<div class="ecdv2-card ecdv2-side-card ecdv2-side-ship' . ( $ships ? '' : ' is-noship' ) . ( $ships && $needs && $weight <= 0 ? ' is-warn' : '' ) . '" id="ecdv2_side_shipping" data-needs-weight="' . ( $needs ? '1' : '0' ) . '" data-weight-unit="' . esc_attr( $units['weight'] ) . '" data-dim-unit="' . esc_attr( $units['dim'] ) . '">';
+		$warn   = $ship ? wp_easycart_admin_product_shipping::warning( $p ) : ( $ships && $needs && $weight <= 0 ? __( 'Add a weight: your shipping rates read it.', 'wp-easycart' ) : '' );
+		$free   = ! empty( $p->exclude_shippable_calculation );
+		echo '<div class="ecdv2-card ecdv2-side-card ecdv2-side-ship' . ( $ships ? '' : ' is-noship' ) . ( '' !== $warn ? ' is-warn' : '' ) . '" id="ecdv2_side_shipping" data-needs-weight="' . ( $needs ? '1' : '0' ) . '" data-weight-unit="' . esc_attr( $units['weight'] ) . '" data-dim-unit="' . esc_attr( $units['dim'] ) . '">';
 		echo '<button type="button" class="ecdv2-side-ship-go" data-ecdv2-go="shipping">';
 		echo '<span class="ecdv2-side-ship-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>';
-		echo '<span class="ecdv2-side-ship-title" id="ecdv2_side_ship_title">' . ( $ships ? esc_html__( 'Ships to the customer', 'wp-easycart' ) : esc_html__( 'Doesn’t ship', 'wp-easycart' ) ) . '</span>';
+		echo '<span class="ecdv2-side-ship-text"><span class="ecdv2-side-ship-title" id="ecdv2_side_ship_title">' . ( $ships ? ( $free ? esc_html__( 'Ships free', 'wp-easycart' ) : esc_html__( 'Ships to the customer', 'wp-easycart' ) ) : esc_html__( 'Doesn’t ship', 'wp-easycart' ) ) . '</span>';
+		echo '<span class="ecdv2-side-ship-line" id="ecdv2_side_ship_line"' . ( $ships ? '' : ' hidden' ) . '>' . esc_html( $ship ? wp_easycart_admin_product_shipping::line( $p ) : '' ) . '</span></span>';
 		echo '<span class="ecdv2-side-link" aria-hidden="true">' . esc_html__( 'Edit', 'wp-easycart' ) . '</span>';
 		echo '<span class="screen-reader-text">' . esc_html__( 'Open the Shipping section', 'wp-easycart' ) . '</span>';
 		echo '</button>';
-		echo '<dl class="ecdv2-side-ship-facts" id="ecdv2_side_ship_facts"' . ( $ships ? '' : ' hidden' ) . '>';
-		/* translators: 1: a weight, 2: its unit ( lb or kg ). */
-		echo '<dt>' . esc_html__( 'Weight', 'wp-easycart' ) . '</dt><dd id="ecdv2_side_ship_weight">' . ( $weight > 0 ? esc_html( sprintf( __( '%1$s %2$s', 'wp-easycart' ), rtrim( rtrim( number_format( $weight, 3, '.', '' ), '0' ), '.' ), $units['weight'] ) ) : esc_html__( 'Not set', 'wp-easycart' ) ) . '</dd>';
-		echo '<dt>' . esc_html__( 'Size', 'wp-easycart' ) . '</dt><dd id="ecdv2_side_ship_size">&ndash;</dd>';
-		echo '<dt>' . esc_html__( 'Packs in', 'wp-easycart' ) . '</dt><dd id="ecdv2_side_ship_packs">&ndash;</dd>';
-		echo '<dt>' . esc_html__( 'Charges', 'wp-easycart' ) . '</dt><dd id="ecdv2_side_ship_charges">&ndash;</dd>';
-		echo '</dl>';
 		echo '<p class="ecdv2-side-ship-off" id="ecdv2_side_ship_off"' . ( $ships ? ' hidden' : '' ) . '>' . esc_html__( 'Checkout asks no shipping address and adds no shipping for it.', 'wp-easycart' ) . '</p>';
-		echo '<p class="ecdv2-side-ship-warn" id="ecdv2_side_ship_warn"' . ( $ships && $needs && $weight <= 0 ? '' : ' hidden' ) . '>' . esc_html__( 'Add a weight: your shipping rates read it.', 'wp-easycart' ) . '</p>';
+		echo '<p class="ecdv2-side-ship-warn" id="ecdv2_side_ship_warn"' . ( '' !== $warn ? '' : ' hidden' ) . '>' . esc_html( $warn ) . '</p>';
 		echo '</div>';
 	}
 
@@ -3986,6 +4275,84 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 	}
 
 	/**
+	 * 6.0.9: how the product page shows the product page text, as one button at the right of the text tabs' row ( tabset_open()
+	 * arg aside ): "Product page" and the store's look ( Tabs, Collapsible sections, Open sections ). It opens a small panel with this
+	 * product's sections in the store's order ( wp_easycart_product_sections::outline(); an empty Description or Specifications
+	 * "Empty, not shown", reviews switched off "Off for this product" ) and Change for every product ( Settings › Products › Product
+	 * details, in a new tab ). While WP EasyCart Tabs draws the area, or the store's copy of the product template keeps the older tabs,
+	 * the button names that and the panel says why. products-details-v2.js opens it ( bind_page_sections() ) and follows the text
+	 * and the reviews switch ( paint_page_sections() ). WP EasyCart Tabs itself is offered in the More tabs tab.
+	 *
+	 * @since 6.0.9
+	 * @return string HTML ( '' without product sections ).
+	 */
+	public function page_sections_v2() {
+		if ( ! class_exists( 'wp_easycart_product_sections' ) ) {
+			return '';
+		}
+		$p        = $this->product;
+		$offer    = class_exists( 'wp_easycart_admin_tabs_offer' ) && wp_easycart_admin_tabs_offer::available();
+		$takeover = $offer && wp_easycart_admin_tabs_offer::takes_over();
+		$enabled  = wp_easycart_product_sections::enabled();
+		$copy     = ( ! $takeover && $enabled ) ? wp_easycart_product_sections::template_copy() : '';
+		$tabs_on  = $offer && wp_easycart_admin_extensions::is_active( 'tabs' );
+		$looks    = array(
+			'accordion' => __( 'Collapsible sections', 'wp-easycart' ),
+			'tabs'      => __( 'Tabs', 'wp-easycart' ),
+			'open'      => __( 'Open sections', 'wp-easycart' ),
+		);
+		$settings = class_exists( 'wp_easycart_admin_settings_registry' ) ? wp_easycart_admin_settings_registry::page_url( 'products', 'ec_option_product_sections_look' ) : admin_url( 'admin.php?page=wp-easycart-settings&subpage=products&highlight=ec_option_product_sections_look' );
+		$new_tab  = '<span class="screen-reader-text"> ' . esc_html__( '( opens in a new tab )', 'wp-easycart' ) . '</span><span class="dashicons dashicons-external" aria-hidden="true"></span>';
+		$link     = function ( $url, $words ) use ( $new_tab ) {
+			return '<a class="ecdv2-ps-change" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $words ) . $new_tab . '</a>';
+		};
+		if ( $takeover ) {
+			$look = 'WP EasyCart Tabs';
+			$body = '<p class="ecdv2-ps-sub">' . esc_html__( 'WP EasyCart Tabs draws this product\'s tabs in its own style, from this text and the tabs you add here.', 'wp-easycart' ) . '</p>' . $link( wp_easycart_admin_extensions::url( 'tabs' ), __( 'Tabs settings', 'wp-easycart' ) );
+		} elseif ( ! $enabled || '' !== $copy ) {
+			$look = __( 'Older tabs', 'wp-easycart' );
+			$body = '<p class="ecdv2-ps-sub">' . esc_html( '' !== $copy ? __( 'Your store\'s own copy of the product page template shows the older tabs, so the product details settings don\'t apply. Store Status says which file it is.', 'wp-easycart' ) : __( 'The product page shows the older tabs on this store.', 'wp-easycart' ) ) . '</p>' . ( '' !== $copy ? $link( admin_url( 'admin.php?page=wp-easycart-status&subpage=store-status' ), __( 'Store Status', 'wp-easycart' ) ) : '' );
+		} else {
+			$look = $looks[ wp_easycart_product_sections::look() ];
+			$body = '<ol class="ecdv2-ps-list">';
+			foreach ( wp_easycart_product_sections::outline( $p ) as $row ) {
+				$watch = '';
+				$tag   = '';
+				if ( 'off' === $row['why'] ) {
+					continue;
+				}
+				if ( '' !== $row['check'] ) {
+					$watch = ' data-ecdv2-ps-check="' . esc_attr( $row['check'] ) . '"';
+					$tag   = __( 'Empty, not shown', 'wp-easycart' );
+				} elseif ( 'reviews' === $row['key'] ) {
+					$watch = ' data-ecdv2-ps-switch="use_customer_reviews"';
+					$tag   = __( 'Off for this product', 'wp-easycart' );
+				} elseif ( 'page' === $row['why'] ) {
+					$tag = $row['problem'];
+				} elseif ( ! $row['shown'] ) {
+					continue;
+				}
+				$body .= '<li class="ecdv2-ps-item' . ( $row['shown'] ? '' : ' is-empty' ) . ( 'page' === $row['why'] ? ' is-why' : '' ) . '"' . $watch . '>' . wp_easycart_product_sections::icon( $row['icon'], 'ecdv2-ps-icon' ) . '<span class="ecdv2-ps-name">' . esc_html( $row['title'] ) . '</span>';
+				if ( '' !== $tag ) {
+					$body .= '<span class="ecdv2-ps-tag"' . ( $row['shown'] ? ' hidden' : '' ) . '>' . esc_html( $tag ) . '</span>';
+				}
+				$body .= '</li>';
+			}
+			$body .= '</ol><p class="ecdv2-ps-sub">' . esc_html__( 'The same look and order on every product. Text left empty isn\'t shown.', 'wp-easycart' ) . '</p>';
+			if ( $tabs_on ) {
+				$body .= '<p class="ecdv2-ps-sub">' . esc_html__( 'WP EasyCart Tabs adds this product\'s own tabs to these sections.', 'wp-easycart' ) . '</p>';
+			}
+			$body .= $link( $settings, __( 'Change for every product', 'wp-easycart' ) );
+		}
+		$html  = '<div class="ecdv2-page-sections" id="ecdv2_page_sections">';
+		$html .= '<button type="button" class="ecdv2-ps-toggle" id="ecdv2_ps_toggle" aria-expanded="false" aria-controls="ecdv2_ps_pop" data-ecdv2-ps-toggle>';
+		$html .= '<span class="dashicons dashicons-text-page" aria-hidden="true"></span><span class="ecdv2-ps-label">' . esc_html__( 'Product page', 'wp-easycart' ) . '</span><span class="ecdv2-ps-look">' . esc_html( $look ) . '</span><span class="dashicons dashicons-arrow-down-alt2 ecdv2-ps-caret" aria-hidden="true"></span></button>';
+		$html .= '<div class="ecdv2-ps-pop" id="ecdv2_ps_pop" role="group" aria-labelledby="ecdv2_ps_pop_title" hidden>';
+		$html .= '<p class="ecdv2-ps-pop-title" id="ecdv2_ps_pop_title">' . esc_html__( 'On the product page', 'wp-easycart' ) . '</p>' . $body . '</div>';
+		return $html . '</div>';
+	}
+
+	/**
 	 * 6.0.4: this product's reviews, counted once for the Reviews section's heading and its card.
 	 *
 	 * @since 6.0.4
@@ -4165,6 +4532,7 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				'compare_at'      => __( 'compare-at %s', 'wp-easycart' ),
 				'no_manufacturer' => __( 'None', 'wp-easycart' ),
 				'no_badge'        => __( 'No badge', 'wp-easycart' ),
+				'needs_account'   => __( 'Account needed to buy', 'wp-easycart' ),
 				/* translators: %s: the text of a product card's badge, e.g. Sale. */
 				'badge'           => __( 'Badge: %s', 'wp-easycart' ),
 				'startup_on'      => __( 'Shown on the store page', 'wp-easycart' ),
@@ -4225,8 +4593,13 @@ class wp_easycart_admin_details_products_v2 extends wp_easycart_admin_details_pr
 				'category_created' => __( 'Category created. Save to add this product to it.', 'wp-easycart' ),
 				'tier_qty'        => __( 'Enter how many a shopper buys, 1 or more.', 'wp-easycart' ),
 				'tier_dup'        => __( 'There is already a price break for that quantity.', 'wp-easycart' ),
-				'no_tiers'        => __( 'No volume pricing tiers yet. Add your first price break above.', 'wp-easycart' ),
-				'no_role_prices'  => __( 'No B2B role pricing yet. Add a role price above.', 'wp-easycart' ),
+				/* 6.0.9 ( the Pricing plan, PR 3 ): the ladder's and the role rows' words. */
+				'no_tiers'        => __( 'No price breaks yet: one price for any quantity.', 'wp-easycart' ),
+				'no_role_prices'  => __( 'No role prices yet: every customer pays the price.', 'wp-easycart' ),
+				'qty_label'       => __( 'Buy this many or more', 'wp-easycart' ),
+				'price_each'      => __( 'Price each', 'wp-easycart' ),
+				'tier_remove'     => __( 'Remove this break', 'wp-easycart' ),
+				'role_remove'     => __( 'Remove this role price', 'wp-easycart' ),
 			),
 		);
 	}

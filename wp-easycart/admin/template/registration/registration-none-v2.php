@@ -54,6 +54,13 @@ $ecreg_stats     = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admi
 	</div>
 	<?php endif; ?>
 
+	<?php
+	/* 6.0.9: a store whose Pro trial was long ago may try Pro again ( wp_easycart_trial_again: Connect's answer, kept ). */
+	if ( class_exists( 'wp_easycart_trial_again' ) ) {
+		wp_easycart_trial_again::print_notice();
+	}
+	?>
+
 	<div class="ecreg-paths">
 
 		<!-- Trial -->
@@ -68,7 +75,7 @@ $ecreg_stats     = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admi
 				<li><?php esc_html_e( 'Upgrade during the trial without reinstalling', 'wp-easycart' ); ?></li>
 			</ul>
 			<a class="ecv2-btn ecv2-btn-primary ecreg-path-cta" href="<?php echo esc_url( $ecreg_trial_url ); ?>"><?php esc_html_e( 'Start free trial', 'wp-easycart' ); ?></a>
-			<span class="ecreg-path-fine"><?php esc_html_e( 'One trial per site. We send your trial details to the email you enter.', 'wp-easycart' ); ?></span>
+			<span class="ecreg-path-fine"><?php esc_html_e( 'No card needed. We send your trial details to the email you enter.', 'wp-easycart' ); /* 6.0.9: a site may try Pro again a while after its last trial */ ?></span>
 		</div>
 
 		<!-- Have a key -->

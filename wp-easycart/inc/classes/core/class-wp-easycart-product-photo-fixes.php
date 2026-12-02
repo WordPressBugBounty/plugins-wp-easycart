@@ -498,24 +498,38 @@ if ( ! class_exists( 'wp_easycart_product_photo_fixes' ) ) :
 		/**
 		 * Fix every photo with a problem, within a time budget ( the tab and WP-CLI call it again until nothing is left ).
 		 *
-		 * @param string $problem    Problem.
-		 * @param int    $budget     Seconds.
-		 * @param int    $product_id Only this product's photos, changed on it alone ( Diagnostics' product filter; 0 = every product ).
-		 * @return array fixed, failed ( photo_key => message ), left, card_before, card_after ( bytes the store cards loaded for the photos
-		 *               fixed, and load now ).
+		 * Photos a fix could not help keep their problem ( stuck ). The caller hands them back as $skip on its next call, so a run never
+		 * tries one twice and goes on to the photos after it: a photo from another site that does not answer takes the whole budget ( up
+		 * to a minute ), and before 6.0.9 every call tried it first again, so Fix all said "Fixed 0 photos" and never reached the rest.
+		 *
+		 * @param string   $problem    Problem.
+		 * @param int      $budget     Seconds.
+		 * @param int      $product_id Only this product's photos, changed on it alone ( Diagnostics' product filter; 0 = every product ).
+		 * @param string[] $skip       Photo keys this run already tried and could not fix ( 6.0.9 ).
+		 * @return array fixed, failed ( photo_key => message, this call's ), tried ( photos this call tried ), stuck ( keys of those that
+		 *               still have the problem: failed, or fixed and still not right ), left ( photos with the problem not tried yet ),
+		 *               card_before, card_after ( bytes the store cards loaded for the photos fixed, and load now ).
 		 */
-		public static function run_all( $problem, $budget = 8, $product_id = 0 ) {
+		public static function run_all( $problem, $budget = 8, $product_id = 0, $skip = array() ) {
 			$fix    = self::fix_for( $problem );
 			$out    = array(
 				'fixed'       => 0,
 				'failed'      => array(),
+				'tried'       => 0,
+				'stuck'       => array(),
 				'left'        => 0,
 				'card_before' => 0,
 				'card_after'  => 0,
 			);
 			$until  = microtime( true ) + max( 1, (int) $budget );
 			$tried  = array();
+			$now    = array();
 			$offset = 0;
+			foreach ( (array) $skip as $key ) {
+				if ( wp_easycart_product_photo_scan::is_photo_key( $key ) ) {
+					$tried[ (string) $key ] = true;
+				}
+			}
 			if ( 'frame' === $fix ) {
 				/* fitting every photo at once is WP EasyCart PRO's Make the grid even; one at a time here */
 				$out['left'] = wp_easycart_product_photo_scan::count_with( $problem, $product_id );
@@ -526,21 +540,26 @@ if ( ! class_exists( 'wp_easycart_product_photo_fixes' ) ) :
 				if ( ! $photos ) {
 					break;
 				}
-				$moved = false;
+				/* photos on this page that keep the problem ( tried before, or a fix could not help ): the next page starts after them */
+				$stay = 0;
 				foreach ( $photos as $photo ) {
 					if ( isset( $tried[ $photo->photo_key ] ) ) {
+						++$stay;
 						continue;
 					}
 					$tried[ $photo->photo_key ] = true;
-					$moved                      = true;
+					$now[]                      = $photo->photo_key;
+					++$out['tried'];
 					if ( ! self::can( $fix, $photo ) ) {
 						$out['failed'][ $photo->photo_key ] = __( 'This photo needs a look by hand.', 'wp-easycart' );
+						++$stay;
 						continue;
 					}
 					$was    = class_exists( 'wp_easycart_product_photo_check' ) ? wp_easycart_product_photo_check::loads( (array) $photo ) : null;
 					$result = self::run( $fix, $photo->photo_key, (int) $product_id );
 					if ( is_wp_error( $result ) ) {
 						$out['failed'][ $photo->photo_key ] = $result->get_error_message();
+						++$stay;
 					} else {
 						++$out['fixed'];
 						/* what the store cards load now, for the run's words ( a new photo, or the same one with its copies ) */
@@ -564,13 +583,10 @@ if ( ! class_exists( 'wp_easycart_product_photo_fixes' ) ) :
 						break;
 					}
 				}
-				/* photos a fix could not help keep the problem, so the next page starts after them */
-				$offset = count( $out['failed'] );
-				if ( ! $moved ) {
-					break;
-				}
+				$offset += $stay;
 			}
-			$out['left'] = max( 0, wp_easycart_product_photo_scan::count_with( $problem, $product_id ) - count( $out['failed'] ) );
+			$out['stuck'] = wp_easycart_product_photo_scan::keys_with( $problem, $now, $product_id );
+			$out['left']  = wp_easycart_product_photo_scan::count_with( $problem, $product_id, array_keys( $tried ) );
 			return $out;
 		}
 

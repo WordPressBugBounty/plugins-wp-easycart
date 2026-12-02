@@ -1,7 +1,7 @@
 /**
  * Product photos where merchants edit ( 6.0.8, the product photos plan's PR 4 ): window.wpecPhotoCheck.
  *
- * Every photo chosen in the product editor, the product builder, Quick edit or the products list's Photos panel is checked at once
+ * Every photo chosen in the product editor, the product builder, Quick edit or the products list's Photos window is checked at once
  * ( admin-ajax.php ecv2_product_photo_check do=check ): its tile gets the size and a mark, a note says what it means for this store with
  * its fixes ( Fit to the cards' shape with each fit drawn, the full photo of a small copy, Move into your media library, Make a lighter
  * copy, Make the smaller copies, Choose another photo, Keep it ), and Photo details lists where it shows and how well, with its alt text
@@ -1251,6 +1251,189 @@
 		return true;
 	}
 
+	/* ---- WP EasyCart's gallery in the editor ( 6.0.9, product-media-v2.js: window.wpecMediaGallery ) ----
+	   The gallery draws its tiles again on every change and says so with ecmg:drawn; each photo tile gets its mark, the line and the
+	   picked photo's note sit under the grid. A fix's photo goes in the picked tile's place and is kept with the editor's Save. */
+	var galSel = null;
+	var galPicked = false;
+	var galList = [];
+	var galTimer = null;
+
+	function galCollect() {
+		var g = window.wpecMediaGallery;
+		var list = g && 'function' === typeof g.list ? g.list() : [];
+		var mainItem = null;
+		$.each( list, function( i, it ) {
+			it.i = i;
+			it.visible = true;
+			if ( it.main ) {
+				mainItem = it;
+			}
+		} );
+		/* the product page keeps its main photo's frame and shows the others in it */
+		$.each( list, function( i, it ) {
+			it.lead = it.main ? null : mainItem;
+		} );
+		return list;
+	}
+
+	function galPaintSoon() {
+		window.clearTimeout( galTimer );
+		galTimer = window.setTimeout( galPaint, 60 );
+	}
+
+	function galPaint() {
+		galList = galCollect();
+		var ok = null;
+		var picked = null;
+		$.each( galList, function( i, it ) {
+			var opts = { main: it.main };
+			if ( it.uid === galSel ) {
+				picked = it;
+			}
+			if ( it.lead ) {
+				if ( ! it.lead.d && checking( it.lead.src, { main: true } ) ) {
+					it.d = latest[ sourceKey( it.src, false ) ] || null;
+					it.gallery = 0;
+					return;
+				}
+				opts.gallery = leadShape( it.lead.d );
+			}
+			it.gallery = opts.gallery || 0;
+			it.d = known( it.src, opts, galPaintSoon );
+		} );
+		var sel = picked && picked.d ? picked : null;
+		if ( ! picked || picked.d ) {
+			if ( sel && ! galPicked && ! done[ sel.d.key ] && ( 'ok' === sel.d.mark || kept[ sel.d.key ] ) ) {
+				sel = null;
+			}
+			if ( ! sel ) {
+				sel = firstNeeding( galList );
+				galPicked = false;
+			}
+			galSel = sel ? sel.uid : null;
+		}
+		$.each( galList, function( i, it ) {
+			it.on = it === sel;
+			if ( ! it.d || ! it.el ) {
+				return;
+			}
+			var $tile = $( it.el );
+			$tile.attr( 'data-ecpc-key', it.d.key ).toggleClass( 'ecpc-is-on', it.on );
+			$tile.children( '.ecpc-mark' ).remove();
+			$tile.append( markHtml( it.d, { pick: 'gallery', i: i, on: it.on, name: it.name } ) );
+			ok = ( null === ok ? true : ok ) && 'ok' === it.d.mark;
+		} );
+		var $host = $( '#ecpc_gallery' );
+		if ( ! $host.length ) {
+			$host = $( '<div class="ecpc-editor ecpc-gallery" id="ecpc_gallery"></div>' ).insertAfter( '#ecmg_grid' );
+		}
+		var sig = shownSig( galList, sel );
+		if ( $host.attr( 'data-ecpc-shown' ) !== sig ) {
+			var next = sel && done[ sel.d.key ] ? nextNeeding( galList, sel.d.key, 'gallery' ) : null;
+			$host.html( galList.length ? sumHtml( 'gallery', galList, next ) + ( sel ? noteHtml( sel.d, 'gallery', { lead: galList.length > 1 ? sel.name : '', main: sel.main, gallery: sel.gallery, next: next } ) + detailsHtml( sel.d, 'gallery' ) : '' ) : '' ).attr( 'data-ecpc-shown', sig );
+		}
+		editorOk = ok;
+		if ( window.ecdv2 && 'function' === typeof window.ecdv2.paint_health ) {
+			window.ecdv2.paint_health();
+		}
+	}
+
+	function galItemOf( d ) {
+		var found = null;
+		$.each( galList, function( i, it ) {
+			if ( ! found && it.d && d && it.d.key === d.key && ( it.uid === galSel || ! galSel ) ) {
+				found = it;
+			}
+		} );
+		if ( ! found ) {
+			$.each( galList, function( i, it ) {
+				if ( ! found && it.d && d && it.d.key === d.key ) {
+					found = it;
+				}
+			} );
+		}
+		return found;
+	}
+
+	function gallery() {
+		if ( ! $( '#ecmg' ).length ) {
+			return false;
+		}
+		contexts.gallery = {
+			redraw: function() {
+				$( '#ecpc_gallery' ).attr( 'data-ecpc-shown', '' );
+				galPaint();
+			},
+			pick: function( el ) {
+				var it = galList[ parseInt( $( el ).attr( 'data-ecpc-i' ), 10 ) ];
+				if ( ! it ) {
+					return;
+				}
+				galSel = it.uid;
+				galPicked = true;
+				/* photos per option: the tab of a choice it shows for, when the one on show hasn't it */
+				if ( window.wpecMediaGallery && 'function' === typeof window.wpecMediaGallery.show ) {
+					window.wpecMediaGallery.show( it.uid );
+				}
+				contexts.gallery.redraw();
+				var $note = $( '#ecpc_gallery .ecpc-note' ).first();
+				if ( $note.length ) {
+					$note[ 0 ].scrollIntoView( { block: 'nearest' } );
+					$note.trigger( 'focus' );
+				} else {
+					$( '#ecpc_gallery .ecpc-details' ).first().attr( 'open', true ).find( 'summary' ).trigger( 'focus' );
+				}
+			},
+			unpick: function() {
+				galSel = null;
+				galPicked = false;
+			},
+			/* the picked tile takes the new photo; the product changes when the editor saves */
+			replace: function( d, fresh ) {
+				var it = galItemOf( d );
+				if ( ! it || ! window.wpecMediaGallery ) {
+					return;
+				}
+				var uid = window.wpecMediaGallery.replace( it.uid, fresh );
+				if ( uid ) {
+					galSel = uid;
+					galPicked = true;
+				}
+				contexts.gallery.redraw();
+				showNote( $( '#ecpc_gallery' ) );
+			},
+			recheck: function() {
+				$( '#ecpc_gallery' ).attr( 'data-ecpc-shown', '' );
+				galPaint();
+			},
+			title: function() {
+				return window.wpecMediaGallery && 'function' === typeof window.wpecMediaGallery.title ? window.wpecMediaGallery.title() : ( $( '#title' ).val() || '' );
+			},
+			productId: function() {
+				return window.wpecMediaGallery ? window.wpecMediaGallery.productId() : 0;
+			},
+			number: function( d ) {
+				var it = galItemOf( d );
+				return it ? it.i + 1 : 1;
+			}
+		};
+		if ( ! gallery.bound ) {
+			gallery.bound = true;
+			$( document ).on( 'ecmg:drawn', galPaintSoon );
+		}
+		galPaint();
+		return true;
+	}
+
+	/* 6.0.9 ( the product media plan's PR 3 ): the same gallery in the products list's Photos window ( mounted again for each product )
+	   and the product builder */
+	$( document ).on( 'ecmg:mounted', function() {
+		galSel = null;
+		galPicked = false;
+		gallery();
+	} );
+
 	/* ---- Quick edit's main image ---- */
 	function quickEdit() {
 		if ( 'function' !== typeof window.ecpsv2_set_image || window.ecpsv2_set_image.ecpc ) {
@@ -1297,236 +1480,6 @@
 			return out;
 		};
 		window.ecpsv2_set_image.ecpc = true;
-	}
-
-	/* ---- the products list: a click on a thumbnail opens the product's photos ---- */
-	var panel = { product: 0, data: null, slots: [], dirty: false, opener: null };
-	var panelDialog = null;
-
-	function panelPaint() {
-		var d = panel.data;
-		var $body = $( '#ecpc_panel_body' );
-		if ( ! d ) {
-			return;
-		}
-		$( '#ecpc_panel_title' ).text( T.photos + ' · ' + d.title );
-		$( '#ecpc_panel_sub' ).text( d.sku ? d.sku : '' );
-		$( '#ecpc_panel_edit' ).attr( 'href', d.edit_url );
-		var readOnly = '' !== d.locked || '' !== d.gallery;
-		var h = '';
-		if ( readOnly ) {
-			h += '<p class="ecpc-panel-note">' + esc( d.locked || d.gallery ) + '</p>';
-		}
-		h += '<div class="ecpc-tiles" role="list">';
-		var notes = '';
-		$.each( panel.slots, function( i, s ) {
-			h += '<div class="ecpc-tile' + ( s.check ? '' : ' is-empty' ) + '" role="listitem" data-ecpc-i="' + i + '">';
-			if ( s.check ) {
-				h += '<span class="ecpc-tile-photo"><img src="' + esc( s.check.thumb ) + '" alt="">' + markHtml( s.check ) + ( 0 === i ? '<i class="ecpc-tile-main">' + esc( T.main ) + '</i>' : '' ) + '</span>';
-				if ( ! readOnly ) {
-					h += '<span class="ecpc-tile-acts"><button type="button" class="ecpc-link" data-ecpc-panel="replace">' + esc( T.replace ) + '</button>';
-					if ( i > 0 ) {
-						h += '<button type="button" class="ecpc-link" data-ecpc-panel="main">' + esc( T.make_main ) + '</button>';
-					}
-					h += '<button type="button" class="ecpc-link is-danger" data-ecpc-panel="remove">' + esc( T.remove ) + '</button></span>';
-				}
-				notes += readOnly ? '' : noteHtml( s.check, 'panel', { lead: panel.slots.length > 1 ? ( 0 === i ? T.main : fill( T.photo_n, [ i + 1 ] ) ) : '', main: 0 === i } );
-			} else if ( ! readOnly ) {
-				h += '<button type="button" class="ecpc-tile-add" data-ecpc-panel="replace"><span aria-hidden="true">+</span>' + esc( T.add ) + '</button>';
-			}
-			h += '</div>';
-		} );
-		h += '</div>' + notes;
-		var first = $.grep( panel.slots, function( s ) { return !! s.check; } )[ 0 ];
-		if ( first && ! readOnly ) {
-			h += detailsHtml( first.check, 'panel' );
-		}
-		$body.html( h );
-		$( '#ecpc_panel_save' ).prop( 'disabled', ! panel.dirty || readOnly );
-	}
-
-	function panelIndexOf( d ) {
-		var at = -1;
-		$.each( panel.slots, function( i, s ) {
-			if ( s.check && d && s.check.key === d.key ) {
-				at = i;
-			}
-		} );
-		return at;
-	}
-
-	function panelPick( i ) {
-		if ( ! window.wp || ! window.wp.media ) {
-			return;
-		}
-		var frame = window.wp.media( { title: T.select, button: { text: T.use }, multiple: false, library: { type: 'image' } } );
-		frame.on( 'select', function() {
-			var a = frame.state().get( 'selection' ).first().toJSON();
-			panel.slots[ i ].value = a.url;
-			panel.slots[ i ].check = null;
-			panel.dirty = true;
-			panelPaint();
-			check( a.id, { main: 0 === i } ).done( function( d ) {
-				panel.slots[ i ].check = $.extend( {}, d, { url: a.url } );
-				panelPaint();
-			} );
-		} );
-		frame.on( 'close', function() {
-			if ( panelDialog && ! panelDialog.open && panelDialog.showModal ) {
-				panelDialog.showModal();
-			}
-		} );
-		/* the media window opens above the page; a modal dialog would stay on top of it */
-		if ( panelDialog && panelDialog.open ) {
-			panelDialog.close();
-		}
-		frame.open();
-	}
-
-	function panelOpen( productId, opener ) {
-		panelDialog = document.getElementById( 'ecpc_panel' );
-		if ( ! panelDialog ) {
-			return;
-		}
-		panel = { product: productId, data: null, slots: [], dirty: false, opener: opener };
-		$( '#ecpc_panel_body' ).html( '<p class="ecpc-panel-note">' + esc( T.checking ) + '</p>' );
-		$( '#ecpc_panel_title' ).text( T.photos );
-		if ( panelDialog.showModal ) {
-			panelDialog.showModal();
-		} else {
-			panelDialog.setAttribute( 'open', '' );
-		}
-		post( { 'do': 'panel', product_id: productId } ).done( function( r ) {
-			if ( ! r || ! r.success ) {
-				$( '#ecpc_panel_body' ).html( '<p class="ecpc-panel-note is-bad">' + esc( r && r.data && r.data.message ? r.data.message : T.failed ) + '</p>' );
-				return;
-			}
-			panelLoad( r.data );
-		} );
-	}
-
-	function panelLoad( data ) {
-		panel.data = data;
-		panel.slots = $.map( data.slots, function( s, i ) {
-			if ( s.check ) {
-				remember( s.check, 0 === i );
-			}
-			return { value: s.value, check: s.check };
-		} );
-		panel.dirty = false;
-		panelPaint();
-	}
-
-	function panelClose( force ) {
-		if ( ! force && panel.dirty && ! window.confirm( T.unsaved ) ) {
-			return;
-		}
-		if ( panelDialog && panelDialog.open ) {
-			panelDialog.close();
-		}
-		if ( panel.opener ) {
-			$( panel.opener ).trigger( 'focus' );
-		}
-		panel.dirty = false;
-	}
-
-	function list() {
-		contexts.panel = {
-			choose: function( d ) {
-				var i = panelIndexOf( d );
-				if ( i >= 0 ) {
-					panelPick( i );
-				}
-			},
-			replace: function( d, fresh ) {
-				var i = panelIndexOf( d );
-				if ( i < 0 ) {
-					return;
-				}
-				panel.slots[ i ] = { value: fresh.url, check: fresh };
-				panel.dirty = true;
-				panelPaint();
-				showNote( $( '#ecpc_panel_body' ) );
-			},
-			redraw: panelPaint,
-			title: function() {
-				return panel.data ? panel.data.title : '';
-			},
-			productId: function() {
-				return panel.product;
-			},
-			number: function( d ) {
-				return panelIndexOf( d ) + 1;
-			}
-		};
-		/* WP EasyCart PRO's camera button opens its own window; a thumbnail without one opens the Photos panel */
-		$( document ).on( 'click', '.ecv2-image-wrap[data-product-id]', function( e ) {
-			var $wrap = $( this );
-			if ( $wrap.find( '.ecv2-image-edit-trigger' ).length || $( e.target ).closest( 'button, a' ).length ) {
-				return;
-			}
-			e.preventDefault();
-			panelOpen( parseInt( $wrap.attr( 'data-product-id' ), 10 ), this );
-		} );
-		$( document ).on( 'keydown', '.ecv2-image-wrap[data-product-id][role="button"]', function( e ) {
-			if ( 'Enter' === e.key || ' ' === e.key ) {
-				e.preventDefault();
-				$( this ).trigger( 'click' );
-			}
-		} );
-		$( document ).on( 'click', '[data-ecpc-panel]', function() {
-			var i = parseInt( $( this ).closest( '[data-ecpc-i]' ).attr( 'data-ecpc-i' ), 10 );
-			var act = $( this ).attr( 'data-ecpc-panel' );
-			if ( 'replace' === act ) {
-				panelPick( i );
-				return;
-			}
-			if ( 'remove' === act ) {
-				panel.slots[ i ] = { value: '', check: null };
-			}
-			if ( 'main' === act ) {
-				var moved = panel.slots.splice( i, 1 )[ 0 ];
-				panel.slots.unshift( moved );
-			}
-			panel.dirty = true;
-			panelPaint();
-		} );
-		$( document ).on( 'click', '#ecpc_panel [data-ecpc-close]', function() {
-			panelClose( false );
-		} );
-		$( document ).on( 'click', '#ecpc_panel_save', function() {
-			var $btn = $( this ).prop( 'disabled', true ).text( T.saving );
-			post( { 'do': 'panel_save', product_id: panel.product, slots: $.map( panel.slots, function( s ) { return s.value || ''; } ) } ).done( function( r ) {
-				$btn.text( T.save );
-				if ( ! r || ! r.success ) {
-					$btn.prop( 'disabled', false );
-					$( '#ecpc_panel_body' ).prepend( '<p class="ecpc-panel-note is-bad">' + esc( r && r.data && r.data.message ? r.data.message : T.failed ) + '</p>' );
-					return;
-				}
-				var $wrap = $( '.ecv2-image-wrap[data-product-id="' + panel.product + '"]' );
-				$wrap.find( '.ecv2-product-thumb-placeholder' ).replaceWith( '<img class="ecv2-product-thumb" alt="">' );
-				if ( r.data.thumb ) {
-					$wrap.find( 'img.ecv2-product-thumb' ).attr( 'src', r.data.thumb );
-				}
-				$wrap.find( '.ecpc-dot' ).toggle( !! r.data.needs );
-				panelLoad( r.data.panel );
-				$( '#ecpc_panel_body' ).prepend( '<p class="ecpc-panel-note is-ok" role="status">' + esc( r.data.message ) + '</p>' );
-			} ).fail( function() {
-				$btn.prop( 'disabled', false ).text( T.save );
-			} );
-		} );
-		var dlg = document.getElementById( 'ecpc_panel' );
-		if ( dlg ) {
-			dlg.addEventListener( 'cancel', function( e ) {
-				e.preventDefault();
-				panelClose( false );
-			} );
-			dlg.addEventListener( 'click', function( e ) {
-				if ( e.target === dlg ) {
-					panelClose( false );
-				}
-			} );
-		}
 	}
 
 	/* a photo on another site that won't load: the photo icon, not a broken image ( error doesn't bubble: capture ) */
@@ -1590,13 +1543,14 @@
 
 	$( function() {
 		if ( 'edit' === cfg.screen ) {
-			editor();
-			proGallery();
+			if ( ! gallery() ) {
+				editor();
+				proGallery();
+			}
 			/* after the page's own requests ( the photos' checks go first ) */
 			window.setTimeout( measureSizes, 1500 );
 		}
 		if ( 'list' === cfg.screen ) {
-			list();
 			quickEdit();
 		}
 	} );

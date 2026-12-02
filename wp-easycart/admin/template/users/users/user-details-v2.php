@@ -321,7 +321,23 @@ $delete_warning = apply_filters( 'wp_easycart_admin_user_details_v2_delete_warni
 			<div class="ecdv2-panel ecdv2-requires-save" data-ecdv2-panel="prefs" role="tabpanel">
 				<?php $ecudv2_intro( 'prefs' ); ?>
 				<?php $this->section_open( 'prefs', __( 'Tax & Shipping Preferences', 'wp-easycart' ), __( 'Per-account overrides applied at checkout', 'wp-easycart' ) ); ?>
-					<?php $this->toggle_field( 'exclude_tax', __( 'Exclude from tax', 'wp-easycart' ), (int) $user->exclude_tax, 'prefs', __( 'No tax is charged on this customer\'s orders.', 'wp-easycart' ) ); ?>
+					<?php
+					/**
+					 * 6.0.9: a tax service can put its own line in place of the Exclude from tax switch ( WP EasyCart for Avalara
+					 * AvaTax: the customer's exemption reason is what counts ). Return HTML to replace it, null to keep it.
+					 *
+					 * @since 6.0.9
+					 * @param string|null $html The replacement, or null.
+					 * @param object      $user The customer ( ec_user row ).
+					 */
+					$ecudv2_exclude_tax_html = apply_filters( 'wp_easycart_admin_user_exclude_tax_field', null, $user );
+					if ( is_string( $ecudv2_exclude_tax_html ) ) {
+						echo wp_kses_post( $ecudv2_exclude_tax_html );
+					} else {
+						$this->toggle_field( 'exclude_tax', __( 'Exclude from tax', 'wp-easycart' ), (int) $user->exclude_tax, 'prefs', __( 'No tax is charged on this customer\'s orders.', 'wp-easycart' ) );
+						echo '<input type="hidden" name="exclude_tax_field" value="1" />'; /* 6.0.9: the switch was on the page ( wp_easycart_admin_users::update_user() ) */
+					}
+					?>
 					<?php $this->toggle_field( 'exclude_shipping', __( 'Exclude from shipping charges', 'wp-easycart' ), (int) $user->exclude_shipping, 'prefs', __( 'Shipping is free for this customer.', 'wp-easycart' ) ); ?>
 					<?php $this->toggle_field( 'allow_shipping_bypass', __( 'Bypass Disabled Shipping Address', 'wp-easycart' ), isset( $user->allow_shipping_bypass ) ? (int) $user->allow_shipping_bypass : 0, 'prefs', __( 'Lets this customer check out with a shipping address, even if your store is setup to not allow it to differ from the billing address.', 'wp-easycart' ) ); ?>
 					<?php $this->toggle_field( 'is_stripe_test_user', __( 'Stripe test-mode customer', 'wp-easycart' ), isset( $user->is_stripe_test_user ) ? (int) $user->is_stripe_test_user : 0, 'prefs', class_exists( 'wp_easycart_stripe_mode' ) ? wp_easycart_stripe_mode::customer_hint() : __( 'This customer\'s saved payment data belongs to Stripe test mode.', 'wp-easycart' ) ); /* 6.0.4: what the switch does on this store now */ ?>

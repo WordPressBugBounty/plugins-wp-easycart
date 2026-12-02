@@ -2,8 +2,7 @@
 /**
  * WP EasyCart Limit Access settings ( 6.0.5, Phase 2 ): the editor box, Users › Limit Access, the Access column of the post lists.
  *
- * Every rule is saved and read through wp_easycart_page_access ( save_rule(), rule(), problems() ). Plan and decisions D1–D14:
- * https://claude.ai/artifact/XjaV96DLMp5nkVg4nDG5QN
+ * Every rule is saved and read through wp_easycart_page_access ( save_rule(), rule(), problems() ). Plan and decisions D1–D14.
  *
  * @package wp-easycart
  * @since 6.0.5

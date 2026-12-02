@@ -1,6 +1,6 @@
 <?php
 /**
- * EasyCart › Bookings ( 6.0.8, the bookings plan, PR 4: https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj ).
+ * EasyCart › Bookings ( 6.0.8, the bookings plan, PR 4 ).
  *
  * Bookings are worked every day, like orders, so they have their own item in the EasyCart menu ( D4 ): the calendar first, then
  * every booking as a list, then the staff, spaces and equipment they use. WP EasyCart PRO draws the screens

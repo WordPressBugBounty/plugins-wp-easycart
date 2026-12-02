@@ -127,12 +127,17 @@ include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_store_links.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_photos.php' ); /* 6.0.8: Diagnostics › Product photos */
 wp_easycart_admin_product_photos::init();
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_photo_check.php' ); /* 6.0.8: photo checks where products are edited, the products list's Photos panel */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_media.php' ); /* 6.0.9: the product editor's Media section, one gallery for every plan */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_pricing.php' ); /* 6.0.9: the product editor's Price card and how shoppers see the price */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_shipping.php' ); /* 6.0.9: the product editor's Shipping section */
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_product_badge.php' ); /* 6.0.9: the product editor's Design section ( the badge and the Classic card look ) */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_registration.php' ); 
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_trial_ended.php' ); /* 6.0.8: the ended Pro trial's window */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_coupons.php' ); 
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_promotions.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_offers.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_extensions.php' );
+include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_tabs_offer.php' ); /* 6.0.9: the WP EasyCart Tabs window ( Settings › Products, the product editor ) */
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_shortcodes.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_fee.php' );
 include( EC_PLUGIN_DIRECTORY . '/admin/inc/wp_easycart_admin_schedule.php' );

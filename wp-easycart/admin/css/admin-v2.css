@@ -500,6 +500,15 @@
 .ecv2-be-price-wrap, .ecv2-be-number-wrap { display:flex; gap:8px; }
 .ecv2-be-price-wrap select, .ecv2-be-number-wrap select { flex:1; }
 .ecv2-be-price-wrap input, .ecv2-be-number-wrap input { flex:0 0 100px; }
+/* 6.0.9: the products list's Badge field ( the product design plan's D9 ). */
+.ecv2-be-badge-wrap { display:flex; gap:8px; }
+.ecv2-be-badge-wrap select { flex:0 0 150px; }
+.ecv2-be-badge-wrap input { flex:1 1 auto; min-width:0; }
+.ecv2-be-badge-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.ecv2-be-badge-chips[hidden] { display:none; }
+.ecv2-be-badge-chip { min-height:28px; padding:3px 10px; border:1px solid var(--ecv2-g300, #d1d5db); border-radius:99px; background:#fff; color:var(--ecv2-g800, #1f2937); font-size:12.5px; cursor:pointer; }
+.ecv2-be-badge-chip[aria-pressed="true"] { border-color:var(--ec-brand, #2271b1); background:var(--ec-brand-soft, #eef4fa); color:var(--ec-brand, #2271b1); font-weight:600; }
+.ecv2-be-badge-chip:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
 .ecv2-sale-current-price { font-size:20px; font-weight:700; color:var(--ecv2-g800); }
 .ecv2-sale-price-input-wrap { display:flex; align-items:center; gap:8px; }
 .ecv2-sale-price-input-wrap input { flex:1; }

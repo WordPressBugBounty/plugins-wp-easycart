@@ -4,8 +4,7 @@
  *
  * One rule per post, read here and nowhere else. A rule saved by 6.0.5 lives in the post meta wpeasycart_access; a page set up
  * before keeps its six wpeasycart_restrict_* keys, read as the same rule they always were ( every restriction must pass, the
- * three addresses, limited only while an address is set: legacy() ). Plan, findings F1–F14 and decisions D1–D14:
- * https://claude.ai/artifact/XjaV96DLMp5nkVg4nDG5QN
+ * three addresses, limited only while an address is set: legacy() ). Plan, findings F1–F14 and decisions D1–D14.
  *
  *   rule()      the rule of a post ( clean(), or legacy() ), filter wp_easycart_page_access_rule.
  *   decide()    for this visitor: open | staff | member | signed_out | no_access. Staff are everyone who can edit the post, store

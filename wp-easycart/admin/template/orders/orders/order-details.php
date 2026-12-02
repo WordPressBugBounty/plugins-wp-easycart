@@ -2,8 +2,7 @@
 /**
  * Order Details Template ( 6.0.2 redesign ).
  *
- * Rendered by wp_easycart_admin_details_orders::output(). The page is laid out for the fastest path through an order
- * ( review: https://claude.ai/artifact/9FU888SGrpJoFceHXNspwX, layout B: https://claude.ai/artifact/84saKxSSu3YqMhKLDSMnj5 ):
+ * Rendered by wp_easycart_admin_details_orders::output(). The page is laid out for the fastest path through an order:
  *  - Header: Orders / Order #, Find ( Ctrl K: any order, or anything this page does ), Print ( P ), Email ( E ), ⋯ and
  *    previous / next ( J / K ).
  *  - Steps: Placed, Paid, Pack & ship, Shipped, Delivered ( wp_easycart_admin_order_screen::steps() ), with the status

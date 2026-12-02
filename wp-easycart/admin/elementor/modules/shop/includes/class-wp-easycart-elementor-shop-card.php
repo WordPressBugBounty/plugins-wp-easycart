@@ -424,7 +424,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Card' ) ) :
 					$style .= '--wpec-tag-bg:' . $product->tag_bg_color . ';';
 				}
 				if ( preg_match( '/^#[0-9a-f]{3,8}$/i', (string) $product->tag_text_color ) ) {
-					$style .= '--wpec-tag-color:' . $product->tag_text_color . ';';
+					/* 6.0.9: the colour chosen, unless filter wp_easycart_product_badge_colors changes it. */
+					$tag_color = class_exists( 'wp_easycart_product_badge' ) ? wp_easycart_product_badge::readable_text( $product->tag_bg_color, $product->tag_text_color ) : $product->tag_text_color;
+					$style    .= '--wpec-tag-color:' . $tag_color . ';';
 				}
 				$badges[] = '<span class="wpec-badge wpec-badge--tag"' . ( '' !== $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . esc_html( wp_strip_all_tags( html_entity_decode( wp_easycart_language()->convert_text( $product->tag_text ), ENT_QUOTES, 'UTF-8' ) ) ) . '</span>';
 			}

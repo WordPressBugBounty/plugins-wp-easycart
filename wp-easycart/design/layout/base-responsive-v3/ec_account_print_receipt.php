@@ -319,7 +319,7 @@ if ( $order->discount_total > 0 && apply_filters( 'wp_easycart_order_details_dis
 if ( $has_duty ) {
 	$ec_pr_totals[] = array( wp_kses_post( $ec_pr_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_duty' ) ), $ed::ltr( $duty ) );
 }
-if ( $tax_struct->is_vat_enabled() ) {
+if ( $tax_struct->is_vat_enabled() || ( isset( $order->vat_total ) && 0 != (float) $order->vat_total ) ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- a float compare; 6.0.9: VAT from a tax service with the store's own VAT off.
 	$ec_pr_totals[] = array( wp_kses_post( $ec_pr_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_vat' ) ) . esc_html( $vat_rate ) . '%', $ed::ltr( $vat ) );
 }
 if ( $gst > 0 ) {
@@ -342,6 +342,10 @@ if ( $order->refund_total > 0 ) {
 	);
 }
 $ed::totals( $ec_pr_totals, array( wp_kses_post( $ec_pr_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_grand_total' ) ), $ed::ltr( $total ) ) );
+/* 6.0.9: tax notes under the totals ( a tax service's invoice messages: reverse charge, intra-community supply … ). */
+if ( class_exists( 'wp_easycart_tax_providers' ) && method_exists( 'wp_easycart_tax_providers', 'order_notes_email' ) ) {
+	echo wp_easycart_tax_providers::order_notes_email( (int) $order_id, 'print_receipt' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by the email design from escaped notes.
+}
 
 /* 6.0.2: answers to checkout fields ( WP EasyCart PRO ) that the store shows on invoices. */
 if ( class_exists( 'wp_easycart_order_fields' ) ) {

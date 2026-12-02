@@ -131,6 +131,10 @@ class ec_paging {
 	}
 
 	private function get_current_url( $pagenum ) {
+		/* 6.0.9: from this page's address, so ?page_id= / ?lang= and the category filter groups ( group_id_N ) stay. */
+		if ( class_exists( 'wp_easycart_store_filters' ) && wp_easycart_store_filters::links_ready() ) {
+			return wp_easycart_store_filters::page_link( array( 'pagenum' => (int) $pagenum ) );
+		}
 		$url = 'http';
 		if( isset( $_SERVER["HTTPS"] ) && $_SERVER["HTTPS"] == "on" ){
 			$url .= "s";

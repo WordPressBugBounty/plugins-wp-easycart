@@ -1,0 +1,155 @@
+/**
+ * The product editor's Design section ( 6.0.9, the product design plan PR 1 ): wp_easycart_admin_product_badge,
+ * admin/js/product-badge-v2.js. The section is a size container: from 640px of it the live card sits beside the badge, below
+ * that under it. The Classic card look is folded ( <details> ), its tiles a radio group each.
+ */
+
+.eclk { container:eclk / inline-size; }
+.eclk-cols { display:flex; flex-direction:column; gap:18px; }
+.eclk-main { min-width:0; display:flex; flex-direction:column; gap:14px; }
+@container eclk ( min-width:640px ) {
+	.eclk-cols { display:grid; grid-template-columns:minmax(0, 1fr) 230px; gap:22px; align-items:start; }
+	.eclk-pv { position:sticky; top:96px; }
+}
+
+.eclk-group { padding:14px 16px; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:var(--ecv2-r, 8px); background:#fff; }
+.eclk-group-head { display:flex; align-items:center; gap:6px; margin:0 0 10px; }
+.eclk-group-title { margin:0; font-size:14px; font-weight:600; color:var(--ecv2-g900, #111827); }
+.eclk-label { display:block; margin:0 0 6px; font-size:13px; font-weight:600; color:var(--ecv2-g800, #1f2937); }
+.eclk-label-row { display:flex; align-items:center; gap:6px; margin:0 0 6px; }
+.eclk-label-row .eclk-label { margin:0; }
+.eclk-words { width:100%; max-width:420px; }
+
+.eclk-count-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; max-width:420px; margin-top:5px; }
+.eclk-count { font-size:12px; color:var(--ecv2-g600, #4b5563); }
+.eclk-count.is-long { color:#92400e; font-weight:600; }
+.eclk-link { padding:4px 0; border:0; background:none; color:var(--ec-brand, #2271b1); font-size:12.5px; font-weight:600; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.eclk-link[hidden] { display:none; }
+.eclk-link:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; border-radius:3px; }
+
+.eclk-hidden-note, .eclk-photo-note { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-top:10px; padding:8px 10px; border:1px solid #fde68a; border-radius:var(--ecv2-r, 8px); background:#fffbeb; color:#92400e; font-size:13px; line-height:1.4; }
+.eclk-hidden-note[hidden], .eclk-photo-note[hidden] { display:none; }
+.eclk-hidden-note > span:nth-child(2), .eclk-photo-note > span:nth-child(2) { flex:1 1 220px; min-width:0; }
+.eclk-hidden-note .dashicons, .eclk-photo-note .dashicons { flex:none; }
+
+.eclk-chips { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px; }
+.eclk-chips-title { margin-right:2px; font-size:12px; color:var(--ecv2-g600, #4b5563); }
+.eclk-chip { display:inline-flex; align-items:center; gap:5px; min-height:28px; padding:3px 10px; border:1px solid var(--ecv2-g300, #d1d5db); border-radius:99px; background:#fff; color:var(--ecv2-g800, #1f2937); font-size:12.5px; line-height:1.3; cursor:pointer; }
+.eclk-chip:hover { border-color:var(--ecv2-g400, #9ca3af); }
+.eclk-chip[aria-pressed="true"] { border-color:var(--ec-brand, #2271b1); background:var(--ec-brand-soft, #eef4fa); color:var(--ec-brand, #2271b1); font-weight:600; }
+.eclk-chip-count { min-width:16px; padding:0 4px; border-radius:99px; background:var(--ecv2-g100, #f3f4f6); color:var(--ecv2-g600, #4b5563); font-size:11px; font-weight:600; text-align:center; }
+.eclk-chip:focus-visible, .eclk-seg-btn:focus-visible, .eclk-tile:focus-visible, .eclk-card:focus-visible, .eclk-fold-summary:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
+
+/* Colors. */
+.eclk-colors-block { margin-top:14px; }
+.eclk-seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--ecv2-g300, #d1d5db); border-radius:var(--ecv2-r, 8px); overflow:hidden; background:#fff; }
+.eclk-seg-btn { min-height:34px; padding:6px 12px; border:0; background:transparent; color:var(--ecv2-g800, #1f2937); font-size:13px; cursor:pointer; }
+.eclk-seg-btn + .eclk-seg-btn { border-left:1px solid var(--ecv2-g300, #d1d5db); }
+.eclk-seg-btn[aria-pressed="true"] { background:var(--ec-brand, #2271b1); color:var(--ec-on-brand, #fff); font-weight:600; }
+.eclk-colors { display:grid; grid-template-columns:repeat(2, minmax(0, 180px)); gap:10px 14px; margin-top:10px; }
+.eclk-colors[hidden] { display:none; }
+.eclk-color-row { display:flex; align-items:center; gap:6px; }
+.eclk-swatch { flex:none; width:40px; height:36px; padding:2px; border:1px solid var(--ecv2-g300, #d1d5db); border-radius:var(--ecv2-r, 8px); background:#fff; cursor:pointer; }
+.eclk-hex { flex:1 1 auto; min-width:0; font-family:ui-monospace, Consolas, monospace; text-transform:uppercase; }
+.eclk-contrast { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 0; font-size:12.5px; line-height:1.4; color:var(--ecv2-g700, #374151); }
+.eclk-contrast:empty { display:none; }
+.eclk-contrast.is-hard { color:#92400e; }
+.eclk-contrast.is-bad { color:#b91c1c; }
+.eclk-ratio { display:inline-flex; padding:1px 8px; border-radius:99px; background:#ecfdf3; color:#15803d; font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+.eclk-contrast.is-hard .eclk-ratio { background:#fffbeb; color:#92400e; }
+/* Hard to read: black or white words in one click. */
+.eclk-fix { min-height:28px; padding:3px 10px; border:1px solid var(--ecv2-g300, #d1d5db); border-radius:99px; background:#fff; color:var(--ecv2-g900, #111827); font-size:12px; font-weight:600; line-height:1.2; cursor:pointer; }
+.eclk-fix:hover { border-color:var(--ec-brand, #2271b1); color:var(--ec-brand, #2271b1); }
+.eclk-fix:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; }
+
+/* The Classic card look. */
+.eclk-fold { border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:var(--ecv2-r, 8px); background:#fff; }
+.eclk-fold-summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:44px; padding:10px 14px; cursor:pointer; list-style:none; border-radius:var(--ecv2-r, 8px); }
+.eclk-fold-summary::-webkit-details-marker { display:none; }
+.eclk-fold-summary::before { content:""; flex:none; width:7px; height:7px; border-right:2px solid var(--ecv2-g500, #6b7280); border-bottom:2px solid var(--ecv2-g500, #6b7280); transform:rotate(-45deg); transition:transform .15s; }
+.eclk-fold[open] > .eclk-fold-summary::before { transform:rotate(45deg); }
+.eclk-fold-title { font-size:14px; font-weight:600; color:var(--ecv2-g900, #111827); }
+.eclk-fold-sum { flex:1 1 200px; min-width:0; font-size:12.5px; color:var(--ecv2-g600, #4b5563); }
+.eclk-fold-body { display:flex; flex-direction:column; gap:16px; padding:0 14px 16px; }
+.eclk-fold-hint { margin:0; font-size:12.5px; color:var(--ecv2-g600, #4b5563); }
+.eclk-fold-hint a { color:var(--ec-brand, #2271b1); text-decoration:underline; text-underline-offset:2px; }
+
+.eclk-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:8px; }
+.eclk-tile { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; min-height:64px; padding:10px 6px 8px; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:var(--ecv2-r, 8px); background:#fff; color:var(--ecv2-g700, #374151); font-size:12.5px; line-height:1.25; text-align:center; cursor:pointer; }
+.eclk-tile:hover { border-color:var(--ecv2-g400, #9ca3af); }
+.eclk-tile[aria-checked="true"] { border-color:var(--ec-brand, #2271b1); box-shadow:inset 0 0 0 1px var(--ec-brand, #2271b1); background:var(--ec-brand-soft, #eef4fa); color:var(--ecv2-g900, #111827); font-weight:600; }
+.eclk-tile-art { display:block; color:var(--ecv2-g600, #4b5563); }
+.eclk-tile[aria-checked="true"] .eclk-tile-art { color:var(--ec-brand, #2271b1); }
+.eclk-tile.is-dim .eclk-tile-art { opacity:.55; }
+.eclk-tile-mark { position:absolute; top:-9px; right:6px; padding:0 6px; border-radius:99px; background:#ecfdf3; color:#15803d; font-size:10.5px; font-weight:700; line-height:17px; white-space:nowrap; }
+.eclk-tile-need { font-size:11px; font-weight:600; color:#92400e; }
+.eclk-tile-need[hidden] { display:none; }
+.eclk-more { margin-top:4px; }
+
+/* The live card. */
+.eclk-pv-title { margin:0 0 8px; font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ecv2-g500, #6b7280); }
+.eclk-card { display:block; max-width:260px; padding-bottom:10px; border-radius:10px; background:#fff; color:#1f2937; transition:transform .2s ease; }
+.eclk-card-img { position:relative; aspect-ratio:1 / 1; max-width:100%; overflow:hidden; border-radius:10px; background:var(--ecv2-g100, #f3f4f6); perspective:700px; }
+.eclk-f-border .eclk-card-img { box-shadow:0 0 0 1px #cfd4da; }
+.eclk-f-shadow .eclk-card-img { box-shadow:0 6px 18px rgba(0, 0, 0, .18); }
+.eclk-ph { position:absolute; inset:0; background:center / cover no-repeat; transition:transform .45s ease, opacity .35s ease, filter .35s ease; }
+.eclk-ph1 { display:flex; align-items:center; justify-content:center; color:var(--ecv2-g400, #9ca3af); }
+.eclk-ph1 .dashicons { width:40px; height:40px; font-size:40px; }
+.eclk-card:not(.is-no-photo) .eclk-ph1 .dashicons { display:none; }
+.eclk-ph2 { opacity:0; }
+.eclk-card.is-one-photo .eclk-ph2 { display:none; }
+.eclk-card-text { display:flex; flex-direction:column; gap:2px; padding:8px 2px 0; }
+.eclk-card-name { font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.eclk-card-price { font-size:13px; color:var(--ecv2-g600, #4b5563); }
+.eclk-pv-note { margin:8px 0 0; max-width:260px; font-size:12px; line-height:1.4; color:var(--ecv2-g600, #4b5563); }
+
+/* Hover effects, shown on hover and on keyboard focus ( the Classic card's classes, drawn small ). */
+.eclk-h-lighten:is(:hover, :focus-visible) .eclk-ph1 { opacity:.72; }
+.eclk-h-brighten:is(:hover, :focus-visible) .eclk-ph1 { filter:brightness(1.18); }
+.eclk-h-grey .eclk-ph1 { filter:grayscale(1); }
+.eclk-h-grey:is(:hover, :focus-visible) .eclk-ph1 { filter:none; }
+.eclk-h-grow:is(:hover, :focus-visible) .eclk-ph1 { transform:scale(1.08); }
+.eclk-h-shrink:is(:hover, :focus-visible) .eclk-ph1 { transform:scale(.9); }
+.eclk-h-crossfade:is(:hover, :focus-visible) .eclk-ph2 { opacity:1; }
+.eclk-h-flip .eclk-ph1, .eclk-h-flip .eclk-ph2 { backface-visibility:hidden; }
+.eclk-h-flip .eclk-ph2 { opacity:1; transform:rotateY(180deg); }
+.eclk-h-flip:is(:hover, :focus-visible) .eclk-ph1 { transform:rotateY(-180deg); }
+.eclk-h-flip:is(:hover, :focus-visible) .eclk-ph2 { transform:rotateY(0deg); }
+.eclk-h-slide .eclk-ph2 { opacity:1; transform:translateX(100%); }
+.eclk-h-slide:is(:hover, :focus-visible) .eclk-ph1 { transform:translateX(-100%); }
+.eclk-h-slide:is(:hover, :focus-visible) .eclk-ph2 { transform:translateX(0); }
+.eclk-h-flipbook .eclk-ph2 { opacity:1; transform:translateY(100%); }
+.eclk-h-flipbook:is(:hover, :focus-visible) .eclk-ph2 { transform:translateY(0); }
+.eclk-card.is-one-photo:is(.eclk-h-flip, .eclk-h-slide) .eclk-ph1 { transform:none; } /* the Classic card stays still without a second photo */
+@media ( prefers-reduced-motion: reduce ) {
+	.eclk-ph, .eclk-card { transition:none; }
+}
+
+/* The badge, in the Classic card's shapes ( ec-store.css .ec_tag1–4, drawn small ). */
+.eclk-card-badge { position:absolute; inset:0; z-index:2; pointer-events:none; }
+.eclk-card-badge[hidden] { display:none; }
+.eclk-b { position:absolute; max-width:calc(100% - 20px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+.eclk-b1 { top:8px; right:8px; display:flex; align-items:center; justify-content:center; width:52px; height:52px; padding:4px; border-radius:50%; font-size:9.5px; font-style:italic; line-height:1.1; text-transform:uppercase; text-align:center; white-space:normal; overflow-wrap:anywhere; }
+.eclk-b2 { top:8px; left:8px; padding:4px 6px; font-size:11px; line-height:1; }
+.eclk-b3 { top:16px; right:-30px; width:120px; max-width:none; padding:3px 0; font-size:10.5px; line-height:1.2; text-align:center; transform:rotate(45deg); }
+.eclk-b4 { top:8px; left:8px; padding:4px 6px; font-family:Georgia, serif; font-size:13px; line-height:1; }
+
+/* Settings › Design: Use on all products ( PR 2, D7 ). */
+.eclk-all { flex-wrap:wrap; }
+.eclk-all-actions[hidden], .eclk-all-ask[hidden] { display:none; }
+.eclk-all-ask { flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:4px; padding:10px 12px; border:1px solid #fde68a; border-radius:var(--ecv2-r, 8px); background:#fffbeb; }
+.eclk-all-ask p { flex:1 1 240px; margin:0; color:#92400e; font-size:13px; }
+.eclk-all-error { display:block; margin-top:4px; color:#b91c1c; }
+
+/* On the Modern storefront ( 6.1, PR 3 ): its badge chip, the lift effect and the note in place of the Classic card look. */
+.eclk-bm { top:8px; left:8px; padding:5px 8px; border-radius:6px; box-shadow:0 1px 2px rgba(0, 0, 0, .12); font-size:11.5px; font-weight:600; line-height:1; }
+.eclk-h-lift:is(:hover, :focus-visible) { transform:translateY(-4px); }
+.eclk-h-lift:is(:hover, :focus-visible) .eclk-card-img { box-shadow:0 12px 26px rgba(0, 0, 0, .14); }
+.eclk-card.is-modern.eclk-f-border { padding:8px 8px 10px; box-shadow:inset 0 0 0 1px #cfd4da; }
+.eclk-card.is-modern.eclk-f-shadow { padding:8px 8px 10px; box-shadow:0 2px 12px rgba(0, 0, 0, .09); }
+.eclk-card.is-modern:is(.eclk-f-border, .eclk-f-shadow) .eclk-card-img { box-shadow:none; }
+.eclk-modern { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; padding:12px 14px; border:1px solid #99d5cd; border-radius:var(--ecv2-r, 8px); background:#effaf8; color:var(--ecv2-g800, #1f2937); font-size:13px; line-height:1.45; }
+.eclk-modern > .dashicons { flex:none; color:#0f766e; }
+.eclk-modern-text { flex:1 1 240px; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.eclk-modern-text b { color:#0f5a53; font-weight:600; }
+.eclk-modern-now { color:var(--ecv2-g600, #4b5563); font-size:12.5px; }

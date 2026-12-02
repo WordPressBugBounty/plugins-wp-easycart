@@ -7,7 +7,7 @@ if ( function_exists( 'wp_easycart_meta_add_payment_info' ) ) {
 <?php
 /*
  * 6.0.6 ( Matt: "align the payment page with these recent updates" ): the payment step in the details and shipping steps' layout
- * ( .ec_checkout_step, https://claude.ai/artifact/KAHYLqtRzk9ZdWDZC11Ysy ). The order form holds the whole step:
+ * ( .ec_checkout_step ). The order form holds the whole step:
  * - the left column: the review ( contact, ship to, method, billing, notes, each with Change; the addresses were printed twice, a phone
  *   copy above the form and the right column ), the pickup choices, the payment choices; then, after the summary in the page's order,
  *   the terms and one Place order ( .ec_checkout_pay_end, also a .ec_cart_left: it floats under the payment choices beside the summary ).

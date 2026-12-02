@@ -653,6 +653,7 @@ if ( ! class_exists( 'wp_easycart_language' ) ) :
 		 * break ( French, Greek and Dutch also their accents or question; Spanish was broken ). 6.0.5: the order button and the
 		 * sentences that name it, which said only "submit order" ( "Bestellung absenden" ); the button must say that payment is
 		 * owed ( § 312j(3) BGB, Art. 8(2) of the Consumer Rights Directive, UK CCR 2013 reg. 14(3) ). A value may list several.
+		 * 6.0.9: the password reset email's subject, which still read "Your New Password" from when the email held a password.
 		 *
 		 * @return array
 		 */
@@ -723,6 +724,18 @@ if ( ! class_exists( 'wp_easycart_language' ) ) :
 				'hu-hun elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
 				'lv-lat elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
 				'ru-rus elementor_product.badge_sale_percent' => '26a080a3e9ecdd285fa5665031275747',
+				/* 6.0.9: the password reset email's subject says what it does ( "Reset your password" ). */
+				'en-us account_forgot_password_email.account_forgot_password_email_title'  => 'e97dcf9a96de519013ed590e6177461c', /* Your New Password */
+				'ch-tr account_forgot_password_email.account_forgot_password_email_title'  => '243db0f2f7f401e450c321e47d2bda55',
+				'da-dk account_forgot_password_email.account_forgot_password_email_title'  => 'cb2c9298f1a9b24e789fc9275cec3dbf',
+				'dutch account_forgot_password_email.account_forgot_password_email_title'  => 'af8a2b4181e501409776f15750baf670',
+				'es account_forgot_password_email.account_forgot_password_email_title'     => '87441a4d1045a0edff8f37f9ac3cfb3a',
+				'fr-fr account_forgot_password_email.account_forgot_password_email_title'  => '6a1b43b7c5bae575a80d20ffda2b1ba1',
+				'german account_forgot_password_email.account_forgot_password_email_title' => '4bd05e5503f62a2b524830d0070a9f8d',
+				'greek account_forgot_password_email.account_forgot_password_email_title'  => '3422cb8749890f9c402a33ed7b567167',
+				'hu-hun account_forgot_password_email.account_forgot_password_email_title' => '8911321f91960a764915c6593ebf09f4',
+				'lv-lat account_forgot_password_email.account_forgot_password_email_title' => '36c265f907acf1232e3ddf9312d5023d',
+				'ru-rus account_forgot_password_email.account_forgot_password_email_title' => 'e3e92d6552ce0e3b70dd49dd8e63b52b',
 			);
 		}
 

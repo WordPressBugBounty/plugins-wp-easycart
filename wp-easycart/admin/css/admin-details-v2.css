@@ -168,7 +168,7 @@
 .ecdv2-field-msg { font-size:11.5px; color:var(--ecv2-danger); display:none; }
 .ecdv2-field.has-error .ecdv2-field-msg { display:block; }
 .ecdv2-field textarea { min-height:74px; resize:vertical; }
-.ecdv2-char-count { font-size:11px; color:var(--ecv2-g400); text-align:right; }
+.ecdv2-char-count { font-size:11px; color:var(--ecv2-g500); text-align:right; } /* 6.0.9: g500, 4.8:1 ( g400 was 2.5:1 ) */
 .ecdv2-char-count.is-over { color:var(--ecv2-danger); }
 
 /* Currency input */
@@ -266,7 +266,6 @@
 .ecdv2-card .ec_admin_price_tier_row, .ecdv2-card .ec_admin_role_price_row { display:flex; align-items:center; gap:10px; font-size:13px; padding:8px; border-bottom:1px solid var(--ecv2-g100); }
 
 /* ---------- Badge preview ---------- */
-.ecdv2-badge-preview { display:inline-flex; align-items:center; font-size:11px; font-weight:700; padding:4px 10px; border-radius:3px; margin-top:4px; }
 
 /* ---------- Activity tab ---------- */
 /* Activity: metric tiles — value first, strong contrast. */
@@ -1813,6 +1812,10 @@ a.ecdv2-offer-name:hover { color:var(--ecv2-primary-hover); }
 .ecdv2-side-ship-go .ecdv2-side-link { margin:0; padding:0; }
 .ecdv2-side-ship-facts { display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 10px; margin:0; font-size:12.5px; }
 .ecdv2-side-ship-facts[hidden], .ecdv2-side-ship-off[hidden], .ecdv2-side-ship-warn[hidden] { display:none; }
+/* 6.0.9 ( the product shipping plan, D9 ): the title and one line ( weight · size · box · charges ). */
+.ecdv2-side-ship-text { display:flex; flex:1 1 auto; flex-direction:column; gap:1px; min-width:0; }
+.ecdv2-side-ship-line { font-size:12.5px; line-height:1.4; color:var(--ecv2-g600); overflow-wrap:anywhere; }
+.ecdv2-side-ship-line[hidden] { display:none; }
 .ecdv2-side-ship-facts dt { color:var(--ecv2-g500); }
 .ecdv2-side-ship-facts dd { margin:0; font-weight:600; color:var(--ecv2-g800); }
 .ecdv2-side-ship-off { margin:0; font-size:12.5px; line-height:1.45; color:var(--ecv2-g600); }
@@ -2054,7 +2057,20 @@ html.ecdv2-side-locked .select2-container--open { z-index:100001; }
 .ecdv2-product[data-ecdv2-type]:not([data-ecdv2-type="subscription"]) #ecdv2_access_pages[data-has-pages="0"] { display:none; }
 
 /* 6.0.6: Product safety ( EU ), the product editor's card in Storefront ( wp_easycart_admin_product_safety ). */
-.ecdv2-safety .ecdv2-safety-missing { margin:0 0 14px; padding:10px 12px; border:1px solid #f0c36d; border-radius:8px; background:#fff8e5; color:#5c3b00; font-size:13px; line-height:1.5; }
+.ecdv2-safety .ecdv2-safety-missing { margin:0 0 14px; padding:12px 14px; border:1px solid #f0c36d; border-radius:8px; background:#fff8e5; color:#5c3b00; font-size:13px; line-height:1.5; }
+/* 6.0.9: what is missing as a list, its fixes as buttons ( state_html() ); a check once complete. */
+.ecdv2-safety .ecdv2-safety-missing-head { display:flex; align-items:center; gap:6px; margin:0 0 4px; }
+.ecdv2-safety .ecdv2-safety-missing-head .dashicons { color:#b45309; font-size:18px; width:18px; height:18px; }
+.ecdv2-safety .ecdv2-safety-missing-list { margin:0 0 10px 24px; padding:0; list-style:disc; }
+.ecdv2-safety .ecdv2-safety-missing-list li { margin:2px 0; }
+.ecdv2-safety .ecdv2-safety-fixes { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:24px; }
+.ecdv2-safety .ecdv2-safety-fixes .ecv2-btn { white-space:normal; text-align:left; }
+.ecdv2-safety .ecdv2-safety-fixes .dashicons { font-size:14px; width:14px; height:14px; }
+.ecdv2-safety .ecdv2-safety-hint { font-size:12px; color:#7a5200; }
+.ecdv2-safety .ecdv2-safety-ok { display:flex; align-items:flex-start; gap:6px; margin:0 0 14px; padding:10px 12px; border:1px solid #a7f3d0; border-radius:8px; background:#ecfdf5; color:#065f46; font-size:13px; line-height:1.5; }
+.ecdv2-safety .ecdv2-safety-ok .dashicons { color:#047857; font-size:18px; width:18px; height:18px; flex:0 0 auto; }
+.ecdv2-safety .ecdv2-safety-ok p { margin:0; }
+.ecdv2-safety .ecdv2-safety-ok a { color:#065f46; text-decoration:underline; }
 .ecdv2-safety .ecdv2-safety-rep { margin-top:6px; }
 .ecdv2-safety .ecdv2-safety-rep > summary { cursor:pointer; font-weight:600; color:var(--ecv2-g800, #1f2937); padding:6px 0; }
 .ecdv2-safety .ecdv2-safety-rep[open] > summary { margin-bottom:6px; }
@@ -2075,3 +2091,62 @@ html.ecdv2-side-locked .select2-container--open { z-index:100001; }
 .ecdv2-sold-out-mock-seg > span { padding:6px 10px; color:var(--ecv2-g600, #4b5563); background:#fff; }
 .ecdv2-sold-out-mock-seg > span + span { border-left:1px solid var(--ecv2-g200, #e5e7eb); }
 .ecdv2-sold-out-mock-seg > span.is-on { background:var(--ecv2-g900, #111827); color:#fff; }
+
+/* 6.0.9: how the product page shows this text, at the right of the text tabs' row ( page_sections_v2(), tabset_open() arg aside ): one
+   button, "Product page" and the store's look, opening a small panel with this product's sections and Change for every product. */
+.ecdv2-tabset-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.ecdv2-tabset-row > .ecdv2-tabset-tabs { flex:1 1 auto; min-width:0; }
+.ecdv2-tabset-aside { position:relative; flex:none; margin-left:auto; padding:0 0 6px; }
+.ecdv2-page-sections { position:relative; }
+.ecdv2-ps-toggle { display:inline-flex; align-items:center; gap:6px; min-height:30px; margin:0; padding:3px 8px 3px 9px; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:999px; background:var(--ecv2-g50, #f9fafb); font:inherit; font-size:12.5px; line-height:1.3; color:var(--ecv2-g700, #374151); cursor:pointer; white-space:nowrap; transition:border-color var(--ecv2-tr, .15s), background var(--ecv2-tr, .15s); }
+.ecdv2-ps-toggle:hover, .ecdv2-ps-toggle[aria-expanded="true"] { border-color:var(--ecv2-g300, #d1d5db); background:#fff; }
+.ecdv2-ps-toggle:focus-visible { outline:2px solid var(--ecv2-primary, #2271b1); outline-offset:2px; }
+.ecdv2-ps-toggle > .dashicons { width:16px; height:16px; font-size:16px; color:var(--ecv2-g500, #6b7280); }
+.ecdv2-ps-label { color:var(--ecv2-g600, #4b5563); }
+.ecdv2-ps-look { font-weight:600; color:var(--ecv2-g900, #111827); }
+.ecdv2-ps-caret { transition:transform var(--ecv2-tr, .15s); }
+.ecdv2-ps-toggle[aria-expanded="true"] .ecdv2-ps-caret { transform:rotate( 180deg ); }
+.ecdv2-ps-pop { position:absolute; top:calc( 100% + 2px ); right:0; z-index:40; display:flex; flex-direction:column; align-items:flex-start; gap:10px; width:max-content; min-width:260px; max-width:min( 420px, calc( 100vw - 48px ) ); padding:12px 14px 14px; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:10px; background:#fff; box-shadow:0 12px 32px rgba( 17, 24, 39, .14 ); }
+.ecdv2-ps-pop[hidden] { display:none; }
+.ecdv2-ps-pop-title { margin:0; font-size:12px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--ecv2-g500, #6b7280); }
+.ecdv2-ps-list { display:flex; flex-direction:column; gap:4px; width:100%; margin:0; padding:0; list-style:none; }
+.ecdv2-ps-item { display:flex; align-items:center; gap:8px; margin:0; padding:5px 8px; border:1px solid var(--ecv2-g200, #e5e7eb); border-radius:8px; background:#fff; font-size:13px; line-height:1.3; color:var(--ecv2-g800, #1f2937); }
+.ecdv2-ps-icon { flex:none; width:16px; height:16px; color:var(--ecv2-g500, #6b7280); }
+.ecdv2-ps-name { flex:1 1 auto; min-width:0; }
+.ecdv2-ps-item.is-empty { border-style:dashed; border-color:var(--ecv2-g300, #d1d5db); background:transparent; color:var(--ecv2-g600, #4b5563); }
+.ecdv2-ps-tag { flex:none; font-size:11.5px; color:var(--ecv2-g600, #4b5563); }
+.ecdv2-ps-tag[hidden] { display:none; }
+/* A section of the store's own whose page shows nothing: why, on its own line under the name. */
+.ecdv2-ps-item.is-why { flex-wrap:wrap; row-gap:2px; }
+.ecdv2-ps-item.is-why .ecdv2-ps-tag { flex:1 1 100%; padding-left:24px; color:var(--ecv2-red-700, #b91c1c); }
+.ecdv2-ps-sub { margin:0; font-size:12.5px; line-height:1.45; color:var(--ecv2-g600, #4b5563); }
+.ecdv2-ps-change { display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:0 11px; border:1px solid var(--ecv2-g300, #d1d5db); border-radius:8px; background:#fff; color:var(--ecv2-g800, #1f2937); font-size:12.5px; font-weight:600; line-height:1.2; text-decoration:none; white-space:nowrap; }
+.ecdv2-ps-change:hover, .ecdv2-ps-change:focus-visible { border-color:var(--ec-brand, #2271b1); color:var(--ec-brand-deep, #12385e); }
+.ecdv2-ps-change .dashicons { width:14px; height:14px; font-size:14px; }
+@media ( max-width:600px ) {
+	.ecdv2-tabset-aside { margin-left:0; }
+	.ecdv2-ps-pop { right:auto; left:0; }
+}
+/* ------------------------------------------------------------------ */
+/* 6.0.9: an ⓘ beside a field's label ( tip_v2() ); its words float in #ecdv2_tipbox ( products-details-v2.js bind_tips() ).   */
+/* ------------------------------------------------------------------ */
+.ecdv2-label-row { display:flex; align-items:center; gap:6px; min-width:0; }
+.ecdv2-label-row .ecdv2-label { min-width:0; }
+.ecdv2-tip { display:inline-flex; align-items:center; justify-content:center; flex:none; width:24px; height:24px; margin:-4px 0; padding:0; border:0; border-radius:50%; background:transparent; color:var(--ecv2-g500); font:italic 600 11px/1 Georgia, "Times New Roman", serif; cursor:help; }
+.ecdv2-tip > span[aria-hidden] { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border:1.5px solid currentColor; border-radius:50%; }
+.ecdv2-tip:hover, .ecdv2-tip:focus-visible { color:var(--ecv2-g800); }
+.ecdv2-tip:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:1px; }
+.ecdv2-tipbox { position:fixed; z-index:100002; max-width:300px; padding:8px 11px; border-radius:var(--ecv2-r); background:var(--ecv2-g900); color:#fff; font-size:12.5px; line-height:1.45; box-shadow:var(--ecv2-shlg); pointer-events:none; }
+.ecdv2-tipbox[hidden] { display:none; }
+
+/* 6.0.9 ( the Pricing plan, D1 ): the short description under the name and SKU, where it shows beside its character guide. */
+.ecdv2-short-card textarea#short_description { min-height:72px; resize:vertical; }
+.ecdv2-field-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin-top:6px; }
+.ecdv2-field-foot .ecdv2-char-count { margin-left:auto; }
+.ecdv2-short-where { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+.ecdv2-short-place { display:inline-flex; align-items:center; gap:6px; padding:2px 9px; border:1px solid var(--ecv2-g200); border-radius:99px; background:#fff; color:var(--ecv2-g600); font-size:12px; line-height:1.6; text-decoration:none; }
+.ecdv2-short-place.is-on { color:var(--ecv2-g700); }
+.ecdv2-short-dot { width:7px; height:7px; border-radius:50%; background:var(--ecv2-g300); flex:none; }
+.ecdv2-short-place.is-on .ecdv2-short-dot { background:#16a34a; }
+a.ecdv2-short-place:hover, a.ecdv2-short-place:focus-visible { border-color:var(--ecv2-g400); color:var(--ecv2-g800); }
+a.ecdv2-short-place:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:1px; }

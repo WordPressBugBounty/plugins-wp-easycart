@@ -1,7 +1,7 @@
 <?php
 /**
  * WP EasyCart Admin — Settings › Checkout as a Store setup page ( 6.0.7; Part 2 of the guided setup, then Matt: "repeat this process for
- * the checkout settings", mockup and D1–D10 as recommended https://claude.ai/artifact/7Xoh2t7MqR4P32mPStj7Zd ).
+ * the checkout settings", mockup and D1–D10 as recommended ).
  *
  * One Checkout page ( D1 ): Store setup › Checkout and the Checkout settings list were two pages with some settings on both; the area is
  * now drawn in place of Settings › Checkout, and its old address ( subpage=setup-checkout ) opens it. Each card sits beside what shoppers

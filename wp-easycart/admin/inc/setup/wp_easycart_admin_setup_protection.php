@@ -1,7 +1,7 @@
 <?php
 /**
  * WP EasyCart Admin — Settings › Checkout protection as a Store setup page ( 6.0.7, Matt: "repeat this process for the checkout
- * settings and checkout protection settings"; mockup and D1–D10 as recommended https://claude.ai/artifact/7Xoh2t7MqR4P32mPStj7Zd ).
+ * settings and checkout protection settings"; mockup and D1–D10 as recommended ).
  *
  * Drawn in place of the declared page ( admin/template/settings/checkout-protection.php keeps every setting, its sanitizing and its
  * on_save ): the status ( the last 7 days' numbers and a daily chart, an attack under way with End it now, D9 ), how strict ( the six

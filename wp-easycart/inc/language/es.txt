@@ -1055,6 +1055,236 @@
 				}
 			}
 		},
+		"product_sections":{
+			"label":"Product Page Sections",
+			"options":{
+				"sections_label":{
+					"title":"The name screen readers give the tab row and the jump links",
+					"value":"Detalles del producto"
+				},
+				"section_shipping":{
+					"title":"Shipping & returns: the section's name",
+					"value":"Envíos y devoluciones"
+				},
+				"specs_count":{
+					"title":"Specifications' summary: how many details",
+					"value":"[count] detalles"
+				},
+				"specs_one":{
+					"title":"Specifications' summary: one detail",
+					"value":"1 detalle"
+				},
+				"reviews_none":{
+					"title":"Customer reviews' summary with no reviews",
+					"value":"Aún no hay reseñas"
+				},
+				"reviews_link":{
+					"title":"The link beside the stars: how many reviews",
+					"value":"[count] reseñas"
+				},
+				"reviews_link_one":{
+					"title":"The link beside the stars: one review",
+					"value":"1 reseña"
+				},
+				"reviews_write":{
+					"title":"The link beside the stars with no reviews yet",
+					"value":"Escribe una reseña"
+				},
+				"ships_in":{
+					"title":"Shipping & returns: handling time in business days",
+					"value":"Se envía en [days] días hábiles"
+				},
+				"ships_in_one":{
+					"title":"Shipping & returns: handling time of one business day",
+					"value":"Se envía en 1 día hábil"
+				},
+				"ships_short":{
+					"title":"Shipping & returns' summary: handling time",
+					"value":"Se envía en [days] días"
+				},
+				"delivery":{
+					"title":"Shipping & returns: delivery time",
+					"value":"La entrega tarda [days] días después del envío."
+				},
+				"free_over":{
+					"title":"Shipping & returns: free shipping over an order total",
+					"value":"Envío gratis en pedidos de más de [price]"
+				},
+				"free_over_short":{
+					"title":"Shipping & returns' summary: free shipping",
+					"value":"Envío gratis desde [price]"
+				},
+				"no_ship":{
+					"title":"Shipping & returns on a download",
+					"value":"No hay nada que enviar: lo recibes justo después de tu pedido."
+				},
+				"returns_free":{
+					"title":"Shipping & returns: free returns within a number of days",
+					"value":"Devoluciones gratis en [days] días"
+				},
+				"returns_days":{
+					"title":"Shipping & returns: returns within a number of days",
+					"value":"Devoluciones en [days] días"
+				},
+				"returns_short":{
+					"title":"Shipping & returns' summary: the return window",
+					"value":"[days] días para devolver"
+				},
+				"returns_free_short":{
+					"title":"Shipping & returns' summary: free returns",
+					"value":"Devoluciones gratis"
+				},
+				"returns_any":{
+					"title":"Shipping & returns: returns at any time",
+					"value":"Se aceptan devoluciones en cualquier momento"
+				},
+				"returns_none":{
+					"title":"Shipping & returns: no returns",
+					"value":"Todas las ventas son definitivas"
+				},
+				"returns_customer":{
+					"title":"Shipping & returns: the shopper pays return shipping",
+					"value":"El envío de la devolución corre por tu cuenta."
+				},
+				"returns_fee":{
+					"title":"Shipping & returns: a fixed return shipping charge",
+					"value":"El envío de la devolución cuesta [price]."
+				},
+				"returns_store":{
+					"title":"Shipping & returns: returns in store too",
+					"value":"También puedes devolverlo en la tienda."
+				},
+				"returns_exchange":{
+					"title":"Shipping & returns: exchanges or store credit",
+					"value":"También ofrecemos cambios y crédito en tienda."
+				},
+				"returns_policy_link":{
+					"title":"Shipping & returns: the link to the returns page",
+					"value":"Lee la política de devoluciones completa"
+				}
+			}
+		},
+		"store_filters":{
+			"label":"Store Page Filters",
+			"options":{
+				"filters":{
+					"title":"The filter panel's title and its button",
+					"value":"Filtros"
+				},
+				"close":{
+					"title":"The drawer's close button ( screen readers )",
+					"value":"Cerrar filtros"
+				},
+				"applied":{
+					"title":"The row of filters applied above the products ( screen readers )",
+					"value":"Filtros aplicados"
+				},
+				"remove":{
+					"title":"A filter chip: take this filter off",
+					"value":"Quitar [filter]"
+				},
+				"clear_all":{
+					"title":"Takes every filter off",
+					"value":"Borrar todo"
+				},
+				"show_products":{
+					"title":"The drawer's button with how many products match",
+					"value":"Mostrar [count] productos"
+				},
+				"show_one":{
+					"title":"The drawer's button when one product matches",
+					"value":"Mostrar 1 producto"
+				},
+				"show_none":{
+					"title":"The drawer's button when nothing matches",
+					"value":"Ningún producto coincide"
+				},
+				"apply":{
+					"title":"The drawer's button once a choice changed",
+					"value":"Ver resultados"
+				},
+				"any_price":{
+					"title":"The price group's first choice: no price filter",
+					"value":"Cualquier precio"
+				},
+				"search":{
+					"title":"The search box and its button ( screen readers )",
+					"value":"Buscar"
+				},
+				"search_chip":{
+					"title":"The chip for a search",
+					"value":"Búsqueda: [term]"
+				},
+				"chip":{
+					"title":"A filter chip: the group, then the choice ( Size: M )",
+					"value":"[group]: [value]"
+				},
+				"categories":{
+					"title":"The category links' heading",
+					"value":"Categorías"
+				},
+				"brands":{
+					"title":"The brand links' heading",
+					"value":"Marcas"
+				},
+				"price":{
+					"title":"The price group's heading",
+					"value":"Precio"
+				},
+				"in_stock":{
+					"title":"The In stock chip above the products",
+					"value":"En stock"
+				},
+				"in_stock_only":{
+					"title":"The In stock switch in the filter panel",
+					"value":"Solo en stock"
+				},
+				"price_from":{
+					"title":"A price chip with only a lowest price ( [price] )",
+					"value":"Desde [price]"
+				},
+				"price_to":{
+					"title":"A price chip with only a highest price ( [price] )",
+					"value":"Hasta [price]"
+				},
+				"price_range":{
+					"title":"A price chip with both prices ( [from], [to] )",
+					"value":"[from] – [to]"
+				},
+				"min":{
+					"title":"Above the lowest price box",
+					"value":"Mín."
+				},
+				"max":{
+					"title":"Above the highest price box",
+					"value":"Máx."
+				},
+				"show_more":{
+					"title":"Shows the rest of a long list ( [count] )",
+					"value":"Mostrar [count] más"
+				},
+				"show_less":{
+					"title":"Folds a long list again",
+					"value":"Mostrar menos"
+				},
+				"find":{
+					"title":"The search box over a long list ( [group]: the list’s name )",
+					"value":"Buscar en [group]"
+				},
+				"find_none":{
+					"title":"The search box over a long list found nothing",
+					"value":"Sin coincidencias"
+				},
+				"found_many":{
+					"title":"Said to screen readers when the list changes ( [count] )",
+					"value":"[count] productos encontrados"
+				},
+				"found_one":{
+					"title":"Said to screen readers when the list changes to one product",
+					"value":"1 producto encontrado"
+				}
+			}
+		},
 		"elementor_product":{
 			"label":"Elementor - Product Purchase Widgets",
 			"options":{
@@ -4384,7 +4614,7 @@
 			"options":{
 				"account_forgot_password_email_title":{
 					"title":"Account, Password Recovery Email, Email Title",
-					"value":"Su Nueva Contraseña"
+					"value":"Restablece tu contraseña"
 				},
 				"account_forgot_password_email_dear":{
 					"title":"Account, Password Recovery Email, Dear User",

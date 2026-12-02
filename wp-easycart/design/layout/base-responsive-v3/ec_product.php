@@ -61,6 +61,11 @@ if ( ! $product->tag_bg_color ) {
 if ( ! $product->tag_text_color ) {
 	$product->tag_text_color = "#FFFFFF";
 }
+$wpec_pc_saved_fg = $product->tag_text_color; /* 6.0.9: the card design panel edits the colour as saved */
+/* 6.0.9: the words in the colour chosen, unless filter wp_easycart_product_badge_colors changes it ( never the Text only shape ). */
+if ( class_exists( 'wp_easycart_product_badge' ) && 4 != $product->tag_type ) {
+	$product->tag_text_color = wp_easycart_product_badge::readable_text( $product->tag_bg_color, $product->tag_text_color );
+}
 /* 6.0.6: the price the card shows: an offer the shopper is sure to get takes its price off, as on the product page ( offer, price,
    strike: wp_easycart_offers_listing_price() ); else the price and the compare-at price as always. */
 $wpec_card_price = wp_easycart_offers_listing_price( $product );
@@ -601,29 +606,7 @@ if( $admin_access || $use_quickview ){ ?>
 </div>
 <?php }  ?>
 
-<?php ///// Admin editor /// ?>
-<?php if( $admin_access ){ ?>
-<div id="ec_product_editor_<?php echo esc_attr( $product->model_number ); ?>" class="ec_product_editor" data-changes-made="0" data-model-number="<?php echo esc_attr( $product->model_number ); ?>">
-	<div>
-		<div><strong>Image Hover Effect</strong></div><div><select class="no_wrap" name="ec_product_image_hover_type" id="ec_product_image_hover_type_<?php echo esc_attr( $product->model_number ); ?>" onchange="ec_admin_update_image_hover_effect( '<?php echo esc_attr( $product->model_number ); ?>' );" data-default="<?php echo esc_attr( $product->image_hover_type ); ?>"><option value="1"<?php if( $product->image_hover_type == '1' ){ echo ' selected="selected"'; }?>>Image Flip</option><option value="2"<?php if( $product->image_hover_type == '2' ){ echo ' selected="selected"'; }?>>Image Crossfade</option><option value="3"<?php if( $product->image_hover_type == '3' ){ echo ' selected="selected"'; }?>>Lighten</option><option value="5"<?php if( $product->image_hover_type == '5' ){ echo ' selected="selected"'; }?>>Image Grow</option><option value="6"<?php if( $product->image_hover_type == '6' ){ echo ' selected="selected"'; }?>>Image Shrink</option><option value="7"<?php if( $product->image_hover_type == '7' ){ echo ' selected="selected"'; }?>>Grey-Color</option><option value="8"<?php if( $product->image_hover_type == '8' ){ echo ' selected="selected"'; }?>>Brighten</option><option value="9"<?php if( $product->image_hover_type == '9' ){ echo ' selected="selected"'; }?>>Image Slide</option><option value="10"<?php if( $product->image_hover_type == '10' ){ echo ' selected="selected"'; }?>>FlipBook</option><option value="4"<?php if( $product->image_hover_type == '4' ){ echo ' selected="selected"'; }?>>No Effect</option></select></div>
-
-		<div><strong>Image Effect</strong></div><div><select class="no_wrap" name="ec_product_image_effect_type" id="ec_product_image_effect_type_<?php echo esc_attr( $product->model_number ); ?>" onchange="ec_admin_update_image_effect_type( '<?php echo esc_attr( $product->model_number ); ?>' );" data-default="<?php echo esc_attr( $product->image_effect_type ); ?>"><option value="none"<?php if( $product->image_effect_type == "none" ){ echo ' selected="selected"'; }?>>None</option><option value="border"<?php if( $product->image_effect_type == "border" ){ echo ' selected="selected"'; }?>>Border</option><option value="shadow"<?php if( $product->image_effect_type == "shadow" ){ echo ' selected="selected"'; }?>>Shadow</option></select></div>
-
-		<div><strong>Tag Type</strong></div><div><select class="no_wrap" name="ec_product_tag_type" id="ec_product_tag_type_<?php echo esc_attr( $product->model_number ); ?>" value="<?php echo esc_attr( $product->tag_type ); ?>" onchange="ec_admin_update_tag_type( '<?php echo esc_attr( $product->model_number ); ?>' );" data-default="<?php echo esc_attr( $product->tag_type ); ?>"><option value="0"<?php if( $product->tag_type == "0" ){ echo ' selected="selected"'; }?>>No Tag</option><option value="1"<?php if( $product->tag_type == "1" ){ echo ' selected="selected"'; }?>>Round Tag</option><option value="2"<?php if( $product->tag_type == "2" ){ echo ' selected="selected"'; }?>>Square Tag</option><option value="3"<?php if( $product->tag_type == "3" ){ echo ' selected="selected"'; }?>>Diagonal Tag</option><option value="4"<?php if( $product->tag_type == "4" ){ echo ' selected="selected"'; }?>>Classy Tag</option></select></div>
-
-		<div><strong>Tag Text</strong></div><div><input type="text" name="ec_product_tag_text" id="ec_product_tag_text_<?php echo esc_attr( $product->model_number ); ?>" value="<?php echo esc_attr( $product->tag_text ); ?>" onkeypress="ec_admin_update_tag_text( '<?php echo esc_attr( $product->model_number ); ?>' );" onchange="ec_admin_update_tag_text( '<?php echo esc_attr( $product->model_number ); ?>' );" data-default="<?php echo esc_attr( $product->tag_text ); ?>" /></div>
-
-		<div><span style="float:left; width:50%;"><strong>Tag Color</strong></span><span style="float:right; width:50%;"><strong>Tag Text Color</strong></span></div>
-
-		<div class="ec_admin_product_color_selection"><span style="float:left; width:50%;"><input type="color" name="ec_product_tag_color" id="ec_product_tag_color_<?php echo esc_attr( $product->model_number ); ?>" value="<?php echo esc_attr( $product->tag_bg_color ); ?>" onchange="ec_admin_update_tag_color( '<?php echo esc_attr( $product->model_number ); ?>' );" data-default="<?php echo esc_attr( $product->tag_bg_color ); ?>" /></span><span style="float:right; width:50%;"><input type="color" name="ec_product_tag_text_color" id="ec_product_tag_text_color_<?php echo esc_attr( $product->model_number ); ?>" value="<?php echo esc_attr( $product->tag_text_color ); ?>" onchange="ec_admin_update_tag_color( '<?php echo esc_attr( $product->model_number ); ?>' );" data-default="<?php echo esc_attr( $product->tag_text_color ); ?>" /></span></div>
-
-		<div><input type="submit" value="SAVE" onclick="ec_admin_save_product_display( '<?php echo esc_attr( $product->model_number ); ?>', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-product-options' ) ); ?>' ); return false;" style="float:left; width:45%;" /><input type="submit" value="CANCEL" onclick="ec_admin_cancel_product_display( '<?php echo esc_attr( $product->model_number ); ?>' ); return false;" style="float:right; width:45%;" /></div>
-	</div>
-</div>
-
-<a href="#" target="_blank" id="ec_product_editor_openclose_button_<?php echo esc_attr( $product->model_number ); ?>" class="ec_product_openclose" onclick="ec_product_editor_openclose( '<?php echo esc_attr( $product->model_number ); ?>' ); return false;"><div class="dashicons dashicons-admin-generic"></div></a>
-
-<?php } // Close Admin Editor /// ?>
+<?php /* 6.0.9: the card design button is on the card's photo ( wp_easycart_page_editor::print_card_gear() ). */ ?>
 
 <?php ///////TAGS CODE//////// ?>
 <?php if( $admin_access || $product->tag_type == 1 ){ ?>
@@ -650,6 +633,7 @@ if( $admin_access || $use_quickview ){ ?>
 		<?php ///////////////// IMAGE HOLDER///////////// ?>
 		<div id="ec_product_image_effect_<?php echo esc_attr( $product->model_number ); ?>" class="ec_image_container_<?php echo esc_attr( $product->image_effect_type ); ?> ec_dynamic_image_height<?php if( $dynamic_image_sizing ){ ?> dynamic_height_rule<?php }?>"<?php echo ( isset( $product_rounded_corners ) && $product_rounded_corners ) ? ' style="border-radius:0px;"' : ''; ?>>
 			<?php do_action( 'wp_easycart_product_image_holder_pre', $product ); ?>
+			<?php if ( $admin_access && class_exists( 'wp_easycart_page_editor' ) && method_exists( 'wp_easycart_page_editor', 'print_card_gear' ) ) { wp_easycart_page_editor::print_card_gear( $product, isset( $wpec_pc_saved_fg ) ? $wpec_pc_saved_fg : null ); } ?>
 			<a href="<?php echo esc_attr( $product->get_product_link( ) ); ?>" class="ec_image_link_cover"><span class="wpec-visually-hide"><?php echo esc_attr( strip_tags( $product->title ) ); ?></span></a>
 
 			<?php ///////////////// IMAGE OPTIONS /////////////////////// ?>
@@ -1469,7 +1453,7 @@ if( $admin_access || $use_quickview ){ ?>
 
 			<?php }else if( $product->in_stock( ) ){ ?>
 			<?php if( in_array( 'cart', $visible_options ) ){ ?>
-			<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>">
+			<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?><?php echo ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) ? ' ec_product_addtocart_has_qty' : ''; /* 6.0.9: the quantity box and the button in one row */ ?>">
 				<?php $quantity_id = 'ec_add_to_cart_quantity_' . rand( 111111111, 999999999 ); ?>
 				<?php if ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) { ?>
 				<span class="ec_product_addtocart_qty"><button type="button" class="ec_product_addtocart_qty_step" data-step="-1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_decrease' ) ); ?>">&minus;</button><input class="ec_product_addtocart_quantity" type="number" min="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>"<?php if ( 0 != $product->max_purchase_quantity ) { ?> max="<?php echo esc_attr( $product->max_purchase_quantity ); ?>"<?php }?> step="1" value="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>" name="quantity" id="<?php echo esc_attr( $quantity_id ); ?>" /><button type="button" class="ec_product_addtocart_qty_step" data-step="1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_increase' ) ); ?>">+</button></span>
@@ -1490,7 +1474,7 @@ if( $admin_access || $use_quickview ){ ?>
 
 			<?php }else if( !$product->in_stock( ) && $product->allow_backorders ){ ?>
 			<?php if( in_array( 'cart', $visible_options ) ){ ?>
-			<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>">
+			<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?><?php echo ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) ? ' ec_product_addtocart_has_qty' : ''; /* 6.0.9: the quantity box and the button in one row */ ?>">
 				<?php $quantity_id = 'ec_add_to_cart_quantity_' . rand( 111111111, 999999999 ); ?>
 				<?php if ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) { ?>
 				<span class="ec_product_addtocart_qty"><button type="button" class="ec_product_addtocart_qty_step" data-step="-1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_decrease' ) ); ?>">&minus;</button><input class="ec_product_addtocart_quantity" type="number" min="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>"<?php if ( 0 != $product->max_purchase_quantity ) { ?> max="<?php echo esc_attr( $product->max_purchase_quantity ); ?>"<?php }?> step="1" value="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>" name="quantity" id="<?php echo esc_attr( $quantity_id ); ?>" /><button type="button" class="ec_product_addtocart_qty_step" data-step="1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_increase' ) ); ?>">+</button></span>
@@ -1612,8 +1596,8 @@ if( $admin_access || $use_quickview ){ ?>
 			?><?php if( $GLOBALS['ec_vat_included'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_inc_vat_text' ); ?></span><?php }else if( $GLOBALS['ec_vat_added'] && $product->vat_rate == 1 && get_option( 'ec_option_show_multiple_vat_pricing' ) ){ ?> <span class="ec_inc_vat_text"><?php echo wp_easycart_language( )->get_text( 'product_page', 'product_excluding_vat_text' ); ?></span><?php }?></span>
 			<?php } // Close Tiered Pricing If ?>
 		</div>
-		<?php echo wp_kses_post( $wpec_card_save ); /* 6.0.6: what the shopper saves under a reduced price */ if ( class_exists( 'wp_easycart_unit_price' ) ) { echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing', ( $wpec_card_offer ) ? $wpec_card_price['price'] : null ) ); /* 6.0.5: the price per kg, litre, metre or item ( admin review M16 ); 6.0.6: of the offer price shown */ } ?>
-		<?php if ( class_exists( 'wp_easycart_price_history' ) ) { echo wp_kses_post( wp_easycart_price_history::note_html( $product, $wpec_card_offer, 'listing' ) ); /* 6.0.5: the lowest price of the last 30 days under a reduction; 6.0.6: an offer's counts from today, as on the product page */ } ?>
+		<?php echo wp_kses_post( $wpec_card_save ); /* 6.0.6: what the shopper saves under a reduced price */ if ( 6 !== (int) $product_type && class_exists( 'wp_easycart_unit_price' ) ) { /* 6.0.9: a type 6 card prints its notes in its own column */ echo wp_kses_post( wp_easycart_unit_price::note_html( $product, 'listing', ( $wpec_card_offer ) ? $wpec_card_price['price'] : null ) ); /* 6.0.5: the price per kg, litre, metre or item ( admin review M16 ); 6.0.6: of the offer price shown */ } ?>
+		<?php if ( 6 !== (int) $product_type && class_exists( 'wp_easycart_price_history' ) ) { echo wp_kses_post( wp_easycart_price_history::note_html( $product, $wpec_card_offer, 'listing' ) ); /* 6.0.5: the lowest price of the last 30 days under a reduction; 6.0.6: an offer's counts from today, as on the product page */ } ?>
 		<?php }?>
 		<?php }?>
 
@@ -1674,7 +1658,7 @@ if( $admin_access || $use_quickview ){ ?>
 		if( $show_add_to_cart_button ){
 		?>
 		<?php if( in_array( 'cart', $visible_options ) ){ ?>
-		<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>">
+		<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?><?php echo ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) ? ' ec_product_addtocart_has_qty' : ''; /* 6.0.9: the quantity box and the button in one row */ ?>">
 			<?php $quantity_id = 'ec_add_to_cart_quantity_' . rand( 111111111, 999999999 ); ?>
 			<?php if ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) { ?>
 			<span class="ec_product_addtocart_qty"><button type="button" class="ec_product_addtocart_qty_step" data-step="-1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_decrease' ) ); ?>">&minus;</button><input class="ec_product_addtocart_quantity" type="number" min="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>"<?php if ( 0 != $product->max_purchase_quantity ) { ?> max="<?php echo esc_attr( $product->max_purchase_quantity ); ?>"<?php }?> step="1" value="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>" name="quantity" id="<?php echo esc_attr( $quantity_id ); ?>" /><button type="button" class="ec_product_addtocart_qty_step" data-step="1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_increase' ) ); ?>">+</button></span>
@@ -1703,7 +1687,7 @@ if( $admin_access || $use_quickview ){ ?>
 		if( $show_add_to_cart_button ){
 		?>
 		<?php if( in_array( 'cart', $visible_options ) ){ ?>
-		<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?>">
+		<div class="ec_product_addtocart_container<?php echo ( isset( $product_align ) && ( $product_align == 'left' || $product_align == 'center' || $product_align == 'right' ) ) ? ' ec_product_addtocart_align_' . esc_attr( $product_align ) : ''; ?><?php echo ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) ? ' ec_product_addtocart_has_qty' : ''; /* 6.0.9: the quantity box and the button in one row */ ?>">
 			<?php $quantity_id = 'ec_add_to_cart_quantity_' . rand( 111111111, 999999999 ); ?>
 			<?php if ( get_option( 'ec_option_product_add_to_cart_enable_quantity' ) ) { ?>
 			<span class="ec_product_addtocart_qty"><button type="button" class="ec_product_addtocart_qty_step" data-step="-1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_decrease' ) ); ?>">&minus;</button><input class="ec_product_addtocart_quantity" type="number" min="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>"<?php if ( 0 != $product->max_purchase_quantity ) { ?> max="<?php echo esc_attr( $product->max_purchase_quantity ); ?>"<?php }?> step="1" value="<?php echo esc_attr( ( $product->min_purchase_quantity != 0 ) ? $product->min_purchase_quantity : 1 ); ?>" name="quantity" id="<?php echo esc_attr( $quantity_id ); ?>" /><button type="button" class="ec_product_addtocart_qty_step" data-step="1" aria-label="<?php echo esc_attr( wp_easycart_language( )->get_text( 'cart_onepage', 'quantity_increase' ) ); ?>">+</button></span>

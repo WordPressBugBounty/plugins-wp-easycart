@@ -54,58 +54,13 @@ $GLOBALS['ec_live_editor_loaded'] = true;
 
 <div class="ec_admin_loader_bg" id="ec_admin_loader_bg"></div>
 
-<div id="ec_page_editor" class="ec_slideout_editor ec_display_editor_false ec_cart_editor">
-	<div id="ec_page_editor_openclose_button" class="ec_slideout_openclose" data-post-id="<?php global $post; echo ( $post && isset( $post->ID ) ) ? esc_attr( $post->ID ) : ''; ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-options' ) ); ?>">
-    	<div class="dashicons dashicons-admin-generic"></div>
-    </div>
-    
-    <div class="ec_admin_preview_button"><a href="<?php echo esc_attr( $this->cart_page . $this->permalink_divider ); ?>previewholder=true" target="_blank">Show Device Preview</a></div>
-    
-    <div class="ec_admin_page_size">Cart Options</div>
-    <div><strong>Desktop Columns</strong></div>
-    <div><select id="ec_option_cart_columns_desktop">
-    		<option value="0"<?php if( get_option( 'ec_option_cart_columns_desktop' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-            <option value="1"<?php if( get_option( 'ec_option_cart_columns_desktop' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-            <option value="2"<?php if( get_option( 'ec_option_cart_columns_desktop' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-    </select></div>
-    <div><strong>Tablet Landscape Columns</strong></div>
-    <div><select id="ec_option_cart_columns_laptop">
-    		<option value="0"<?php if( get_option( 'ec_option_cart_columns_laptop' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-            <option value="1"<?php if( get_option( 'ec_option_cart_columns_laptop' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-            <option value="2"<?php if( get_option( 'ec_option_cart_columns_laptop' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-    </select></div>
-    <div><strong>Tablet Portfolio Columns</strong></div>
-    <div><select id="ec_option_cart_columns_tablet_wide">
-    		<option value="0"<?php if( get_option( 'ec_option_cart_columns_tablet_wide' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-            <option value="1"<?php if( get_option( 'ec_option_cart_columns_tablet_wide' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-            <option value="2"<?php if( get_option( 'ec_option_cart_columns_tablet_wide' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-    </select></div>
-    <div><strong>Smartphone Landscape Columns</strong></div>
-    <div><select id="ec_option_cart_columns_tablet">
-    		<option value="0"<?php if( get_option( 'ec_option_cart_columns_tablet' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-            <option value="1"<?php if( get_option( 'ec_option_cart_columns_tablet' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-            <option value="2"<?php if( get_option( 'ec_option_cart_columns_tablet' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-    </select></div>
-    <div><strong>Smartphone Portfolio Columns</strong></div>
-    <div><select id="ec_option_cart_columns_smartphone">
-    		<option value="0"<?php if( get_option( 'ec_option_cart_columns_smartphone' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-            <option value="1"<?php if( get_option( 'ec_option_cart_columns_smartphone' ) == "1" ){?> selected="selected"<?php }?>>1 Column</option>
-            <option value="2"<?php if( get_option( 'ec_option_cart_columns_smartphone' ) == "2" ){?> selected="selected"<?php }?>>2 Columns</option>
-    </select></div>
-    <div><strong>Dark/Light Text</strong></div>
-    <div><select id="ec_option_use_dark_bg">
-    		<option value="0"<?php if( get_option( 'ec_option_use_dark_bg' ) == "" ){?> selected="selected"<?php }?>>Select One</option>
-            <option value="1"<?php if( get_option( 'ec_option_use_dark_bg' ) == "1" ){?> selected="selected"<?php }?>>White Text</option>
-            <option value="0"<?php if( get_option( 'ec_option_use_dark_bg' ) == "0" ){?> selected="selected"<?php }?>>Dark Text</option>
-    </select></div>
-    
-    <div><input type="button" value="APPLY AND SAVE" onclick="ec_admin_save_cart_options( ); return false;" /></div>
-    
-    <div class="ec_admin_view_more_button">
-    	<a href="<?php echo esc_attr( get_admin_url( ) ); ?>admin.php?page=wp-easycart-settings&subpage=design" target="_blank" title="More Options">View More Display Options</a>
-    </div>
-    
-</div>
+<?php
+if ( class_exists( 'wp_easycart_page_editor' ) ) {
+	/* 6.0.9: the page design panel ( Page design, at the bottom left ) in place of the old slide-out editor. */
+	wp_easycart_page_editor::print_cart( array( 'preview_url' => $this->cart_page . $this->permalink_divider . 'previewholder=true' ) );
+}
+?>
+
 <script>function ec_admin_save_cart_options( ){
 	jQuery( "#ec_admin_page_updated_loader" ).show( );
 	jQuery( "#ec_admin_loader_bg" ).show( );

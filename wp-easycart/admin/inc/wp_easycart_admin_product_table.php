@@ -236,6 +236,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 					array( 'value' => '0', 'label' => __( 'Inactive', 'wp-easycart' ) ),
 				) ),
 				array( 'name' => 'manufacturer_id', 'label' => __( 'Manufacturer', 'wp-easycart' ), 'type' => 'select', 'options' => $this->get_manufacturer_options(), 'hint' => ( $this->manufacturers_truncated ? __( 'Showing the first 500 manufacturers by name. Use the Manufacturers page to assign products to one that is not listed.', 'wp-easycart' ) : '' ) ),
+				array( 'name' => 'badge', 'label' => __( 'Badge', 'wp-easycart' ), 'type' => 'badge' ), /* 6.0.9: the product design plan's D9 */
 			) ) );
 
 			$this->set_spreadsheet_columns( array(
@@ -1438,12 +1439,13 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			}
 
 			$image_nonce = wp_create_nonce( 'wp-easycart-ecv2-image-manager-' . $product_id );
-			/* 6.0.8: WP EasyCart PRO's camera button opens its Manage Images window; without one the thumbnail itself opens the
-			   Photos panel ( product-photo-check-v2.js ), so it is a button then. The dot: a photo needs a look. */
+			/* 6.0.9 ( the product media plan's PR 3 ): the thumbnail opens the Photos window, the product editor's gallery
+			   ( product-media-v2.js ), so it is a button; WP EasyCart PRO 6.0.8's camera button opens its own Manage Images window
+			   instead. The dot: a photo needs a look. */
 			ob_start();
 			do_action( 'wp_easycart_admin_ecv2_product_image_edit_trigger', $product_id, 'table' );
 			$trigger = (string) ob_get_clean();
-			$panel   = '' === trim( $trigger ) && class_exists( 'wp_easycart_admin_product_photo_check' ) && wp_easycart_admin_product_photo_check::can_use();
+			$panel   = '' === trim( $trigger ) && class_exists( 'wp_easycart_admin_product_media' ) && wp_easycart_admin_product_media::list_dialog();
 			/* translators: %s: product name */
 			$panel_attrs = $panel ? ' role="button" tabindex="0" aria-label="' . esc_attr( sprintf( __( 'Photos of %s', 'wp-easycart' ), wp_strip_all_tags( wp_unslash( (string) $result->title ) ) ) ) . '"' : '';
 			echo '<div class="ecv2-image-wrap' . ( $panel ? ' ecpc-opens' : '' ) . '" data-product-id="' . esc_attr( $product_id ) . '" data-image-nonce="' . esc_attr( $image_nonce ) . '"' . $panel_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $panel_attrs is built from esc_attr().
@@ -2209,13 +2211,20 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 				echo '</div>';
 			} else {
 				$image_nonce = wp_create_nonce( 'wp-easycart-ecv2-image-manager-' . (int) $result->product_id );
-				echo '<div class="ecv2-card-image-click" data-product-id="' . esc_attr( (int) $result->product_id ) . '" data-image-nonce="' . esc_attr( $image_nonce ) . '">';
+				/* 6.0.9: the picture opens the Photos window ( a button ), unless WP EasyCart PRO 6.0.8's camera button is there */
+				ob_start();
+				do_action( 'wp_easycart_admin_ecv2_product_image_edit_trigger', (int) $result->product_id, 'card' );
+				$trigger = (string) ob_get_clean();
+				$opens   = '' === trim( $trigger ) && class_exists( 'wp_easycart_admin_product_media' ) && wp_easycart_admin_product_media::list_dialog();
+				/* translators: %s: product name */
+				$opens_attrs = $opens ? ' role="button" tabindex="0" aria-label="' . esc_attr( sprintf( __( 'Photos of %s', 'wp-easycart' ), wp_strip_all_tags( wp_unslash( (string) $result->title ) ) ) ) . '"' : '';
+				echo '<div class="ecv2-card-image-click' . ( $opens ? ' ecmg-opens' : '' ) . '" data-product-id="' . esc_attr( (int) $result->product_id ) . '" data-image-nonce="' . esc_attr( $image_nonce ) . '"' . $opens_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $opens_attrs is built from esc_attr().
 				if ( $image_url ) {
 					echo '<img src="' . esc_url( $image_url ) . '" alt="" loading="lazy" onerror="ecv2_image_error(this);" data-ecv2-placeholder-class="ecv2-card-image-placeholder" />';
 				} else {
 					echo '<div class="ecv2-card-image-placeholder"><span class="dashicons dashicons-format-image"></span></div>';
 				}
-				do_action( 'wp_easycart_admin_ecv2_product_image_edit_trigger', (int) $result->product_id, 'card' );
+				echo $trigger; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the trigger's own markup ( WP EasyCart PRO escapes it ).
 				echo '</div>';
 			}
 
@@ -2406,99 +2415,54 @@ if ( ! class_exists( 'wp_easycart_admin_product_table' ) ) :
 			echo '</div></div>';
 		}
 
+		/**
+		 * 6.0.9 ( the product design plan's D9 ): the Badge field draws Set to / Remove, the words and the store's badges as chips; the
+		 * other fields as every list draws them.
+		 *
+		 * @param array $field A Bulk Edit field.
+		 */
+		protected function print_bulk_edit_field( $field ) {
+			if ( 'badge' !== $field['type'] ) {
+				parent::print_bulk_edit_field( $field );
+				return;
+			}
+			echo '<div class="ecv2-be-badge-wrap">';
+			echo '<select id="ecv2-be-badge-mode" class="ecv2-select ecv2-select-sm" aria-label="' . esc_attr__( 'Badge', 'wp-easycart' ) . '">';
+			echo '<option value="">- ' . esc_html__( 'No Change', 'wp-easycart' ) . ' -</option>';
+			echo '<option value="set">' . esc_html__( 'Set to', 'wp-easycart' ) . '</option>';
+			echo '<option value="remove">' . esc_html__( 'Remove the badge', 'wp-easycart' ) . '</option>';
+			echo '</select>';
+			echo '<input type="text" id="ecv2-be-badge-value" class="ecv2-input ecv2-input-sm" maxlength="255" autocomplete="off" placeholder="' . esc_attr__( 'e.g. New', 'wp-easycart' ) . '" aria-label="' . esc_attr__( 'Badge words', 'wp-easycart' ) . '" disabled />';
+			echo '</div>';
+			if ( class_exists( 'wp_easycart_product_badge' ) ) {
+				$words = array();
+				foreach ( wp_easycart_product_badge::in_use( 0, 8 ) as $row ) {
+					$words[ $row['text'] ] = $row['label'];
+				}
+				if ( class_exists( 'wp_easycart_admin_product_badge' ) ) {
+					foreach ( wp_easycart_admin_product_badge::ideas( wp_easycart_product_badge::in_use( 0, 8 ) ) as $idea ) {
+						if ( count( $words ) < 10 ) {
+							$words[ $idea ] = $idea;
+						}
+					}
+				}
+				if ( $words ) {
+					echo '<div class="ecv2-be-badge-chips" id="ecv2-be-badge-chips" role="group" aria-label="' . esc_attr__( 'Badge words to use', 'wp-easycart' ) . '" hidden>';
+					foreach ( $words as $text => $label ) {
+						echo '<button type="button" class="ecv2-be-badge-chip" data-ecv2-be-badge="' . esc_attr( $text ) . '" aria-pressed="false">' . esc_html( $label ) . '</button>';
+					}
+					echo '</div>';
+				}
+			}
+			echo '<div class="ecv2-modal-hint ecv2-sub">' . esc_html__( 'Each product keeps its own badge shape and colors; one without a badge gets your store’s usual shape.', 'wp-easycart' ) . '</div>';
+		}
+
 		protected function print_custom_modals() {
 			do_action( 'wp_easycart_admin_ecv2_render_variant_manager' );
 			do_action( 'wp_easycart_admin_ecv2_render_image_manager' );
 			do_action( 'wp_easycart_admin_ecv2_render_volume_pricing_manager' );
 			do_action( 'wp_easycart_admin_ecv2_render_b2b_pricing_manager' );
 			do_action( 'wp_easycart_admin_ecv2_render_advanced_pricing_slideout' );
-		}
-
-		private function print_image_manager_modal() {
-			echo '<div class="ecv2-modal-overlay" id="ecv2-image-manager-modal" style="display:none;">';
-			echo '<div class="ecv2-modal ecv2-modal-image-manager">';
-			echo '<div class="ecv2-modal-header">';
-			echo '<h2><span class="dashicons dashicons-format-gallery"></span> <span id="ecv2-imgmgr-title">' . esc_html__( 'Manage Images', 'wp-easycart' ) . '</span></h2>';
-			echo '<button type="button" class="ecv2-modal-close" onclick="ecv2_close_image_manager();">&times;</button>';
-			echo '</div>';
-			echo '<div class="ecv2-modal-body">';
-
-			echo '<input type="hidden" id="ecv2-imgmgr-product-id" value="" />';
-			echo '<input type="hidden" id="ecv2-imgmgr-nonce" value="" />';
-
-			// Loading indicator.
-			echo '<div class="ecv2-imgmgr-loading" id="ecv2-imgmgr-loading"><span class="dashicons dashicons-update ecv2-spin"></span> ' . esc_html__( 'Loading images...', 'wp-easycart' ) . '</div>';
-
-			// Image type switcher (Basic / Option Set / Modifier).
-			echo '<div class="ecv2-imgmgr-type-switcher" id="ecv2-imgmgr-type-switcher" style="display:none;">';
-			echo '<label class="ecv2-modal-label">' . esc_html__( 'Image Type', 'wp-easycart' ) . '</label>';
-			echo '<div class="ecv2-imgmgr-type-pills">';
-			echo '<button type="button" class="ecv2-imgmgr-type-pill active" data-type="basic" onclick="ecv2_imgmgr_switch_type(\'basic\');"><span class="dashicons dashicons-format-image"></span> ' . esc_html__( 'Basic', 'wp-easycart' ) . '</button>';
-			echo '<button type="button" class="ecv2-imgmgr-type-pill" data-type="variant" onclick="ecv2_imgmgr_switch_type(\'variant\');"><span class="dashicons dashicons-networking"></span> ' . esc_html__( 'Option Set', 'wp-easycart' ) . '</button>';
-			echo '<button type="button" class="ecv2-imgmgr-type-pill" data-type="modifier" onclick="ecv2_imgmgr_switch_type(\'modifier\');"><span class="dashicons dashicons-admin-settings"></span> ' . esc_html__( 'Modifier', 'wp-easycart' ) . '</button>';
-			echo '</div>';
-			echo '<p class="ecv2-imgmgr-type-desc" id="ecv2-imgmgr-type-desc"></p>';
-			echo '</div>';
-
-			// Image set selector (shows when optionitem images are active).
-			echo '<div class="ecv2-imgmgr-set-selector" id="ecv2-imgmgr-set-selector" style="display:none;">';
-			echo '<label class="ecv2-modal-label">' . esc_html__( 'Image Set', 'wp-easycart' ) . '</label>';
-			echo '<select id="ecv2-imgmgr-set-select" onchange="ecv2_imgmgr_change_set();" class="ecv2-input"></select>';
-			echo '</div>';
-
-			// Gallery area.
-			echo '<div class="ecv2-imgmgr-gallery-wrap" id="ecv2-imgmgr-gallery-wrap" style="display:none;">';
-			echo '<div class="ecv2-imgmgr-gallery" id="ecv2-imgmgr-gallery"></div>';
-
-			// Add media buttons.
-			echo '<div class="ecv2-imgmgr-add-bar">';
-			echo '<div class="ecv2-imgmgr-add-buttons">';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2-imgmgr-add-btn" data-add-type="media" onclick="ecv2_imgmgr_add_media_library();"><span class="dashicons dashicons-admin-media"></span> ' . esc_html__( 'Media Library', 'wp-easycart' ) . '<span class="ecv2-imgmgr-add-lock dashicons dashicons-lock" aria-hidden="true"></span></button>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2-imgmgr-add-btn" data-add-type="image" onclick="ecv2_imgmgr_toggle_url_panel(\'image\');"><span class="dashicons dashicons-format-image"></span> ' . esc_html__( 'Image URL', 'wp-easycart' ) . '<span class="ecv2-imgmgr-add-lock dashicons dashicons-lock" aria-hidden="true"></span></button>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2-imgmgr-add-btn" data-add-type="video" data-requires-pro="1" onclick="ecv2_imgmgr_toggle_url_panel(\'video\');"><span class="dashicons dashicons-video-alt3"></span> ' . esc_html__( 'Video URL', 'wp-easycart' ) . '<span class="ecv2-imgmgr-add-lock dashicons dashicons-lock" aria-hidden="true"></span></button>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2-imgmgr-add-btn" data-add-type="youtube" data-requires-pro="1" onclick="ecv2_imgmgr_toggle_url_panel(\'youtube\');"><span class="dashicons dashicons-youtube"></span> ' . esc_html__( 'YouTube', 'wp-easycart' ) . '<span class="ecv2-imgmgr-add-lock dashicons dashicons-lock" aria-hidden="true"></span></button>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm ecv2-imgmgr-add-btn" data-add-type="vimeo" data-requires-pro="1" onclick="ecv2_imgmgr_toggle_url_panel(\'vimeo\');"><span class="ecv2-icon ecv2-icon-vimeo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d="M23.977 6.416c-.105 2.338-1.739 5.543-4.894 9.609-3.268 4.247-6.026 6.37-8.29 6.37-1.409 0-2.578-1.294-3.553-3.881L5.322 11.4C4.603 8.816 3.834 7.522 3.01 7.522c-.179 0-.806.378-1.881 1.132L0 7.197c1.185-1.044 2.351-2.084 3.501-3.128C5.08 2.701 6.266 1.984 7.055 1.91c1.867-.18 3.016 1.1 3.447 3.838.465 2.953.789 4.789.971 5.507.539 2.45 1.131 3.674 1.776 3.674.502 0 1.256-.796 2.265-2.385 1.004-1.589 1.54-2.797 1.612-3.628.144-1.371-.395-2.061-1.614-2.061-.574 0-1.167.121-1.777.391 1.186-3.868 3.434-5.757 6.762-5.637 2.473.07 3.628 1.669 3.48 4.797z"/></svg></span> ' . esc_html__( 'Vimeo', 'wp-easycart' ) . '<span class="ecv2-imgmgr-add-lock dashicons dashicons-lock" aria-hidden="true"></span></button>';
-			echo '</div>';
-			echo '</div>';
-
-			// URL input panels (toggled).
-			echo '<div class="ecv2-imgmgr-url-panel" id="ecv2-imgmgr-url-panel" style="display:none;">';
-			echo '<div class="ecv2-imgmgr-url-panel-inner">';
-			echo '<label class="ecv2-modal-label" id="ecv2-imgmgr-url-label">' . esc_html__( 'Image URL', 'wp-easycart' ) . '</label>';
-			echo '<input type="text" class="ecv2-input" id="ecv2-imgmgr-url-input" placeholder="https://" />';
-			// Thumbnail row (for video/youtube/vimeo).
-			echo '<div class="ecv2-imgmgr-thumb-row" id="ecv2-imgmgr-thumb-row" style="display:none;">';
-			echo '<label class="ecv2-modal-label">' . esc_html__( 'Thumbnail URL', 'wp-easycart' ) . '</label>';
-			echo '<div class="ecv2-imgmgr-thumb-input-wrap">';
-			echo '<input type="text" class="ecv2-input" id="ecv2-imgmgr-thumb-input" placeholder="https://yoursite.com/thumb.jpg" />';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm" onclick="ecv2_imgmgr_thumb_media_library();">' . esc_html__( 'Media Library', 'wp-easycart' ) . '</button>';
-			echo '</div>';
-			echo '</div>';
-			echo '<div class="ecv2-imgmgr-url-actions">';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-primary ecv2-btn-sm" onclick="ecv2_imgmgr_add_url();">' . esc_html__( 'Add', 'wp-easycart' ) . '</button>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost ecv2-btn-sm" onclick="ecv2_imgmgr_close_url_panel();">' . esc_html__( 'Cancel', 'wp-easycart' ) . '</button>';
-			echo '</div>';
-			echo '</div>';
-			echo '</div>';
-
-			// Empty state.
-			echo '<div class="ecv2-imgmgr-empty" id="ecv2-imgmgr-empty" style="display:none;">';
-			echo '<span class="dashicons dashicons-format-image"></span>';
-			echo '<p>' . esc_html__( 'No images yet. Add images using the buttons below.', 'wp-easycart' ) . '</p>';
-			echo '</div>';
-
-			echo '</div>'; // .ecv2-imgmgr-gallery-wrap
-
-			echo '</div>'; // .ecv2-modal-body
-			echo '<div class="ecv2-modal-footer">';
-			echo '<span class="ecv2-imgmgr-count" id="ecv2-imgmgr-count"></span>';
-			echo '<div class="ecv2-modal-footer-right">';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-ghost" onclick="ecv2_close_image_manager();">' . esc_html__( 'Cancel', 'wp-easycart' ) . '</button>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-primary" id="ecv2-imgmgr-save-btn" onclick="ecv2_imgmgr_save();">' . esc_html__( 'Save Images', 'wp-easycart' ) . '</button>';
-			echo '</div>';
-			echo '</div>';
-			echo '</div>'; // .ecv2-modal
-			echo '</div>'; // .ecv2-modal-overlay
 		}
 	}
 
@@ -2775,7 +2739,7 @@ function ecv2_product_bulk_edit() {
 	foreach ( $product_ids as $pid ) {
 		$update_data = array();
 		$update_format = array();
-		$pid_row = $wpdb->get_row( $wpdb->prepare( 'SELECT price, stock_quantity, use_optionitem_quantity_tracking FROM ec_product WHERE product_id = %d', $pid ) );
+		$pid_row = $wpdb->get_row( $wpdb->prepare( 'SELECT price, stock_quantity, use_optionitem_quantity_tracking, tag_type, tag_text FROM ec_product WHERE product_id = %d', $pid ) );
 		if ( ! $pid_row ) {
 			continue;
 		}
@@ -2791,6 +2755,21 @@ function ecv2_product_bulk_edit() {
 		if ( isset( $changes['manufacturer_id'] ) && $changes['manufacturer_id'] !== '' ) {
 			$update_data['manufacturer_id'] = (int) $changes['manufacturer_id'];
 			$update_format[] = '%d';
+		}
+		/* 6.0.9 ( the product design plan's D9 ): Badge › Set to keeps each product's shape ( none yet: the store's usual ) and colors; Remove takes it off. */
+		$pid_badge_mode = isset( $changes['badge_mode'] ) ? sanitize_key( wp_unslash( $changes['badge_mode'] ) ) : '';
+		$pid_badge_text = isset( $changes['badge_text'] ) ? trim( sanitize_text_field( wp_unslash( $changes['badge_text'] ) ) ) : '';
+		if ( 'remove' === $pid_badge_mode && ( (int) $pid_row->tag_type > 0 || '' !== (string) $pid_row->tag_text ) ) {
+			$update_data['tag_type'] = 0;
+			$update_data['tag_text'] = '';
+			array_push( $update_format, '%d', '%s' );
+		} elseif ( 'set' === $pid_badge_mode && '' !== $pid_badge_text && class_exists( 'wp_easycart_product_badge' ) ) {
+			$pid_shape = wp_easycart_product_badge::clean_shape( $pid_row->tag_type );
+			if ( $pid_badge_text !== (string) $pid_row->tag_text || 0 === $pid_shape ) {
+				$update_data['tag_type'] = $pid_shape > 0 ? $pid_shape : wp_easycart_product_badge::default_shape();
+				$update_data['tag_text'] = $pid_badge_text;
+				array_push( $update_format, '%d', '%s' );
+			}
 		}
 		if ( ! $pid_is_square && ! $pid_price_locked && isset( $changes['price_mode'] ) && $changes['price_mode'] !== '' && isset( $changes['price_value'] ) ) {
 			$price_val = (float) $changes['price_value'];

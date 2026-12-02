@@ -1,6 +1,6 @@
 <?php
 /**
- * Booking tickets and check-in ( 6.0.8, bookings PR 5, D16; the bookings plan: https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj ).
+ * Booking tickets and check-in ( 6.0.8, bookings PR 5, D16; the bookings plan ).
  *
  * A product with tickets ( booking settings `tickets`, on for sessions ) gives each guest named at checkout a ticket with its own code,
  * else one ticket for the booking that admits all its places. The codes live on ec_booking_attendee ( a booking with no names gets one

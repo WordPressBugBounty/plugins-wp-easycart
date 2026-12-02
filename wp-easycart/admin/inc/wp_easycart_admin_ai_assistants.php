@@ -1,6 +1,6 @@
 <?php
 /**
- * WP EasyCart Admin — Settings › AI assistants ( 6.0.7; plan https://claude.ai/artifact/19GdUHzi7wXAir4tnSvPbm ).
+ * WP EasyCart Admin — Settings › AI assistants ( 6.0.7 ).
  *
  * What a store owner needs to let their own AI assistant set up and run the store through WP EasyCart's abilities
  * ( wp_easycart_abilities ): what the site has ( WordPress 6.9's Abilities API, the MCP Adapter plugin with a one-click install

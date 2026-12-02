@@ -46,6 +46,13 @@ $ectr_email_act = self_admin_url( 'admin.php?page=wp-easycart-registration&subpa
 
 	<?php include __DIR__ . '/registration-notice-v2.php'; /* 6.0.2: a key entered here showed no result before */ ?>
 
+	<?php
+	/* 6.0.9: the trial's first-year offer while it runs ( Connect's answer, kept; asked after the page shows the first time ). */
+	if ( ! $ectr_ended && class_exists( 'wp_easycart_trial_offer' ) ) {
+		wp_easycart_trial_offer::print_card();
+	}
+	?>
+
 	<?php if ( $ectr_ended ) : ?>
 	<div class="ecreg-notice is-ended">
 		<span class="dashicons dashicons-warning"></span>

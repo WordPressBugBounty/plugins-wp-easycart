@@ -5,6 +5,15 @@ class wpeasycart_session {
 
 	protected static $_instance = null;
 
+	/**
+	 * The id this request rotated the session to ( '' = none yet ). One rotation in a request is enough for a sign in or out:
+	 * the new id was only ever sent in this response.
+	 *
+	 * @since 6.0.9
+	 * @var string
+	 */
+	protected $rotated_to = '';
+
 	const COOKIE_NAME = 'ec_cart_id';
 	const ID_LENGTH = 30;
 	const COOKIE_LIFETIME = 86400; // 24 hours, matches previous behavior
@@ -194,6 +203,7 @@ class wpeasycart_session {
 
 		$GLOBALS['ec_cart_id'] = $new_id;
 		$this->set_cart_cookie( $new_id );
+		$this->rotated_to = $new_id;
 
 		if ( isset( $GLOBALS['ec_cart_data'] ) && $GLOBALS['ec_cart_data'] instanceof ec_cart_data ) {
 			$GLOBALS['ec_cart_data']->ec_cart_id = $new_id;
@@ -214,6 +224,45 @@ class wpeasycart_session {
 
 		return $new_id;
 	}
+
+	/**
+	 * A customer signed in or out of this session: it gets a new id ( rotate_session_id(): the cart, its codes and what follows
+	 * wpeasycart_session_rotated come along ), so a copy of the cookie from before opens nothing ( its id no longer has a row ),
+	 * and an id someone else knew before the sign in never becomes the signed-in one. Once a request; never after the page has
+	 * started ( the browser would keep the old cookie, whose cart has moved ).
+	 *
+	 * @since 6.0.9
+	 * @return string|false The session's id now, or false ( no session yet, or the cookie can no longer change ).
+	 */
+	public function renew_session_id() {
+		if ( '' !== $this->rotated_to && isset( $GLOBALS['ec_cart_id'] ) && $this->rotated_to === $GLOBALS['ec_cart_id'] ) {
+			return $this->rotated_to;
+		}
+		if ( ! isset( $GLOBALS['ec_cart_id'] ) || 'not-set' === (string) $GLOBALS['ec_cart_id'] || '' === (string) $GLOBALS['ec_cart_id'] ) {
+			return false;
+		}
+		if ( headers_sent() ) {
+			return false;
+		}
+		return $this->rotate_session_id();
+	}
+
+	/**
+	 * Action wpeasycart_login_success: a sign in that did not give the session a new id itself ( WP EasyCart PRO's View as
+	 * customer, an extension's own sign in ) gets one here. Only on a page request: an AJAX answer is read by a page whose
+	 * forms carry nonces made for the old id, so AJAX sign ins renew the session themselves where the page reloads after.
+	 *
+	 * @since 6.0.9
+	 */
+	public function renew_after_login_success() {
+		if ( '' !== $this->rotated_to || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		if ( ! isset( $GLOBALS['ec_cart_data'] ) || ! is_object( $GLOBALS['ec_cart_data'] ) || ! isset( $GLOBALS['ec_cart_data']->cart_data ) || ! is_object( $GLOBALS['ec_cart_data']->cart_data ) || empty( $GLOBALS['ec_cart_data']->cart_data->user_id ) ) {
+			return;
+		}
+		$this->renew_session_id();
+	}
 }
 endif; // End if class_exists check
 
@@ -221,3 +270,6 @@ function wpeasycart_session() {
 	return wpeasycart_session::instance();
 }
 wpeasycart_session();
+if ( function_exists( 'add_action' ) && method_exists( wpeasycart_session(), 'renew_after_login_success' ) ) {
+	add_action( 'wpeasycart_login_success', array( wpeasycart_session(), 'renew_after_login_success' ), 1 ); /* 6.0.9 */
+}

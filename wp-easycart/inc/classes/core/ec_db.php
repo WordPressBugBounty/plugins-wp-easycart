@@ -3424,7 +3424,7 @@ class ec_db{
 	
 	public static function insert_response( $order_id, $is_error, $processor, $response_text ){
 		if( get_option( 'ec_option_enable_gateway_log' ) ){
-			/* 6.0.4: no OAuth token or client secret is stored, whatever a gateway, carrier or extension logs ( ec_logs::scrub_tokens() ). */
+			/* 6.0.4: no OAuth token or client secret is stored, whatever a gateway, carrier or extension logs ( ec_logs::scrub_tokens() ); 6.0.9: nor a guest key, gift card code, webhook key or password. */
 			if ( is_string( $response_text ) && class_exists( 'ec_logs' ) && method_exists( 'ec_logs', 'scrub_tokens' ) ) {
 				$response_text = ec_logs::scrub_tokens( $response_text );
 			}

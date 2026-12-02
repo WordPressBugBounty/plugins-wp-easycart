@@ -82,8 +82,9 @@
 	<div class="ec_cart_price_row_total" id="ec_cart_duty"><?php echo esc_attr( $this->get_duty_total( ) ); ?></div>
 </div>
 <?php }?>
-<?php if( $this->tax->is_vat_enabled( ) ){ ?>
-<div class="ec_cart_price_row ec_cart_price_row_vat_total">
+<?php $ec_vat_service_row = method_exists( $this, 'vat_row_service' ) && $this->vat_row_service(); /* 6.0.9: VAT from the tax service, the store's own VAT off */ ?>
+<?php if( $this->tax->is_vat_enabled( ) || $ec_vat_service_row ){ ?>
+<div class="ec_cart_price_row ec_cart_price_row_vat_total"<?php if ( $ec_vat_service_row ) { echo ' data-wpec-vat-service="1"'; echo ( $this->order_totals->vat_total <= 0 ) ? ' style="display:none;"' : ''; } ?>>
 	<div class="ec_cart_price_row_label"><?php echo wp_easycart_language( )->get_text( 'cart_totals', 'cart_totals_vat' )?> <span id="ec_cart_vat_rate"<?php echo ( $this->order_totals->vat_total <= 0 ) ? ' style="display:none;"' : ''; ?>><?php echo esc_attr( $this->get_vat_rate_formatted( ) ); ?></span></div>
 	<div class="ec_cart_price_row_total" id="ec_cart_vat"><?php echo esc_attr( $this->get_vat_total_formatted( ) ); ?></div>
 </div>

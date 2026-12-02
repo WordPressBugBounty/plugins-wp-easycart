@@ -1977,6 +1977,9 @@ class ec_square extends ec_gateway{
 			// Insert product
 			$wpdb->query( $wpdb->prepare( "INSERT INTO ec_product( activate_in_store, show_on_startup, post_id, manufacturer_id, title, model_number, description, price, image1, product_images, is_giftcard, is_shippable, is_taxable, show_stock_quantity, square_id, use_both_option_types ) VALUES( %d, %d, %d, %d, %s, %s, %s, %s, %s, %s, %d, %d, %d, 0, %s, 1 )", $activate_in_store, 1, $post_id, $manufacturer_id, $title, $model_number, $description, $base_price / 100, $image1, implode( ',', $product_images ), $is_giftcard, $is_shippable, $is_taxable, $square_id ) );
 			$product_id = $wpdb->insert_id;
+			if ( $product_id && class_exists( 'wp_easycart_product_badge' ) ) {
+				wp_easycart_product_badge::start_look( $product_id ); /* 6.0.9: the store's hover effect and frame */
+			}
 
 			// Maybe Add Option Item Images
 			$this->insert_basic_option_item_images( $object, $option_id_1, $product_id );

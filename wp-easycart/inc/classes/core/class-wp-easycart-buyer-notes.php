@@ -90,6 +90,12 @@ if ( ! class_exists( 'wp_easycart_buyer_notes' ) ) :
 		);
 
 		/**
+		 * Storefront shortcodes that run in a product section of the store's own ( 6.0.9 ): they draw nothing of the product the page
+		 * shows, so they can't draw the page inside itself. An email still leaves them out.
+		 */
+		const SECTION_RUNS = array( 'ec_plan_table', 'ec_search', 'ec_categories', 'ec_cart_count', 'ec_cart_icon' );
+
+		/**
 		 * The contexts of the notes being drawn ( the last one is drawing now ).
 		 *
 		 * @var string[]
@@ -97,13 +103,21 @@ if ( ! class_exists( 'wp_easycart_buyer_notes' ) ) :
 		private static $drawing = array();
 
 		/**
-		 * The shortcodes that do not run in a note shown in this context.
+		 * The shortcodes that do not run in a note shown in this context. An email leaves out the storefront's too, and a product section
+		 * of the store's own ( 6.0.9, wp_easycart_product_sections ) those that draw a product ( a product block there would draw the page
+		 * inside itself ): every storefront shortcode but self::SECTION_RUNS.
 		 *
-		 * @param string $context confirmation | email | account.
+		 * @param string $context confirmation | email | account | section.
 		 * @return string[]
 		 */
 		public static function blocked( $context ) {
-			$tags = ( 'email' === $context ) ? array_merge( self::PAGES, self::STOREFRONT ) : self::PAGES;
+			if ( 'email' === $context ) {
+				$tags = array_merge( self::PAGES, self::STOREFRONT );
+			} elseif ( 'section' === $context ) {
+				$tags = array_merge( self::PAGES, array_diff( self::STOREFRONT, self::SECTION_RUNS ) );
+			} else {
+				$tags = self::PAGES;
+			}
 			/**
 			 * Filters the shortcodes that do not run in a product's note for buyers. One of self::ACCOUNT becomes a link to My Account,
 			 * any other is left out.
@@ -111,7 +125,7 @@ if ( ! class_exists( 'wp_easycart_buyer_notes' ) ) :
 			 * @since 6.0.7
 			 *
 			 * @param string[] $tags    Shortcode names.
-			 * @param string   $context confirmation | email | account.
+			 * @param string   $context confirmation | email | account | section ( 6.0.9: a product section of the store's own ).
 			 */
 			$tags  = apply_filters( 'wp_easycart_buyer_note_blocked_shortcodes', $tags, $context );
 			$clean = array();
@@ -169,24 +183,56 @@ if ( ! class_exists( 'wp_easycart_buyer_notes' ) ) :
 		 * @return string Escaped HTML.
 		 */
 		public static function html( $note, $context ) {
-			self::$drawing[] = (string) $context;
-			$tags            = self::blocked( $context );
-			if ( ! empty( $tags ) ) {
-				$replaced = preg_replace_callback( '/' . get_shortcode_regex( $tags ) . '/', array( __CLASS__, 'replace_match' ), (string) $note );
-				if ( null !== $replaced ) {
-					$note = $replaced;
+			$content = self::run(
+				$context,
+				function () use ( $note, $context ) {
+					return do_shortcode( self::strip( $note, $context ) );
 				}
-			}
+			);
+			$content = str_replace( ']]>', ']]&gt;', $content );
+			return wp_easycart_escape_html( $content );
+		}
+
+		/**
+		 * Draws something for this context ( 6.0.9 ): while $draw runs, a shortcode blocked() names shows its stand-in, however deep it
+		 * is run ( another shortcode's output, a block, an Elementor widget ). Call strip() on content drawn from text first: it also
+		 * catches shortcodes WordPress has not registered here, such as the store's in an email sent from wp-admin.
+		 *
+		 * @param string   $context confirmation | email | account | section.
+		 * @param callable $draw    Returns the HTML.
+		 * @return string What $draw returned.
+		 */
+		public static function run( $context, $draw ) {
+			self::$drawing[] = (string) $context;
 			if ( 1 === count( self::$drawing ) ) {
 				add_filter( 'pre_do_shortcode_tag', array( __CLASS__, 'stand_in' ), 1, 2 );
 			}
-			$content = do_shortcode( (string) $note );
-			array_pop( self::$drawing );
-			if ( empty( self::$drawing ) ) {
-				remove_filter( 'pre_do_shortcode_tag', array( __CLASS__, 'stand_in' ), 1 );
+			try {
+				$content = (string) call_user_func( $draw );
+			} finally {
+				array_pop( self::$drawing );
+				if ( empty( self::$drawing ) ) {
+					remove_filter( 'pre_do_shortcode_tag', array( __CLASS__, 'stand_in' ), 1 );
+				}
 			}
-			$content = str_replace( ']]>', ']]&gt;', $content );
-			return wp_easycart_escape_html( $content );
+			return $content;
+		}
+
+		/**
+		 * Text with every shortcode blocked() names put in its stand-in's place ( 6.0.9, from html() ). An escaped one, [[ec_account]],
+		 * stays for do_shortcode() to print as text. Call it inside run(), so the stand-in filter knows the context.
+		 *
+		 * @param string $note    The text.
+		 * @param string $context confirmation | email | account | section.
+		 * @return string
+		 */
+		public static function strip( $note, $context ) {
+			$tags = self::blocked( $context );
+			if ( empty( $tags ) ) {
+				return (string) $note;
+			}
+			$replaced = preg_replace_callback( '/' . get_shortcode_regex( $tags ) . '/', array( __CLASS__, 'replace_match' ), (string) $note );
+			return null === $replaced ? (string) $note : $replaced;
 		}
 
 		/**

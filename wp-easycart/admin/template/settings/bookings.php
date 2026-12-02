@@ -2,7 +2,7 @@
 /**
  * Settings › Bookings ( V2 declaration ).
  *
- * 6.0.8, bookings PR 4d ( the bookings plan https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj: D8 holds, D12 the EU exemption, D14
+ * 6.0.8, bookings PR 4d ( the bookings plan: D8 holds, D12 the EU exemption, D14
  * reminders, D22 words ). The store's own rules for bookings: how long a time is held while a shopper checks out ( WP EasyCart PRO's
  * engine reads it for every hold ), and what a new booking product starts with: its reminders, the time to pay once a request is
  * accepted, its changes and cancellations policy and the EU exemption. A product keeps its own once saved ( the product editor's

@@ -1,7 +1,7 @@
 <?php
 /**
  * WP EasyCart Admin — Settings › Accounts as a Store setup page ( 6.0.7, Matt: "repeat this process for the accounts settings
- * mockup", then "Go ahead with recommendations"; mockup and D1–D8 https://claude.ai/artifact/WT8feo9MbTU6KevijqZRhv ).
+ * mockup", then "Go ahead with recommendations"; mockup and D1–D8 ).
  *
  * Every account choice drawn in one place, each beside what customers see: how customers get an account ( guest checkout and when
  * new customers choose a password, D1: declared on Settings › Checkout, Store setup › Checkout shows one line ), the create account

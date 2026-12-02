@@ -36,6 +36,8 @@ function ec_reviews_filter( product_id, rating ) {
 	 */
 	function open_reviews_tab( pid, rand ) {
 		var panel = document.querySelector( '.ec_details_customer_reviews_tab_' + pid + '_' + rand );
+		/* 6.0.9: product sections open their Customer reviews section ( ec-store.js, wpeasycart_section_open ). */
+		if ( panel && panel.closest && panel.closest( '.wpec-sections' ) && 'function' === typeof window.wpeasycart_section_open ) { window.wpeasycart_section_open( panel ); return; }
 		if ( ! panel || window.getComputedStyle( panel ).display !== 'none' ) { return; }
 		var link = document.querySelector( '.ec_details_tab_' + pid + '_' + rand + '.ec_customer_reviews' ) || document.querySelector( '[onclick*="ec_show_review_tab"], .ec_details_tab_review_' + pid + '_' + rand + ', .ec_details_tab_reviews' );
 		var tabs = ( link && link.parentNode && link.parentNode.classList && link.parentNode.classList.contains( 'ec_details_tabs' ) ) ? link.parentNode : null;

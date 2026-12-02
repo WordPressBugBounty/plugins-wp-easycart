@@ -1256,7 +1256,7 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 @keyframes ecodv2-gift-flash { 0% { box-shadow: 0 0 0 3px rgba(180, 83, 9, .35); } 100% { box-shadow: 0 0 0 3px rgba(180, 83, 9, 0); } }
 
 /* ==================================================================
-   6.0.2 — order screen redesign ( https://claude.ai/artifact/9FU888SGrpJoFceHXNspwX )
+   6.0.2 — order screen redesign
    The page reads top to bottom as the work runs: what needs attention, the items and their shipping, the payment,
    then the activity; the customer and addresses sit beside it. Scoped to .ecodv2-v3 where an older rule would win.
    ================================================================== */
@@ -1485,7 +1485,7 @@ body.ecodv2-drawer-saving #ec_admin_order_management { display: none !important;
 /* ---- One column: see "Sizing to the space the screen has" at the end ( 6.0.5: by the order body's width, not the window's ) ---- */
 
 /* ==================================================================
-   6.0.2 — layout B, the fast path ( https://claude.ai/artifact/84saKxSSu3YqMhKLDSMnj5 )
+   6.0.2 — layout B, the fast path
    Steps across the top, the next step with the means to do it ( Ship order ), the shipping queue, Packed ticks, the
    payment at a glance, Notes and Documents in the sidebar, Find ( Ctrl K ) and the keys. Scoped to .ecodv2-b.
    ================================================================== */

@@ -1,8 +1,7 @@
 <?php
 /**
  * WP EasyCart Admin — Settings › Marketing ( 6.0.7, D1, D2, D3, D5, D16 of the remaining settings plan, Matt: "A common issue surrounds
- * marketing and marketing settings. Lots of hidden features under advanced"; "Go ahead as recommended":
- * https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ).
+ * marketing and marketing settings. Lots of hidden features under advanced"; "Go ahead as recommended" ).
  *
  * Every way the store finds shoppers and brings them back, one card per job: grow your list, bring carts back, get reviews, discounts and
  * gift cards, be found, measure, channels and partners. Each card says whether it runs, what it did in the last 30 days, draws the

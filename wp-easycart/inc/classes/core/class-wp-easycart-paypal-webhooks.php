@@ -217,7 +217,8 @@ if ( ! class_exists( 'wp_easycart_paypal_webhooks' ) ) :
 		 * order at Third Party Pending ( 8 ) with no stock taken and no receipt sent.
 		 *
 		 *  - completed: an unpaid order is marked paid ( wp_easycart_order_pay::mark_paid(): stock, Third Party Approved, the paid
-		 *    hooks, the receipt ). An order paid at checkout ( the usual case ), refunded or cancelled is left alone.
+		 *    hooks, the receipt ). An order paid at checkout ( the usual case ), refunded or cancelled is left alone. 6.0.9: only an
+		 *    order placed with PayPal, for the amount and currency PayPal released ( completed_problem() ), and never one on hold ( 12 ).
 		 *  - pending: an unpaid order goes to Third Party Pending.
 		 *  - denied: an unpaid order goes to Card Denied, with a staff note.
 		 *  - reversed ( the buyer's bank or PayPal took the payment back ): Third Party Error, as the Payments API's reversal
@@ -257,7 +258,18 @@ if ( ! class_exists( 'wp_easycart_paypal_webhooks' ) ) :
 			$amount = ( isset( $event->resource->amount->value ) && is_numeric( $event->resource->amount->value ) ) ? (float) $event->resource->amount->value : '';
 
 			if ( 'completed' === $what ) {
-				if ( $paid || $closed || ! class_exists( 'wp_easycart_order_pay' ) ) {
+				// 6.0.9: an order put on hold ( 12, Pending Approval: the payment did not match it, or its gift card could not be
+				// redeemed ) waits for the store.
+				if ( $paid || $closed || 12 === $status || ! class_exists( 'wp_easycart_order_pay' ) ) {
+					return true;
+				}
+				/* 6.0.9: only an order placed with PayPal, for the amount and currency PayPal released. */
+				$problem = self::completed_problem( $order_id, $event->resource );
+				if ( '' !== $problem ) {
+					if ( function_exists( 'wp_easycart_order_note' ) ) {
+						/* translators: 1: PayPal capture id, 2: what does not match. */
+						wp_easycart_order_note( $order_id, sprintf( __( 'PayPal says payment %1$s completed, but %2$s, so the order was not marked paid. Check the payment in PayPal, then mark the order paid or refund it.', 'wp-easycart' ), $capture, $problem ) );
+					}
 					return true;
 				}
 				wp_easycart_order_pay::mark_paid(
@@ -311,6 +323,50 @@ if ( ! class_exists( 'wp_easycart_paypal_webhooks' ) ) :
 			}
 			$id = ( isset( $resource->id ) && is_scalar( $resource->id ) ) ? (string) $resource->id : '';
 			return preg_match( '/^[A-Za-z0-9-]{5,64}$/', $id ) ? $id : '';
+		}
+
+		/**
+		 * Why a completed capture cannot mark its order paid ( 6.0.9 ): '' when it can. The order must have been placed with PayPal
+		 * ( checkout and the pay link keep the capture id on the order with the gateway paypal-express ), and PayPal must have
+		 * released what the order was sent for: its total, or what is still due on it ( a pay link payment toward a balance ), to the
+		 * cent in PayPal's currency, or in the currency the shopper browsed in at the rate the order recorded, within one per cent.
+		 *
+		 * @since 6.0.9
+		 * @param int    $order_id Order.
+		 * @param object $released The capture.
+		 * @return string What does not match, for the staff note.
+		 */
+		private static function completed_problem( $order_id, $released ) {
+			global $wpdb;
+			$order = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_order WHERE order_id = %d', $order_id ) );
+			if ( ! $order ) {
+				return __( 'the order could not be read', 'wp-easycart' );
+			}
+			if ( 'paypal-express' !== (string) $order->order_gateway ) {
+				return __( 'the order was not placed with PayPal', 'wp-easycart' );
+			}
+			$value    = ( isset( $released->amount->value ) && is_numeric( $released->amount->value ) ) ? round( (float) $released->amount->value, 2 ) : null;
+			$currency = ( isset( $released->amount->currency_code ) && is_scalar( $released->amount->currency_code ) ) ? strtoupper( (string) $released->amount->currency_code ) : '';
+			if ( null === $value || '' === $currency ) {
+				return __( 'PayPal did not say how much it took', 'wp-easycart' );
+			}
+			$total  = round( (float) $order->grand_total, 2 );
+			$due    = ( class_exists( 'wp_easycart_order_pay' ) && method_exists( 'wp_easycart_order_pay', 'amount_due' ) ) ? (float) wp_easycart_order_pay::amount_due( $order ) : $total;
+			$low    = min( $total, $due );
+			$ranges = array( array( strtoupper( (string) get_option( 'ec_option_paypal_currency_code' ) ), $low - 0.005, $total + 0.005 ) );
+			$format = class_exists( 'wp_easycart_order_currency' ) ? wp_easycart_order_currency::format_of( $order ) : null;
+			if ( is_array( $format ) && ! empty( $format['shown'] ) && ! empty( $format['rate'] ) && (float) $format['rate'] > 0 ) {
+				$rate     = (float) $format['rate'];
+				$slack    = max( 0.02, 0.01 * $total * $rate );
+				$ranges[] = array( strtoupper( (string) $format['shown'] ), $low * $rate - $slack, $total * $rate + $slack );
+			}
+			foreach ( $ranges as $range ) {
+				if ( $currency === $range[0] && $value >= $range[1] && $value <= $range[2] ) {
+					return '';
+				}
+			}
+			/* translators: 1: amount PayPal took, 2: the order's total. */
+			return sprintf( __( 'it took %1$s and the order\'s total is %2$s', 'wp-easycart' ), number_format( $value, 2, '.', '' ) . ' ' . $currency, number_format( $total, 2, '.', '' ) . ' ' . $ranges[0][0] );
 		}
 
 		/* ------------------------------------------------------------------ */
@@ -465,6 +521,26 @@ if ( ! class_exists( 'wp_easycart_paypal_webhooks' ) ) :
 		}
 
 		/**
+		 * Did a register call with the key in its body reach a WP EasyCart Connect that does not read the body? It answers as
+		 * for a call without a key: added with no key_saved, or duplicate ( a Connect that read the key always answers
+		 * key_saved, true or false ).
+		 *
+		 * @since 6.0.9
+		 * @param array|WP_Error $response WP_Http's answer.
+		 * @return bool
+		 */
+		private static function register_missed_key( $response ) {
+			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				return false;
+			}
+			$data = json_decode( (string) wp_remote_retrieve_body( $response ) );
+			if ( ! is_object( $data ) || property_exists( $data, 'key_saved' ) ) {
+				return false;
+			}
+			return ( isset( $data->error ) && 'duplicate' === $data->error ) || ( isset( $data->success ) && 'added' === $data->success );
+		}
+
+		/**
 		 * WP EasyCart Connect: action register ( /paypal-v3/, through wp_easycart_paypal_connect ) with this store's key
 		 * ( notificationKey ). The key is kept only when Connect answers key_saved; a key Connect never stored would turn
 		 * every relayed event away. key_error ( check_failed: Connect could not get this store to confirm the key ) leaves
@@ -491,21 +567,32 @@ if ( ! class_exists( 'wp_easycart_paypal_webhooks' ) ) :
 				self::set_state( $mode, array( 'pending' => $key ) );
 			}
 
-			$response = wp_easycart_paypal_connect::request(
-				'register',
-				array(
-					'merchantID'      => $merchant_id,
-					'webhookURL'      => self::webhook_url(),
-					'notificationKey' => $key,
-				),
-				null,
-				array(
-					'method'  => 'GET',
-					'timeout' => max( 2, (int) $args['timeout'] ),
-					'mode'    => $mode,
-				)
+			// 6.0.9: the key goes in the JSON body of a POST, never in the address ( WP EasyCart Connect's access log keeps request
+			// lines ). A Connect that does not read the body yet answers as for no key ( added without key_saved, or duplicate ):
+			// the call is made once more with the key in the address, as 6.0.2 to 6.0.8 did. The v2 scripts ( the version filter )
+			// only read the address.
+			$query   = array(
+				'merchantID' => $merchant_id,
+				'webhookURL' => self::webhook_url(),
 			);
-			$db = class_exists( 'ec_db' ) ? new ec_db() : null;
+			$call    = array(
+				'timeout' => max( 2, (int) $args['timeout'] ),
+				'mode'    => $mode,
+			);
+			$db      = class_exists( 'ec_db' ) ? new ec_db() : null;
+			$in_body = ( 'v3' === wp_easycart_paypal_connect::version() );
+			if ( $in_body ) {
+				$response = wp_easycart_paypal_connect::request( 'register', $query, wp_json_encode( array( 'notificationKey' => $key ) ), $call + array( 'method' => 'POST' ) );
+				if ( self::register_missed_key( $response ) ) {
+					if ( $db ) {
+						$db->insert_response( 0, 0, 'PayPal Webhook Register Response ( ' . $args['context'] . ', key not read from the body )', (int) wp_remote_retrieve_response_code( $response ) . ' ' . substr( (string) wp_remote_retrieve_body( $response ), 0, 2000 ) );
+					}
+					$in_body = false;
+				}
+			}
+			if ( ! $in_body ) {
+				$response = wp_easycart_paypal_connect::request( 'register', $query + array( 'notificationKey' => $key ), null, $call + array( 'method' => 'GET' ) );
+			}
 
 			if ( is_wp_error( $response ) ) {
 				if ( $db ) {

@@ -644,7 +644,7 @@
 		if ( pending && pending.pro ) {
 			gridEven( pending.pro, 0, 0, total( pending.pro ), startRun( pending.pro ) );
 		} else if ( pending && pending.all ) {
-			fixAll( pending.all, 0, 0, total( pending.all ), startRun( pending.all ) );
+			fixAll( pending.all, 0, 0, total( pending.all ), startRun( pending.all ), [] );
 		} else {
 			runFix( false );
 		}
@@ -731,28 +731,30 @@
 		}
 	}
 
-	function fixAll( code, fixed, notFixed, all, run ) {
+	/* skip: the photos earlier batches tried that still have the problem, sent back so the run goes on after them ( 6.0.9 ) */
+	function fixAll( code, fixed, notFixed, all, run, skip ) {
 		busy = true;
 		$( '[data-ecph-fix], [data-ecph-fix-all], [data-ecph-scan]' ).prop( 'disabled', true );
 		if ( ! fixed ) {
 			work( true, runWords( 0, 0, all, code ) );
 		}
 		btnBusy( $( '[data-ecph-fix-all="' + code + '"]' ), true );
-		post( { 'do': 'fix_all', code: code } ).done( function( r ) {
+		post( { 'do': 'fix_all', code: code, skip: ( skip || [] ).join( ',' ) } ).done( function( r ) {
 			var d = answer( r );
 			if ( ! d ) {
 				runDone( '' );
 				return;
 			}
 			fixed += d.fixed || 0;
-			notFixed = d.failed_count || 0;
+			notFixed += d.failed_count || 0;
+			skip = ( skip || [] ).concat( d.stuck || [] );
 			runBatch( run, d );
 			parts( d.parts );
-			if ( ! d.done && d.fixed > 0 ) {
+			if ( ! d.done ) {
 				/* parts() drew the cards again: their buttons stay off until the run is over */
 				$( '[data-ecph-fix], [data-ecph-fix-all], [data-ecph-scan]' ).prop( 'disabled', true );
-				work( true, runWords( fixed, d.left, all, code ), fixed / ( fixed + d.left ) );
-				fixAll( code, fixed, notFixed, all, run );
+				work( true, runWords( fixed, d.left, all, code ), fixed + d.left > 0 ? fixed / ( fixed + d.left ) : 0 );
+				fixAll( code, fixed, notFixed, all, run, skip );
 				return;
 			}
 			var text = fill( T.fixed_all, [ number( fixed ) ] );

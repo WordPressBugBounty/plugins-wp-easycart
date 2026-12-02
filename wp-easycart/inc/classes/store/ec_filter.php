@@ -23,6 +23,12 @@ class ec_filter {
 	public $group_filter_method = 'AND';
 	public $manufacturerids;
 	public $location_id;
+	/** 6.0.9: the filter engine's group to leave out of the WHERE ( wp_easycart_store_facets::base() counts with it ), 'all' none. */
+	public $facet_skip = '';
+	/** 6.0.9: true = the filter engine reads this list's filters whatever the store page's filter look ( the Elementor Shop widget ), false = never, null = the look decides. */
+	public $facets = null;
+	/** 6.0.9: SQL the list's owner adds to the WHERE, self-contained on `product` ( the Elementor Shop widget's category or manufacturer ), so the engine's counts see it. */
+	public $scope_sql = '';
 	private $store_page;
 	private $permalink_divider;
 
@@ -522,9 +528,31 @@ class ec_filter {
 		return $ret_string;
 	}
 	
+	/**
+	 * 6.0.9: whether the filter engine reads the sidebar's choices ( wp_easycart_store_facets: the new filter look ).
+	 *
+	 * @return bool
+	 */
+	public function uses_facets() {
+		if ( ! class_exists( 'wp_easycart_store_facets' ) ) {
+			return false;
+		}
+		return ( null !== $this->facets ) ? (bool) $this->facets : wp_easycart_store_facets::active();
+	}
+
+	/**
+	 * 6.0.9: the option items ec_db::get_product_list() joins on ( the older option filter ); none with the filter engine, whose
+	 * conditions need no join.
+	 *
+	 * @return string
+	 */
+	public function get_optionitem_join_filter() {
+		return $this->uses_facets() ? '' : $this->get_optionitems_filters();
+	}
+
 	public function get_extra_left_joins() {
 		$left_joins = '';
-		if ( count( $this->category_filters ) > 0 ) {
+		if ( count( $this->category_filters ) > 0 && ! $this->uses_facets() ) {
 			for ( $i = 0; $i < count( $this->category_filters ); $i++ ) {
 				$left_joins .= ' LEFT JOIN ec_categoryitem AS ec_categoryitem_' . $i . ' ON ec_categoryitem_' . $i . '.product_id = product.product_id ';
 			}
@@ -537,6 +565,9 @@ class ec_filter {
 
 	public function get_where_query() {
 		global $wpdb;
+		$facets  = $this->uses_facets();
+		/* The filter engine applies the category groups itself, so the category being browsed applies with them. */
+		$groups  = $facets ? 0 : count( $this->category_filters );
 		if ( $this->has_filters() || $this->product_only ) {
 			if ( ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'wpec_manager' ) ) || ! $this->product_only ) {
 				$ret_string = 'WHERE product.activate_in_store = 1';
@@ -637,10 +668,10 @@ class ec_filter {
 				}
 			}
 
-			if ( ( $this->groupids && $this->groupids != '' && count( $this->category_filters ) == 0 ) || ( $this->manufacturerids && $this->manufacturerids != '' ) || ( $this->productids && $this->productids != '' ) ) {
+			if ( ( $this->groupids && $this->groupids != '' && $groups == 0 ) || ( $this->manufacturerids && $this->manufacturerids != '' ) || ( $this->productids && $this->productids != '' ) ) {
 				$ret_string .= ' AND ( ';
 				$attr_first = true;
-				if ( $this->groupids && $this->groupids != '' && count( $this->category_filters ) == 0 ) {
+				if ( $this->groupids && $this->groupids != '' && $groups == 0 ) {
 					if ( !$attr_first ) {
 						$ret_string .= ' OR ';
 					}
@@ -664,10 +695,10 @@ class ec_filter {
 				$ret_string .= ')';
 			}
 
-			if ( $this->group_id != 0 && count( $this->category_filters ) == 0 ) {
+			if ( $this->group_id != 0 && $groups == 0 ) {
 				$ret_string .= ' AND ec_categoryitem.category_id IN ('. implode( ',', array_map( 'intval', explode( ',', $this->group_id ) ) ) . ')';
 			}
-			if ( count( $this->category_filters ) > 0 ) {
+			if ( $groups > 0 ) {
 				$ret_string .= ' AND (';
 				for ( $i = 0; $i < count( $this->category_filters ); $i++ ) {
 					$category_filter_ids = implode( ',', array_map( 'intval', explode( ',', $this->category_filters[ $i ] ) ) );
@@ -685,7 +716,7 @@ class ec_filter {
 				}
 				$ret_string .= ')';
 			}
-			if ( $this->get_optionitems_filters() != '' ) {
+			if ( ! $facets && $this->get_optionitems_filters() != '' ) {
 				$ret_string .= ' AND 
 					ec_option.option_id = ec_optionitem.option_id AND 
 					(
@@ -717,9 +748,13 @@ class ec_filter {
 						)
 					)';
 			}
-			if ( $this->pricepoint_id != 0 ) {
+			if ( ! $facets && $this->pricepoint_id != 0 ) {
 				$ret_string .= $this->get_price_point_where();
 			}
+			if ( $facets ) {
+				$ret_string .= wp_easycart_store_facets::where( $this ); /* option sets, category groups, brands, price, In stock */
+			}
+			$ret_string .= (string) $this->scope_sql;
 
 			if ( get_option( 'ec_option_hide_out_of_stock' ) ) {
 				$ret_string .= ' AND ( ( product.show_stock_quantity = 0 AND product.use_optionitem_quantity_tracking = 0 ) OR ( product.stock_quantity > 0 && ( product.show_stock_quantity = 1 OR product.use_optionitem_quantity_tracking = 1 ) ) OR product.allow_backorders = 1 )';
@@ -734,6 +769,7 @@ class ec_filter {
 			} else {
 				$ret_string = ' AND ( product.activate_in_store = 1 OR product.activate_in_store = 0 )';
 			}
+			$ret_string .= (string) $this->scope_sql;
 
 			if ( get_option( 'ec_option_hide_out_of_stock' ) ) {
 				$ret_string .= ' AND ( ( product.show_stock_quantity = 0 AND product.use_optionitem_quantity_tracking = 0 ) OR ( product.stock_quantity > 0 && ( product.show_stock_quantity = 1 OR product.use_optionitem_quantity_tracking = 1 ) ) OR product.allow_backorders = 1 )';
@@ -771,8 +807,10 @@ class ec_filter {
 					$ret_string .= ", '" . esc_sql( $model_number ) . "'";
 				}
 				$ret_string .= ' )';
+				return $ret_string;
 			}
-			return $ret_string;
+			/* 6.0.9: an order saved with no products sorts as the store does ( it returned an undefined variable ). */
+			return ' ORDER BY product.sort_position ASC, product.price ASC';
 		} else {
 			return ' ORDER BY product.sort_position ASC, product.price ASC';
 		}
@@ -789,7 +827,8 @@ class ec_filter {
 			( $this->product_status && $this->product_status != '' ) || 
 			( $this->productids && $this->productids != '' ) || 
 			( $this->groupids && $this->groupids != '' ) || 
-			( $this->manufacturerids && $this->manufacturerids != '' )
+			( $this->manufacturerids && $this->manufacturerids != '' ) ||
+			( $this->uses_facets() && wp_easycart_store_facets::has_any( wp_easycart_store_facets::state() ) )
 		) {
 			return true;
 		} else {
@@ -802,7 +841,7 @@ class ec_filter {
 		if ( $pricepoint_row->is_less_than ) {
 			return ' AND ( ( ec_roleprice.role_price IS NULL AND product.price < ' . $pricepoint_row->high_point . ' ) OR ( ec_roleprice.role_price IS NOT NULL AND ec_roleprice.role_price < ' . $pricepoint_row->high_point . ') )';
 		} else if ( $pricepoint_row->is_greater_than ) {
-			return ' AND ( ( ec_roleprice.role_price IS NULL AND product.price > ' . $pricepoint_row->low_point . ' ) OR ( ec_roleprice.role_price IS NOT NULL AND ec_roleprice.role_price > ' . $pricepoint_row->high_point . ') )';
+			return ' AND ( ( ec_roleprice.role_price IS NULL AND product.price > ' . $pricepoint_row->low_point . ' ) OR ( ec_roleprice.role_price IS NOT NULL AND ec_roleprice.role_price > ' . $pricepoint_row->low_point . ') )';
 		} else {
 			return ' AND ( ( ec_roleprice.role_price IS NULL AND product.price <= ' . $pricepoint_row->high_point . ' AND product.price >= ' . $pricepoint_row->low_point . ' ) OR ( ec_roleprice.role_price IS NOT NULL AND ec_roleprice.role_price <= ' . $pricepoint_row->high_point . ' AND ec_roleprice.role_price >= ' . $pricepoint_row->low_point . ' ) )';
 		}

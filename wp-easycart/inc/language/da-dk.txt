@@ -1043,6 +1043,236 @@
 				}
             }
         },
+        "product_sections": {
+            "label": "Product Page Sections",
+            "options": {
+                "sections_label": {
+                    "title": "The name screen readers give the tab row and the jump links",
+                    "value": "Produktdetaljer"
+                },
+                "section_shipping": {
+                    "title": "Shipping & returns: the section's name",
+                    "value": "Levering og returnering"
+                },
+                "specs_count": {
+                    "title": "Specifications' summary: how many details",
+                    "value": "[count] detaljer"
+                },
+                "specs_one": {
+                    "title": "Specifications' summary: one detail",
+                    "value": "1 detalje"
+                },
+                "reviews_none": {
+                    "title": "Customer reviews' summary with no reviews",
+                    "value": "Ingen anmeldelser endnu"
+                },
+                "reviews_link": {
+                    "title": "The link beside the stars: how many reviews",
+                    "value": "[count] anmeldelser"
+                },
+                "reviews_link_one": {
+                    "title": "The link beside the stars: one review",
+                    "value": "1 anmeldelse"
+                },
+                "reviews_write": {
+                    "title": "The link beside the stars with no reviews yet",
+                    "value": "Skriv en anmeldelse"
+                },
+                "ships_in": {
+                    "title": "Shipping & returns: handling time in business days",
+                    "value": "Sendes inden for [days] hverdage"
+                },
+                "ships_in_one": {
+                    "title": "Shipping & returns: handling time of one business day",
+                    "value": "Sendes inden for 1 hverdag"
+                },
+                "ships_short": {
+                    "title": "Shipping & returns' summary: handling time",
+                    "value": "Sendes inden for [days] dage"
+                },
+                "delivery": {
+                    "title": "Shipping & returns: delivery time",
+                    "value": "Leveringen tager [days] dage, efter den er sendt."
+                },
+                "free_over": {
+                    "title": "Shipping & returns: free shipping over an order total",
+                    "value": "Gratis levering ved køb over [price]"
+                },
+                "free_over_short": {
+                    "title": "Shipping & returns' summary: free shipping",
+                    "value": "Gratis levering over [price]"
+                },
+                "no_ship": {
+                    "title": "Shipping & returns on a download",
+                    "value": "Intet at sende: du får det lige efter din bestilling."
+                },
+                "returns_free": {
+                    "title": "Shipping & returns: free returns within a number of days",
+                    "value": "Gratis returnering inden for [days] dage"
+                },
+                "returns_days": {
+                    "title": "Shipping & returns: returns within a number of days",
+                    "value": "Returnering inden for [days] dage"
+                },
+                "returns_short": {
+                    "title": "Shipping & returns' summary: the return window",
+                    "value": "[days] dages returret"
+                },
+                "returns_free_short": {
+                    "title": "Shipping & returns' summary: free returns",
+                    "value": "Gratis returnering"
+                },
+                "returns_any": {
+                    "title": "Shipping & returns: returns at any time",
+                    "value": "Returnering modtages når som helst"
+                },
+                "returns_none": {
+                    "title": "Shipping & returns: no returns",
+                    "value": "Alle salg er endelige"
+                },
+                "returns_customer": {
+                    "title": "Shipping & returns: the shopper pays return shipping",
+                    "value": "Du betaler selv for returforsendelsen."
+                },
+                "returns_fee": {
+                    "title": "Shipping & returns: a fixed return shipping charge",
+                    "value": "Returforsendelsen koster [price]."
+                },
+                "returns_store": {
+                    "title": "Shipping & returns: returns in store too",
+                    "value": "Du kan også returnere den i butikken."
+                },
+                "returns_exchange": {
+                    "title": "Shipping & returns: exchanges or store credit",
+                    "value": "Vi tilbyder også ombytning og tilgodebevis."
+                },
+                "returns_policy_link": {
+                    "title": "Shipping & returns: the link to the returns page",
+                    "value": "Læs hele returpolitikken"
+                }
+            }
+        },
+        "store_filters": {
+            "label": "Store Page Filters",
+            "options": {
+                "filters": {
+                    "title": "The filter panel's title and its button",
+                    "value": "Filtre"
+                },
+                "close": {
+                    "title": "The drawer's close button ( screen readers )",
+                    "value": "Luk filtre"
+                },
+                "applied": {
+                    "title": "The row of filters applied above the products ( screen readers )",
+                    "value": "Valgte filtre"
+                },
+                "remove": {
+                    "title": "A filter chip: take this filter off",
+                    "value": "Fjern [filter]"
+                },
+                "clear_all": {
+                    "title": "Takes every filter off",
+                    "value": "Ryd alle"
+                },
+                "show_products": {
+                    "title": "The drawer's button with how many products match",
+                    "value": "Vis [count] produkter"
+                },
+                "show_one": {
+                    "title": "The drawer's button when one product matches",
+                    "value": "Vis 1 produkt"
+                },
+                "show_none": {
+                    "title": "The drawer's button when nothing matches",
+                    "value": "Ingen produkter passer"
+                },
+                "apply": {
+                    "title": "The drawer's button once a choice changed",
+                    "value": "Vis resultater"
+                },
+                "any_price": {
+                    "title": "The price group's first choice: no price filter",
+                    "value": "Alle priser"
+                },
+                "search": {
+                    "title": "The search box and its button ( screen readers )",
+                    "value": "Søg"
+                },
+                "search_chip": {
+                    "title": "The chip for a search",
+                    "value": "Søgning: [term]"
+                },
+                "chip": {
+                    "title": "A filter chip: the group, then the choice ( Size: M )",
+                    "value": "[group]: [value]"
+                },
+                "categories": {
+                    "title": "The category links' heading",
+                    "value": "Kategorier"
+                },
+                "brands": {
+                    "title": "The brand links' heading",
+                    "value": "Mærker"
+                },
+                "price": {
+                    "title": "The price group's heading",
+                    "value": "Pris"
+                },
+                "in_stock": {
+                    "title": "The In stock chip above the products",
+                    "value": "På lager"
+                },
+                "in_stock_only": {
+                    "title": "The In stock switch in the filter panel",
+                    "value": "Kun på lager"
+                },
+                "price_from": {
+                    "title": "A price chip with only a lowest price ( [price] )",
+                    "value": "Fra [price]"
+                },
+                "price_to": {
+                    "title": "A price chip with only a highest price ( [price] )",
+                    "value": "Op til [price]"
+                },
+                "price_range": {
+                    "title": "A price chip with both prices ( [from], [to] )",
+                    "value": "[from] – [to]"
+                },
+                "min": {
+                    "title": "Above the lowest price box",
+                    "value": "Min."
+                },
+                "max": {
+                    "title": "Above the highest price box",
+                    "value": "Maks."
+                },
+                "show_more": {
+                    "title": "Shows the rest of a long list ( [count] )",
+                    "value": "Vis [count] mere"
+                },
+                "show_less": {
+                    "title": "Folds a long list again",
+                    "value": "Vis færre"
+                },
+                "find": {
+                    "title": "The search box over a long list ( [group]: the list’s name )",
+                    "value": "Søg i [group]"
+                },
+                "find_none": {
+                    "title": "The search box over a long list found nothing",
+                    "value": "Ingen match"
+                },
+                "found_many": {
+                    "title": "Said to screen readers when the list changes ( [count] )",
+                    "value": "[count] produkter fundet"
+                },
+                "found_one": {
+                    "title": "Said to screen readers when the list changes to one product",
+                    "value": "1 produkt fundet"
+                }
+            }
+        },
         "elementor_product": {
             "label": "Elementor - Product Purchase Widgets",
             "options": {
@@ -4372,7 +4602,7 @@
             "options": {
                 "account_forgot_password_email_title": {
                     "title": "Account, Password Recovery Email, Email Title",
-                    "value": "Dit ny password"
+                    "value": "Nulstil din adgangskode"
                 },
                 "account_forgot_password_email_dear": {
                     "title": "Account, Password Recovery Email, Dear User",

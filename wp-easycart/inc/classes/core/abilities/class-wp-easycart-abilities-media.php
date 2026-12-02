@@ -1,6 +1,6 @@
 <?php
 /**
- * AI assistant abilities: photos ( 6.0.7, the AI store makeover's Batch 4: https://claude.ai/artifact/NyZiEAqhEEpsZVQ3UkhztK ).
+ * AI assistant abilities: photos ( 6.0.7, the AI store makeover's Batch 4 ).
  *
  * The Fernhollow run found photos with no smaller copies ( a store card loaded a 4.4 MB original, case study L18 ) and no way to crop a
  * photo: square photos only worked because Pexels crops by address ( L27 ). rebuild-media-sizes makes the copies WordPress makes on upload

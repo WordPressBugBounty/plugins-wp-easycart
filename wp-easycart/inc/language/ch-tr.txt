@@ -1056,6 +1056,236 @@
 				}
 			}
 		},
+		"product_sections":{
+			"label":"Product Page Sections",
+			"options":{
+				"sections_label":{
+					"title":"The name screen readers give the tab row and the jump links",
+					"value":"商品詳情"
+				},
+				"section_shipping":{
+					"title":"Shipping & returns: the section's name",
+					"value":"運送與退貨"
+				},
+				"specs_count":{
+					"title":"Specifications' summary: how many details",
+					"value":"[count] 項規格"
+				},
+				"specs_one":{
+					"title":"Specifications' summary: one detail",
+					"value":"1 項規格"
+				},
+				"reviews_none":{
+					"title":"Customer reviews' summary with no reviews",
+					"value":"尚無評論"
+				},
+				"reviews_link":{
+					"title":"The link beside the stars: how many reviews",
+					"value":"[count] 則評論"
+				},
+				"reviews_link_one":{
+					"title":"The link beside the stars: one review",
+					"value":"1 則評論"
+				},
+				"reviews_write":{
+					"title":"The link beside the stars with no reviews yet",
+					"value":"撰寫評論"
+				},
+				"ships_in":{
+					"title":"Shipping & returns: handling time in business days",
+					"value":"[days] 個工作天內出貨"
+				},
+				"ships_in_one":{
+					"title":"Shipping & returns: handling time of one business day",
+					"value":"1 個工作天內出貨"
+				},
+				"ships_short":{
+					"title":"Shipping & returns' summary: handling time",
+					"value":"[days] 天內出貨"
+				},
+				"delivery":{
+					"title":"Shipping & returns: delivery time",
+					"value":"出貨後約 [days] 天送達。"
+				},
+				"free_over":{
+					"title":"Shipping & returns: free shipping over an order total",
+					"value":"訂單滿 [price] 免運費"
+				},
+				"free_over_short":{
+					"title":"Shipping & returns' summary: free shipping",
+					"value":"滿 [price] 免運"
+				},
+				"no_ship":{
+					"title":"Shipping & returns on a download",
+					"value":"無需運送：下單後即可取得。"
+				},
+				"returns_free":{
+					"title":"Shipping & returns: free returns within a number of days",
+					"value":"[days] 天內免費退貨"
+				},
+				"returns_days":{
+					"title":"Shipping & returns: returns within a number of days",
+					"value":"[days] 天內可退貨"
+				},
+				"returns_short":{
+					"title":"Shipping & returns' summary: the return window",
+					"value":"[days] 天退貨"
+				},
+				"returns_free_short":{
+					"title":"Shipping & returns' summary: free returns",
+					"value":"免費退貨"
+				},
+				"returns_any":{
+					"title":"Shipping & returns: returns at any time",
+					"value":"隨時接受退貨"
+				},
+				"returns_none":{
+					"title":"Shipping & returns: no returns",
+					"value":"所有銷售均為最終銷售"
+				},
+				"returns_customer":{
+					"title":"Shipping & returns: the shopper pays return shipping",
+					"value":"退貨運費由您負擔。"
+				},
+				"returns_fee":{
+					"title":"Shipping & returns: a fixed return shipping charge",
+					"value":"退貨運費為 [price]。"
+				},
+				"returns_store":{
+					"title":"Shipping & returns: returns in store too",
+					"value":"您也可以到門市退貨。"
+				},
+				"returns_exchange":{
+					"title":"Shipping & returns: exchanges or store credit",
+					"value":"也提供換貨與購物金。"
+				},
+				"returns_policy_link":{
+					"title":"Shipping & returns: the link to the returns page",
+					"value":"閱讀完整退貨政策"
+				}
+			}
+		},
+		"store_filters":{
+			"label":"Store Page Filters",
+			"options":{
+				"filters":{
+					"title":"The filter panel's title and its button",
+					"value":"篩選"
+				},
+				"close":{
+					"title":"The drawer's close button ( screen readers )",
+					"value":"關閉篩選"
+				},
+				"applied":{
+					"title":"The row of filters applied above the products ( screen readers )",
+					"value":"已套用的篩選"
+				},
+				"remove":{
+					"title":"A filter chip: take this filter off",
+					"value":"移除 [filter]"
+				},
+				"clear_all":{
+					"title":"Takes every filter off",
+					"value":"全部清除"
+				},
+				"show_products":{
+					"title":"The drawer's button with how many products match",
+					"value":"顯示 [count] 件商品"
+				},
+				"show_one":{
+					"title":"The drawer's button when one product matches",
+					"value":"顯示 1 件商品"
+				},
+				"show_none":{
+					"title":"The drawer's button when nothing matches",
+					"value":"沒有相符的商品"
+				},
+				"apply":{
+					"title":"The drawer's button once a choice changed",
+					"value":"顯示結果"
+				},
+				"any_price":{
+					"title":"The price group's first choice: no price filter",
+					"value":"任何價格"
+				},
+				"search":{
+					"title":"The search box and its button ( screen readers )",
+					"value":"搜尋"
+				},
+				"search_chip":{
+					"title":"The chip for a search",
+					"value":"搜尋：[term]"
+				},
+				"chip":{
+					"title":"A filter chip: the group, then the choice ( Size: M )",
+					"value":"[group]：[value]"
+				},
+				"categories":{
+					"title":"The category links' heading",
+					"value":"分類"
+				},
+				"brands":{
+					"title":"The brand links' heading",
+					"value":"品牌"
+				},
+				"price":{
+					"title":"The price group's heading",
+					"value":"價格"
+				},
+				"in_stock":{
+					"title":"The In stock chip above the products",
+					"value":"有現貨"
+				},
+				"in_stock_only":{
+					"title":"The In stock switch in the filter panel",
+					"value":"只顯示有現貨"
+				},
+				"price_from":{
+					"title":"A price chip with only a lowest price ( [price] )",
+					"value":"[price] 起"
+				},
+				"price_to":{
+					"title":"A price chip with only a highest price ( [price] )",
+					"value":"最高 [price]"
+				},
+				"price_range":{
+					"title":"A price chip with both prices ( [from], [to] )",
+					"value":"[from] – [to]"
+				},
+				"min":{
+					"title":"Above the lowest price box",
+					"value":"最低"
+				},
+				"max":{
+					"title":"Above the highest price box",
+					"value":"最高"
+				},
+				"show_more":{
+					"title":"Shows the rest of a long list ( [count] )",
+					"value":"再顯示 [count] 項"
+				},
+				"show_less":{
+					"title":"Folds a long list again",
+					"value":"顯示較少"
+				},
+				"find":{
+					"title":"The search box over a long list ( [group]: the list’s name )",
+					"value":"搜尋[group]"
+				},
+				"find_none":{
+					"title":"The search box over a long list found nothing",
+					"value":"沒有符合的項目"
+				},
+				"found_many":{
+					"title":"Said to screen readers when the list changes ( [count] )",
+					"value":"找到 [count] 件商品"
+				},
+				"found_one":{
+					"title":"Said to screen readers when the list changes to one product",
+					"value":"找到 1 件商品"
+				}
+			}
+		},
 		"elementor_product":{
 			"label":"Elementor - Product Purchase Widgets",
 			"options":{
@@ -4385,7 +4615,7 @@
 			"options":{
 				"account_forgot_password_email_title":{
 					"title":"Account, Password Recovery Email, Email Title",
-					"value":"你的新密碼"
+					"value":"重設您的密碼"
 				},
 				"account_forgot_password_email_dear":{
 					"title":"Account, Password Recovery Email, Dear User",

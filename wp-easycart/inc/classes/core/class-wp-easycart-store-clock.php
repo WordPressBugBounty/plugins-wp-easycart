@@ -1,6 +1,6 @@
 <?php
 /**
- * The store's clock ( 6.0.7, the AI store makeover's Batch 2: https://claude.ai/artifact/NyZiEAqhEEpsZVQ3UkhztK ).
+ * The store's clock ( 6.0.7, the AI store makeover's Batch 2 ).
  *
  * WordPress's time zone decides when a restaurant opens, which pickup days are offered, order dates and reports. A new WordPress site is on
  * UTC, so a coffee shop in Washington set to open at 5am took orders from 9pm Pacific ( case study L13, L36 ), and nothing said why.

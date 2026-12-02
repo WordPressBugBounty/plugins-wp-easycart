@@ -1,7 +1,7 @@
 <?php
 /**
  * WP EasyCart: recommended tax settings by store country ( 6.0.5, Matt: "most people just want to get the latest rates and expected
- * settings without researching it themselves" ). Plan and decisions D1–D10: https://claude.ai/artifact/G5YFjc2wPHCU7aBvgkwQAh
+ * settings without researching it themselves" ). Plan and decisions D1–D10.
  *
  * One list of what a store in each supported country is expected to charge, with the date it was checked: the setup wizard
  * ( location step ), Settings › Taxes ( the card at the top ) and `wp easycart tax` read it. changes() says what applying it would

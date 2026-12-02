@@ -725,6 +725,16 @@ ob_start();
 			wp_easycart_admin_setup_bookings::store_status_rows();
 		}
 
+		/* 6.0.9: a store's own copy of the product page template keeps the older tab row ( product sections' D6 ). */
+		if ( class_exists( 'wp_easycart_product_sections' ) ) {
+			wp_easycart_product_sections::store_status_rows();
+		}
+
+		/* 6.0.9: a store's own copy of the store page template keeps the older sidebar ( the filters plan's D12 ). */
+		if ( class_exists( 'wp_easycart_store_filters' ) ) {
+			wp_easycart_store_filters::store_status_rows();
+		}
+
 		/* 6.0.4: Stripe test-mode customers, and a test mode chosen without test keys. */
 		if ( class_exists( 'wp_easycart_stripe_mode' ) ) {
 			wp_easycart_stripe_mode::store_status_rows();

@@ -172,6 +172,14 @@ class ec_db_manager {
 		} else {
 			add_option( 'ec_option_shipping_zone_rule', 'only' );
 		}
+		/* 6.0.9 ( the product sections plan's D1 / D4 ): collapsible product sections with Shipping & returns on. */
+		if ( class_exists( 'wp_easycart_product_sections' ) ) {
+			wp_easycart_product_sections::seed_new_store();
+		}
+		/* 6.0.9 ( the filters plan's D13 ): the store page's filter panel on, with search, categories and price. */
+		if ( class_exists( 'wp_easycart_store_filters' ) ) {
+			wp_easycart_store_filters::seed_new_store();
+		}
 		/* 6.0.7 ( D2 ): the store takes the theme's colours and fonts ( Settings › Design › Match my theme ). */
 		/* Store cards at Automatic and Best fit ( 6.0.8, the product photos plan's D6 ). */
 		if ( class_exists( 'wp_easycart_product_photo_display' ) ) {
@@ -889,6 +897,11 @@ class ec_db_manager {
 				'wpeasycart_sql_6_0_8_booking_passes',
 				'wpeasycart_sql_6_0_8_booking_resource_groups',
 				'wpeasycart_sql_6_0_8_booking_waitlist'
+			),
+			'6.0.9' => array(
+				'wpeasycart_sql_6_0_9_fee_leave_out',
+				'wpeasycart_sql_6_0_9_offer_code_ends',
+				'wpeasycart_sql_6_0_9_product_account'
 			),
 		);
 
@@ -2899,6 +2912,52 @@ class ec_db_manager {
 	}
 
 	/**
+	 * 6.0.9 ( EC_UPGRADE_DB 156 ): the products and categories a Flex-Fee leaves out ( ec_fee.fee_exclude_product and
+	 * fee_exclude_category, comma lists of ids; ec_tax::fee_left_out() ). Every fee saved before keeps NULL, so it charges what it did.
+	 *
+	 * @since 6.0.9
+	 */
+	private function wpeasycart_sql_6_0_9_fee_leave_out() {
+		global $wpdb;
+		foreach ( array( 'fee_exclude_product', 'fee_exclude_category' ) as $column ) {
+			if ( ! $this->add_column( 'ec_fee', $column, 'text' ) || ( $this->table_exists( 'ec_fee' ) && ! $this->column_exists( 'ec_fee', $column ) ) ) {
+				$this->record_update_failure( '6.0.9 flex fees: could not add ec_fee.' . $column . ': ' . $wpdb->last_error );
+			}
+		}
+	}
+
+	/**
+	 * 6.0.9 ( EC_UPGRADE_DB 157, the trial offer plan ): an Offers code's own end
+	 * time, ec_offer_code.ends_at ( UTC; NULL = none of its own ). WP EasyCart PRO's Offers refuse a code once it has passed, wherever
+	 * the code is used. Every code made before keeps NULL, so it works as it did.
+	 *
+	 * @since 6.0.9
+	 */
+	private function wpeasycart_sql_6_0_9_offer_code_ends() {
+		global $wpdb;
+		if ( ! $this->table_exists( 'ec_offer_code' ) ) {
+			return;
+		}
+		if ( ! $this->add_column( 'ec_offer_code', 'ends_at', 'datetime DEFAULT NULL' ) || ! $this->column_exists( 'ec_offer_code', 'ends_at' ) ) {
+			$this->record_update_failure( '6.0.9 offer codes: could not add ec_offer_code.ends_at: ' . $wpdb->last_error );
+		}
+	}
+
+	/**
+	 * 6.0.9 ( EC_UPGRADE_DB 158 ): the product switch "Customers need an account to buy this", ec_product.requires_account. A cart holding
+	 * such a product needs an account at checkout, as a download does ( wp_easycart_checkout_signup ). Every product made before keeps 0,
+	 * so it can still be bought as a guest where the store allows it.
+	 *
+	 * @since 6.0.9
+	 */
+	private function wpeasycart_sql_6_0_9_product_account() {
+		global $wpdb;
+		if ( ! $this->add_column( 'ec_product', 'requires_account', "tinyint(1) NOT NULL DEFAULT '0'" ) || ( $this->table_exists( 'ec_product' ) && ! $this->column_exists( 'ec_product', 'requires_account' ) ) ) {
+			$this->record_update_failure( '6.0.9 product accounts: could not add ec_product.requires_account: ' . $wpdb->last_error );
+		}
+	}
+
+	/**
 	 * 6.0.8 ( EC_UPGRADE_DB 142, the product photos plan ): ec_product_photo, one row per photo a product uses, with what
 	 * wp_easycart_product_photo_scan found ( size, bytes, copies, alt text, edge colour, how much of the frame the product fills, how sharp it is, a
 	 * hash for duplicates ) and its problems. Empty until the first scan ( Diagnostics › Product photos, WP-CLI, the nightly job ).
@@ -2919,7 +2978,7 @@ class ec_db_manager {
 	}
 
 	/**
-	 * 6.0.8 ( EC_UPGRADE_DB 143, the bookings plan: https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj ): the booking tables and
+	 * 6.0.8 ( EC_UPGRADE_DB 143, the bookings plan ): the booking tables and
 	 * ec_product.is_booking_type / booking_settings. The tables live in WP EasyCart, so bookings already made never depend on WP EasyCart
 	 * PRO being active ( D1 ). Each table is made from its get_schema() entry, so the two never differ. Nothing is filled in.
 	 *
@@ -4191,6 +4250,8 @@ CREATE TABLE ec_fee (
   fee_subtotal_min float(15,3) DEFAULT NULL,
   fee_subtotal_max float(15,3) DEFAULT NULL,
   fee_top_up float(15,3) NOT NULL DEFAULT '0.000',
+  fee_exclude_product text,
+  fee_exclude_category text,
   PRIMARY KEY  (fee_id)
 ) $collate;
 CREATE TABLE ec_giftcard (
@@ -4511,6 +4572,7 @@ CREATE TABLE ec_offer_code (
   times_redeemed int(11) NOT NULL DEFAULT '0',
   assigned_email varchar(255) NOT NULL DEFAULT '',
   is_active tinyint(1) NOT NULL DEFAULT '1',
+  ends_at datetime DEFAULT NULL,
   created_date timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY  (offer_code_id),
   UNIQUE KEY offer_code_code (code),
@@ -5582,6 +5644,7 @@ CREATE TABLE ec_product (
   no_withdrawal tinyint(1) NOT NULL DEFAULT '0',
   is_booking_type tinyint(1) NOT NULL DEFAULT '0',
   is_booking_pass tinyint(1) NOT NULL DEFAULT '0',
+  requires_account tinyint(1) NOT NULL DEFAULT '0',
   booking_settings longtext,
   PRIMARY KEY  (product_id),
   UNIQUE KEY product_product_id (product_id),

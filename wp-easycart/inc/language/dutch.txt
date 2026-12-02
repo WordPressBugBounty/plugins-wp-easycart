@@ -1043,6 +1043,236 @@
 				}
             }
         },
+        "product_sections": {
+            "label": "Product Page Sections",
+            "options": {
+                "sections_label": {
+                    "title": "The name screen readers give the tab row and the jump links",
+                    "value": "Productdetails"
+                },
+                "section_shipping": {
+                    "title": "Shipping & returns: the section's name",
+                    "value": "Verzending en retourneren"
+                },
+                "specs_count": {
+                    "title": "Specifications' summary: how many details",
+                    "value": "[count] details"
+                },
+                "specs_one": {
+                    "title": "Specifications' summary: one detail",
+                    "value": "1 detail"
+                },
+                "reviews_none": {
+                    "title": "Customer reviews' summary with no reviews",
+                    "value": "Nog geen reviews"
+                },
+                "reviews_link": {
+                    "title": "The link beside the stars: how many reviews",
+                    "value": "[count] reviews"
+                },
+                "reviews_link_one": {
+                    "title": "The link beside the stars: one review",
+                    "value": "1 review"
+                },
+                "reviews_write": {
+                    "title": "The link beside the stars with no reviews yet",
+                    "value": "Schrijf een review"
+                },
+                "ships_in": {
+                    "title": "Shipping & returns: handling time in business days",
+                    "value": "Wordt binnen [days] werkdagen verzonden"
+                },
+                "ships_in_one": {
+                    "title": "Shipping & returns: handling time of one business day",
+                    "value": "Wordt binnen 1 werkdag verzonden"
+                },
+                "ships_short": {
+                    "title": "Shipping & returns' summary: handling time",
+                    "value": "Verzonden binnen [days] dagen"
+                },
+                "delivery": {
+                    "title": "Shipping & returns: delivery time",
+                    "value": "De bezorging duurt [days] dagen na verzending."
+                },
+                "free_over": {
+                    "title": "Shipping & returns: free shipping over an order total",
+                    "value": "Gratis verzending bij bestellingen boven [price]"
+                },
+                "free_over_short": {
+                    "title": "Shipping & returns' summary: free shipping",
+                    "value": "Gratis verzending boven [price]"
+                },
+                "no_ship": {
+                    "title": "Shipping & returns on a download",
+                    "value": "Niets te verzenden: je krijgt het direct na je bestelling."
+                },
+                "returns_free": {
+                    "title": "Shipping & returns: free returns within a number of days",
+                    "value": "Gratis retourneren binnen [days] dagen"
+                },
+                "returns_days": {
+                    "title": "Shipping & returns: returns within a number of days",
+                    "value": "Retourneren binnen [days] dagen"
+                },
+                "returns_short": {
+                    "title": "Shipping & returns' summary: the return window",
+                    "value": "[days] dagen retourrecht"
+                },
+                "returns_free_short": {
+                    "title": "Shipping & returns' summary: free returns",
+                    "value": "Gratis retourneren"
+                },
+                "returns_any": {
+                    "title": "Shipping & returns: returns at any time",
+                    "value": "Retourneren is altijd mogelijk"
+                },
+                "returns_none": {
+                    "title": "Shipping & returns: no returns",
+                    "value": "Alle verkopen zijn definitief"
+                },
+                "returns_customer": {
+                    "title": "Shipping & returns: the shopper pays return shipping",
+                    "value": "Je betaalt zelf de retourzending."
+                },
+                "returns_fee": {
+                    "title": "Shipping & returns: a fixed return shipping charge",
+                    "value": "De retourzending kost [price]."
+                },
+                "returns_store": {
+                    "title": "Shipping & returns: returns in store too",
+                    "value": "Je kunt het ook in de winkel retourneren."
+                },
+                "returns_exchange": {
+                    "title": "Shipping & returns: exchanges or store credit",
+                    "value": "Ruilen en een tegoedbon zijn ook mogelijk."
+                },
+                "returns_policy_link": {
+                    "title": "Shipping & returns: the link to the returns page",
+                    "value": "Lees het volledige retourbeleid"
+                }
+            }
+        },
+        "store_filters": {
+            "label": "Store Page Filters",
+            "options": {
+                "filters": {
+                    "title": "The filter panel's title and its button",
+                    "value": "Filters"
+                },
+                "close": {
+                    "title": "The drawer's close button ( screen readers )",
+                    "value": "Filters sluiten"
+                },
+                "applied": {
+                    "title": "The row of filters applied above the products ( screen readers )",
+                    "value": "Toegepaste filters"
+                },
+                "remove": {
+                    "title": "A filter chip: take this filter off",
+                    "value": "[filter] verwijderen"
+                },
+                "clear_all": {
+                    "title": "Takes every filter off",
+                    "value": "Alles wissen"
+                },
+                "show_products": {
+                    "title": "The drawer's button with how many products match",
+                    "value": "Toon [count] producten"
+                },
+                "show_one": {
+                    "title": "The drawer's button when one product matches",
+                    "value": "Toon 1 product"
+                },
+                "show_none": {
+                    "title": "The drawer's button when nothing matches",
+                    "value": "Geen producten gevonden"
+                },
+                "apply": {
+                    "title": "The drawer's button once a choice changed",
+                    "value": "Resultaten tonen"
+                },
+                "any_price": {
+                    "title": "The price group's first choice: no price filter",
+                    "value": "Elke prijs"
+                },
+                "search": {
+                    "title": "The search box and its button ( screen readers )",
+                    "value": "Zoeken"
+                },
+                "search_chip": {
+                    "title": "The chip for a search",
+                    "value": "Zoeken: [term]"
+                },
+                "chip": {
+                    "title": "A filter chip: the group, then the choice ( Size: M )",
+                    "value": "[group]: [value]"
+                },
+                "categories": {
+                    "title": "The category links' heading",
+                    "value": "Categorieën"
+                },
+                "brands": {
+                    "title": "The brand links' heading",
+                    "value": "Merken"
+                },
+                "price": {
+                    "title": "The price group's heading",
+                    "value": "Prijs"
+                },
+                "in_stock": {
+                    "title": "The In stock chip above the products",
+                    "value": "Op voorraad"
+                },
+                "in_stock_only": {
+                    "title": "The In stock switch in the filter panel",
+                    "value": "Alleen op voorraad"
+                },
+                "price_from": {
+                    "title": "A price chip with only a lowest price ( [price] )",
+                    "value": "Vanaf [price]"
+                },
+                "price_to": {
+                    "title": "A price chip with only a highest price ( [price] )",
+                    "value": "Tot [price]"
+                },
+                "price_range": {
+                    "title": "A price chip with both prices ( [from], [to] )",
+                    "value": "[from] – [to]"
+                },
+                "min": {
+                    "title": "Above the lowest price box",
+                    "value": "Min."
+                },
+                "max": {
+                    "title": "Above the highest price box",
+                    "value": "Max."
+                },
+                "show_more": {
+                    "title": "Shows the rest of a long list ( [count] )",
+                    "value": "Toon [count] meer"
+                },
+                "show_less": {
+                    "title": "Folds a long list again",
+                    "value": "Toon minder"
+                },
+                "find": {
+                    "title": "The search box over a long list ( [group]: the list’s name )",
+                    "value": "Zoek in [group]"
+                },
+                "find_none": {
+                    "title": "The search box over a long list found nothing",
+                    "value": "Geen resultaten"
+                },
+                "found_many": {
+                    "title": "Said to screen readers when the list changes ( [count] )",
+                    "value": "[count] producten gevonden"
+                },
+                "found_one": {
+                    "title": "Said to screen readers when the list changes to one product",
+                    "value": "1 product gevonden"
+                }
+            }
+        },
         "elementor_product": {
             "label": "Elementor - Product Purchase Widgets",
             "options": {
@@ -4372,7 +4602,7 @@
             "options": {
                 "account_forgot_password_email_title": {
                     "title": "Account, Wachtwoordherstel e-mail, E-mail Titel",
-                    "value": "Uw nieuwe (tijdelijke) wachtwoord"
+                    "value": "Stel uw wachtwoord opnieuw in"
                 },
                 "account_forgot_password_email_dear": {
                     "title": "Account, Wachtwoordherstel e-mail, Beste Gebruiker",

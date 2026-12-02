@@ -324,13 +324,24 @@ if ( ! class_exists( 'wp_easycart_shipping_test' ) ) :
 		 *
 		 * @param array $cart  A cart ( clean_cart() keys ).
 		 * @param array $place A place ( clean_place() keys ).
-		 * @param array $args  live ( ask live sources: true | false ).
+		 * @param array $args  live ( ask live sources: true | false ), measure ( 6.0.9: a measure() answer to price in place of the cart's:
+		 *                     the product editor's Shipping section prices one product with its weight and size as typed, nothing saved ).
 		 * @return array cart ( label ), place ( label ), way, rates ( id, label, amount, price, how, place ), left_out ( label, why ),
 		 *               blocked ( '' or why nothing ships ), notes, live ( asked | not_asked | unavailable | '' ), quotes ( live requests made )
 		 */
 		public static function price( $cart, $place, $args = array() ) {
 			$args    = wp_parse_args( (array) $args, array( 'live' => false ) );
-			$measure = self::measure( $cart );
+			$measure = ( isset( $args['measure'] ) && is_array( $args['measure'] ) ) ? wp_parse_args(
+				$args['measure'],
+				array(
+					'total'    => 0.0,
+					'weight'   => 0.0,
+					'quantity' => 1,
+					'label'    => '',
+					'lines'    => array(),
+					'notes'    => array(),
+				)
+			) : self::measure( $cart );
 			$place   = self::clean_place( $place );
 			$state   = self::state();
 			$out     = array(

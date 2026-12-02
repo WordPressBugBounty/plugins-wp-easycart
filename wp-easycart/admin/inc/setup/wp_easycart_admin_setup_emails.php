@@ -8,7 +8,7 @@
  * the email log ), and the documents ( the packing slip; the invoice PDF, invoice email and pay links, gift receipts and credit
  * notes on Pro ). The full editors stay where they are, under All settings.
  *
- * 6.0.7 ( D13 of the remaining settings plan, as recommended: https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ): the page is drawn at
+ * 6.0.7 ( D13 of the remaining settings plan, as recommended ): the page is drawn at
  * Settings › Email's own address ( page_slug() email-setup ), so Email is one page and setup-emails forwards there. Every row of Email is
  * on it: the steps' own controls, a box per section under the page ( the rows the steps draw left out ), and the 58 phrases of the
  * receipt, the confirmation page and the other emails in a drawer per email ( Change the words; none behind advanced; they stay in

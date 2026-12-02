@@ -1,6 +1,6 @@
 <?php
 /**
- * WP EasyCart — the site's look for AI assistants ( 6.0.7, the AI store makeover: https://claude.ai/artifact/1vvvHarkMHHENyhbfh4KTw, D1 ).
+ * WP EasyCart — the site's look for AI assistants ( 6.0.7, the AI store makeover, D1 ).
  *
  * WordPress gives assistants three read-only abilities ( site, user and environment info ), so nothing could change a store's theme
  * colors, fonts, content width, title, logo, pages or menus. This class does it the way the Site Editor does, never touching theme

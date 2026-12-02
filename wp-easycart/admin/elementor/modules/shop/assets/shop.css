@@ -1455,6 +1455,24 @@
 	content: "\2713\00a0";
 }
 
+/* 6.0.9: a choice that finds nothing with the shopper's other filters ( the store's filter engine ) can't be chosen. */
+.wpec-shop__filters .wpec-shop__filter-list .wpec-shop__filter-choice {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 0;
+	color: inherit;
+	cursor: default;
+}
+
+.wpec-shop__filter-list .wpec-shop__filter-choice.is-empty {
+	opacity: 0.5;
+}
+
+.wpec-shop__filter-list .wpec-shop__filter-choice.is-empty .wpec-shop__filter-swatch {
+	filter: grayscale( 1 );
+}
+
 /* Counts follow Style › Filters › Link colour ( --wpec-filter-count-color ) until a count colour is chosen. */
 .wpec-shop__filter-count {
 	margin-inline-start: auto;

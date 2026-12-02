@@ -1,7 +1,7 @@
 <?php
 /**
  * The window an ended Pro trial sees ( 6.0.8, Matt: "a really clean process for going from trial to paid license" ). Plan, mockup
- * and D1–D8, all as recommended: https://claude.ai/artifact/TvgTKjnevNWAQycko87Mrh
+ * and D1–D8, all as recommended.
  *
  * While the trial has ended ( active(): WP EasyCart PRO's own rule, a trial whose end date is before today ), every EasyCart screen
  * shows only this window in place of its content: choose a plan ( the pricing page ), enter the key ( WP EasyCart PRO's activation,

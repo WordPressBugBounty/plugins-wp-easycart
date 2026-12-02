@@ -1,6 +1,6 @@
 <?php
 /**
- * How store cards show product photos ( 6.0.8, the product photos plan's PR 3: https://claude.ai/artifact/Twzkads4hFx7JeNj3PUqGH ).
+ * How store cards show product photos ( 6.0.8, the product photos plan's PR 3 ).
  *
  * The display layer changes no files and works the moment it's chosen. Card shape ( `ec_option_card_photo_shape`, 6.0.7's setting with
  * Automatic added ): auto ( the shape most of the store's main photos share, 6.1's WP_EasyCart_Photo_Frame::store_ratio() ) | square |

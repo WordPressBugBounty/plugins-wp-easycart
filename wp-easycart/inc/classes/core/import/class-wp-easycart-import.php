@@ -90,7 +90,16 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 					'wp_easycart_import_sources',
 					array(
 						'woocommerce' => 'wp_easycart_import_woocommerce',
+						'sscart'      => 'wp_easycart_import_sscart', /* 6.0.9: Simple Shopping Cart's buttons on this site */
+						'stripe'      => 'wp_easycart_import_stripe', /* 6.0.9: Stripe products through the store's Stripe connection */
 						'square'      => 'wp_easycart_import_square',
+						'edd'         => 'wp_easycart_import_edd', /* 6.0.9: Easy Digital Downloads on this site */
+						'fluentcart'  => 'wp_easycart_import_fluentcart', /* 6.0.9: FluentCart on this site */
+						'ecwid'       => 'wp_easycart_import_ecwid', /* 6.0.9 */
+						'surecart'    => 'wp_easycart_import_surecart', /* 6.0.9 */
+						'shopify'     => 'wp_easycart_import_shopify', /* 6.0.9 */
+						'bigcommerce' => 'wp_easycart_import_bigcommerce', /* 6.0.9 */
+						'spreadsheet' => 'wp_easycart_import_spreadsheet', /* 6.0.9: other stores' exports ( Shopify, Squarespace ) */
 					)
 				);
 				self::$sources = array();
@@ -418,6 +427,15 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 				$job['busy'] = true;
 				return $job;
 			}
+			/* 6.0.9: the source asked for a break ( Ecwid's 429 ): the next slice starts once it is over. */
+			if ( ! empty( $job['wait_until'] ) && time() < (int) $job['wait_until'] ) {
+				if ( $from_browser ) {
+					self::save_job( $job );
+				}
+				self::unlock();
+				$job['wait'] = (int) $job['wait_until'] - time();
+				return $job;
+			}
 			$source   = self::source( $job['source'] );
 			$deadline = microtime( true ) + ( null === $budget ? self::BUDGET : max( 1, (float) $budget ) );
 			$deferred = function_exists( 'wp_defer_term_counting' ) ? wp_defer_term_counting( true ) : false;
@@ -447,6 +465,13 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 						self::save_job( $job );
 						break;
 					}
+					if ( ! empty( $result['wait'] ) ) {
+						/* 6.0.9: a source that was asked for a break ends the slice; the job waits that long, still running. */
+						$job['wait_until'] = time() + max( 1, min( 300, (int) $result['wait'] ) );
+						self::save_job( $job );
+						break;
+					}
+					unset( $job['wait_until'] );
 					if ( ! empty( $result['done'] ) ) {
 						$job['phases'][ $index ]['state'] = 'done';
 						$job['phases'][ $index ]['total'] = max( (int) $job['phases'][ $index ]['total'], (int) $job['phases'][ $index ]['done'] );
@@ -562,7 +587,7 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 		// ---- Results ----.
 
 		/**
-		 * A run's map rows ( its report ).
+		 * A run's map rows ( its report ), with the trial it followed ( 6.0.9: the trial's products and notes are part of the import ).
 		 *
 		 * @param int    $run_id Run.
 		 * @param string $filter all | notes ( rows with a note, or failed ).
@@ -575,7 +600,7 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 			if ( ! self::ready() ) {
 				return array();
 			}
-			$where = $wpdb->prepare( 'run_id = %d', (int) $run_id );
+			$where = 'run_id IN ( ' . implode( ',', self::report_runs( $run_id ) ) . ' )';
 			if ( 'notes' === $filter ) {
 				$where .= " AND ( status = 'failed' OR ( message IS NOT NULL AND message != '' ) )";
 			}
@@ -587,7 +612,7 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 		}
 
 		/**
-		 * How many map rows a run has, by status.
+		 * How many map rows a run has ( with the trial it followed ), by status.
 		 *
 		 * @param int $run_id Run.
 		 * @return array status => count, plus notes and created.
@@ -605,7 +630,7 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 			if ( ! self::ready() ) {
 				return $out;
 			}
-			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) AS n, SUM( created ) AS made, SUM( CASE WHEN message IS NOT NULL AND message != '' THEN 1 ELSE 0 END ) AS notes FROM ec_import_map WHERE run_id = %d GROUP BY status", (int) $run_id ) ) as $row ) {
+			foreach ( (array) $wpdb->get_results( "SELECT status, COUNT(*) AS n, SUM( created ) AS made, SUM( CASE WHEN message IS NOT NULL AND message != '' THEN 1 ELSE 0 END ) AS notes FROM ec_import_map WHERE run_id IN ( " . implode( ',', self::report_runs( $run_id ) ) . ' ) GROUP BY status' ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- (int) run ids.
 				if ( isset( $out[ $row->status ] ) ) {
 					$out[ $row->status ] = (int) $row->n;
 				}
@@ -613,6 +638,22 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 				$out['created'] += (int) $row->made;
 			}
 			return $out;
+		}
+
+		/**
+		 * The runs a run's report reads: the run, and the trial a full run followed ( as undo() removes both ).
+		 *
+		 * @since 6.0.9
+		 * @param int $run_id Run.
+		 * @return int[]
+		 */
+		private static function report_runs( $run_id ) {
+			$runs = array( (int) $run_id );
+			$run  = self::run( $run_id );
+			if ( $run && ! empty( $run['trial_run'] ) ) {
+				$runs[] = (int) $run['trial_run'];
+			}
+			return $runs;
 		}
 
 		// ---- Undo ----.
@@ -647,7 +688,7 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 			}
 			$in       = implode( ',', array_map( 'intval', $runs ) );
 			$deadline = microtime( true ) + max( 1, (float) $budget );
-			$order    = "FIELD( entity, 'review', 'variation', 'product', 'option', 'tag', 'category', 'brand' )";
+			$order    = "FIELD( entity, 'order', 'review', 'variation', 'product', 'option', 'tag', 'category', 'brand', 'customer' )";
 			do {
 				$rows = (array) $wpdb->get_results( 'SELECT map_id, entity, target_id FROM ec_import_map WHERE run_id IN ( ' . $in . ' ) AND created = 1 ORDER BY ' . $order . ', map_id DESC LIMIT 25' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- (int) run ids and a fixed ORDER BY.
 				foreach ( $rows as $row ) {
@@ -724,6 +765,23 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 					break;
 				case 'review':
 					$wpdb->query( $wpdb->prepare( 'DELETE FROM ec_review WHERE review_id = %d', $target_id ) );
+					break;
+				case 'order':
+					wp_easycart_import_history::delete_order( $target_id ); /* 6.0.9: customers and past orders */
+					break;
+				case 'customer':
+					wp_easycart_import_history::delete_customer( $target_id ); /* only while the account has no orders */
+					break;
+				default:
+					/**
+					 * Removing an import takes back something a source changed that is not one of WP EasyCart's own rows ( the pages the
+					 * Simple Shopping Cart import swapped buttons on: entity page ). Undo removes these first.
+					 *
+					 * @since 6.0.9
+					 * @param string $entity    The map row's entity.
+					 * @param int    $target_id The id it points at.
+					 */
+					do_action( 'wp_easycart_import_delete_target', $entity, $target_id );
 					break;
 			}
 		}
@@ -829,7 +887,19 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 				),
 				(array) $query
 			);
-			$row   = null;
+			/**
+			 * The new page for an old address a source writes its own way ( 6.0.9: Ecwid's /store/Name-p123 ), asked first.
+			 *
+			 * @since 6.0.9
+			 * @param string $url   '' = not found yet.
+			 * @param string $path  Path below the site's home, lower case, without slashes at the ends.
+			 * @param array  $query product, product_cat, p.
+			 */
+			$found = (string) apply_filters( 'wp_easycart_import_redirect', '', $path, $query );
+			if ( '' !== $found ) {
+				return $found;
+			}
+			$row = null;
 			if ( '' !== $path && strlen( $path ) <= 255 ) {
 				$row = $wpdb->get_row( $wpdb->prepare( "SELECT entity, target_id FROM ec_import_map WHERE source_path = %s AND target_id > 0 AND entity IN ( 'product', 'category', 'tag' ) ORDER BY map_id DESC LIMIT 1", $path ) );
 				if ( ! $row ) {
@@ -901,5 +971,18 @@ if ( ! class_exists( 'wp_easycart_import' ) ) :
 endif;
 
 require_once __DIR__ . '/class-wp-easycart-import-source.php';
+require_once __DIR__ . '/class-wp-easycart-import-history.php';
 require_once __DIR__ . '/class-wp-easycart-import-woocommerce.php';
+require_once __DIR__ . '/class-wp-easycart-import-site-source.php'; /* 6.0.9 */
+require_once __DIR__ . '/class-wp-easycart-import-edd.php';
+require_once __DIR__ . '/class-wp-easycart-import-fluentcart.php';
 require_once __DIR__ . '/class-wp-easycart-import-square.php';
+require_once __DIR__ . '/class-wp-easycart-import-sscart.php';
+require_once __DIR__ . '/class-wp-easycart-import-stripe.php';
+require_once __DIR__ . '/class-wp-easycart-import-ecwid.php';
+require_once __DIR__ . '/class-wp-easycart-import-ecwid-site.php';
+require_once __DIR__ . '/class-wp-easycart-import-api-source.php';
+require_once __DIR__ . '/class-wp-easycart-import-shopify.php';
+require_once __DIR__ . '/class-wp-easycart-import-bigcommerce.php';
+require_once __DIR__ . '/class-wp-easycart-import-surecart.php';
+require_once __DIR__ . '/class-wp-easycart-import-spreadsheet.php';

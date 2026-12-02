@@ -1,7 +1,6 @@
 <?php
 /**
- * WP EasyCart — Google Ads purchases through the Google tag ( 6.0.7, D9 of the remaining settings plan, as recommended:
- * https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ).
+ * WP EasyCart — Google Ads purchases through the Google tag ( 6.0.7, D9 of the remaining settings plan, as recommended ).
  *
  * A store with its Google Ads tag ID ( AW-… ) and the conversion label of its Purchase conversion action counts each order as a
  * conversion through the Google tag ec-store.js already loads for it: gtag( 'event', 'conversion' ) with the order total in the base

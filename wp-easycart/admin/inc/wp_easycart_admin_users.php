@@ -141,10 +141,10 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 
 		public function resend_activation() {
 			if ( ! wp_easycart_admin_verification()->verify_access( 'wp-easycart-action-resend-activation' ) ) {
-				return false;
+				return array( 'error' => 'user-link-refused' ); /* 6.0.9: said, never a silent redirect */
 			}
 			if ( ! isset( $_GET['user_id'] ) ) {
-				return false;
+				return array( 'error' => 'user-missing' );
 			}
 
 			global $wpdb;
@@ -209,6 +209,13 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 		public function add_failure_messages( $messages ) {
 			if ( isset( $_GET['error'] ) && 'user-duplicate' == $_GET['error'] ) {
 				$messages[] = __( 'User email already exists', 'wp-easycart' );
+			} else if ( isset( $_GET['error'] ) && 'user-link-refused' == $_GET['error'] ) {
+				/* 6.0.9: Login as Customer and Resend Activation say why nothing happened. */
+				$messages[] = __( 'Nothing was changed: that link had expired, or your account can’t do that. Reload the page and try again.', 'wp-easycart' );
+			} else if ( isset( $_GET['error'] ) && 'user-missing' == $_GET['error'] ) {
+				$messages[] = __( 'That customer account was not found.', 'wp-easycart' );
+			} else if ( isset( $_GET['error'] ) && 'user-login-not-allowed' == $_GET['error'] ) {
+				$messages[] = __( 'Only an administrator can sign in as an account whose role has admin access.', 'wp-easycart' );
 			}
 			return $messages;
 		}
@@ -296,6 +303,9 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 				'password'                => isset( $_POST['password'] ) ? wp_unslash( $_POST['password'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Passwords are hashed, never sanitized.
 			);
 			foreach ( wp_easycart_customer_writer::FLAGS as $flag ) {
+				if ( 'exclude_tax' === $flag && ! isset( $_POST['exclude_tax'] ) && ! isset( $_POST['exclude_tax_field'] ) ) {
+					continue; /* 6.0.9: the switch was not on the page ( a tax service put its own exemption reason there ): the writer keeps the setting */
+				}
 				$data[ $flag ] = isset( $_POST[ $flag ] ) ? 1 : 0;
 			}
 			foreach ( array( 'billing', 'shipping' ) as $side ) {
@@ -309,12 +319,14 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 		}
 
 		public function login_as_user() {
+			/* 6.0.9: every refusal is said ( add_failure_messages() ). It redirected with nothing, so a link carrying another
+			   nonce ( the Customers list's row menu until 6.0.9 ) looked as if it did nothing. */
 			if ( ! wp_easycart_admin_verification()->verify_access( 'wp-easycart-action-login-as-user' ) ) {
-				return false;
+				return array( 'error' => 'user-link-refused' );
 			}
 
 			if ( ! isset( $_GET['user_id'] ) ) {
-				return;
+				return array( 'error' => 'user-missing' );
 			}
 
 			global $wpdb;
@@ -324,12 +336,12 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 			$user = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_user WHERE user_id = %d', $user_id ) );
 			
 			if ( ! is_object( $user ) ) {
-				return false; // Stale/removed account — avoid a fatal on ->user_id.
+				return array( 'error' => 'user-missing' ); // Stale/removed account — avoid a fatal on ->user_id.
 			}
 			if ( ! current_user_can( 'manage_options' ) ) {
 				$admin_access = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT admin_access FROM ec_role WHERE role_label = %s', $user->user_level ) );
 				if ( $admin_access ) {
-					return false; // Managers may not impersonate admin-level accounts.
+					return array( 'error' => 'user-login-not-allowed' ); // Managers may not impersonate admin-level accounts.
 				}
 			}
 			do_action( 'wpeasycart_admin_login_as_user', (int) $user->user_id, get_current_user_id() ); // Audit hook.
@@ -344,6 +356,7 @@ if ( ! class_exists( 'wp_easycart_admin_users' ) ) :
 			$GLOBALS['ec_cart_data']->cart_data->is_guest = '';
 			$GLOBALS['ec_cart_data']->cart_data->guest_key = '';
 			$GLOBALS['ec_cart_data']->save_session_to_db();
+			wpeasycart_session()->renew_session_id(); /* 6.0.9: the storefront session signed in as the customer gets a new id */
 
 			wp_cache_flush();
 			do_action( 'wpeasycart_login_success', sanitize_email( $user->email ) );

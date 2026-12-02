@@ -578,7 +578,7 @@ if ( $ec_refund_show( 'whole_order' ) ) {
 	if ( $has_duty ) {
 		$ec_refund_totals[] = array( wp_kses_post( $ec_refund_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_duty' ) ), $ed::ltr( $duty ) );
 	}
-	if ( is_object( $tax_struct ) && $tax_struct->is_vat_enabled() ) {
+	if ( ( is_object( $tax_struct ) && $tax_struct->is_vat_enabled() ) || ( isset( $this->vat_total ) && 0 != (float) $this->vat_total ) ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- a float compare; 6.0.9: VAT from a tax service with the store's own VAT off.
 		$ec_refund_totals[] = array( wp_kses_post( $ec_refund_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_vat' ) ) . esc_html( $vat_rate ) . '%', $ed::ltr( $vat ) );
 	}
 	foreach ( array(

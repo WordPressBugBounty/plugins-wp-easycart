@@ -333,7 +333,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'id'      => 'appointment',
 					'name'    => __( 'Consultation or appointment', 'wp-easycart' ),
 					'g'       => 'service',
-					'words'   => __( 'consultation appointment booking coaching call therapy meeting session 1:1 one-to-one', 'wp-easycart' ),
+					'words'   => __( 'consultation appointment booking coaching call therapy meeting session 1:1 one-to-one', 'wp-easycart' ) . ' ' . __( 'therapist therapists counseling counselling counselor counsellor massage', 'wp-easycart' ),
 					'appt'    => 1,
 					'book'    => 'appointment',
 					'presets' => array( 'length' ),
@@ -389,7 +389,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'id'      => 'service',
 					'name'    => __( 'Service', 'wp-easycart' ),
 					'g'       => 'service',
-					'words'   => __( 'service services package design work cleaning repair installation setup done-for-you', 'wp-easycart' ),
+					'words'   => __( 'service services package design work cleaning repair installation setup done-for-you', 'wp-easycart' ) . ' ' . __( 'tutoring tutor', 'wp-easycart' ),
 					'presets' => array( 'package' ),
 					'ex'      => __( 'Logo design package', 'wp-easycart' ),
 					'icon'    => 'cal',
@@ -398,7 +398,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'id'    => 'pickup',
 					'name'  => __( 'Order ahead for pickup', 'wp-easycart' ),
 					'g'     => 'local',
-					'words' => __( 'pickup pick-up bakery cake order ahead click and collect collect', 'wp-easycart' ),
+					'words' => __( 'pickup pick-up bakery cake order ahead click and collect collect', 'wp-easycart' ) . ' ' . __( 'bread sourdough loaf loaves pastry pastries pie pies', 'wp-easycart' ),
 					'base'  => 'preorder',
 					'ex'    => __( 'Birthday cake', 'wp-easycart' ),
 				),
@@ -406,7 +406,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'id'    => 'restaurant',
 					'name'  => __( 'Restaurant or café order', 'wp-easycart' ),
 					'g'     => 'local',
-					'words' => __( 'restaurant cafe café menu takeaway takeout meal', 'wp-easycart' ),
+					'words' => __( 'restaurant cafe café menu takeaway takeout meal', 'wp-easycart' ) . ' ' . __( 'pizza pizzeria burger burgers sandwich tacos sushi lunch', 'wp-easycart' ),
 					'base'  => 'restaurant',
 					'ex'    => __( 'Breakfast burrito', 'wp-easycart' ),
 				),
@@ -423,7 +423,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 					'id'    => 'donation',
 					'name'  => __( 'Donation or pay what you want', 'wp-easycart' ),
 					'g'     => 'other',
-					'words' => __( 'donation donate tip pay what you want fundraiser charity support', 'wp-easycart' ),
+					'words' => __( 'donation donate tip pay what you want fundraiser charity support', 'wp-easycart' ) . ' ' . __( 'invoice invoices pay an invoice', 'wp-easycart' ),
 					'base'  => 'donation',
 					'ex'    => __( 'Support the shop', 'wp-easycart' ),
 					'icon'  => 'heart',
@@ -1769,11 +1769,13 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				'eg'                 => __( 'e.g. %s', 'wp-easycart' ),
 				'price'              => __( 'Price', 'wp-easycart' ),
 				'compare'            => __( 'Compare at', 'wp-easycart' ),
+				/* 6.0.9: the product editor's Price card's words. translators: 1: a percent, e.g. 20, 2: what it saves, e.g. $5.00. */
+				'sale_on'            => __( 'On sale · %1$s%% off · saves %2$s', 'wp-easycart' ),
+				'sale_never'         => __( 'The compare-at price isn’t above the price, so shoppers won’t see it', 'wp-easycart' ),
 				'free'               => __( 'Free', 'wp-easycart' ),
 				'per_month'          => __( '/ month', 'wp-easycart' ),
 				'per_year'           => __( '/ year', 'wp-easycart' ),
 				'sku'                => __( 'SKU', 'wp-easycart' ),
-				'choose_photo'       => __( 'Choose a photo', 'wp-easycart' ),
 				'choose_cover'       => __( 'Choose a cover', 'wp-easycart' ),
 				'photo_hint'         => __( 'Add as many as you like. The first is the main one.', 'wp-easycart' ),
 				'url_label'          => __( 'Page:', 'wp-easycart' ),
@@ -2062,17 +2064,9 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				'rc_brand_hint'      => __( 'One of your brands, or type a new one.', 'wp-easycart' ),
 				'rc_brand_new'       => __( 'A new brand, made with the product.', 'wp-easycart' ),
 				'photos'             => __( 'Photos', 'wp-easycart' ),
-				'photo_main'         => __( 'Main photo', 'wp-easycart' ),
 				/* translators: %s: how many photos the plan allows. */
 				'photo_free'         => __( 'Up to %s photos on your plan. The first is the main one.', 'wp-easycart' ),
-				/* translators: %s: the photo's place, such as 2. */
-				'photo_make_main'    => __( 'Make photo %s the main photo', 'wp-easycart' ),
-				'photo_main_btn'     => __( 'Make main', 'wp-easycart' ),
-				/* translators: %s: the photo's place, such as 2. */
-				'photo_remove'       => __( 'Remove photo %s', 'wp-easycart' ),
-				'photo_add'          => __( 'Add photos', 'wp-easycart' ),
-				/* translators: %s: plan name ( Pro/Premium, Pro or Premium ). */
-				'photo_more_lock'    => __( 'More photos come with %s', 'wp-easycart' ),
+				'photos_uploading'   => __( 'Your photos are still uploading. Create the product once they’re done.', 'wp-easycart' ),
 				'pm_head'            => __( 'More ways to price in the full editor after you create it:', 'wp-easycart' ),
 				'pm_cost'            => __( 'Cost per item', 'wp-easycart' ),
 				'pm_unit'            => __( 'Price per kg, litre…', 'wp-easycart' ),
@@ -2912,6 +2906,10 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 			echo '<nav class="ecpb-track" id="ecpb_track" aria-label="' . esc_attr__( 'Steps', 'wp-easycart' ) . '" hidden></nav></header>';
 			echo '<div id="ecpb_app" class="ecpb-app" aria-live="off"><p class="ecpb-loading">' . esc_html__( 'Loading…', 'wp-easycart' ) . '</p></div>';
 			echo '<noscript><p>' . esc_html__( 'The product builder needs JavaScript.', 'wp-easycart' ) . '</p></noscript>';
+			/* the product editor's gallery ( 6.0.9, the product media plan's PR 3 ): the script moves it into the name step */
+			if ( class_exists( 'wp_easycart_admin_product_media' ) && method_exists( 'wp_easycart_admin_product_media', 'print_builder' ) ) {
+				wp_easycart_admin_product_media::print_builder();
+			}
 			echo '</div>';
 			if ( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'load_new_slideout' ) ) {
 				wp_easycart_admin()->load_new_slideout( 'optionset' );
@@ -3107,19 +3105,28 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 				}
 			}
 			$images = array_slice( $images, 0, 50 );
-			$vimg   = self::clean_value_images( isset( $in['vimg'] ) ? $in['vimg'] : array() );
+			/* 6.0.9 ( the product media plan's PR 3 ): the page's photos are the product editor's gallery, sent as it saves them
+			   ( tokens, alt text, focus points ) and written by its own save once the product exists */
+			$media = isset( $in['media'] ) && is_array( $in['media'] ) && class_exists( 'wp_easycart_admin_product_media' ) ? $in['media'] : null;
+			if ( null !== $media ) {
+				$images = array();
+				$shown  = array_filter( array_map( 'strval', isset( $media['tokens'] ) ? (array) $media['tokens'] : array() ) );
+			} else {
+				$shown = $images;
+			}
+			$vimg = self::clean_value_images( isset( $in['vimg'] ) ? $in['vimg'] : array() );
 			$vrows  = isset( $in['vrows'] ) ? (array) $in['vrows'] : array();
 			if ( ! $vrows && ! empty( $in['vqty'] ) ) {
 				$vrows = (array) $in['vqty']; /* the first 6.0.7 builder posted only counts */
 			}
 			$limit = self::image_limit();
-			$needs = $dl || $bills || '' !== $base || $inputs || $mods || $addons || count( $options ) > $plan['limit'] || 'variant' === $stock || ( $limit && count( $images ) > $limit ) || $vimg || self::variant_rows_used( $vrows );
+			$needs = $dl || $bills || '' !== $base || $inputs || $mods || $addons || count( $options ) > $plan['limit'] || 'variant' === $stock || ( $limit && count( $shown ) > $limit ) || $vimg || self::variant_rows_used( $vrows );
 			if ( $needs && ! $plan['pro'] ) {
 				/* The refusal names what needs Pro: the kind, else the first feature asked for. */
 				$text = self::text();
 				$what = sprintf( $text['selling'], self::kind_name( $kind, $in ) );
 				if ( ! ( $dl || $bills || '' !== $base ) ) {
-					if ( $limit && count( $images ) > $limit ) {
+					if ( $limit && count( $shown ) > $limit ) {
 						$what = sprintf( $text['photo_more_than'], $limit );
 					} elseif ( $vimg ) {
 						$what = $text['photo_each_lock'];
@@ -3428,6 +3435,13 @@ if ( ! class_exists( 'wp_easycart_admin_product_builder' ) ) :
 			if ( ! $limit && ( $images || $vimg ) ) {
 				$by_item = $vimg ? self::value_images( $product_id, $vimg ) : null;
 				wp_easycart_product_writer::set_images( $product_id, $images, $by_item ? $by_item : null );
+			}
+			/* the page's gallery ( PR 3 ): saved as the product editor saves it, after photos for each choice ( it leaves them as they are ) */
+			if ( null !== $media && ( ! empty( $media['tokens'] ) || ! empty( $media['alts'] ) || ! empty( $media['focus'] ) ) ) {
+				$saved = wp_easycart_admin_product_media::save( $product_id, array_intersect_key( $media, array_flip( array( 'tokens', 'alts', 'focus' ) ) ) );
+				if ( is_wp_error( $saved ) ) {
+					$problems[] = $saved->get_error_message();
+				}
 			}
 			$categories = array_filter( array_map( 'intval', (array) ( isset( $in['cats'] ) ? $in['cats'] : array() ) ) );
 			foreach ( array_slice( (array) ( isset( $in['new_cats'] ) ? $in['new_cats'] : array() ), 0, 10 ) as $new_name ) {

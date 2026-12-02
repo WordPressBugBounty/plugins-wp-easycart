@@ -135,6 +135,125 @@ class ec_coupons {
 	}
 
 	/**
+	 * The code a subscription's checkout uses from the shopper's session: the code the session keeps ( a classic coupon from
+	 * a link or a code box, or a code typed on the subscription page ), else the first Offers code on the session that
+	 * discounts this subscription.
+	 *
+	 * An Offers code from a ?ec_coupon= link, or from the cart's code box, sits in the cart's code list ( ec_tempcart_offer )
+	 * and never in coupon_code: putting it there would count as a classic coupon and keep the cart from taking another
+	 * Offers code. Before 6.0.9 the subscription page read coupon_code only, so a link with an Offers code made for
+	 * subscriptions took nothing off them.
+	 *
+	 * @since 6.0.9
+	 * @param int $product_id The subscription product.
+	 * @return string '' when the session has no code for it.
+	 */
+	public function subscription_session_code( $product_id ) {
+		$code = ( isset( $GLOBALS['ec_cart_data']->cart_data->coupon_code ) ) ? trim( (string) $GLOBALS['ec_cart_data']->cart_data->coupon_code ) : '';
+		if ( '' !== $code ) {
+			return $code;
+		}
+		$offer_codes = $this->subscription_offer_codes( $product_id );
+		return ( $offer_codes ) ? $offer_codes[0] : '';
+	}
+
+	/**
+	 * The Offers codes on the shopper's session that discount this subscription, oldest first.
+	 *
+	 * @since 6.0.9
+	 * @param int $product_id The subscription product.
+	 * @return string[]
+	 */
+	public function subscription_offer_codes( $product_id ) {
+		$codes = array();
+		foreach ( $this->session_offer_codes() as $offer_code ) {
+			$coupon = $this->subscription_coupon( $offer_code, (int) $product_id );
+			if ( is_object( $coupon ) && ! empty( $coupon->is_offer ) && empty( $coupon->blocked ) ) {
+				$codes[] = $offer_code;
+			}
+		}
+		return $codes;
+	}
+
+	/**
+	 * The Offers codes on the shopper's session ( the cart's code list ), oldest first; none while Offers is off.
+	 *
+	 * @since 6.0.9
+	 * @return string[]
+	 */
+	public function session_offer_codes() {
+		if ( ! function_exists( 'wp_easycart_offers_active' ) || ! wp_easycart_offers_active() || ! class_exists( 'ec_offer_engine' ) || ! method_exists( 'ec_offer_engine', 'get_applied_codes' ) ) {
+			return array();
+		}
+		$session_id = ( isset( $GLOBALS['ec_cart_data'] ) && is_object( $GLOBALS['ec_cart_data'] ) && isset( $GLOBALS['ec_cart_data']->ec_cart_id ) ) ? (string) $GLOBALS['ec_cart_data']->ec_cart_id : '';
+		if ( '' === $session_id ) {
+			return array();
+		}
+		$codes = array();
+		foreach ( (array) ec_offer_engine::get_applied_codes( $session_id ) as $row ) {
+			if ( is_object( $row ) && isset( $row->code ) && '' !== (string) $row->code ) {
+				$codes[] = (string) $row->code;
+			}
+		}
+		return $codes;
+	}
+
+	/**
+	 * Takes the session's Offers codes for this subscription off, all but the one named: a code entered in the subscription
+	 * page's own box replaces the code the page showed, as it replaces a classic coupon, and an emptied box takes it off.
+	 *
+	 * @since 6.0.9
+	 * @param int    $product_id The subscription product.
+	 * @param string $keep       The code entered ( '' = none ).
+	 * @return int How many came off.
+	 */
+	public function remove_subscription_offer_codes( $product_id, $keep = '' ) {
+		if ( ! class_exists( 'ec_offer_engine' ) || ! method_exists( 'ec_offer_engine', 'remove_code' ) || ! isset( $GLOBALS['ec_cart_data']->ec_cart_id ) ) {
+			return 0;
+		}
+		$keep    = self::code_key( $keep );
+		$removed = 0;
+		foreach ( $this->subscription_offer_codes( $product_id ) as $offer_code ) {
+			if ( '' !== $keep && self::code_key( $offer_code ) === $keep ) {
+				continue;
+			}
+			$removed += (int) ec_offer_engine::remove_code( $offer_code, (string) $GLOBALS['ec_cart_data']->ec_cart_id );
+		}
+		return $removed;
+	}
+
+	/**
+	 * Is this code one of the session's Offers codes for this subscription ( subscription_offer_codes() )?
+	 *
+	 * @since 6.0.9
+	 * @param int    $product_id The subscription product.
+	 * @param string $code       Code as typed.
+	 * @return bool
+	 */
+	public function holds_subscription_offer_code( $product_id, $code ) {
+		$key = self::code_key( $code );
+		if ( '' === $key ) {
+			return false;
+		}
+		foreach ( $this->subscription_offer_codes( $product_id ) as $offer_code ) {
+			if ( self::code_key( $offer_code ) === $key ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A code to compare, cleaned as Offers keeps its codes ( ec_offer::sanitize_code(): no other characters, upper case ).
+	 *
+	 * @param string $code Code.
+	 * @return string
+	 */
+	private static function code_key( $code ) {
+		return strtoupper( (string) preg_replace( '/[^A-Za-z0-9_\-\$\%]/', '', trim( stripslashes_deep( (string) $code ) ) ) );
+	}
+
+	/**
 	 * The code as it is saved in ec_promocode, for a code as the shopper typed it ( redemption counts must update the
 	 * saved row ). A code with no coupon comes back as given.
 	 *

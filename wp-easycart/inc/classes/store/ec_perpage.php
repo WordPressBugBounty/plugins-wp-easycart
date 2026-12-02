@@ -54,7 +54,7 @@ class ec_perpage {
 	}
 
 	private function get_per_page_link( $i, $link_string ) {
-		return '<a href="' . $this->get_current_url() . 'perpage=' . $this->values[ $i ] . '" class="ec_per_page_link">' . $this->values[ $i ] . '</a>'; 
+		return '<a href="' . esc_attr( $this->get_per_page_url( $this->values[ $i ] ) ) . '" class="ec_per_page_link">' . $this->values[ $i ] . '</a>';
 	}
 
 	private function get_per_page_link_selected( $i ) {
@@ -62,6 +62,10 @@ class ec_perpage {
 	}
 
 	public function get_per_page_url( $i ) {
+		/* 6.0.9: from this page's address, so ?page_id= / ?lang= and the category filter groups ( group_id_N ) stay. */
+		if ( class_exists( 'wp_easycart_store_filters' ) && wp_easycart_store_filters::links_ready() ) {
+			return wp_easycart_store_filters::page_link( array( 'perpage' => (int) $i ), array( 'pagenum' ) );
+		}
 		$url = $this->get_current_url() . 'perpage=' . $i;
 		if ( isset( $_GET['manufacturer'] ) ) {
 			$url .= "&manufacturer=" . htmlentities( sanitize_text_field( $_GET['manufacturer'] ), ENT_QUOTES );

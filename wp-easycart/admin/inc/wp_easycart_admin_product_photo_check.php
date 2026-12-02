@@ -5,8 +5,8 @@
  * The product editor, the product builder, Quick edit and the products list ask wp_easycart_product_photo_check about a photo the
  * moment it's chosen: each tile gets its size and a mark, a note says what the photo means for this store with its fixes ( Fit to the
  * cards' shape, the full photo of a small copy, Choose another photo, Keep it ), and Photo details lists where it shows and how well,
- * with its alt text. The products list's thumbnail opens the product's photos: the Photos panel on the Free plan ( its photo slots ),
- * WP EasyCart PRO's Manage Images window with a license.
+ * with its alt text. The products list's thumbnail opens the product's photos in the Photos window, the product editor's gallery
+ * ( 6.0.9, wp_easycart_admin_product_media ), whose photos this checks too.
  *
  * Assets: admin/js/product-photo-check-v2.js ( window.wpecPhotoCheck ) and admin/css/product-photo-check-v2.css.
  *
@@ -46,7 +46,6 @@ if ( ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) :
 		public static function init() {
 			add_action( 'wp_ajax_ecv2_product_photo_check', array( __CLASS__, 'ajax' ) );
 			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ), 20 );
-			add_action( 'wp_easycart_admin_ecv2_render_modals', array( __CLASS__, 'print_panel' ) );
 		}
 
 		/** Who may check photos ( the people who edit products ). */
@@ -136,24 +135,10 @@ if ( ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) :
 					'writing'       => __( 'Writing…', 'wp-easycart' ),
 					'all_good'      => __( 'This photo fits your store.', 'wp-easycart' ),
 					'failed'        => __( 'That didn’t work. Reload the page and try again.', 'wp-easycart' ),
-					'photos'        => __( 'Photos', 'wp-easycart' ),
-					'main'          => __( 'Main', 'wp-easycart' ),
 					/* translators: %d: a photo's place among the product's photos */
 					'photo_n'       => __( 'Photo %d', 'wp-easycart' ),
 					/* translators: 1: product name, 2: number */
 					'alt_photo_n'   => __( '%1$s, photo %2$d', 'wp-easycart' ),
-					'make_main'     => __( 'Make it the main photo', 'wp-easycart' ),
-					'replace'       => __( 'Replace', 'wp-easycart' ),
-					'add'           => __( 'Add a photo', 'wp-easycart' ),
-					'remove'        => __( 'Remove', 'wp-easycart' ),
-					'save'          => __( 'Save photos', 'wp-easycart' ),
-					'saving'        => __( 'Saving…', 'wp-easycart' ),
-					'saved'         => __( 'Photos saved.', 'wp-easycart' ),
-					'open'          => __( 'Open in the editor', 'wp-easycart' ),
-					'close'         => __( 'Close', 'wp-easycart' ),
-					'select'        => __( 'Choose a photo', 'wp-easycart' ),
-					'use'           => __( 'Use this photo', 'wp-easycart' ),
-					'unsaved'       => __( 'Your changes to these photos aren’t saved. Close anyway?', 'wp-easycart' ),
 					'recommend'     => __( 'Recommended', 'wp-easycart' ),
 					'all_photos'    => __( 'All photos in Diagnostics', 'wp-easycart' ),
 					/* 6.0.8, Matt's review: every photo's mark opens its note, the line above it, what a fix improved */
@@ -221,7 +206,7 @@ if ( ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) :
 			return $out;
 		}
 
-		/** AJAX: do = check | fits | fit | alt | alt_ai | panel | panel_save | measure. */
+		/** AJAX: do = check | fits | fit | alt | alt_ai | measure. */
 		public static function ajax() {
 			if ( ! ecv2_product_photo_check_guard() ) {
 				wp_send_json_error( array( 'message' => __( 'That page has expired. Reload it and try again.', 'wp-easycart' ) ), 403 );
@@ -289,12 +274,6 @@ if ( ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) :
 					break;
 				case 'alt_ai':
 					self::write_alt( $id, $product );
-					break;
-				case 'panel':
-					wp_send_json_success( self::panel( $product ) );
-					break;
-				case 'panel_save':
-					self::panel_save( $product );
 					break;
 				case 'measure':
 					if ( class_exists( 'wp_easycart_product_photo_sizes' ) ) {
@@ -506,114 +485,15 @@ if ( ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) :
 			if ( '' !== $caption ) {
 				$prompt .= "\nThe photo's caption: " . wp_strip_all_tags( $caption );
 			}
-			$text = wp_easycart_admin_ai::generate( $prompt, 'photo_alt', $facts );
+			/* 6.0.9: the AI is shown the photo when the site's model takes images ( saw says whether it was ) */
+			$text = wp_easycart_admin_ai::generate( $prompt, 'photo_alt', $facts, array( 'image' => $id ) );
 			if ( is_wp_error( $text ) ) {
 				wp_send_json_error( array( 'message' => $text->get_error_message() ) );
 			}
-			wp_send_json_success( array( 'alt' => $text ) );
-		}
-
-		/**
-		 * The Photos panel's data for a product ( the Free plan: its photo slots ).
-		 *
-		 * @param int $product_id Product.
-		 * @return array
-		 */
-		public static function panel( $product_id ) {
-			global $wpdb;
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT product_id, title, model_number, image1, image2, image3, image4, image5, product_images, use_optionitem_images, square_id FROM ec_product WHERE product_id = %d', $product_id ) );
-			if ( ! $row ) {
-				wp_send_json_error( array( 'message' => __( 'Product not found.', 'wp-easycart' ) ) );
-			}
-			$limit  = (int) apply_filters( 'wp_easycart_admin_free_image_slot_limit', 2 );
-			$locked = class_exists( 'wp_easycart_product_lock' ) && wp_easycart_product_lock::is_locked( $row, 'images' );
-			$slots  = array();
-			$frame  = 0;
-			for ( $i = 1; $i <= $limit; $i++ ) {
-				$value = trim( (string) $row->{ 'image' . $i } );
-				/* the other slots are checked against the main photo's shape, the product page's frame ( once it fits the cards ) */
-				$check = '' !== $value ? wp_easycart_product_photo_check::check(
-					$value,
-					array(
-						'slot'    => $i,
-						'main'    => 1 === $i,
-						'gallery' => 1 === $i ? 0 : $frame,
-					)
-				) : null;
-				if ( 1 === $i && is_array( $check ) && empty( $check['problems']['odd_shape'] ) && ! empty( $check['ratio'] ) ) {
-					$frame = (float) $check['ratio'];
-				}
-				$slots[] = array(
-					'slot'  => $i,
-					'value' => $value,
-					'check' => is_wp_error( $check ) ? null : $check,
-				);
-			}
-			$gallery = '' !== trim( (string) $row->product_images ) || ! empty( $row->use_optionitem_images );
-			return array(
-				'product_id' => (int) $row->product_id,
-				'title'      => html_entity_decode( wp_strip_all_tags( wp_unslash( (string) $row->title ) ), ENT_QUOTES, 'UTF-8' ),
-				'sku'        => (string) $row->model_number,
-				'slots'      => $slots,
-				'limit'      => $limit,
-				'locked'     => $locked ? ( class_exists( 'wp_easycart_product_lock' ) ? wp_easycart_product_lock::message( $row ) : __( 'Another service manages this product\'s photos.', 'wp-easycart' ) ) : '',
-				'gallery'    => $gallery ? __( 'This product\'s photos are a gallery made with WP EasyCart PRO. Open it in the editor to change them.', 'wp-easycart' ) : '',
-				'edit_url'   => admin_url( 'admin.php?page=wp-easycart-products&subpage=products&ec_admin_form_action=edit&product_id=' . (int) $row->product_id . '&section=media' ),
-			);
-		}
-
-		/**
-		 * Save the Photos panel's slots ( image1 … ), as the editor's Media section saves them.
-		 *
-		 * @param int $product_id Product.
-		 */
-		private static function panel_save( $product_id ) {
-			global $wpdb;
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ec_product WHERE product_id = %d', $product_id ) );
-			if ( ! $row ) {
-				wp_send_json_error( array( 'message' => __( 'Product not found.', 'wp-easycart' ) ) );
-			}
-			if ( class_exists( 'wp_easycart_product_lock' ) && wp_easycart_product_lock::is_locked( $row, 'images' ) ) {
-				wp_send_json_error( array( 'message' => wp_easycart_product_lock::message( $row ) ) );
-			}
-			if ( '' !== trim( (string) $row->product_images ) || ! empty( $row->use_optionitem_images ) ) {
-				wp_send_json_error( array( 'message' => __( 'This product\'s photos are a gallery made with WP EasyCart PRO. Open it in the editor to change them.', 'wp-easycart' ) ) );
-			}
-			$limit = (int) apply_filters( 'wp_easycart_admin_free_image_slot_limit', 2 );
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by ecv2_product_photo_check_guard(); each value is cleaned below.
-			$posted = isset( $_POST['slots'] ) ? (array) wp_unslash( $_POST['slots'] ) : array();
-			$extra  = array();
-			for ( $i = 1; $i <= $limit; $i++ ) {
-				$value = isset( $posted[ $i - 1 ] ) ? trim( (string) $posted[ $i - 1 ] ) : '';
-				if ( '' !== $value && ! preg_match( '#^(https?:)?//#i', $value ) && $value !== (string) $row->{ 'image' . $i } ) {
-					wp_send_json_error( array( 'message' => __( 'Choose photos from your media library.', 'wp-easycart' ) ) );
-				}
-				$extra[ 'image' . $i ] = '' === $value ? '' : ( preg_match( '#^(https?:)?//#i', $value ) ? esc_url_raw( $value ) : $value );
-			}
-			/* the main photo leads: an empty first slot takes the second */
-			if ( '' === $extra['image1'] && isset( $extra['image2'] ) && '' !== $extra['image2'] ) {
-				$extra['image1'] = $extra['image2'];
-				$extra['image2'] = '';
-			}
-			$done = wp_easycart_product_writer::save(
-				array(
-					'product_id' => (int) $product_id,
-					'extra'      => $extra,
-				)
-			);
-			if ( is_wp_error( $done ) ) {
-				wp_send_json_error( array( 'message' => $done->get_error_message() ) );
-			}
-			if ( class_exists( 'wp_easycart_product_photo_scan' ) ) {
-				wp_easycart_product_photo_scan::scan_product( (int) $product_id, true );
-			}
-			$thumb = '' !== $extra['image1'] && class_exists( 'wp_easycart_product_photos' ) ? wp_easycart_product_photos::src( $extra['image1'], 'cart' ) : $extra['image1'];
 			wp_send_json_success(
 				array(
-					'message' => __( 'Photos saved.', 'wp-easycart' ),
-					'thumb'   => (string) $thumb,
-					'needs'   => self::needs( (int) $product_id ),
-					'panel'   => self::panel( (int) $product_id ),
+					'alt' => $text,
+					'saw' => wp_easycart_admin_ai::$saw_image ? 1 : 0,
 				)
 			);
 		}
@@ -667,23 +547,6 @@ if ( ! class_exists( 'wp_easycart_admin_product_photo_check' ) ) :
 			/* translators: %s: problems, such as Small for your product page, Not your cards' shape */
 			$text = sprintf( __( 'Photos: %s', 'wp-easycart' ), implode( ', ', $words ) );
 			return '<span class="ecpc-dot" title="' . esc_attr( $text ) . '"><span class="screen-reader-text">' . esc_html( $text ) . '</span></span>';
-		}
-
-		/** The Photos panel ( a dialog the products list opens ), printed once on the list. */
-		public static function print_panel() {
-			if ( 'list' !== self::screen() || ! self::can_use() ) {
-				return;
-			}
-			echo '<dialog class="ecpc-panel" id="ecpc_panel" aria-labelledby="ecpc_panel_title" data-ecv2-layer>';
-			echo '<div class="ecpc-panel-box">';
-			echo '<div class="ecpc-panel-head"><h3 id="ecpc_panel_title">' . esc_html__( 'Photos', 'wp-easycart' ) . '</h3><span class="ecpc-panel-sub" id="ecpc_panel_sub"></span>';
-			echo '<button type="button" class="ecpc-x" data-ecpc-close aria-label="' . esc_attr__( 'Close', 'wp-easycart' ) . '">&times;</button></div>';
-			echo '<div class="ecpc-panel-body" id="ecpc_panel_body" aria-live="polite"></div>';
-			echo '<div class="ecpc-panel-foot"><a class="ecv2-btn ecv2-btn-sm" id="ecpc_panel_edit" href="#">' . esc_html__( 'Open in the editor', 'wp-easycart' ) . '</a>';
-			echo '<span class="ecpc-panel-spacer"></span>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-sm" data-ecpc-close>' . esc_html__( 'Close', 'wp-easycart' ) . '</button>';
-			echo '<button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" id="ecpc_panel_save" disabled>' . esc_html__( 'Save photos', 'wp-easycart' ) . '</button></div>';
-			echo '</div></dialog>';
 		}
 	}
 

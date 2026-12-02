@@ -1,7 +1,7 @@
 <?php
 /**
- * WP EasyCart — the site-look abilities for AI assistants ( 6.0.7, the AI store makeover's D1:
- * https://claude.ai/artifact/1vvvHarkMHHENyhbfh4KTw ): read how the site looks, then preview and apply its colors, fonts, widths,
+ * WP EasyCart — the site-look abilities for AI assistants ( 6.0.7, the AI store makeover's D1 ):
+ * read how the site looks, then preview and apply its colors, fonts, widths,
  * title, logo and icon; draft its Home, About, Contact and FAQ pages; set its header menu and footer. wp_easycart_site_look does the
  * writing the way the Site Editor does; every change is previewed with a plan_id, listed in Recent changes and undone there. Never a
  * theme or plugin installed or switched, a theme file edited, custom CSS, or a page published: the store owner publishes.

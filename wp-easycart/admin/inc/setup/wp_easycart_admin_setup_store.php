@@ -1,7 +1,7 @@
 <?php
 /**
  * WP EasyCart Admin — Settings › Store details, as a Store setup page ( 6.0.7, Matt: the first settings page people reach read as a text
- * wall; plan and D1–D9 https://claude.ai/artifact/FPUzJ9LNU6TFMybEGxygMU ).
+ * wall; plan and D1–D9 ).
  *
  * Drawn by the setup frame in place of the declared page ( page_slug(): subpage=initial-setup, once the setup wizard is done ): a summary,
  * Worth a look, then cards that show the result of each setting before its controls. Money ( live prices, the currency, three formats for

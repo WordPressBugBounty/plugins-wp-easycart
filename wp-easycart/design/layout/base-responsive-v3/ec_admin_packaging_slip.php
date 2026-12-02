@@ -278,6 +278,15 @@ if ( $ec_ps_price && ! $document->is_partial() ) {
 			}
 		}
 	}
+	/* 6.0.9: the order's fees, as the invoice PDF and email print them, so the rows add up to the grand total ( one that rounds to nothing is left out ). */
+	if ( $document->show( 'fees' ) ) {
+		foreach ( $document->fees() as $ec_ps_fee ) {
+			if ( abs( (float) $ec_ps_fee->fee_total ) < 0.005 ) {
+				continue;
+			}
+			$ec_ps_totals[] = array( esc_html( $ec_ps_fee->fee_label ), $ed::money( $ec_ps_fee->fee_total ) );
+		}
+	}
 	$ec_ps_grand = $document->show( 'grand_total' ) ? array( wp_kses_post( $ec_ps_lang->get_text( 'cart_success', 'cart_payment_complete_order_totals_grand_total' ) ), $ed::money( $ec_ps_order->grand_total ) ) : array();
 	if ( $ec_ps_totals || $ec_ps_grand ) {
 		$ed::totals( $ec_ps_totals, $ec_ps_grand );

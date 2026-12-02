@@ -36,17 +36,19 @@ if ( ! class_exists( 'wp_easycart_admin_product_safety' ) ) :
 		/** Hooks. */
 		public static function init() {
 			add_action( 'wp_ajax_ec_admin_ajax_save_product_details_product_safety', array( __CLASS__, 'ajax_save_product' ) );
+			add_action( 'wp_ajax_ecv2_product_safety_state', array( __CLASS__, 'ajax_state' ) );
 		}
 
 		/**
-		 * The countries, ISO code => name ( the store's country list ).
+		 * The countries, ISO code => name, in the store's own order ( Settings › Countries & Regions, as checkout lists them;
+		 * 6.0.9: they were A to Z ).
 		 *
 		 * @return array
 		 */
 		public static function countries() {
 			global $wpdb;
 			$out = array();
-			foreach ( (array) $wpdb->get_results( 'SELECT iso2_cnt, name_cnt FROM ec_country ORDER BY name_cnt ASC' ) as $row ) {
+			foreach ( (array) $wpdb->get_results( 'SELECT iso2_cnt, name_cnt FROM ec_country ORDER BY sort_order ASC, name_cnt ASC' ) as $row ) {
 				$code = strtoupper( (string) $row->iso2_cnt );
 				if ( 2 === strlen( $code ) ) {
 					$out[ $code ] = wp_easycart_language()->convert_text( (string) $row->name_cnt );
@@ -98,7 +100,8 @@ if ( ! class_exists( 'wp_easycart_admin_product_safety' ) ) :
 				return isset( $m->$column ) ? wp_unslash( (string) $m->$column ) : '';
 			};
 			$country = strtoupper( $val( 'contact_country' ) );
-			$select  = '<select class="ecv2-input" id="eclite_safety_country" data-field="safety_country" data-track><option value="">' . esc_html__( 'Choose a country', 'wp-easycart' ) . '</option>';
+			/* 6.0.9: searchable ( catalog-editor-lite-v2.js turns [data-eclite-search] into a select2 box ). */
+			$select = '<select class="ecv2-input" id="eclite_safety_country" data-field="safety_country" data-track data-eclite-search="1"><option value="">' . esc_html__( 'Choose a country', 'wp-easycart' ) . '</option>';
 			foreach ( self::countries() as $code => $name ) {
 				$select .= '<option value="' . esc_attr( $code ) . '"' . selected( $country, $code, false ) . '>' . esc_html( $name ) . '</option>';
 			}
@@ -196,6 +199,135 @@ if ( ! class_exists( 'wp_easycart_admin_product_safety' ) ) :
 		}
 
 		/**
+		 * 6.0.9: the product card's state, as the editor shows it ( `$with`: the manufacturer chosen, this product's responsible
+		 * person as typed; nothing = as saved ). Missing: what is missing, each fix as a button beside it ( Choose a manufacturer goes
+		 * to the summary column's field, Edit <manufacturer> opens its Product safety card in a new tab, Name one for this product opens
+		 * this card's own responsible person ). Complete: a check with where the manufacturer's details come from.
+		 *
+		 * @since 6.0.9
+		 * @param int   $product_id Product.
+		 * @param array $with       Optional. manufacturer_id, rep ( name, address, email ).
+		 * @return string HTML.
+		 */
+		public static function state_html( $product_id, $with = array() ) {
+			$row = wp_easycart_product_safety::product_row( $product_id );
+			if ( ! $row ) {
+				return '';
+			}
+			$maker_id = isset( $with['manufacturer_id'] ) ? (int) $with['manufacturer_id'] : (int) $row['manufacturer_id'];
+			$rep      = isset( $with['rep'] ) ? wp_easycart_product_safety::clean_rep( $with['rep'] ) : $row['rep'];
+			$own_rep  = (bool) array_filter( $rep, 'strlen' );
+			$maker    = wp_easycart_product_safety::maker( $maker_id );
+			$missing  = wp_easycart_product_safety::missing(
+				$product_id,
+				array(
+					'manufacturer_id' => $maker_id,
+					'rep'             => $rep,
+				)
+			);
+			$edit_url = $maker ? admin_url( 'admin.php?page=wp-easycart-products&subpage=manufacturers&ec_admin_form_action=edit&manufacturer_id=' . $maker_id . '#mfv2-safety' ) : '';
+			$new_tab  = '<span class="screen-reader-text"> ' . esc_html__( '( opens in a new tab )', 'wp-easycart' ) . '</span>';
+			if ( ! $missing ) {
+				if ( ! $maker ) {
+					return '';
+				}
+				$out  = '<div class="ecdv2-safety-ok"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><p>';
+				$out .= '<strong>' . esc_html__( 'Complete.', 'wp-easycart' ) . '</strong> ';
+				/* translators: %s: the manufacturer's name. */
+				$out .= esc_html( sprintf( __( 'The manufacturer\'s address and contact come from %s.', 'wp-easycart' ), $maker['name'] ) );
+				$out .= ' <a href="' . esc_url( $edit_url ) . '" target="_blank" rel="noopener" data-ecdv2-safety-key="maker">' . esc_html__( 'Edit the manufacturer', 'wp-easycart' ) . $new_tab . '</a></p></div>';
+				return $out;
+			}
+			$items     = array();
+			$maker_fix = false;
+			$rep_fix   = '';
+			foreach ( $missing as $key ) {
+				switch ( $key ) {
+					case 'maker':
+						$items[] = __( 'A manufacturer, so shoppers see who made the product', 'wp-easycart' );
+						break;
+					case 'maker_address':
+						$items[]   = __( 'The manufacturer\'s postal address', 'wp-easycart' );
+						$maker_fix = true;
+						break;
+					case 'maker_email':
+						$items[]   = __( 'The manufacturer\'s email or website', 'wp-easycart' );
+						$maker_fix = true;
+						break;
+					case 'rep':
+						$countries = '' !== $maker['country'] ? self::countries() : array();
+						$items[]   = '' === $maker['country']
+							? __( 'The manufacturer\'s country, or a responsible person in the EU', 'wp-easycart' )
+							/* translators: %s: the manufacturer's country. */
+							: sprintf( __( 'A responsible person in the EU, since the manufacturer is in %s', 'wp-easycart' ), isset( $countries[ $maker['country'] ] ) ? $countries[ $maker['country'] ] : $maker['country'] );
+						/* The product's own responsible person, once any of it is typed, replaces the manufacturer's ( missing() ). */
+						$maker_fix = $maker_fix || ! $own_rep || '' === $maker['country'];
+						$rep_fix   = $own_rep ? 'finish' : 'name';
+						break;
+					case 'rep_address':
+					case 'rep_email':
+						$items[] = 'rep_address' === $key ? __( 'The responsible person\'s postal address', 'wp-easycart' ) : __( 'The responsible person\'s email', 'wp-easycart' );
+						if ( $own_rep ) {
+							$rep_fix = 'finish';
+						} else {
+							$maker_fix = true;
+						}
+						break;
+				}
+			}
+			$out  = '<div class="ecdv2-safety-missing" role="note">';
+			$out .= '<p class="ecdv2-safety-missing-head"><span class="dashicons dashicons-warning" aria-hidden="true"></span><strong>' . esc_html__( 'Still missing', 'wp-easycart' ) . '</strong></p>';
+			$out .= '<ul class="ecdv2-safety-missing-list">';
+			foreach ( $items as $item ) {
+				$out .= '<li>' . esc_html( $item ) . '</li>';
+			}
+			$out .= '</ul><div class="ecdv2-safety-fixes">';
+			if ( in_array( 'maker', $missing, true ) ) {
+				$out .= '<button type="button" class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" data-ecdv2-go="side" data-ecdv2-field="manufacturer_id" data-ecdv2-safety-key="choose">' . esc_html__( 'Choose a manufacturer', 'wp-easycart' ) . '</button>';
+			}
+			if ( $maker_fix && $maker ) {
+				/* translators: %s: the manufacturer's name. */
+				$out .= '<a class="ecv2-btn ecv2-btn-sm ecv2-btn-primary" href="' . esc_url( $edit_url ) . '" target="_blank" rel="noopener" data-ecdv2-safety-key="maker">' . esc_html( sprintf( __( 'Edit %s', 'wp-easycart' ), $maker['name'] ) ) . ' <span class="dashicons dashicons-external" aria-hidden="true"></span>' . $new_tab . '</a>';
+			}
+			if ( 'name' === $rep_fix ) {
+				$out .= '<button type="button" class="ecv2-btn ecv2-btn-sm" data-ecdv2-safety-rep="1" data-ecdv2-safety-key="rep">' . esc_html__( 'Or name one for this product only', 'wp-easycart' ) . '</button>';
+			} elseif ( 'finish' === $rep_fix ) {
+				$out .= '<button type="button" class="ecv2-btn ecv2-btn-sm" data-ecdv2-safety-rep="1" data-ecdv2-safety-key="rep">' . esc_html__( 'Finish this product\'s responsible person', 'wp-easycart' ) . '</button>';
+			}
+			if ( $maker_fix && $maker ) {
+				$out .= '<span class="ecdv2-safety-hint">' . esc_html__( 'This updates when you come back to this tab.', 'wp-easycart' ) . '</span>';
+			}
+			$out .= '</div></div>';
+			return $out;
+		}
+
+		/**
+		 * AJAX ecv2_product_safety_state ( the product editor's nonce ): the card's state for the manufacturer chosen and this product's
+		 * responsible person as typed, before a save.
+		 *
+		 * @since 6.0.9
+		 */
+		public static function ajax_state() {
+			ecv2_product_editor_guard();
+			$product_id = isset( $_POST['product_id'] ) ? (int) $_POST['product_id'] : 0;
+			if ( ! $product_id || ! wp_easycart_product_safety::ready() ) {
+				wp_send_json_error( array( 'message' => __( 'Save the product first.', 'wp-easycart' ) ) );
+			}
+			wp_easycart_product_safety::forget();
+			$with = array(
+				'rep' => array(
+					'name'    => isset( $_POST['rep_name'] ) ? sanitize_text_field( wp_unslash( $_POST['rep_name'] ) ) : '',
+					'address' => isset( $_POST['rep_address'] ) ? sanitize_textarea_field( wp_unslash( $_POST['rep_address'] ) ) : '',
+					'email'   => isset( $_POST['rep_email'] ) ? sanitize_email( wp_unslash( $_POST['rep_email'] ) ) : '',
+				),
+			);
+			if ( isset( $_POST['manufacturer_id'] ) ) {
+				$with['manufacturer_id'] = (int) $_POST['manufacturer_id'];
+			}
+			wp_send_json_success( array( 'html' => self::state_html( $product_id, $with ) ) );
+		}
+
+		/**
 		 * The product editor's card ( Storefront section, products already saved ).
 		 *
 		 * @param object $editor The product editor ( wp_easycart_admin_details_products_v2 ).
@@ -207,23 +339,15 @@ if ( ! class_exists( 'wp_easycart_admin_product_safety' ) ) :
 			}
 			$product_id = (int) $product->product_id;
 			wp_easycart_product_safety::forget();
-			$row     = wp_easycart_product_safety::product_row( $product_id );
-			$rep     = $row ? $row['rep'] : wp_easycart_product_safety::clean_rep( array() );
-			$own     = '' !== $rep['name'] || '' !== $rep['address'] || '' !== $rep['email'];
-			$maker   = $row ? wp_easycart_product_safety::maker( $row['manufacturer_id'] ) : null;
-			$missing = self::missing_words( wp_easycart_product_safety::missing( $product_id ) );
-			$sec     = ' data-ecdv2-sec="product_safety"';
+			$row = wp_easycart_product_safety::product_row( $product_id );
+			$rep = $row ? $row['rep'] : wp_easycart_product_safety::clean_rep( array() );
+			$own = '' !== $rep['name'] || '' !== $rep['address'] || '' !== $rep['email'];
+			$sec = ' data-ecdv2-sec="product_safety"';
 			$editor->section_open( 'product_safety', __( 'Product safety ( EU )', 'wp-easycart' ), __( 'Warnings and who answers for this product in the EU ( GPSR )', 'wp-easycart' ) );
-			echo '<div class="ecdv2-safety" id="ecdv2_safety">';
+			echo '<div class="ecdv2-safety" id="ecdv2_safety" data-product="' . (int) $product_id . '">';
 			echo '<p class="ecdv2-field-desc">' . esc_html( self::where_text() ) . '</p>';
-			if ( $maker ) {
-				$url = admin_url( 'admin.php?page=wp-easycart-products&subpage=manufacturers&ec_admin_form_action=edit&manufacturer_id=' . (int) $row['manufacturer_id'] . '#mfv2-safety' );
-				/* translators: %s: the manufacturer's name. */
-				echo '<p class="ecdv2-field-desc">' . esc_html( sprintf( __( 'The manufacturer\'s address and contact come from %s.', 'wp-easycart' ), $maker['name'] ) ) . ' <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Edit the manufacturer', 'wp-easycart' ) . '</a></p>';
-			}
-			if ( $missing ) {
-				echo '<div class="ecdv2-safety-missing" role="note"><strong>' . esc_html__( 'Still missing:', 'wp-easycart' ) . '</strong> ' . esc_html( implode( '; ', $missing ) ) . '</div>';
-			}
+			/* 6.0.9: drawn again as the manufacturer or this product's responsible person changes ( products-details-v2.js bind_safety() ). */
+			echo '<div id="ecdv2_safety_state" aria-live="polite">' . self::state_html( $product_id ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- state_html() escapes as it builds.
 			echo '<div class="ecdv2-field ecdv2-field-full"><label class="ecdv2-label" for="ecdv2_safety_warnings">' . esc_html__( 'Warnings and safety information', 'wp-easycart' ) . '</label>';
 			echo '<textarea id="ecdv2_safety_warnings" name="ecdv2_safety_warnings" rows="4"' . $sec . '>' . esc_textarea( $row ? $row['warnings'] : '' ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sec is a static attribute literal.
 			echo '<span class="ecdv2-field-desc">' . esc_html__( 'As on the product or its label, in your shoppers\' language: age limits, how to use it safely, what to keep it away from.', 'wp-easycart' ) . '</span></div>';

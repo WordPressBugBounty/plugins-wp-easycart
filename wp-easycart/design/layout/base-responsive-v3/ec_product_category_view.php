@@ -220,213 +220,40 @@ $GLOBALS['ec_live_editor_loaded'] = "loaded";
 
 <div class="ec_admin_loader_bg" id="ec_admin_loader_bg"></div>
 
-<div id="ec_page_editor" class="ec_slideout_editor ec_display_editor_false">
-	<div id="ec_page_editor_openclose_button" class="ec_slideout_openclose" data-post-id="<?php global $post; echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-options' ) ); ?>">
-    	<div class="dashicons dashicons-admin-generic"></div>
-    </div>
-    
-    <form method="POST">
-    <div class="ec_admin_preview_button"><a href="<?php the_permalink( ); ?>?previewholder=true" target="_blank">Show Device Preview</a></div>
-    
-    <div class="ec_admin_page_size">Page Product Options</div>
-    <div><strong>Product Type:</strong></div>
-    <div><select name="ec_page_options_product_type" id="ec_page_options_product_type">
-            <option value="1"<?php if( $product_type == '1' ){ echo " selected='selected'"; }?>>Grid Type 1</option>
-            <option value="2"<?php if( $product_type == '2' ){ echo " selected='selected'"; }?>>Grid Type 2</option>
-            <option value="3"<?php if( $product_type == '3' ){ echo " selected='selected'"; }?>>Grid Type 3</option>
-            <option value="4"<?php if( $product_type == '4' ){ echo " selected='selected'"; }?>>Grid Type 4</option>
-            <option value="5"<?php if( $product_type == '5' ){ echo " selected='selected'"; }?>>Grid Type 5</option>
-            <option value="6"<?php if( $product_type == '6' ){ echo " selected='selected'"; }?>>List Type 6</option>
-    </select></div>
-    
-    <div><strong>Quick View:</strong></div>
-    <div><select name="ec_page_options_quick_view" id="ec_page_options_quick_view">
-            <option value="1"<?php if( $quick_view == '1' ){ echo " selected='selected'"; }?>>On</option>
-            <option value="0"<?php if( $quick_view == '0' ){ echo " selected='selected'"; }?>>Off</option>
-    </select></div>
-    
-    <div class="ec_admin_page_size">Colorize EasyCart</div>
-    
-    <div style="float:left; width:100%; margin-bottom:5px;"><span style="float:left; width:50%;"><strong>Main Color:</strong></span><span style="float:left; width:50%;"><strong>Secondary Color:</strong></span></div>
-    <div><span style="float:left; width:50%;"><input name="ec_option_details_main_color" id="ec_option_details_main_color" type="color" value="<?php echo esc_attr( $color1 ); ?>" /></span><span style="float:left; width:50%;"><input name="ec_option_details_second_color" id="ec_option_details_second_color" type="color" value="<?php echo esc_attr( $color2 ); ?>" /></span></div>
-    
-    <div style="float:left; width:100%; margin-top:10px; height:40px; color:#900; font-size:12px; font-family:Arial,sans-serif;">Colors will be applied after saving and refreshing the page.</div>
-    
-    <div>    	
-        <div>Dynamic Image Height:</div>
-        <div>
-        	<select name="ec_page_option_dynamic_image_sizing" id="ec_page_option_dynamic_image_sizing">
-                <option value="0"<?php if( !$dynamic_sizing ){ echo " selected='selected'"; }?>>No</option>
-                <option value="1"<?php if( $dynamic_sizing ){ echo " selected='selected'"; }?>>Yes</option>
-            </select>
-        </div>
-    </div>
-    
-    <div style="clear:both; position:relative;">    	
-        <div class="ec_responsive_left">&#65513;</div>
-        <div class="ec_responsive_right">&#65515;</div>
-    </div>
-    
-    <div id="ec_responsive_smartphone">
-        <div class="ec_admin_page_size">iPhone Size - Portrait</div>
-        <div><strong>Columns:</strong></div>
-        <div><select name="ec_page_options_columns_smartphone" id="ec_page_options_columns_smartphone">
-                <option value="1"<?php if( $columns_smartphone == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-                <option value="2"<?php if( $columns_smartphone == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-                <option value="3"<?php if( $columns_smartphone == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-                <option value="4"<?php if( $columns_smartphone == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-                <option value="5"<?php if( $columns_smartphone == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-        </select></div>
-        
-        <div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-    
-            <div><strong>Image Height:</strong></div>
-                <div><input name="ec_page_options_image_height_smartphone" id="ec_page_options_image_height_smartphone" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_smartphone ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-            </div>
-            
-		</div>
-    
-    <div id="ec_responsive_tablet">
-        <div class="ec_admin_page_size">iPhone Size - Landscape</div>
-        <div><strong>Columns:</strong></div>
-        <div><select name="ec_page_options_columns_tablet" id="ec_page_options_columns_tablet">
-                <option value="1"<?php if( $columns_tablet == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-                <option value="2"<?php if( $columns_tablet == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-                <option value="3"<?php if( $columns_tablet == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-                <option value="4"<?php if( $columns_tablet == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-                <option value="5"<?php if( $columns_tablet == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-        </select></div>
-        
-        <div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-    
-            <div><strong>Image Height:</strong></div>
-        	<div><input name="ec_page_options_image_height_tablet" id="ec_page_options_image_height_tablet" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_tablet ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-            
-        </div>
-            
-    </div>
-    
-    <div id="ec_responsive_tablet_wide">
-        <div class="ec_admin_page_size">iPad Size - Portrait</div>
-        <div><strong>Columns:</strong></div>
-        <div><select name="ec_page_options_columns_tablet_wide" id="ec_page_options_columns_tablet_wide">
-                <option value="1"<?php if( $columns_tablet_wide == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-                <option value="2"<?php if( $columns_tablet_wide == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-                <option value="3"<?php if( $columns_tablet_wide == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-                <option value="4"<?php if( $columns_tablet_wide == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-                <option value="5"<?php if( $columns_tablet_wide == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-        </select></div>
-        
-        <div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-    
-            <div><strong>Image Height:</strong></div>
-        	<div><input name="ec_page_options_image_height_tablet_wide" id="ec_page_options_image_height_tablet_wide" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_tablet_wide ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-            
-        </div>
-        
-    </div>
-    
-    <div id="ec_responsive_laptop">
-        <div class="ec_admin_page_size">iPad Size - Landscape</div>
-        <div><strong>Columns:</strong></div>
-        <div><select name="ec_page_options_columns_laptop" id="ec_page_options_columns_laptop">
-                <option value="1"<?php if( $columns_laptop == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-                <option value="2"<?php if( $columns_laptop == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-                <option value="3"<?php if( $columns_laptop == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-                <option value="4"<?php if( $columns_laptop == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-                <option value="5"<?php if( $columns_laptop == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-        </select></div>
-        
-        <div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-    
-            <div><strong>Image Height:</strong></div>
-        	<div><input name="ec_page_options_image_height_laptop" id="ec_page_options_image_height_laptop" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_laptop ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-            
-        </div>
-        
-    </div>
-    
-    <div id="ec_responsive_desktop">
-        <div class="ec_admin_page_size">Responsive Desktop</div>
-        <div><strong>Columns:</strong></div>
-        <div><select name="ec_page_options_columns_desktop" id="ec_page_options_columns_desktop">
-                <option value="1"<?php if( $columns_desktop == '1' ){ echo " selected='selected'"; }?>>1 Column</option>
-                <option value="2"<?php if( $columns_desktop == '2' ){ echo " selected='selected'"; }?>>2 Columns</option>
-                <option value="3"<?php if( $columns_desktop == '3' ){ echo " selected='selected'"; }?>>3 Columns</option>
-                <option value="4"<?php if( $columns_desktop == '4' ){ echo " selected='selected'"; }?>>4 Columns</option>
-                <option value="5"<?php if( $columns_desktop == '5' ){ echo " selected='selected'"; }?>>5 Columns</option>
-        </select></div>
-        
-        <div class="ec_non_dynamic_sizing"<?php if( $dynamic_sizing ){ ?> style="display:none;"<?php }?>>
-    
-            <div><strong>Image Height:</strong></div>
-        	<div><input name="ec_page_options_image_height_desktop" id="ec_page_options_image_height_desktop" type="number" value="<?php echo esc_attr( str_replace( "px", "", $image_height_desktop ) ); ?>" style="width:110px; float:left;" /><span style="line-height:30px; margin-left:10px; font-weight:bold; font-size:12px;">px</span></div>
-            
-        </div>
-        
-    </div>
-    
-    <div style="clear:both;"></div>
-    
-	<div><input type="submit" value="SAVE" onclick="ec_admin_save_page_options( '<?php global $post; echo esc_attr( $post->ID ); ?>', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-options' ) ); ?>' ); return false;" /></div>
-    <div><input type="submit" value="SET AS DEFAULT" onclick="ec_admin_set_default_page_options( '<?php global $post; echo esc_attr( $post->ID ); ?>', '<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-page-default-options' ) ); ?>' ); return false;" /></div>
-    
-    <div class="ec_admin_view_more_button">
-    	<a href="<?php echo esc_attr( get_admin_url( ) ); ?>admin.php?page=ec_adminv2&ec_page=store-setup&ec_panel=basic-settings#product" target="_blank" title="More Options">View More Display Options</a>
-    </div>
-    
-    <div class="ec_admin_help_link"><a href="https://www.youtube.com/watch?v=Pc3bCSgR-xM" target="_blank">Need Help? Click to Watch our Help Video</a></div>
-    
-    </form>
-    
-    <div class="ec_admin_page_size">Mass Change Product Options</div>
-    
-    <div><strong>Image Hover Effect</strong></div>
-    <div><select id="ec_product_image_hover_type">
-    		<option value="0" selected="selected">Select One</option>
-            <option value="1">Image Flip</option>
-            <option value="2">Image Crossfade</option>
-            <option value="3">Lighten</option>
-            <option value="5">Image Grow</option>
-            <option value="6">Image Shrink</option>
-            <option value="7">Grey-Color</option>
-            <option value="8">Brighten</option>
-            <option value="9">Image Slide</option>
-            <option value="10">FlipBook</option>
-            <option value="4">No Effect</option>
-    </select></div>
-    
-    <div><strong>Image Effect</strong></div>
-    <div><select id="ec_product_image_effect_type">
-    		<option value="0" selected="selected">Select One</option>
-            <option value="none">None</option>
-            <option value="border">Border</option>
-            <option value="shadow">Shadow</option>
-    </select></div>
-    
-    <div style="color:red; margin:10px 0px; display:none;" id="ec_admin_mass_change_error">Please select each option to apply.</div>
-    
-    <div><input type="submit" value="APPLY AND SAVE" onclick="ec_admin_apply_product_options( '<?php  global $post; echo esc_attr( $post->ID ); ?>' ); return false;" /></div>
-    
-</div>
+<?php
+if ( class_exists( 'wp_easycart_page_editor' ) ) {
+	/* 6.0.9: the page design panel ( Page design, at the bottom left ) in place of the old slide-out editor. */
+	global $post;
+	$wpec_pe_products = array();
+	if ( isset( $this->product_list->products ) && is_array( $this->product_list->products ) ) {
+		foreach ( $this->product_list->products as $wpec_pe_product ) {
+			$wpec_pe_products[] = $wpec_pe_product->model_number;
+		}
+	}
+	wp_easycart_page_editor::print_store(
+		array(
+			'post_id'      => ( isset( $post ) && isset( $post->ID ) ) ? $post->ID : 0,
+			'page_options' => $this->page_options,
+			'products'     => $wpec_pe_products,
+			'preview_url'  => ( isset( $post ) && isset( $post->ID ) ) ? add_query_arg( 'previewholder', 'true', get_permalink( $post->ID ) ) : '',
+			'sortable'     => true,
+		)
+	);
+}
+?>
 
-<div class="ec_products_sortable_holder">
-	<div class="ec_products_sortable_padding">
-    	<h3>Manually Arrange Products</h3>
-        <h2>click the up and down arrows in the list to manually set the order of the products on this page</h2>
-        <ul id="ec_products_sortable">
-        <?php 
-		$product_list = $this->get_products_no_limit( );
-		for( $i=0; $i<count( $product_list ); $i++ ){ ?>
-        <li class="ec_product_sort_item" data-model-number="<?php echo esc_attr( $product_list[$i]['model_number'] ); ?>"><div class="dashicons dashicons-arrow-up-alt2"></div><div class="dashicons dashicons-arrow-down-alt2"></div><span><?php if( strlen( $product_list[$i]['title'] ) > 40 ){ echo esc_attr( substr( $product_list[$i]['title'], 0, 40 ) . "..." ); }else{ echo esc_attr( $product_list[$i]['title'] ); } ?></span></li>
-        <?php }?>
-        </ul>
-        <div class="ec_products_sortable_button_container">
-        	<div class="ec_products_sortable_save_button" data-post-id="<?php echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp-easycart-save-product-order' ) ); ?>">Save Changes</div><div class="ec_products_sortable_cancel_button">Cancel</div>
-        </div>
-    </div>
-</div>
-<div class="ec_products_sortable_bg"></div>
+<?php
+if ( class_exists( 'wp_easycart_page_editor' ) && method_exists( 'wp_easycart_page_editor', 'print_arrange' ) ) {
+	/* 6.0.9: the arrange window ( Arrange products ) in place of the old Manually Arrange Products list. */
+	wp_easycart_page_editor::print_arrange(
+		array(
+			'post_id'      => ( isset( $post ) && isset( $post->ID ) ) ? $post->ID : 0,
+			'rows'         => $this->get_products_no_limit(),
+			'page_options' => $this->page_options,
+		)
+	);
+}
+?>
 <div id="ec_current_media_size"></div>
 
 <?php /* SCRIPT FUNCTIONS REQUIRED TO BE RUN ON THE PRODUCT PAGE */ ?>

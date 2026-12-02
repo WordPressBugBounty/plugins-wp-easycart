@@ -163,6 +163,7 @@ class Wp_Easycart_Elementor_Product_Details_Social_Widget extends \Elementor\Wid
 				'default' => '#aaaaaa',
 				'selectors' => array(
 					'{{WRAPPER}} {{CURRENT_ITEM}} i' => 'color: {{VALUE}}',
+					'{{WRAPPER}} {{CURRENT_ITEM}} svg' => 'fill: {{VALUE}}', // 6.0.9: an inline SVG icon ( Inline Font Icons, an uploaded SVG ).
 				),
 			)
 		);
@@ -175,6 +176,7 @@ class Wp_Easycart_Elementor_Product_Details_Social_Widget extends \Elementor\Wid
 				'default' => ( get_option( 'ec_option_details_main_color' ) != '' ) ? get_option( 'ec_option_details_main_color' ) : '#333333',
 				'selectors' => array(
 					'{{WRAPPER}} {{CURRENT_ITEM}}:hover i' => 'color: {{VALUE}}',
+					'{{WRAPPER}} {{CURRENT_ITEM}}:hover svg' => 'fill: {{VALUE}}',
 				),
 			)
 		);
@@ -285,6 +287,7 @@ class Wp_Easycart_Elementor_Product_Details_Social_Widget extends \Elementor\Wid
 				),
 				'selectors' => array(
 					'{{WRAPPER}} .ec_details_social_icon_ele i' => 'font-size: {{SIZE}}{{UNIT}};',
+					'{{WRAPPER}} .ec_details_social_icon_ele svg' => 'width: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}};', // 6.0.9: an inline SVG icon.
 				),
 			)
 		);
@@ -308,6 +311,8 @@ class Wp_Easycart_Elementor_Product_Details_Social_Widget extends \Elementor\Wid
 				'selectors' => array(
 					'{{WRAPPER}} .ec_details_social_icon_ele i' => 'margin-right: {{SIZE}}{{UNIT}};',
 					'{{WRAPPER}} .ec_details_social_icon_ele:last-child i' => 'margin-right: 0px;',
+					'{{WRAPPER}} .ec_details_social_icon_ele svg' => 'margin-right: {{SIZE}}{{UNIT}};', // 6.0.9: an inline SVG icon.
+					'{{WRAPPER}} .ec_details_social_icon_ele:last-child svg' => 'margin-right: 0px;',
 				),
 			)
 		);

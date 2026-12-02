@@ -2071,6 +2071,8 @@ class ec_accountpage {
 				$GLOBALS['ec_cart_data']->cart_data->last_name = $user->last_name;
 
 				$GLOBALS['ec_cart_data']->save_session_to_db();
+				/* 6.0.9: the signed-in session gets a new id, as the cart's sign in does ( a copy of the cookie from before opens nothing ). */
+				wpeasycart_session()->renew_session_id();
 
 				// WordPress User Sync 1.x: sign in to the linked WordPress user ( 2.0 does it on wpeasycart_login_success ).
 				wp_easycart_wordpress_users::legacy_store_login( $user, $email, $password );
@@ -2342,6 +2344,7 @@ class ec_accountpage {
 						$GLOBALS['ec_cart_data']->cart_data->is_guest = "";
 						$GLOBALS['ec_cart_data']->cart_data->guest_key = "";
 						$GLOBALS['ec_cart_data']->save_session_to_db();
+						wpeasycart_session()->renew_session_id(); /* 6.0.9: the new account is signed in on a new session id */
 						/* 6.0.5: a new account made on the way to a page with WP EasyCart Limit Access goes back to that page. */
 						$access_return = class_exists( 'wp_easycart_page_access' ) ? wp_easycart_page_access::take_return() : '';
 						header( "location: " . esc_url_raw( '' !== $access_return ? $access_return : wpeasycart_links()->get_account_page( 'dashboard' ) ) );
@@ -2790,6 +2793,9 @@ class ec_accountpage {
 		$GLOBALS['ec_cart_data']->cart_data->stripe_paymentintent_id = "";
 		$GLOBALS['ec_cart_data']->cart_data->stripe_pi_client_secret = "";
 		$GLOBALS['ec_cart_data']->save_session_to_db();
+		/* 6.0.9: the signed-out session gets a new id, as the cart's sign out does: a copy of the cookie from before the sign out no
+		   longer names a session, so it can't open the account again once the customer signs back in. The cart comes along. */
+		wpeasycart_session()->renew_session_id();
 		wp_easycart_cache::shopper_changed();
 		wp_easycart_wordpress_users::store_logout(); /* 6.0.2: ends a Login as Customer, else signs out of WordPress for User Sync 1.x */
 		header( "location: " . esc_url_raw( $account_logout_url ) );
@@ -3062,13 +3068,8 @@ class ec_accountpage {
 			$ed      = 'wp_easycart_email_design';
 			$body    = $ed::get_paragraph( wp_kses_post( $intro ) );
 			$body   .= $ed::get_button( $url, $button, array( 'margin' => '4px 0 20px 0' ) );
-			$body   .= $ed::get_paragraph(
-				esc_html__( 'If the button does not work, copy this link into your browser:', 'wp-easycart' ) . '<br /><a href="' . esc_url( $url ) . '" target="_blank" style="' . esc_attr( $ed::css( 'link' ) ) . 'word-break:break-all;">' . esc_html( $url ) . '</a>',
-				array(
-					'tone'   => 'small',
-					'margin' => '0',
-				)
-			);
+			/* 6.0.9: the plain link wraps in Outlook too. */
+			$body   .= $ed::get_plain_link( $url, array( 'before_html' => esc_html__( 'If the button does not work, copy this link into your browser:', 'wp-easycart' ) ) );
 			$message = $ed::wrap(
 				$body,
 				array(

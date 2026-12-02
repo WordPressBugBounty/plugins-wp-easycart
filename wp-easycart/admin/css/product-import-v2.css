@@ -161,6 +161,11 @@ a.ecv2-bring-tile:focus-visible, button.ecv2-bring-tile:focus-visible { backgrou
 .ecv2-bring-mark { flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:var(--ecv2-g600, #4b5563); color:#fff; font-size:15px; font-weight:700; line-height:1; }
 .ecv2-bring-mark.is-woocommerce { background:#7f54b3; }
 .ecv2-bring-mark.is-square { background:#111827; }
+.ecv2-bring-mark.is-sscart { background:#b45309; } /* 6.0.9 */
+.ecv2-bring-mark.is-stripe { background:#533afd; } /* 6.0.9 */
+.ecv2-bring-mark.is-ecwid { background:#1f5fa8; } /* 6.0.9 */
+.ecv2-bring-mark.is-edd { background:#1d2327; } /* 6.0.9 */
+.ecv2-bring-mark.is-fluentcart { background:#155ea8; } /* 6.0.9 */
 .ecv2-bring-mark.is-csv { background:#e7f6ec; color:#15803d; }
 .ecv2-bring-mark .dashicons { font-size:20px; width:20px; height:20px; }
 .ecv2-bring-square { display:block; width:16px; height:16px; box-sizing:border-box; border:3px solid #fff; border-radius:4px; }

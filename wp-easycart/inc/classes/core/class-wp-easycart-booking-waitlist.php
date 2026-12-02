@@ -1,6 +1,6 @@
 <?php
 /**
- * Booking waitlists ( 6.0.8, bookings PR 6b; the bookings plan: https://claude.ai/artifact/SKQngy3iRU9am2BeJZvQxj ).
+ * Booking waitlists ( 6.0.8, bookings PR 6b; the bookings plan ).
  *
  * A full session or time ( sessions, appointments, rentals by the minute or hour ) can take a waitlist: the product's booking setting
  * `waitlist` ( on, mode next | all, hold_hours, stop_hours, max ). Each shopper waiting is a row of ec_booking_waitlist ( EC_UPGRADE_DB

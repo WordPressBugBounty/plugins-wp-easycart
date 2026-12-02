@@ -2,7 +2,10 @@
 /**
  * The ended Pro trial's window ( 6.0.8 ), drawn by wp_easycart_admin_trial_ended in place of every EasyCart screen's content:
  * keep Pro ( the pricing page ), enter the key ( WP EasyCart PRO's activation form, name and email filled in ), or switch to the free
- * edition. Plan https://claude.ai/artifact/TvgTKjnevNWAQycko87Mrh
+ * edition.
+ *
+ * 6.0.9: first, Try Pro free again while the site may have another trial ( wp_easycart_trial_again ), and the one-click trial's
+ * own messages.
  *
  * @package wp-easycart
  * @since 6.0.8
@@ -44,6 +47,35 @@ $wp_easycart_tw_failed = isset( $_GET['error'] ) && '' !== sanitize_key( wp_unsl
 		</div>
 
 		<?php require __DIR__ . '/registration-notice-v2.php'; /* a refused key's reason, from WP EasyCart PRO's activation */ ?>
+
+		<?php
+		/* 6.0.9: what the one-click trial reported ( ?ec_pro_error= ): take_over() put the admin notices away, so the window says it. */
+		if ( function_exists( 'wp_easycart_admin' ) && method_exists( wp_easycart_admin(), 'pro_install_messages' ) ) {
+			foreach ( (array) wp_easycart_admin()->pro_install_messages( array() ) as $wp_easycart_tw_message ) {
+				if ( ! is_array( $wp_easycart_tw_message ) || empty( $wp_easycart_tw_message['text'] ) ) {
+					continue;
+				}
+				$wp_easycart_tw_notice = wp_easycart_admin::notice_html(
+					( isset( $wp_easycart_tw_message['tone'] ) && 'warning' === $wp_easycart_tw_message['tone'] ) ? 'warning' : 'error',
+					(string) $wp_easycart_tw_message['text'],
+					array(
+						'detail'      => isset( $wp_easycart_tw_message['detail'] ) ? (string) $wp_easycart_tw_message['detail'] : '',
+						'actions'     => isset( $wp_easycart_tw_message['actions'] ) ? (array) $wp_easycart_tw_message['actions'] : array(),
+						'dismissible' => false,
+					)
+				);
+				echo $wp_easycart_tw_notice; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by notice_html().
+			}
+		}
+		/* 6.0.9: a site whose last trial was long ago may have another ( the licensing rule; Connect's answer, kept ). */
+		if ( class_exists( 'wp_easycart_trial_again' ) ) {
+			wp_easycart_trial_again::print_card();
+		}
+		/* 6.0.9: a trial offer that still runs after the trial ended ( Pro turned on late in the trial ); never asked for here. */
+		if ( class_exists( 'wp_easycart_trial_offer' ) ) {
+			echo wp_easycart_trial_offer::ended_card_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in card_html().
+		}
+		?>
 
 		<div class="ectw-paused">
 			<span class="ectw-paused-label"><?php esc_html_e( 'Paused until you choose', 'wp-easycart' ); ?></span>

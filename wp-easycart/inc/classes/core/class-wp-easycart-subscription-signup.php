@@ -61,6 +61,7 @@ if ( ! class_exists( 'wp_easycart_subscription_signup' ) ) :
 			add_action( 'wpeasycart_account_subscription_details_before', array( __CLASS__, 'print_card' ), 3 );
 			add_action( 'wpeasycart_dashboard_top', array( __CLASS__, 'print_card' ), 5 );
 			add_action( 'wp_easycart_checkout_session_renewed', array( __CLASS__, 'session_renewed' ), 10, 2 );
+			add_action( 'wpeasycart_session_rotated', array( __CLASS__, 'session_renewed' ), 10, 2 ); /* 6.0.9: a sign in's new session id too */
 		}
 
 		/**
@@ -283,6 +284,7 @@ if ( ! class_exists( 'wp_easycart_subscription_signup' ) ) :
 		/**
 		 * Action wp_easycart_checkout_session_renewed: an order gives the shopper a new checkout session
 		 * ( ec_cart_data::checkout_session_complete() ); the account made at purchase may still set its password from it.
+		 * 6.0.9: also wpeasycart_session_rotated, the new id a purchase that made the account gives the session when it completes.
 		 *
 		 * @param string $old_id The session that placed the order.
 		 * @param string $new_id The session that follows.

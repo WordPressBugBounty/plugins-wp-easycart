@@ -360,11 +360,25 @@ if ( ! class_exists( 'wp_easycart_product_writer' ) ) :
 					),
 					$row
 				);
+				/* 6.0.9: the store's hover effect and frame ( Settings › Design ), unless the caller set them. */
+				if ( class_exists( 'wp_easycart_product_badge' ) ) {
+					$look = wp_easycart_product_badge::new_product_look();
+					$row  = array_merge(
+						array(
+							'image_hover_type'  => $look['hover'],
+							'image_effect_type' => $look['frame'],
+						),
+						$row
+					);
+				}
 				$row = array_intersect_key( $row, array_flip( $columns ) );
 				if ( false === $wpdb->insert( 'ec_product', $row ) || ! $wpdb->insert_id ) {
 					return new WP_Error( 'wp_easycart_product_insert', __( 'The product could not be saved.', 'wp-easycart' ) );
 				}
 				$product_id = (int) $wpdb->insert_id;
+				if ( class_exists( 'wp_easycart_product_badge' ) ) {
+					wp_easycart_product_badge::look_set( $product_id );
+				}
 				self::make_page( $product_id, $row, $slug );
 				self::flush_cache( $product_id );
 				do_action( 'wpeasycart_product_added', $product_id, $row['model_number'] );
@@ -1590,8 +1604,10 @@ if ( ! class_exists( 'wp_easycart_product_writer' ) ) :
 			$most = (int) apply_filters( 'wp_easycart_image_download_limit', 20 * MB_IN_BYTES );
 			if ( $size <= 0 || ( $most > 0 && $size > $most ) || ( function_exists( 'wp_get_image_mime' ) && ! wp_get_image_mime( $tmp ) ) ) {
 				$why = ( $most > 0 && $size > $most ) ? /* translators: %s: a file size, such as 20 MB */ sprintf( __( 'That image is larger than %s.', 'wp-easycart' ), size_format( $most ) ) : self::not_an_image( $tmp, $url );
+				/* 6.0.9: a web page's own picture ( og:image ), which the product editor's gallery offers in one click */
+				$page = ( $most > 0 && $size > $most ) ? '' : self::page_image( $tmp, $url );
 				wp_delete_file( $tmp );
-				return new WP_Error( 'wp_easycart_image', $why );
+				return new WP_Error( 'wp_easycart_image', $why, '' !== $page ? array( 'page_image' => $page ) : '' );
 			}
 			$mime          = function_exists( 'wp_get_image_mime' ) ? (string) wp_get_image_mime( $tmp ) : '';
 			$name          = self::download_name( $url, $title, $mime );
@@ -1969,9 +1985,67 @@ if ( ! class_exists( 'wp_easycart_product_writer' ) ) :
 				if ( preg_match( '/(^|\.)google\.com$/', $host ) ) {
 					return __( 'Google Drive answered with a page, not the photo: share it as “Anyone with the link”, or download it and upload it to the media library.', 'wp-easycart' );
 				}
-				return __( 'That address is a web page showing the photo, not the photo itself. Open the image on its own and use that address ( it usually ends in .jpg, .png or .webp ).', 'wp-easycart' );
+				return __( 'That link opens a web page, not a photo. On that page, right-click the photo and choose Copy image address, then use that link.', 'wp-easycart' );
 			}
 			return __( 'That address is not an image ( JPEG, PNG, GIF, WebP or AVIF ).', 'wp-easycart' );
+		}
+
+		/**
+		 * The picture a downloaded web page shares ( og:image, twitter:image, image_src ), as an absolute address; '' when it shares none.
+		 *
+		 * @since 6.0.9
+		 * @param string $file Downloaded file.
+		 * @param string $url  The page's address.
+		 * @return string
+		 */
+		public static function page_image( $file, $url ) {
+			if ( ! is_readable( $file ) ) {
+				return '';
+			}
+			$html = (string) file_get_contents( $file, false, null, 0, 400000 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local temporary file.
+			if ( false === stripos( $html, '<html' ) && false === stripos( $html, '<!doctype' ) && false === stripos( $html, '<head' ) ) {
+				return '';
+			}
+			$order = array( 'og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src', 'image_src' );
+			$found = array();
+			if ( preg_match_all( '/<(?:meta|link)\b[^>]*>/i', $html, $tags ) ) {
+				foreach ( $tags[0] as $tag ) {
+					$attrs = array();
+					if ( preg_match_all( '/([a-z:_-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))/i', $tag, $pairs, PREG_SET_ORDER ) ) {
+						foreach ( $pairs as $pair ) {
+							$value = isset( $pair[4] ) && '' !== $pair[4] ? $pair[4] : ( isset( $pair[3] ) && '' !== $pair[3] ? $pair[3] : $pair[2] );
+							$attrs[ strtolower( $pair[1] ) ] = html_entity_decode( $value, ENT_QUOTES, 'UTF-8' );
+						}
+					}
+					$name  = '';
+					$value = '';
+					foreach ( array( 'property', 'name', 'rel' ) as $key ) {
+						if ( isset( $attrs[ $key ] ) ) {
+							$name = strtolower( trim( $attrs[ $key ] ) );
+							break;
+						}
+					}
+					if ( isset( $attrs['content'] ) ) {
+						$value = trim( $attrs['content'] );
+					} elseif ( isset( $attrs['href'] ) ) {
+						$value = trim( $attrs['href'] );
+					}
+					if ( '' !== $value && in_array( $name, $order, true ) && ! isset( $found[ $name ] ) ) {
+						$found[ $name ] = $value;
+					}
+				}
+			}
+			foreach ( $order as $name ) {
+				if ( empty( $found[ $name ] ) ) {
+					continue;
+				}
+				$address = class_exists( 'WP_Http' ) ? WP_Http::make_absolute_url( $found[ $name ], $url ) : $found[ $name ];
+				$address = esc_url_raw( $address, array( 'http', 'https' ) );
+				if ( '' !== $address && $address !== $url ) {
+					return $address;
+				}
+			}
+			return '';
 		}
 
 		/**

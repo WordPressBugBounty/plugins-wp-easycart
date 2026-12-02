@@ -89,7 +89,7 @@ class ec_productlist{
 
 	private function get_products() {
 		if ( !$this->is_product_details ) {
-			$result = $this->mysqli->get_product_list( $this->filter->get_where_query(), $this->filter->get_order_by_query( $this->page_options ), $this->paging->get_limit_query( $this->atts ), $GLOBALS['ec_cart_data']->ec_cart_id, $this->filter->get_cache_key( ), $this->filter->get_optionitems_filters( ), $this->filter->get_extra_left_joins() );
+			$result = $this->mysqli->get_product_list( $this->filter->get_where_query(), $this->filter->get_order_by_query( $this->page_options ), $this->paging->get_limit_query( $this->atts ), $GLOBALS['ec_cart_data']->ec_cart_id, $this->filter->get_cache_key( ), $this->filter->get_optionitem_join_filter(), $this->filter->get_extra_left_joins() );
 		} else {
 			$result = $this->mysqli->get_product_list( $this->filter->get_where_query(), $this->filter->get_order_by_query( $this->page_options ), "", $GLOBALS['ec_cart_data']->ec_cart_id, $this->filter->get_cache_key( ), '', '' );
 		}
@@ -107,7 +107,7 @@ class ec_productlist{
 	}
 
 	public function get_products_no_limit() {
-		return $this->mysqli->get_product_list( $this->filter->get_where_query(), $this->filter->get_order_by_query( $this->page_options ), "", $GLOBALS['ec_cart_data']->ec_cart_id, "wpeasycart-all-products", $this->filter->get_optionitems_filters( ), $this->filter->get_extra_left_joins() );
+		return $this->mysqli->get_product_list( $this->filter->get_where_query(), $this->filter->get_order_by_query( $this->page_options ), "", $GLOBALS['ec_cart_data']->ec_cart_id, "wpeasycart-all-products", $this->filter->get_optionitem_join_filter(), $this->filter->get_extra_left_joins() );
 	}
 
 	public function display_product_list(){
@@ -218,7 +218,10 @@ class ec_productlist{
 			$permalink_divider = '?';
 		}
 
-		echo "<select name=\"sortfield\" id=\"sortfield\" onchange=\"change_product_sort('" . esc_js( $this->filter->get_menu_id( ) ) . "', '" . esc_js( $this->filter->get_menu_name( ) ) . "', '" . esc_js( $this->filter->get_submenu_id( ) ) . "', '" . esc_js( $this->filter->get_submenu_name( ) ) . "', '" . esc_js( $this->filter->get_subsubmenu_id( ) ) . "', '" . esc_js( $this->filter->get_subsubmenu_name( ) ) . "', '" . esc_js( $this->filter->manufacturer->manufacturer_id ) . "', '" . esc_js( $this->filter->pricepoint_id ) . "', '" . esc_js( $this->paging->current_page ) . "', '" . esc_js( $this->filter->perpage->selected ) . "', '" . esc_js( $current_page ) . "', '" . esc_js( $permalink_divider ) . "', '" . esc_js( $this->filter->get_optionitems_filters( ) ) . "');\" class=\"ec_sort_menu no_wrap\">\n\n";
+		/* 6.0.9: this page's address without the sort and the page number, which change_product_sort() uses ( it dropped the search
+		 * and the category filter groups, and kept the page number ). */
+		$sort_url = ( class_exists( 'wp_easycart_store_filters' ) && wp_easycart_store_filters::links_ready() ) ? wp_easycart_store_filters::page_link( array(), array( 'filternum', 'pagenum' ) ) : '';
+		echo "<select name=\"sortfield\" id=\"sortfield\"" . ( '' !== $sort_url ? ' data-wpec-sort-url="' . esc_attr( $sort_url ) . '"' : '' ) . " onchange=\"change_product_sort('" . esc_js( $this->filter->get_menu_id( ) ) . "', '" . esc_js( $this->filter->get_menu_name( ) ) . "', '" . esc_js( $this->filter->get_submenu_id( ) ) . "', '" . esc_js( $this->filter->get_submenu_name( ) ) . "', '" . esc_js( $this->filter->get_subsubmenu_id( ) ) . "', '" . esc_js( $this->filter->get_subsubmenu_name( ) ) . "', '" . esc_js( $this->filter->manufacturer->manufacturer_id ) . "', '" . esc_js( $this->filter->pricepoint_id ) . "', '" . esc_js( $this->paging->current_page ) . "', '" . esc_js( $this->filter->perpage->selected ) . "', '" . esc_js( $current_page ) . "', '" . esc_js( $permalink_divider ) . "', '" . esc_js( $this->filter->get_optionitems_filters( ) ) . "');\" class=\"ec_sort_menu no_wrap\">\n\n";
 
 		if ( get_option( 'ec_option_product_filter_0' ) || $this->filter->is_sort_selected( 0 ) ) {
 			echo "<option value=\"0\""; if( $this->filter->is_sort_selected( 0 ) ){ echo " selected=\"selected\""; } echo ">" . wp_easycart_language( )->get_text( 'sort_bar', 'sort_default' ) . "</option>\n\n";

@@ -194,6 +194,35 @@ $ecrs_off_until  = ( $ecrs_offline && ! empty( $ecrs_data->offline_until ) ) ? (
 	</div>
 	<?php endif; ?>
 
+	<?php
+	/* 6.0.9: WP EasyCart PRO 6.0.9 hears from connect.wpeasycart.com's update check when the key saved here is not this site's
+	   license ( an ended trial carried over from a copied test site, an older row a renewal left, another store's key ) while the
+	   site has an active license of its own: the status above comes from the site's address, but updates and WP EasyCart Premium
+	   send the saved key. PRO replaces it by itself ( twice a day at most ); the button does it now. Older PRO answers nothing. */
+	$ecrs_key_problem = ( 'activated' === $ecrs_status && ! $ecrs_dev_listed ) ? apply_filters( 'wp_easycart_admin_registration_key_problem', null ) : null;
+	$ecrs_key_problem = ( is_array( $ecrs_key_problem ) && ! empty( $ecrs_key_problem['action'] ) && ! empty( $ecrs_key_problem['fields'] ) && is_array( $ecrs_key_problem['fields'] ) ) ? $ecrs_key_problem : null;
+	?>
+	<?php if ( $ecrs_key_problem ) : ?>
+	<div class="ecreg-notice is-ended ecreg-key-problem" id="ecreg_key_problem">
+		<span class="dashicons dashicons-warning"></span>
+		<span><strong><?php esc_html_e( 'The license key saved on this site is not this site\'s license.', 'wp-easycart' ); ?></strong> <?php
+			/* translators: 1: plan name, Pro or Premium, 2: the last four characters of the saved license key. */
+			echo esc_html( sprintf( __( 'This site\'s %1$s license is active, but the key saved here ( ending %2$s ) belongs to another license, such as an ended trial or another site. Updates use the saved key, so switch to this site\'s own.', 'wp-easycart' ), $ecrs_plan, isset( $ecrs_key_problem['last4'] ) ? (string) $ecrs_key_problem['last4'] : '' ) );
+			if ( ! empty( $ecrs_key_problem['last']['at'] ) && isset( $ecrs_key_problem['last']['result'] ) && 'failed' === $ecrs_key_problem['last']['result'] ) {
+				echo ' ';
+				/* translators: %s: date and time of the last try. */
+				echo esc_html( sprintf( __( 'The last automatic try, on %s, did not go through.', 'wp-easycart' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $ecrs_key_problem['last']['at'] ) ) );
+			}
+		?></span>
+		<form method="post" action="<?php echo esc_url( $ecrs_key_problem['action'] ); ?>" class="ecreg-key-problem-form">
+			<?php foreach ( $ecrs_key_problem['fields'] as $ecrs_kp_name => $ecrs_kp_value ) : ?>
+			<input type="hidden" name="<?php echo esc_attr( (string) $ecrs_kp_name ); ?>" value="<?php echo esc_attr( is_scalar( $ecrs_kp_value ) ? (string) $ecrs_kp_value : '' ); ?>" />
+			<?php endforeach; ?>
+			<button type="submit" class="ecv2-btn ecv2-btn-sm ecv2-btn-primary"><?php esc_html_e( 'Use this site\'s license', 'wp-easycart' ); ?></button>
+		</form>
+	</div>
+	<?php endif; ?>
+
 	<div class="ecreg-license-card ecss-license ecss-tone-<?php echo $ecrs_lapsed ? 'expired' : 'active'; ?>">
 		<div class="ecss-ring" aria-hidden="true">
 			<svg viewBox="0 0 64 64"><circle class="ecss-ring-bg" cx="32" cy="32" r="<?php echo (int) $ecrs_ring_r; ?>"/><circle class="ecss-ring-fg" cx="32" cy="32" r="<?php echo (int) $ecrs_ring_r; ?>" style="stroke-dasharray:<?php echo esc_attr( round( $ecrs_ring_c, 2 ) ); ?>;stroke-dashoffset:<?php echo esc_attr( round( $ecrs_ring_c * ( 1 - $ecrs_ring_pct ), 2 ) ); ?>;"/></svg>
@@ -234,7 +263,7 @@ $ecrs_off_until  = ( $ecrs_offline && ! empty( $ecrs_data->offline_until ) ) ? (
 				<?php else : ?>
 				<dd><?php echo $ecrs_end_ts ? esc_html( sprintf( $ecrs_lapsed ? __( 'Ended %s', 'wp-easycart' ) : __( 'Until %s', 'wp-easycart' ), date_i18n( get_option( 'date_format' ), $ecrs_end_ts ) ) ) : '—'; ?><?php if ( ! $ecrs_lapsed && $ecrs_end_ts ) : ?> <span class="ecreg-days<?php echo $ecrs_days < 60 ? ' is-soon' : ''; ?>"><?php echo esc_html( sprintf( _n( '%d day left', '%d days left', $ecrs_days, 'wp-easycart' ), $ecrs_days ) ); ?></span><?php endif; ?></dd>
 				<?php endif; ?>
-				<?php if ( '' !== $ecrs_key ) : ?><dt><?php esc_html_e( 'License key', 'wp-easycart' ); ?></dt><dd class="ecreg-mono"><?php echo esc_html( $ecrs_key ); ?></dd><?php endif; ?>
+				<?php if ( '' !== $ecrs_key ) : ?><dt><?php esc_html_e( 'License key', 'wp-easycart' ); ?></dt><dd class="ecreg-mono"><?php echo esc_html( $ecrs_key ); ?><?php if ( $ecrs_key_problem ) : /* 6.0.9 */ ?> <span class="ecreg-days is-soon"><?php esc_html_e( 'not this site\'s license', 'wp-easycart' ); ?></span><?php endif; ?></dd><?php endif; ?>
 				<?php endif; ?>
 			</dl>
 			<?php if ( ! $ecrs_v3 && ! $ecrs_dev_listed ) : /* 6.0.4: the license email belongs to the live store's registration */ ?>

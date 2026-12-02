@@ -134,9 +134,11 @@ if ( ! class_exists( 'wp_easycart_admin_user_table' ) ) :
 			$this->set_row_menu_actions( apply_filters( 'wp_easycart_admin_user_list_row_menu', array(
 				array( 'label' => __( 'Edit Customer', 'wp-easycart' ), 'name' => 'edit', 'icon' => 'edit', 'action' => 'edit' ),
 				array( 'label' => __( 'Quick Edit', 'wp-easycart' ), 'name' => 'quick-edit', 'icon' => 'welcome-write-blog', 'href' => '#', 'onclick' => 'ecv2_user_open_quick_edit( \'{id}\' ); return false;' ),
-				array( 'label' => __( 'Login as Customer', 'wp-easycart' ), 'name' => 'login-as', 'icon' => 'migrate', 'action' => 'user-login-override' ),
+				/* 6.0.9: 'nonce' = the nonce each handler checks ( wp_easycart_admin_users::login_as_user(), resend_activation() ),
+				   as the customer screen's own buttons send it; without it the link carried wp-easycart-action-<action> and did nothing. */
+				array( 'label' => __( 'Login as Customer', 'wp-easycart' ), 'name' => 'login-as', 'icon' => 'migrate', 'action' => 'user-login-override', 'nonce' => 'wp-easycart-action-login-as-user' ),
 				array( 'label' => __( 'Send Password Reset', 'wp-easycart' ), 'name' => 'password-reset', 'icon' => 'lock', 'href' => '#', 'onclick' => 'ecv2_user_row_bulk( \'{id}\', \'accounts-force-password-reset\', true ); return false;' ),
-				array( 'label' => __( 'Resend Activation', 'wp-easycart' ), 'name' => 'resend-activation', 'icon' => 'email-alt', 'action' => 'user-resend-activation', 'pending_only' => true ),
+				array( 'label' => __( 'Resend Activation', 'wp-easycart' ), 'name' => 'resend-activation', 'icon' => 'email-alt', 'action' => 'user-resend-activation', 'nonce' => 'wp-easycart-action-resend-activation', 'pending_only' => true ),
 				/* 6.0.1: safe-delete, so the orders this customer placed are reassigned or turned back into guest
 				   checkouts rather than left pointing at a deleted account ( users-v2.js ). */
 				array( 'label' => __( 'Delete', 'wp-easycart' ), 'name' => 'delete', 'icon' => 'trash', 'danger' => true, 'onclick' => 'return ecv2_user_safe_delete( {id} );' ),

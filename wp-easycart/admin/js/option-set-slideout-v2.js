@@ -23,7 +23,7 @@
  * Server: ec_admin_ajax_ecv2_save_option_set ( one request creates the set and
  * every choice; nonce 'wp-easycart-optionset-quick-edit' ).
  *
- * 6.0.7: the option builder window ( plan and D1–D9: https://claude.ai/artifact/PKnM67TKbwkAus7YGRfqcQ ). From a product
+ * 6.0.7: the option builder window ( plan and D1–D9 ). From a product
  * ( opts.product_id, else window.ecosv2_host.product_id() ) it has three modes ( data-mode on #ecosv2_box ):
  *   ecosv2_open( { origin: 'product', product_id, mode: 'pick', kind: 'all'|'variation'|'modifier' } )  use one the store has
  *   ecosv2_open( { origin: 'product', product_id, mode: 'new', type } )                                 make a new one; who uses it

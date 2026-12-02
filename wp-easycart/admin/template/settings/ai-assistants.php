@@ -2,7 +2,7 @@
 /**
  * Settings › AI assistants ( V2 declaration ).
  *
- * 6.0.7 ( D11 of the remaining settings plan, as recommended: https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ): the store owner's own AI
+ * 6.0.7 ( D11 of the remaining settings plan, as recommended ): the store owner's own AI
  * assistant ( Claude, ChatGPT, Gemini, Cursor ) sets up and runs the store through WP EasyCart's abilities and the store's MCP server. The section
  * moved from Settings › Integrations with its keys and its id ( ai-assistants ), so saved settings and the admin search keep working;
  * Integrations sends its old link here. Free.

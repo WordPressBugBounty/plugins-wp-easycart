@@ -4,8 +4,8 @@
  *
  * - The summary beside the checkout stays in view while it fits the window ( moved from ec-checkout-onepage.js, which the classic
  *   checkout does not load ).
- * - The classic checkout ( Matt: on a phone the step's only Continue sat under the cart, the codes and the totals; research and D1–D8:
- *   https://claude.ai/artifact/KAHYLqtRzk9ZdWDZC11Ysy ): the summary's bar opens and closes it where the step shows one column, each code
+ * - The classic checkout ( Matt: on a phone the step's only Continue sat under the cart, the codes and the totals; research and D1–D8 ):
+ *   the summary's bar opens and closes it where the step shows one column, each code
  *   row opens its box ( and the summary opens by itself when a code says something is wrong ), "+ Add apartment, suite, etc." shows its
  *   field, and the first address heading follows "Ship to a different address". Everything is delegated: the cart can be drawn after
  *   the page loads ( cache prevention ).

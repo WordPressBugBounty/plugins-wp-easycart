@@ -1,7 +1,6 @@
 <?php
 /**
- * The right copy of a product photo for each place it shows ( 6.0.8, the product photos plan's PR 1:
- * https://claude.ai/artifact/Twzkads4hFx7JeNj3PUqGH ).
+ * The right copy of a product photo for each place it shows ( 6.0.8, the product photos plan's PR 1 ).
  *
  * Before 6.0.8 every place asked for WordPress's 1024px "large" copy, or the original: a 72px cart line, a 56px checkout summary
  * line, a 64px order line and a 70px email photo loaded 200 to 330 times the pixels they show, and the order line saved that

@@ -680,6 +680,7 @@ window.ecdv2 = ( function( $ ) {
 			maybe( data, 'no_withdrawal', c( 'no_withdrawal' ) ); /* 6.0.4: No right of withdrawal ( EU ) */
 			maybe( data, 'is_booking_type', c( 'is_booking_type' ) ); /* 6.0.8: Booking */
 			maybe( data, 'is_booking_pass', c( 'is_booking_pass' ) ); /* 6.0.8 bookings PR 8: Class pass */
+			maybe( data, 'requires_account', c( 'requires_account' ) ); /* 6.0.9: Customers need an account to buy this */
 			maybe( data, 'mailerlite_group_name', v( 'mailerlite_group_name' ) );
 			maybe( data, 'activecampaign_group_name', v( 'activecampaign_group_name' ) );
 			return data;
@@ -967,7 +968,8 @@ window.ecdv2 = ( function( $ ) {
 		$( '#ecdv2_dirty_pill' ).toggleClass( 'is-visible', any );
 		$( '#ecdv2_discard_btn' ).prop( 'hidden', ! any );
 		$( '.ecdv2-card.is-dirty' ).each( function() {
-			if ( ! dirty[ $( this ).attr( 'data-ecdv2-section' ) ] ) {
+			/* 6.0.9: a card holding another section's fields ( data-ecdv2-also: the Price card's cost ) stays marked for either. */
+			if ( ! dirty[ $( this ).attr( 'data-ecdv2-section' ) ] && ! dirty[ $( this ).attr( 'data-ecdv2-also' ) || '' ] ) {
 				$( this ).removeClass( 'is-dirty' );
 			}
 		} );
@@ -996,12 +998,12 @@ window.ecdv2 = ( function( $ ) {
 		dirty[ section ] = true;
 		$( '#ecdv2_dirty_pill' ).addClass( 'is-visible' );
 		$( '#ecdv2_discard_btn' ).prop( 'hidden', false );
-		var card = $( '.ecdv2-card[data-ecdv2-section="' + section + '"]' );
+		var card = $( '.ecdv2-card[data-ecdv2-section="' + section + '"], .ecdv2-card[data-ecdv2-also="' + section + '"]' );
 		card.addClass( 'is-dirty' );
-		var panel = card.closest( '.ecdv2-panel' );
-		if ( panel.length ) {
-			$( '.ecdv2-tab[data-ecdv2-tab="' + panel.attr( 'data-ecdv2-panel' ) + '"]' ).addClass( 'has-dirty' );
-		}
+		/* 6.0.9: every section the cards sit in ( Basics' name and the Price card in Pricing save together ). */
+		card.closest( '.ecdv2-panel' ).each( function() {
+			$( '.ecdv2-tab[data-ecdv2-tab="' + $( this ).attr( 'data-ecdv2-panel' ) + '"]' ).addClass( 'has-dirty' );
+		} );
 		var label = $( '#ecdv2_save_btn .ecdv2-save-label' );
 		if ( label.length && ! $( '#ecdv2_wrap' ).hasClass( 'ecdv2-is-new' ) ) {
 			label.text( _t( 'save', 'Save' ) );
@@ -1547,6 +1549,8 @@ window.ecdv2 = ( function( $ ) {
 					}
 				}
 				refresh_feeds( queue );
+				/* 6.0.9: the endpoints this Save posted ( the Price card asks what the saved price shows now ). */
+				$( document ).trigger( 'ecdv2:saved', [ queue.slice( 0 ) ] );
 				return;
 			}
 			/* fail before always: the last section's result must be counted before run() reports. */
@@ -1973,7 +1977,8 @@ window.ecdv2 = ( function( $ ) {
 			if ( check ) {
 				var text = pane_text( check );
 				if ( null !== text ) {
-					$tab.find( '.ecdv2-tabset-empty' ).prop( 'hidden', '' !== text );
+					/* 6.0.9: the product page's rule ( text_empty() ): a blank paragraph is empty, a picture is not. */
+					$tab.find( '.ecdv2-tabset-empty' ).prop( 'hidden', ! text_empty( pane_html( check ) ) );
 				}
 			}
 			var $pane = $tab.closest( '.ecdv2-tabset' ).children( '.ecdv2-tabset-pane[data-ecdv2-pane="' + $tab.attr( 'data-ecdv2-pane' ) + '"]' );
@@ -1984,6 +1989,169 @@ window.ecdv2 = ( function( $ ) {
 			$tab.toggleClass( 'has-dirty', changed && !! $pane.attr( 'data-ecdv2-touched' ) );
 		} );
 		paint_note_shortcodes();
+		paint_page_sections();
+	}
+
+	/* 6.0.9: text the product page leaves out ( wp_easycart_product_sections::text_empty(): nothing but white space, empty
+	   paragraphs or &nbsp;; pictures, video, embeds, tables and shortcodes count ). */
+	function text_empty( html ) {
+		html = String( html || '' );
+		if ( /\[|<(img|picture|svg|video|audio|iframe|embed|object|canvas|table|hr|input|button|form)\b/i.test( html ) ) {
+			return false;
+		}
+		var box = document.createElement( 'textarea' );
+		box.innerHTML = html.replace( /<[^>]*>/g, ' ' );
+		return '' === box.value.replace( /[\s ​﻿]+/g, '' );
+	}
+
+	/* The HTML in a field ( a text box or a wp_editor ). */
+	function pane_html( id ) {
+		return $( el( id ) ).closest( '[data-ecdv2-wpeditor]' ).length ? ed( id ) : $( el( id ) ).val();
+	}
+
+	/* 6.0.9: the Product page button's panel ( page_sections_v2() ): Description and Specifications say "Empty, not shown" while their
+	   text shows nothing, Customer reviews "Off for this product" while its switch is off. */
+	function paint_page_sections() {
+		var $box = $( '#ecdv2_page_sections' );
+		if ( ! $box.length ) {
+			return;
+		}
+		$box.find( '[data-ecdv2-ps-check]' ).each( function() {
+			var id = $( this ).attr( 'data-ecdv2-ps-check' );
+			if ( ! el( id ) ) {
+				return;
+			}
+			var empty = text_empty( pane_html( id ) );
+			$( this ).toggleClass( 'is-empty', empty ).children( '.ecdv2-ps-tag' ).prop( 'hidden', ! empty );
+		} );
+		$box.find( '[data-ecdv2-ps-switch]' ).each( function() {
+			var $field = $( '#' + $( this ).attr( 'data-ecdv2-ps-switch' ) );
+			if ( ! $field.length ) {
+				return;
+			}
+			var off = '1' !== String( $field.val() );
+			$( this ).toggleClass( 'is-empty', off ).children( '.ecdv2-ps-tag' ).prop( 'hidden', ! off );
+		} );
+	}
+
+	/* 6.0.9: the Product page button opens its panel; Escape, the button again or a click elsewhere closes it ( Escape gives the
+	   focus back to the button ). */
+	function page_sections_open( open, focus_button ) {
+		var $btn = $( '#ecdv2_ps_toggle' );
+		var $pop = $( '#ecdv2_ps_pop' );
+		if ( ! $btn.length || ! $pop.length ) {
+			return;
+		}
+		if ( open ) {
+			paint_page_sections();
+		}
+		$pop.prop( 'hidden', ! open );
+		$btn.attr( 'aria-expanded', open ? 'true' : 'false' );
+		if ( ! open && focus_button ) {
+			$btn.trigger( 'focus' );
+		}
+	}
+
+	/**
+	 * 6.0.9: the Product safety ( EU ) card's notice follows the page without a reload ( wp_easycart_admin_product_safety::state_html(),
+	 * AJAX ecv2_product_safety_state ): the manufacturer chosen in the summary column, the product's own responsible person as typed,
+	 * every Save, and coming back to this tab ( its Edit button opens the manufacturer in a new one ). Only the newest answer is drawn.
+	 * Its fix buttons: Choose a manufacturer is a [data-ecdv2-go] button; [data-ecdv2-safety-rep] opens this product's own
+	 * responsible person and focuses its first empty field.
+	 */
+	function bind_safety() {
+		var $card = $( '#ecdv2_safety' );
+		if ( ! $card.length ) {
+			return;
+		}
+		var seq = 0;
+		var timer = 0;
+		var last = 0;
+		var check = function() {
+			var box = el( 'ecdv2_safety_state' );
+			/* vcfg ( the editor's nonce ) is read at ready, after this binds. */
+			if ( ! box || ! vcfg || ! vcfg.nonce ) {
+				return;
+			}
+			var mine = ++seq;
+			$.post( window.ajaxurl || wpeasycart_admin_ajax_object.ajax_url, {
+				action          : 'ecv2_product_safety_state',
+				nonce           : vcfg.nonce,
+				product_id      : $card.attr( 'data-product' ),
+				manufacturer_id : v( 'manufacturer_id' ),
+				rep_name        : v( 'ecdv2_safety_rep_name' ),
+				rep_address     : v( 'ecdv2_safety_rep_address' ),
+				rep_email       : v( 'ecdv2_safety_rep_email' )
+			} ).done( function( r ) {
+				if ( mine !== seq || ! r || ! r.success || ! r.data || 'string' !== typeof r.data.html ) {
+					return;
+				}
+				var focused = $.contains( box, document.activeElement ) ? $( document.activeElement ).attr( 'data-ecdv2-safety-key' ) : '';
+				$( box ).html( r.data.html );
+				if ( focused ) {
+					$( box ).find( '[data-ecdv2-safety-key="' + focused + '"]' ).trigger( 'focus' );
+				}
+			} );
+		};
+		var soon = function( wait ) {
+			clearTimeout( timer );
+			timer = setTimeout( check, wait );
+		};
+		$( document ).on( 'change', '#manufacturer_id', function() {
+			soon( 0 );
+		} );
+		$( document ).on( 'input', '#ecdv2_safety_rep_name, #ecdv2_safety_rep_address, #ecdv2_safety_rep_email', function() {
+			soon( 500 );
+		} );
+		$( document ).on( 'ecdv2:saved', function() {
+			soon( 0 );
+		} );
+		var back = function() {
+			if ( document.hidden || Date.now() - last < 3000 ) {
+				return;
+			}
+			last = Date.now();
+			soon( 0 );
+		};
+		$( document ).on( 'visibilitychange', back );
+		$( window ).on( 'focus', back );
+		$( document ).on( 'click', '[data-ecdv2-safety-rep]', function() {
+			var $rep = $( '#ecdv2_safety .ecdv2-safety-rep' );
+			$rep.prop( 'open', true );
+			var target = null;
+			$.each( [ 'ecdv2_safety_rep_name', 'ecdv2_safety_rep_email', 'ecdv2_safety_rep_address' ], function( i, id ) {
+				if ( ! target && el( id ) && '' === $.trim( el( id ).value ) ) {
+					target = el( id );
+				}
+			} );
+			target = target || el( 'ecdv2_safety_rep_name' );
+			if ( target ) {
+				target.scrollIntoView( { block: 'center', behavior: reduce_motion ? 'auto' : 'smooth' } );
+				target.focus( { preventScroll: true } );
+			}
+		} );
+	}
+
+	function bind_page_sections() {
+		if ( ! $( '#ecdv2_ps_toggle' ).length ) {
+			return;
+		}
+		$( document ).on( 'click', '#ecdv2_ps_toggle', function( e ) {
+			e.preventDefault();
+			page_sections_open( 'true' !== $( this ).attr( 'aria-expanded' ), false );
+		} );
+		$( document ).on( 'keydown', '#ecdv2_page_sections', function( e ) {
+			if ( 'Escape' === e.key && ! $( '#ecdv2_ps_pop' ).prop( 'hidden' ) ) {
+				e.preventDefault();
+				e.stopPropagation();
+				page_sections_open( false, true );
+			}
+		} );
+		$( document ).on( 'mousedown focusin', function( e ) {
+			if ( ! $( '#ecdv2_ps_pop' ).prop( 'hidden' ) && ! $( e.target ).closest( '#ecdv2_page_sections' ).length ) {
+				page_sections_open( false, false );
+			}
+		} );
 	}
 
 	/* 6.0.7: under each note for buyers, the shortcodes it holds that don't run there ( the list wp_easycart_buyer_notes::blocked()
@@ -2048,6 +2216,12 @@ window.ecdv2 = ( function( $ ) {
 		$( document ).on( 'change input', '.ecdv2-tabset-pane input, .ecdv2-tabset-pane select, .ecdv2-tabset-pane textarea', function() {
 			touch( this );
 		} );
+		/* 6.0.9: the reviews switch ( its own card ) for the Product page button's panel. */
+		$( document ).on( 'change', '#ecdv2-reviews-card input', function() {
+			setTimeout( paint_page_sections, 0 );
+		} );
+		bind_page_sections();
+		bind_safety();
 		var bind_editor = function( editor ) {
 			if ( ! editor || editor.__ecdv2_pane_bound || ! editor.on ) {
 				return;
@@ -2602,6 +2776,10 @@ window.ecdv2 = ( function( $ ) {
 	function count_pictures() {
 		var seen = {};
 		var n = 0;
+		/* 6.0.9: WP EasyCart's gallery ( product-media-v2.js ) */
+		if ( window.wpecMediaGallery && el( 'ecmg' ) ) {
+			return window.wpecMediaGallery.count();
+		}
 		$( '#ecdv2_media_pro_wrap .ec_admin_product_image, #ecdv2_legacy_pro_media .ec_admin_product_image' ).each( function() {
 			var id = $( this ).attr( 'data-attachment_id' ) || String( n );
 			if ( ! seen[ id ] ) {
@@ -2662,6 +2840,10 @@ window.ecdv2 = ( function( $ ) {
 			return n ? counted( 'picture_one', 'pictures', n, '1 picture', '%d pictures' ) : vt( 'no_pictures', 'No pictures yet' );
 		},
 		pricing: function() {
+			/* 6.0.9 ( the Pricing plan, D14 ): the price, "20% off" while on sale and the margin ( product-pricing-v2.js ). */
+			if ( window.wpecPricing && 'function' === typeof window.wpecPricing.summary ) {
+				return window.wpecPricing.summary();
+			}
 			var price = parseFloat( v( 'price' ) ) || 0;
 			var list = parseFloat( v( 'list_price' ) ) || 0;
 			return [ money( price ) ].concat( list > price ? [ vt( 'compare_at', 'compare-at %s' ).replace( '%s', money( list ) ) ] : [] ).join( ' · ' );
@@ -2679,6 +2861,10 @@ window.ecdv2 = ( function( $ ) {
 			return '0' === type ? vt( 'not_tracked', 'Stock not tracked' ) : ( '2' === type ? vt( 'per_variant', 'Stock per variation' ) : vt( 'in_stock', '%d in stock' ).replace( '%d', parseInt( v( 'stock_quantity' ), 10 ) || 0 ) );
 		},
 		shipping: function() {
+			/* 6.0.9 ( the product shipping plan, D9 ): the line the summary column's card shows too ( product-shipping-v2.js ). */
+			if ( window.wpecShipping && 'function' === typeof window.wpecShipping.summary ) {
+				return window.wpecShipping.summary();
+			}
 			if ( ! ships() ) {
 				return vt( 'no_ship', 'Doesn’t ship' );
 			}
@@ -2708,11 +2894,24 @@ window.ecdv2 = ( function( $ ) {
 			} );
 			return [ counted( 'menu_one', 'menus', menus, '1 menu', '%d menus' ), counted( 'related_one', 'related', related, '1 related product', '%d related products' ) ].join( ' · ' );
 		},
+		/* 6.0.9: a booking adds WP EasyCart PRO's line ( Appointment · 30 minutes · $40.00 ), from the booking editor's state. */
 		behavior: function() {
-			return type_text();
+			var booking = window.wpeasycart_pro_booking_editor;
+			var line = '';
+			if ( booking && 'function' === typeof booking.summary && 1 === parseInt( c( 'is_booking_type' ), 10 ) ) {
+				line = booking.summary();
+			}
+			var text = line ? type_text() + ' · ' + line : type_text();
+			if ( 1 === parseInt( c( 'requires_account' ), 10 ) ) {
+				text += ' · ' + vt( 'needs_account', 'Account needed to buy' ); /* 6.0.9 */
+			}
+			return text;
 		},
-		/* 6.0.4: the badge and the picture's hover effect. */
+		/* 6.0.4: the badge and the picture's hover effect ( 6.0.9: product-badge-v2.js words it ). */
 		design: function() {
+			if ( window.wpecBadge && 'function' === typeof window.wpecBadge.summary ) {
+				return window.wpecBadge.summary();
+			}
 			var badge = '0' !== String( v( 'tag_type' ) || '0' ) && $.trim( v( 'tag_text' ) );
 			var parts = [ badge ? vt( 'badge', 'Badge: %s' ).replace( '%s', badge ) : vt( 'no_badge', 'No badge' ) ];
 			var hover = el( 'image_hover_type' );
@@ -2890,7 +3089,9 @@ window.ecdv2 = ( function( $ ) {
 		var badge_type = String( v( 'tag_type' ) || '0' );
 		var badge_text = $.trim( v( 'tag_text' ) );
 		var $badge = $( '#ecdv2_pv_badge' );
-		if ( '0' !== badge_type && '' !== badge_type && badge_text ) {
+		if ( window.wpecBadge && window.wpecBadge.paintSmall( $badge ) ) {
+			/* 6.0.9: drawn as the store draws it ( colors that read ). */
+		} else if ( '0' !== badge_type && '' !== badge_type && badge_text ) {
 			$badge.text( badge_text ).css( { background: v( 'tag_bg_color' ) || '', color: v( 'tag_text_color' ) || '' } ).prop( 'hidden', false );
 		} else {
 			$badge.prop( 'hidden', true );
@@ -2942,6 +3143,12 @@ window.ecdv2 = ( function( $ ) {
 			return;
 		}
 		$p.toggleClass( 'is-noship', ! ships() );
+		/* 6.0.9 ( the product shipping plan's PR 3 ): the Shipping section's script words the Customs line. */
+		var sh = window.wpecShipping;
+		if ( sh && 'function' === typeof sh.customs_summary && sh.customs_summary() ) {
+			$( '#ecdv2_customs_sum' ).text( sh.customs_summary() );
+			return;
+		}
 		var parts = [];
 		var hs = $.trim( v( 'hs_code' ) );
 		if ( hs ) {
@@ -2960,46 +3167,23 @@ window.ecdv2 = ( function( $ ) {
 		}
 	}
 
-	/* The summary column's card under Product type. */
+	/* The summary column's card under Product type. 6.0.9 ( the product shipping plan, D9 ): one line and the Shipping section's
+	   own warning ( product-shipping-v2.js ), so both say the same. */
 	function paint_ship_card() {
 		var $card = $( '#ecdv2_side_shipping' );
 		if ( ! $card.length ) {
 			return;
 		}
 		var on = ships();
+		var free = 1 === parseInt( c( 'exclude_shippable_calculation' ), 10 );
+		var sh = ( window.wpecShipping && 'function' === typeof window.wpecShipping.line ) ? window.wpecShipping : null;
 		var u = ship_units();
 		var weight = with_unit( v( 'weight' ), u.weight );
-		var free = 1 === parseInt( c( 'exclude_shippable_calculation' ), 10 );
-		var warn = on && '1' === $card.attr( 'data-needs-weight' ) && ! weight && ! free;
-		$card.toggleClass( 'is-noship', ! on ).toggleClass( 'is-warn', warn );
+		var warn = sh ? sh.warning() : ( ( on && '1' === $card.attr( 'data-needs-weight' ) && ! weight && ! free ) ? vt( 'add_weight', 'Add a weight: your shipping rates read it.' ) : '' );
+		$card.toggleClass( 'is-noship', ! on ).toggleClass( 'is-warn', !! warn );
 		$( '#ecdv2_side_ship_title' ).text( on ? ( free ? vt( 'ships_free', 'Ships free' ) : vt( 'ships', 'Ships to the customer' ) ) : vt( 'no_ship', 'Doesn’t ship' ) );
-		$( '#ecdv2_side_ship_facts' ).prop( 'hidden', ! on );
-		$( '#ecdv2_side_ship_warn' ).prop( 'hidden', ! warn );
-		$( '#ecdv2_side_ship_weight' ).text( weight || vt( 'not_set', 'Not set' ) );
-		$( '#ecdv2_side_ship_size' ).text( ship_size() || vt( 'not_set', 'Not set' ) );
-		var packs = el( 'packs_in' );
-		var packs_text = '';
-		if ( packs ) {
-			var pv = String( $( packs ).val() );
-			packs_text = '0' === pv || '' === pv ? vt( 'packs_auto', 'Best box, automatic' ) : ( '-1' === pv ? vt( 'packs_own', 'Its own box' ) : $.trim( $( packs ).find( 'option:selected' ).text() ) );
-		}
-		$( '#ecdv2_side_ship_packs' ).text( packs_text || vt( 'packs_auto', 'Best box, automatic' ) ).closest( 'dd' ).prev( 'dt' ).addBack().toggle( !! packs );
-		var charges = [];
-		if ( free ) {
-			charges.push( vt( 'left_out', 'Left out of your rates' ) );
-		}
-		var per_order = parseFloat( v( 'handling_price' ) ) || 0;
-		var per_item = parseFloat( v( 'handling_price_each' ) ) || 0;
-		if ( per_order > 0 ) {
-			charges.push( vt( 'handling_order', '%s handling per order' ).replace( '%s', money( per_order ) ) );
-		}
-		if ( per_item > 0 ) {
-			charges.push( vt( 'handling_item', '%s per item' ).replace( '%s', money( per_item ) ) );
-		}
-		if ( 1 === parseInt( c( 'ship_to_billing' ), 10 ) ) {
-			charges.push( vt( 'billing_address', 'Ships to the billing address' ) );
-		}
-		$( '#ecdv2_side_ship_charges' ).text( charges.length ? charges.join( '; ' ) : vt( 'no_handling', 'Your shipping rates' ) );
+		$( '#ecdv2_side_ship_line' ).prop( 'hidden', ! on ).text( sh ? sh.line() : [ weight || vt( 'no_weight', 'no weight yet' ) ].concat( ship_size() ? [ ship_size() ] : [] ).join( ' · ' ) );
+		$( '#ecdv2_side_ship_warn' ).prop( 'hidden', ! warn ).text( warn );
 		var key = type_key();
 		$( '#ecdv2_side_ship_off' ).prop( 'hidden', on ).text( 'download' === key ? vt( 'off_download', '' ) : ( 'service' === key ? vt( 'off_service', '' ) : vt( 'off_other', 'Checkout asks no shipping address and adds no shipping for it.' ) ) || vt( 'off_other', '' ) );
 	}
@@ -3148,7 +3332,8 @@ window.ecdv2 = ( function( $ ) {
 
 	/* A new first picture ( the PRO media panel redrawn ) shows on the card. */
 	function paint_card_image() {
-		var src = $( '#ecdv2_media_pro_wrap .ec_admin_product_image img, #ecdv2_legacy_pro_media .ec_admin_product_image img' ).first().attr( 'src' );
+		/* 6.0.9: the gallery's main photo ( with photos per option the grid can be showing a choice's own ) */
+		var src = el( 'ecmg' ) ? ( ( window.wpecMediaGallery && 'function' === typeof window.wpecMediaGallery.mainSrc ) ? window.wpecMediaGallery.mainSrc() : $( '#ecmg_grid .ecmg-tile:not(.is-uploading):not(.is-error) .ecmg-open img' ).first().attr( 'src' ) ) : $( '#ecdv2_media_pro_wrap .ec_admin_product_image img, #ecdv2_legacy_pro_media .ec_admin_product_image img' ).first().attr( 'src' );
 		if ( ! src ) {
 			return;
 		}
@@ -3790,7 +3975,7 @@ window.ecdv2 = ( function( $ ) {
 				}
 			} );
 		}
-		$( document ).on( 'ecdv2:media-refreshed ecdv2:options-changed', function() {
+		$( document ).on( 'ecdv2:media-refreshed ecdv2:options-changed ecmg:drawn', function() {
 			paint_card_image();
 			repaint();
 		} );
@@ -3896,6 +4081,13 @@ window.ecdv2 = ( function( $ ) {
 		}
 		if ( 'categories' === key && vcfg ) {
 			go_tab( 'categories', { instant: true, no_focus: true } );
+			return;
+		}
+		/* 6.0.9 ( the Pricing plan, D1 ): the short description left the text tabs for Basics; a link to it opens Basics on the box. */
+		if ( ( 'short_description' === key || 'short-description' === key ) && el( 'short_description' ) ) {
+			go_tab( 'general', { instant: true, no_scroll: true } );
+			el( 'short_description' ).scrollIntoView( { block: 'center' } );
+			$( '#short_description' ).trigger( 'focus' );
 			return;
 		}
 		if ( legacy_anchor_map[ key ] ) {
@@ -4213,7 +4405,6 @@ window.ecdv2 = ( function( $ ) {
 				$( target ).closest( '.ecdv2-field, .ecdv2-toggle-row' ).toggle( this.checked );
 			}
 		} );
-		update_badge_preview();
 	}
 
 	function bind_dependencies() {
@@ -4347,29 +4538,6 @@ window.ecdv2 = ( function( $ ) {
 			mark_dirty( 'basic' );
 		}
 		render_slug_lock();
-	}
-
-	/* ------------------------------------------------------------------ */
-	/* Badge live preview                                                   */
-	/* ------------------------------------------------------------------ */
-
-	function update_badge_preview() {
-		var wrap = $( '#ecdv2_badge_preview_wrap' );
-		var preview = $( '#ecdv2_badge_preview' );
-		if ( ! wrap.length ) {
-			return;
-		}
-		var type = v( 'tag_type' );
-		var text = v( 'tag_text' );
-		if ( ! type || '0' === String( type ) || '' === $.trim( text ) ) {
-			wrap.hide();
-			return;
-		}
-		preview.text( text ).css( {
-			background : v( 'tag_bg_color' ) || '#222222',
-			color      : v( 'tag_text_color' ) || '#ffffff'
-		} );
-		wrap.show();
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -4718,22 +4886,106 @@ window.ecdv2 = ( function( $ ) {
 				return;
 			}
 		}
+		var words = unit_note( parseFloat( v( 'price' ) ) );
+		if ( '' === words ) {
+			node.hidden = true;
+			node.textContent = '';
+			return;
+		}
+		node.textContent = ( node.getAttribute( 'data-label' ) || 'Shoppers see' ) + ': ' + words;
+		node.hidden = false;
+	}
+
+	/* 6.0.9: the price per unit shoppers read beside a price ( "$12.00 / kg" ), '' while there is none; the Price card's preview
+	 * draws it too ( ecdv2.unit_note ). */
+	function unit_note( price ) {
+		var node = el( 'ecdv2_unit_preview' );
+		if ( ! node ) {
+			return '';
+		}
+		var units, bases;
+		try {
+			units = JSON.parse( node.getAttribute( 'data-units' ) || '{}' );
+			bases = JSON.parse( node.getAttribute( 'data-bases' ) || '{}' );
+		} catch ( err ) {
+			return '';
+		}
+		var unit = units[ v( 'unit_measure_unit' ) ];
 		var measure = parseFloat( String( v( 'unit_measure' ) ).replace( ',', '.' ) );
-		var price = parseFloat( v( 'price' ) );
 		var key = v( 'unit_base' );
 		if ( unit && ( ! bases[ key ] || units[ bases[ key ][1] ][0] !== unit[0] ) ) {
 			key = unit[2];
 		}
 		var base = bases[ key ];
 		if ( ! unit || ! base || ! ( measure > 0 ) || ! ( price > 0 ) ) {
-			node.hidden = true;
-			node.textContent = '';
-			return;
+			return '';
 		}
 		var factor = ( base[0] * units[ base[1] ][1] ) / ( measure * unit[1] );
-		var words = String( node.getAttribute( 'data-words' ) || '[price] / [unit]' ).split( '[unit]' ).join( base[2] ).split( '[price]' ).join( money( price * factor ) );
-		node.textContent = ( node.getAttribute( 'data-label' ) || 'Shoppers see' ) + ': ' + words;
-		node.hidden = false;
+		return String( node.getAttribute( 'data-words' ) || '[price] / [unit]' ).split( '[unit]' ).join( base[2] ).split( '[price]' ).join( money( price * factor ) );
+	}
+
+	/* 6.0.9: an ⓘ's words ( data-ecdv2-tip, wp_easycart_admin_details_products_v2::tip_v2() ) in one floating box, on hover, keyboard
+	 * focus or a tap; Escape hides it. The words are the button's description for screen readers too. */
+	function bind_tips() {
+		var box = null;
+		var shown = null;
+		function hide() {
+			if ( box ) {
+				box.hidden = true;
+			}
+			shown = null;
+		}
+		function show( btn ) {
+			var text = btn.getAttribute( 'data-ecdv2-tip' ) || '';
+			if ( '' === text ) {
+				return;
+			}
+			if ( ! box ) {
+				box = document.createElement( 'div' );
+				box.id = 'ecdv2_tipbox';
+				box.className = 'ecdv2-tipbox';
+				box.setAttribute( 'role', 'tooltip' );
+				box.hidden = true;
+				document.body.appendChild( box );
+			}
+			box.textContent = text;
+			box.hidden = false;
+			shown = btn;
+			var r = btn.getBoundingClientRect();
+			var width = Math.min( 300, window.innerWidth - 24 );
+			box.style.maxWidth = width + 'px';
+			var bw = box.offsetWidth;
+			var bh = box.offsetHeight;
+			var left = Math.max( 12, Math.min( r.left + r.width / 2 - bw / 2, window.innerWidth - bw - 12 ) );
+			var top = r.bottom + 8;
+			if ( top + bh > window.innerHeight - 8 && r.top - bh - 8 > 8 ) {
+				top = r.top - bh - 8;
+			}
+			box.style.left = Math.round( left ) + 'px';
+			box.style.top = Math.round( top ) + 'px';
+		}
+		$( document ).on( 'mouseenter focusin', '[data-ecdv2-tip]', function() {
+			show( this );
+		} );
+		$( document ).on( 'mouseleave focusout', '[data-ecdv2-tip]', function() {
+			if ( shown === this ) {
+				hide();
+			}
+		} );
+		$( document ).on( 'click', '[data-ecdv2-tip]', function( e ) {
+			e.preventDefault();
+			if ( shown === this && box && ! box.hidden ) {
+				hide();
+			} else {
+				show( this );
+			}
+		} );
+		$( document ).on( 'keydown', function( e ) {
+			if ( 'Escape' === e.key && shown ) {
+				hide();
+			}
+		} );
+		window.addEventListener( 'scroll', hide, { passive: true, capture: true } );
 	}
 
 	function bind_unit_preview() {
@@ -5173,6 +5425,9 @@ window.ecdv2 = ( function( $ ) {
 
 	function enhance_tier_row( row ) {
 		var $row = $( row );
+		if ( $row.hasClass( 'ecpp-rung' ) ) {
+			return; /* 6.0.9: a rung of the ladder says its range itself */
+		}
 		if ( ! $row.find( '.ecdv2-tier-summary' ).length ) {
 			$row.children( 'span' ).eq( 1 ).after( '<div class="ecdv2-tier-summary"></div>' );
 		}
@@ -5212,12 +5467,25 @@ window.ecdv2 = ( function( $ ) {
 		return String( raw == null ? '' : raw ).replace( /"/g, '&quot;' );
 	}
 
+	/* 6.0.9 ( the Pricing plan, PR 3 ): the same shape as role_price_row_html(); product-pricing-v2.js fills the bar and the chip. */
 	function role_row_html( id, role, price ) {
-		return '<div class="ec_admin_role_price_row" id="ec_admin_product_details_role_price_row_' + id + '" data-role="' + role_attr( role ) + '" data-price="' + role_attr( price ) + '">' +
-			'<span class="ecdv2-role-label">' + esc_html( role ) + '</span>' +
-			'<span class="ecdv2-role-price">' + esc_html( money( price ) ) + '</span>' +
-			'<span class="ecdv2-role-actions"><a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_role_price( \'' + id + '\' );" title="' + role_attr( _t( 'delete', 'Delete' ) ) + '">' + ECDV2_X_SVG + '</a></span>' +
+		return '<div class="ec_admin_role_price_row ecpp-rung" id="ec_admin_product_details_role_price_row_' + id + '" data-role="' + role_attr( role ) + '" data-price="' + role_attr( price ) + '">' +
+			'<span class="ecpp-rung-q"><span class="ecdv2-role-label ecpp-role-chip">' + esc_html( role ) + '</span></span>' +
+			'<span class="ecpp-rung-bar" aria-hidden="true"><i></i></span>' +
+			'<span class="ecdv2-role-price ecpp-rung-p">' + esc_html( money( price ) ) + '</span>' +
+			'<span class="ecpp-rung-off"></span>' +
+			'<span class="ecdv2-role-actions"><a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_role_price( \'' + id + '\' );" title="' + role_attr( vt( 'role_remove', 'Remove this role price' ) ) + '" aria-label="' + role_attr( vt( 'role_remove', 'Remove this role price' ) + ': ' + role ) + '">' + ECDV2_X_SVG + '</a></span>' +
 			'</div>';
+	}
+
+	/* The store's symbol beside a money input, on the side the store writes it ( money_box() in PHP ). */
+	function money_box( $input, cls ) {
+		var conf = window.wpeasycart_ecdv2_currency || {};
+		if ( 'string' === typeof conf ) {
+			conf = { symbol: conf };
+		}
+		var $cur = $( '<span aria-hidden="true"></span>' ).addClass( cls ).text( undefined !== conf.symbol ? conf.symbol : '$' );
+		return ( undefined === conf.left || conf.left ) ? [ $cur, $input ] : [ $input, $cur ];
 	}
 
 	/* Inline "x" delete icon, matching the PHP x_icon(). */
@@ -5307,10 +5575,18 @@ window.ecdv2 = ( function( $ ) {
 		var id = 'new' + ( ++price_rule_seq );
 		var rid = 'ec_admin_product_details_price_tier_row_' + id;
 		var change = 'ec_admin_product_details_edit_price_tier( \'' + id + '\' );';
-		var $row = $( '<div class="ec_admin_price_tier_row"></div>' ).attr( 'id', rid );
-		$( '<span></span>' ).append( $( '<input type="number" min="1" step="1" />' ).attr( { id: rid + '_quantity', onchange: change } ).val( qty ) ).appendTo( $row );
-		$( '<span></span>' ).append( $( '<input type="number" min="0" step=".001" />' ).attr( { id: rid + '_price', onchange: change } ).val( parseFloat( price ).toFixed( 2 ) ) ).appendTo( $row );
-		$( '<span class="ecdv2-row-actions"></span>' ).html( '<a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_price_tier( \'' + id + '\' );" title="' + role_attr( _t( 'delete', 'Delete' ) ) + '">' + ECDV2_X_SVG + '</a>' ).appendTo( $row );
+		var $row = $( '<div class="ec_admin_price_tier_row ecpp-rung"></div>' ).attr( 'id', rid );
+		$( '<span class="ecpp-rung-q"></span>' ).append(
+			$( '<label class="screen-reader-text"></label>' ).attr( 'for', rid + '_quantity' ).text( vt( 'qty_label', 'Buy this many or more' ) ),
+			$( '<input type="number" min="1" step="1" />' ).attr( { id: rid + '_quantity', onchange: change } ).val( qty ),
+			'<span class="ecpp-rung-range"></span>'
+		).appendTo( $row );
+		$row.append( '<span class="ecpp-rung-bar" aria-hidden="true"><i></i></span>' );
+		$( '<span class="ecpp-rung-p"></span>' ).append(
+			$( '<label class="screen-reader-text"></label>' ).attr( 'for', rid + '_price' ).text( vt( 'price_each', 'Price each' ) )
+		).append( money_box( $( '<input type="number" min="0" step=".001" />' ).attr( { id: rid + '_price', onchange: change } ).val( parseFloat( price ).toFixed( 2 ) ), 'ecpp-rung-cur' ) ).appendTo( $row );
+		$row.append( '<span class="ecpp-rung-off"></span>' );
+		$( '<span class="ecdv2-row-actions"></span>' ).html( '<a href="" class="ecdv2-row-del" onclick="return ec_admin_product_details_delete_price_tier( \'' + id + '\' );" title="' + role_attr( vt( 'tier_remove', 'Remove this break' ) ) + '" aria-label="' + role_attr( vt( 'tier_remove', 'Remove this break' ) + ': ' + qty ) + '">' + ECDV2_X_SVG + '</a>' ).appendTo( $row );
 		$( '#ec_admin_no_price_tiers' ).remove();
 		/* In quantity order, as the saved list reads. */
 		var $after = null;
@@ -5381,22 +5657,25 @@ window.ecdv2 = ( function( $ ) {
 		$( '#role_prices_holder .ec_admin_role_price_row' ).each( function() {
 			used[ ( $( this ).attr( 'data-role' ) || '' ).toLowerCase() ] = true;
 		} );
-		var first_avail = null;
 		$sel.find( 'option' ).each( function() {
 			var val = ( $( this ).val() || '' ).toLowerCase();
-			var is_used = !! used[ val ];
+			var is_used = '' !== val && !! used[ val ];
 			$( this ).prop( 'disabled', is_used );
-			if ( ! is_used && null === first_avail ) {
-				first_avail = $( this ).val();
-			}
+			this.hidden = is_used; /* 6.0.9 ( D10 ): only the roles without a price are offered */
 		} );
-		if ( used[ ( $sel.val() || '' ).toLowerCase() ] && null !== first_avail ) {
-			$sel.val( first_avail );
+		if ( used[ ( $sel.val() || '' ).toLowerCase() ] ) {
+			$sel.val( '' );
 		}
 	}
 
 	function bind_role_select() {
 		refresh_role_select();
+		$( document ).off( 'keydown.ecpprole' ).on( 'keydown.ecpprole', '#ec_admin_new_role_price', function( e ) {
+			if ( 'Enter' === e.key ) {
+				e.preventDefault();
+				add_role_price();
+			}
+		} );
 		var holder = document.getElementById( 'role_prices_holder' );
 		if ( holder && window.MutationObserver ) {
 			new MutationObserver( refresh_role_select ).observe( holder, { childList: true } );
@@ -5528,8 +5807,8 @@ window.ecdv2 = ( function( $ ) {
 	function bind_sale_preview() {
 		var price_el = el( 'price' );
 		var list_el  = el( 'list_price' );
-		if ( ! price_el || ! list_el ) {
-			return;
+		if ( ! price_el || ! list_el || el( 'ecpp_card' ) ) {
+			return; /* 6.0.9: the Price card's chips say it ( product-pricing-v2.js ) */
 		}
 		var field = $( list_el ).closest( '.ecdv2-field' );
 		if ( ! field.length ) {
@@ -6011,6 +6290,7 @@ window.ecdv2 = ( function( $ ) {
 		bind_tier_rows();
 		watch_pricing_holders();
 		bind_unit_preview();
+		bind_tips();
 		bind_sale_preview();
 		bind_variant_stock_note();
 		bind_price_context();
@@ -6031,8 +6311,6 @@ window.ecdv2 = ( function( $ ) {
 			window.ec_admin_product_details_delete_role_price = role_price_remove;
 		}
 
-		$( document ).on( 'change input', '#tag_text, #tag_type, #tag_bg_color, #tag_text_color', update_badge_preview );
-		update_badge_preview();
 
 		if ( $.fn.select2 ) {
 			$( '.ecdv2-select2' ).each( function() {
@@ -6212,7 +6490,10 @@ window.ecdv2 = ( function( $ ) {
 		side_drawer      : side_drawer,
 		/* 6.0.8 */
 		money            : money,
-		snapshot_set     : snapshot_set /* bookings PR 4d: a value another section's save wrote ( the EU exemption ) is saved now */
+		snapshot_set     : snapshot_set, /* bookings PR 4d: a value another section's save wrote ( the EU exemption ) is saved now */
+		/* 6.0.9 */
+		unit_note        : unit_note,
+		paint_summary    : paint_summary
 	};
 
 } )( window.jQuery );

@@ -2,7 +2,7 @@
 /**
  * WP EasyCart — the option builder window ( V2; the Create Option Set slideout until 6.0.7 ).
  *
- * One window makes, picks and changes option sets ( 6.0.7, plan and D1–D9: https://claude.ai/artifact/PKnM67TKbwkAus7YGRfqcQ ).
+ * One window makes, picks and changes option sets ( 6.0.7, plan and D1–D9 ).
  * option-set-slideout-v2.js sets data-mode on #ecosv2_box:
  *   new   make a set: how shoppers choose, what each choice does, its name and choices. From the Option sets list it is saved for
  *         every product; from a product it asks who uses it ( #ecosv2_scope: only this product or the store's option sets ).

@@ -170,13 +170,16 @@ if ( ! class_exists( 'wp_easycart_cli_photos_command' ) ) :
 			WP_CLI::confirm( sprintf( 'Fix %d photos ( %s )?', $count, $fix ), $assoc_args );
 			$fixed  = 0;
 			$failed = array();
+			$skip   = array();
 			do {
-				$step   = wp_easycart_product_photo_fixes::run_all( $code, 30 );
+				/* photos a batch tried that still have the problem are handed back, so the next one goes on after them ( 6.0.9 ) */
+				$step   = wp_easycart_product_photo_fixes::run_all( $code, 30, 0, $skip );
 				$fixed += (int) $step['fixed'];
-				$failed = $step['failed'];
+				$failed = $step['failed'] + $failed;
+				$skip   = array_merge( $skip, $step['stuck'] );
 				wp_easycart_product_photo_fixes::commit( 'cli' );
 				WP_CLI::log( sprintf( 'Fixed %d, %d left.', $fixed, (int) $step['left'] ) );
-			} while ( $step['left'] > 0 && $step['fixed'] > 0 );
+			} while ( $step['left'] > 0 && $step['tried'] > 0 );
 			foreach ( $failed as $key => $why ) {
 				WP_CLI::warning( $key . ': ' . $why );
 			}

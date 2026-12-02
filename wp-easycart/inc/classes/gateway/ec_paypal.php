@@ -1,6 +1,19 @@
 <?php
 class ec_paypal extends ec_third_party{
 
+	/**
+	 * A PayPal answer for the gateway log ( 6.0.9 ): the status, the address asked, PayPal-Debug-Id and the body once
+	 * ( ec_logs::http_answer() ). print_r() of the whole answer stored the body three times, with the buyer's name, email
+	 * and address in each.
+	 *
+	 * @since 6.0.9
+	 * @param array|WP_Error $response What WP_Http answered.
+	 * @return string
+	 */
+	public static function log_answer( $response ) {
+		return ( class_exists( 'ec_logs' ) && method_exists( 'ec_logs', 'http_answer' ) ) ? ec_logs::http_answer( $response ) : print_r( $response, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- gateway log entry, without ec_logs ( an older copy ).
+	}
+
 	public $available_url;
 
 	/** @var string 6.0.2: why the last refund_express_charge() was refused, for the merchant ( '' = declined, or nothing said ). */
@@ -21,6 +34,17 @@ class ec_paypal extends ec_third_party{
 	 * @var int
 	 */
 	private $captured_order_id = 0;
+
+	/**
+	 * The last capture_order() was not tried: this checkout did not start that PayPal order.
+	 *
+	 * @since 6.0.9
+	 * @var bool
+	 */
+	public $capture_refused = false;
+
+	/** How long the PayPal order a checkout started is kept for its capture ( 6.0.9 ). */
+	const STARTED_SECONDS = 86400;
 
 	public function get_available_url() {
 		if ( ! isset( $this->available_url ) ) {
@@ -612,7 +636,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( 0, 1, "PayPal API Create Order CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( 0, 0, "PayPal API Create Order Response", print_r( $response, true ) );
+				$db->insert_response( 0, 0, "PayPal API Create Order Response", self::log_answer( $response ) );
 			}
 
 		// WP EasyCart APP		
@@ -635,7 +659,7 @@ class ec_paypal extends ec_third_party{
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
 				$db->insert_response( 0, 0, "PayPal API Create Order Request", print_r( $transaction_data, true ) );
-				$db->insert_response( 0, 0, "PayPal API Create Order Response", print_r( $response, true ) );
+				$db->insert_response( 0, 0, "PayPal API Create Order Response", self::log_answer( $response ) );
 			}
 
 		}
@@ -645,6 +669,9 @@ class ec_paypal extends ec_third_party{
 		if ( ! isset( $json->id ) ) {
 			return "error";
 		}
+
+		/* 6.0.9: the capture takes only a PayPal order this checkout started ( capture_order() ). */
+		self::remember_started( $json->id, $transaction_data );
 
 		return $json->id;
 	}
@@ -735,7 +762,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( 0, 1, "PayPal API Update Order CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( 0, 0, "PayPal API Update Order Response", print_r( $response, true ) );
+				$db->insert_response( 0, 0, "PayPal API Update Order Response", self::log_answer( $response ) );
 			}
 
 		// WP EasyCart APP
@@ -757,7 +784,7 @@ class ec_paypal extends ec_third_party{
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
 				$db->insert_response( 0, 0, "PayPal API Update Order Request", print_r( $transaction_data, true ) );
-				$db->insert_response( 0, 0, "PayPal API Update Order Response", print_r( $response, true ) );
+				$db->insert_response( 0, 0, "PayPal API Update Order Response", self::log_answer( $response ) );
 			}
 		}
 	}
@@ -767,7 +794,7 @@ class ec_paypal extends ec_third_party{
 		$cartpage = new ec_cartpage( );
 
 		// Setup Data
-		$paypal_currency = ( get_option( 'ec_option_paypal_use_selected_currency' ) && isset( $_COOKIE['ec_convert_to'] ) ) ? substr( preg_replace( '/[^A-Z]/', '', strtoupper( sanitize_text_field( $_COOKIE['ec_convert_to'] ) ) ), 0, 3 ) : get_option( 'ec_option_paypal_currency_code' );
+		$paypal_currency = self::checkout_currency(); /* 6.0.9: the shopper's currency only when the store converts to it */
 
 		$tax_total = number_format( $cartpage->order_totals->tax_total + $cartpage->order_totals->duty_total + $cartpage->order_totals->gst_total + $cartpage->order_totals->pst_total + $cartpage->order_totals->hst_total, 2 );
 		if ( ! $cartpage->tax->vat_included ) {
@@ -1191,7 +1218,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal Verify Order CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal Verify Order Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal Verify Order Response", self::log_answer( $response ) );
 			}
 
 		// WP EasyCart APP
@@ -1213,7 +1240,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal Verify Order CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal Verify Order Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal Verify Order Response", self::log_answer( $response ) );
 			}
 
 		}
@@ -1263,7 +1290,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal API Order Pay CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal API Order Pay Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal API Order Pay Response", self::log_answer( $response ) );
 			}
 
 		// WP EasyCart APP
@@ -1289,7 +1316,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal API Order Pay CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal API Order Pay Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal API Order Pay Response", self::log_answer( $response ) );
 			}
 		}
 
@@ -1307,10 +1334,7 @@ class ec_paypal extends ec_third_party{
 		global $wpdb;
 		$db = new ec_db( );
 
-		$paypal_currency = get_option( 'ec_option_paypal_currency_code' );
-		if( get_option( 'ec_option_paypal_use_selected_currency' ) && isset( $_COOKIE['ec_convert_to'] ) ){
-			$paypal_currency = substr( preg_replace( '/[^A-Z]/', '', strtoupper( sanitize_text_field( $_COOKIE['ec_convert_to'] ) ) ), 0, 3 );
-		}
+		$paypal_currency = self::checkout_currency(); /* 6.0.9: the shopper's currency only when the store converts to it */
 
 		$tax = new ec_tax( 0.00, 0.00, 0.00, $this->order->billing_state, $this->order->billing_country );
 		$tax_total = number_format( $order_totals->tax_total + $order_totals->duty_total + $order_totals->gst_total + $order_totals->pst_total + $order_totals->hst_total, 2 );
@@ -1367,7 +1391,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal Express Execute CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal Express Execute Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal Express Execute Response", self::log_answer( $response ) );
 			}
 
 		// WP EasyCart APP	
@@ -1390,7 +1414,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal Express Execute CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal Express Execute Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal Express Execute Response", self::log_answer( $response ) );
 			}
 
 		}
@@ -1437,6 +1461,7 @@ class ec_paypal extends ec_third_party{
 	 */
 	public function capture_order( $paypal_order_id ) {
 		$this->capture_busy      = false;
+		$this->capture_refused   = false;
 		$this->captured_order_id = 0;
 
 		$key  = self::payment_key( $paypal_order_id );
@@ -1450,9 +1475,18 @@ class ec_paypal extends ec_third_party{
 			$this->capture_busy = true; /* another request is still capturing it: never a second capture */
 			return false;
 		}
+		/* 6.0.9: only a PayPal order this checkout started ( create_order() ) is captured here; any other is never sent to PayPal. */
+		if ( ! self::started_here( $key ) ) {
+			$this->capture_refused = true;
+			$refused_db            = new ec_db();
+			$refused_db->insert_response( 0, 1, 'PayPal Express Capture Order Refused', 'PayPal order ' . $key . ' was not started by this checkout, so it was not captured.' );
+			wp_easycart_payment_key_unlock( 'paypal', $key );
+			return false;
+		}
 		$result = $this->capture_order_once( $paypal_order_id );
 		if ( $result && $this->captured_order_id > 0 ) {
 			wp_easycart_payment_key_record( 'paypal', $key, $this->captured_order_id );
+			self::forget_started( $key );
 		}
 		wp_easycart_payment_key_unlock( 'paypal', $key );
 		return $result;
@@ -1467,6 +1501,214 @@ class ec_paypal extends ec_third_party{
 	 */
 	public static function payment_key( $paypal_order_id ) {
 		return strtoupper( preg_replace( '/[^A-Za-z0-9\-]/', '', (string) $paypal_order_id ) );
+	}
+
+	/**
+	 * The currency a PayPal checkout is sent in: the shopper's ( the ec_convert_to cookie ) while "Use the selected currency" is on
+	 * and the store converts to it, by ec_currency's own rule ( the base currency, or the first entry for it in
+	 * ec_option_exchange_rates, with a rate above 0 ), else PayPal's currency.
+	 *
+	 * 6.0.9: any three letters in the cookie were sent as the currency, while ec_currency keeps a rate of 1 for a code it has no
+	 * rate for, so the amounts went unconverted in a currency worth less.
+	 *
+	 * @since 6.0.9
+	 * @return string Currency code.
+	 */
+	public static function checkout_currency() {
+		$fallback = strtoupper( (string) get_option( 'ec_option_paypal_currency_code' ) );
+		if ( ! get_option( 'ec_option_paypal_use_selected_currency' ) || ! isset( $_COOKIE['ec_convert_to'] ) ) {
+			return $fallback;
+		}
+		$to = substr( preg_replace( '/[^A-Z]/', '', strtoupper( sanitize_text_field( wp_unslash( $_COOKIE['ec_convert_to'] ) ) ) ), 0, 3 );
+		if ( '' === $to ) {
+			return $fallback;
+		}
+		if ( strtoupper( (string) get_option( 'ec_option_base_currency' ) ) === $to ) {
+			return $to;
+		}
+		if ( 'payfort' === get_option( 'ec_option_payment_third_party' ) && get_option( 'ec_option_payfort_use_currency_service' ) ) {
+			return $to; /* ec_currency asks Payfort for the rate */
+		}
+		foreach ( explode( ',', (string) get_option( 'ec_option_exchange_rates' ) ) as $pair ) {
+			$rate = explode( '=', $pair );
+			if ( $rate[0] === $to ) { /* the first entry for it, as ec_currency reads them */
+				return ( isset( $rate[1] ) && is_numeric( $rate[1] ) && (float) $rate[1] > 0 ) ? $to : $fallback;
+			}
+		}
+		return $fallback;
+	}
+
+	/**
+	 * The option that keeps a PayPal order a checkout started ( autoload off, read straight from the database: a transient lives only
+	 * in a persistent object cache, which can drop it, and on a host with a cache per web server another server never saw it ).
+	 *
+	 * @since 6.0.9
+	 * @param string $paypal_order_id PayPal order id.
+	 * @return string
+	 */
+	private static function started_option( $paypal_order_id ) {
+		return 'wpec_paypal_started_' . md5( self::payment_key( $paypal_order_id ) );
+	}
+
+	/**
+	 * Keep the PayPal order create_order() made for this checkout ( its cart session, and the amount it was sent for ).
+	 *
+	 * @since 6.0.9
+	 * @param string      $paypal_order_id  PayPal order id.
+	 * @param object|null $transaction_data What was sent to PayPal.
+	 * @return void
+	 */
+	public static function remember_started( $paypal_order_id, $transaction_data = null ) {
+		$key = self::payment_key( $paypal_order_id );
+		if ( '' === $key || ! isset( $GLOBALS['ec_cart_data'] ) || ! is_object( $GLOBALS['ec_cart_data'] ) || '' === (string) $GLOBALS['ec_cart_data']->ec_cart_id ) {
+			return;
+		}
+		self::sweep_started();
+		$amount = ( is_object( $transaction_data ) && isset( $transaction_data->purchase_units[0]->amount ) ) ? $transaction_data->purchase_units[0]->amount : null;
+		update_option(
+			self::started_option( $key ),
+			array(
+				'cart'     => (string) $GLOBALS['ec_cart_data']->ec_cart_id,
+				'value'    => ( $amount && isset( $amount->value ) ) ? (string) $amount->value : '',
+				'currency' => ( $amount && isset( $amount->currency_code ) ) ? (string) $amount->currency_code : '',
+				'expires'  => time() + self::STARTED_SECONDS,
+			),
+			false
+		);
+	}
+
+	/**
+	 * The checkout a PayPal order was started by, while it is kept.
+	 *
+	 * @since 6.0.9
+	 * @param string $paypal_order_id PayPal order id.
+	 * @return array|null cart, value, currency, expires.
+	 */
+	public static function started_by( $paypal_order_id ) {
+		global $wpdb;
+		$raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", self::started_option( $paypal_order_id ) ) );
+		$row = ( null !== $raw ) ? maybe_unserialize( $raw ) : null;
+		if ( ! is_array( $row ) || empty( $row['cart'] ) || ( isset( $row['expires'] ) && (int) $row['expires'] < time() ) ) {
+			return null;
+		}
+		return $row;
+	}
+
+	/**
+	 * Did this checkout ( the cart session of this request ) start the PayPal order?
+	 *
+	 * @since 6.0.9
+	 * @param string $paypal_order_id PayPal order id.
+	 * @return bool
+	 */
+	public static function started_here( $paypal_order_id ) {
+		$row  = self::started_by( $paypal_order_id );
+		$cart = ( isset( $GLOBALS['ec_cart_data'] ) && is_object( $GLOBALS['ec_cart_data'] ) ) ? (string) $GLOBALS['ec_cart_data']->ec_cart_id : '';
+		return $row && '' !== $cart && hash_equals( (string) $row['cart'], $cart );
+	}
+
+	/**
+	 * Forget a started PayPal order once its order is made.
+	 *
+	 * @since 6.0.9
+	 * @param string $paypal_order_id PayPal order id.
+	 * @return void
+	 */
+	public static function forget_started( $paypal_order_id ) {
+		delete_option( self::started_option( $paypal_order_id ) );
+	}
+
+	/**
+	 * Remove started PayPal orders that ran out ( the oldest 20 a call ).
+	 *
+	 * @since 6.0.9
+	 * @return void
+	 */
+	private static function sweep_started() {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id ASC LIMIT 20", $wpdb->esc_like( 'wpec_paypal_started_' ) . '%' ) );
+		foreach ( (array) $rows as $row ) {
+			$value = maybe_unserialize( $row->option_value );
+			if ( ! is_array( $value ) || empty( $value['expires'] ) || (int) $value['expires'] < time() ) {
+				delete_option( $row->option_name );
+			}
+		}
+	}
+
+	/**
+	 * What PayPal must take for the order made from this cart: its grand total ( converted while "Use the selected currency" is
+	 * on ), to the cent, in the currency get_transaction_data() sends.
+	 *
+	 * @since 6.0.9
+	 * @param ec_cartpage $cartpage The cart the order is made from.
+	 * @return array currency, value.
+	 */
+	public static function expected_payment( $cartpage ) {
+		$total = ( get_option( 'ec_option_paypal_use_selected_currency' ) ) ? $cartpage->order_totals->get_converted_grand_total() : $cartpage->order_totals->grand_total;
+		return array(
+			'currency' => strtoupper( self::checkout_currency() ),
+			'value'    => round( (float) number_format( (float) $total, 2, '.', '' ), 2 ),
+		);
+	}
+
+	/**
+	 * What a capture answer means for the order made from the cart ( 6.0.9 ). The order is the cart as it is now, so PayPal must have
+	 * taken that cart's total, in the currency it was sent in, for this checkout; a payment that does not match makes the order on
+	 * hold for the store to look at ( the money was taken ), never a paid one. A capture PayPal declined or did not make takes
+	 * nothing, and makes no order.
+	 *
+	 * @since 6.0.9
+	 * @param object      $json            PayPal's capture answer.
+	 * @param ec_cartpage $cartpage        The cart the order is made from.
+	 * @param string      $paypal_order_id PayPal order id.
+	 * @return array result paid | pending | failed, hold ( '' or the staff note ), capture ( its id, '' when none ).
+	 */
+	public static function capture_result( $json, $cartpage, $paypal_order_id = '' ) {
+		$out = array(
+			'result'  => 'failed',
+			'hold'    => '',
+			'capture' => '',
+		);
+		if ( ! is_object( $json ) || ! isset( $json->status ) || ! is_scalar( $json->status ) ) {
+			return $out;
+		}
+		$status  = strtoupper( (string) $json->status );
+		$unit    = ( isset( $json->purchase_units ) && is_array( $json->purchase_units ) && isset( $json->purchase_units[0] ) && is_object( $json->purchase_units[0] ) ) ? $json->purchase_units[0] : null;
+		$capture = ( $unit && isset( $unit->payments->captures ) && is_array( $unit->payments->captures ) && isset( $unit->payments->captures[0] ) && is_object( $unit->payments->captures[0] ) ) ? $unit->payments->captures[0] : null;
+		if ( ! $capture ) {
+			if ( 'COMPLETED' !== $status ) {
+				return $out; /* approved but not captured: nothing was taken */
+			}
+			$out['result'] = 'paid';
+			/* translators: %s: PayPal order id. */
+			$out['hold'] = sprintf( __( 'PayPal said its order %s was paid but did not say how much it took, so this order was put on hold. Check the payment in PayPal before shipping.', 'wp-easycart' ), self::payment_key( $paypal_order_id ) );
+			return $out;
+		}
+		$out['capture'] = ( isset( $capture->id ) && is_scalar( $capture->id ) ) ? (string) $capture->id : '';
+		$state          = ( isset( $capture->status ) && is_scalar( $capture->status ) ) ? strtoupper( (string) $capture->status ) : '';
+		if ( 'COMPLETED' === $state ) {
+			$out['result'] = 'paid';
+		} elseif ( 'PENDING' === $state ) {
+			$out['result'] = 'pending';
+		} else {
+			return $out; /* declined, failed: nothing was taken */
+		}
+
+		$expected  = self::expected_payment( $cartpage );
+		$value     = ( isset( $capture->amount->value ) && is_numeric( $capture->amount->value ) ) ? round( (float) $capture->amount->value, 2 ) : null;
+		$currency  = ( isset( $capture->amount->currency_code ) && is_scalar( $capture->amount->currency_code ) ) ? strtoupper( (string) $capture->amount->currency_code ) : '';
+		$reference = ( $unit && isset( $unit->reference_id ) && is_scalar( $unit->reference_id ) ) ? (string) $unit->reference_id : '';
+		$ours      = 'WPEASYCART_ORDER_' . ( ( isset( $GLOBALS['ec_cart_data'] ) && is_object( $GLOBALS['ec_cart_data'] ) ) ? $GLOBALS['ec_cart_data']->ec_cart_id : '' );
+		$paid_text = ( null !== $value ) ? number_format( $value, 2, '.', '' ) . ' ' . $currency : __( 'an amount it did not say', 'wp-easycart' );
+		$due_text  = number_format( $expected['value'], 2, '.', '' ) . ' ' . $expected['currency'];
+		if ( '' !== $reference && $reference !== $ours ) {
+			/* translators: 1: PayPal payment id, 2: amount paid. */
+			$out['hold'] = sprintf( __( 'PayPal payment %1$s ( %2$s ) was made for another checkout, so this order was put on hold. Check the payment in PayPal before shipping, and refund it if it does not belong to this order.', 'wp-easycart' ), $out['capture'], $paid_text );
+		} elseif ( null === $value || $currency !== $expected['currency'] || abs( $value - $expected['value'] ) >= 0.005 ) {
+			/* translators: 1: PayPal payment id, 2: amount paid, 3: the order's total. */
+			$out['hold'] = sprintf( __( 'PayPal payment %1$s took %2$s, but this order\'s total is %3$s, so the order was put on hold. Check the payment in PayPal, then collect the rest or refund it before shipping.', 'wp-easycart' ), $out['capture'], $paid_text, $due_text );
+		}
+		return $out;
 	}
 
 	/**
@@ -1507,7 +1749,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( 0, 1, "PayPal Express Capture Order CURL ERROR", $response->get_error_message() );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			} else {
-				$db->insert_response( 0, 0, "PayPal Express Capture Order Response", print_r( $response, true ) );
+				$db->insert_response( 0, 0, "PayPal Express Capture Order Response", self::log_answer( $response ) );
 			}
 
 		// WP EasyCart APP
@@ -1529,7 +1771,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( 0, 1, "PayPal Express Capture Order CURL ERROR", $response->get_error_message() );
 				$response = json_encode( (object) array( "error" => $response->get_error_message() ) );
 			}else{
-				$db->insert_response( 0, 0, "PayPal Express Capture Order Response", print_r( $response, true ) );
+				$db->insert_response( 0, 0, "PayPal Express Capture Order Response", self::log_answer( $response ) );
 			}
 		}
 
@@ -1599,21 +1841,26 @@ class ec_paypal extends ec_third_party{
 		$GLOBALS['ec_cart_data']->save_session_to_db();
 		wp_easycart_cache::cart_changed();
 
-		// Redirect if Approved or Denied
-		if ( $state == 'APPROVED' || $state == 'COMPLETED' || $state == 'PENDING' ) {
-			if ( $state == 'COMPLETED' || $state == 'APPROVED' ) {
-				$order_status = 10;
-			} else {
-				$order_status = 8;
-			}
-			$order_id = $cartpage->submit_paypal_order( $order_status );
-			$this->captured_order_id = (int) $order_id;
-			$wpdb->query( $wpdb->prepare( "UPDATE ec_order SET gateway_transaction_id = %s, order_gateway = 'paypal-express' WHERE order_id = %d", $payment_id, $order_id ) );
-
-			return esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $order_id ) ) );
-		} else {
+		/*
+		 * 6.0.9: the order is made from the cart as it is now, so it is paid only when PayPal took that cart's total, in the currency
+		 * it was sent in, for this checkout, and the capture itself went through ( capture_result() ). A payment that does not match
+		 * makes the order on hold with a staff note ( the money was taken: the store collects the rest or refunds it ); a capture
+		 * PayPal declined or never made takes nothing and makes no order. Before, any answer with the status APPROVED, COMPLETED or
+		 * PENDING made a paid order of the cart, whatever PayPal had taken.
+		 */
+		$result = self::capture_result( $json, $cartpage, $paypal_order_id );
+		if ( 'failed' === $result['result'] ) {
+			$db->insert_response( 0, 1, 'PayPal Express Capture Order Not Paid', 'PayPal answered ' . $state . ' without a completed or pending capture, so no order was made.' );
 			return false;
 		}
+		if ( '' !== $result['capture'] ) {
+			$payment_id = $result['capture'];
+		}
+		$order_id                = $cartpage->submit_paypal_order( ( 'pending' === $result['result'] ) ? 8 : 10, $result['hold'] );
+		$this->captured_order_id = (int) $order_id;
+		$wpdb->query( $wpdb->prepare( "UPDATE ec_order SET gateway_transaction_id = %s, order_gateway = 'paypal-express' WHERE order_id = %d", $payment_id, $order_id ) );
+
+		return esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_success', array( 'order_id' => (int) $order_id ) ) );
 	}
 
 	public function execute_order( $order_id, $cart, $order_totals, $tax ){
@@ -1657,7 +1904,7 @@ class ec_paypal extends ec_third_party{
 					$db->insert_response( $order_id, 1, "PayPal API Webhook V2 Add Order CURL ERROR", $response->get_error_message( ) );
 					$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 				}else{
-					$db->insert_response( $order_id, 0, "PayPal API Webhook V2 Add Order Response", print_r( $response, true ) );
+					$db->insert_response( $order_id, 0, "PayPal API Webhook V2 Add Order Response", self::log_answer( $response ) );
 				}
 			}
 
@@ -1712,7 +1959,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal Express Refund CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal Express Refund Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal Express Refund Response", self::log_answer( $response ) );
 				if ( wp_easycart_paypal_connect::signature_refused( $response ) ) {
 					// 6.0.2: Connect refused the call's signature ( the store's key is not the one it holds ): say so, not "declined".
 					$this->refund_error = wp_easycart_paypal_connect::refund_signature_text();
@@ -1753,7 +2000,7 @@ class ec_paypal extends ec_third_party{
 				$db->insert_response( $order_id, 1, "PayPal Express Refund CURL ERROR", $response->get_error_message( ) );
 				$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 			}else{
-				$db->insert_response( $order_id, 0, "PayPal Express Refund Response", print_r( $response, true ) );
+				$db->insert_response( $order_id, 0, "PayPal Express Refund Response", self::log_answer( $response ) );
 			}
 
 		}
@@ -1915,7 +2162,7 @@ function wpeasycart_complete_paypal( ){
 			$db->insert_response( $order_id, 1, "PayPal Express CURL ERROR", $response->get_error_message( ) );
 			$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 		}else{
-			$db->insert_response( $order_id, 0, "PayPal Express Response", print_r( $response, true ) );
+			$db->insert_response( $order_id, 0, "PayPal Express Response", ec_paypal::log_answer( $response ) );
 		}
 
 		$json = json_decode( $response['body'] );
@@ -2015,8 +2262,14 @@ function wp_easycart_ajax_complete_paypal_express( ){
 		/* 6.0.4: an earlier request is still capturing this PayPal order: not a decline, and not paid twice. */
 		echo esc_url_raw( wpeasycart_links()->get_cart_page( 'checkout_payment', array( 'ec_cart_error' => 'payment_processing' ) ) );
 	} elseif ( ! $response ) {
-		if ( class_exists( 'wp_easycart_checkout_guard' ) ) { /* 6.0.2 checkout protection counts the failed capture */
-			wp_easycart_checkout_guard::record_decline( 'paypal', array( 'gateway' => 'paypal', 'reason' => 'capture_failed' ) );
+		if ( class_exists( 'wp_easycart_checkout_guard' ) ) { /* 6.0.2 checkout protection counts the failed capture ( 6.0.9: and one this checkout did not start ) */
+			wp_easycart_checkout_guard::record_decline(
+				'paypal',
+				array(
+					'gateway' => 'paypal',
+					'reason'  => ( $paypal->capture_refused ? 'capture_refused' : 'capture_failed' ),
+				)
+			);
 		}
 		echo esc_attr( 'error' );
 	} else {
@@ -2072,7 +2325,7 @@ function wpeasycart_paypal_express_authorized( ){
 					$db->insert_response( $order_id, 1, "PayPal Express Authorized CURL ERROR", $response->get_error_message( ) );
 					$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 				}else{
-					$db->insert_response( $order_id, 0, "PayPal Express Authorized Response", print_r( $response, true ) );
+					$db->insert_response( $order_id, 0, "PayPal Express Authorized Response", ec_paypal::log_answer( $response ) );
 				}
 
 			// WP EasyCart APP	
@@ -2094,7 +2347,7 @@ function wpeasycart_paypal_express_authorized( ){
 					$db->insert_response( $order_id, 1, "PayPal Express Payment Verify CURL ERROR", $response->get_error_message( ) );
 					$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 				}else{
-					$db->insert_response( $order_id, 0, "PayPal Express Payment Verify Response", print_r( $response, true ) );
+					$db->insert_response( $order_id, 0, "PayPal Express Payment Verify Response", ec_paypal::log_answer( $response ) );
 				}
 			}
 
@@ -2147,7 +2400,7 @@ function wpeasycart_paypal_express_authorized( ){
 						$db->insert_response( $order_id, 1, "PayPal Express Order Payment Verify CURL ERROR", $response->get_error_message( ) );
 						$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 					}else{
-						$db->insert_response( $order_id, 0, "PayPal Express Order Payment Verify Response", print_r( $response, true ) );
+						$db->insert_response( $order_id, 0, "PayPal Express Order Payment Verify Response", ec_paypal::log_answer( $response ) );
 					}
 
 				// WP EasyCart APP
@@ -2166,7 +2419,7 @@ function wpeasycart_paypal_express_authorized( ){
 						$db->insert_response( $order_id, 1, "PayPal Express Payment/Order Verify CURL ERROR", $response->get_error_message( ) );
 						$response = json_encode( (object) array( "error" => $response->get_error_message( ) ) );
 					}else{
-						$db->insert_response( $order_id, 0, "PayPal Express Payment/Order Verify Response", print_r( $response, true ) );
+						$db->insert_response( $order_id, 0, "PayPal Express Payment/Order Verify Response", ec_paypal::log_answer( $response ) );
 					}
 				}
 

@@ -372,13 +372,23 @@ if ( ! class_exists( 'wp_easycart_product_safety' ) ) :
 		 * What a product's details still lack for Article 19: the manufacturer, its postal or electronic address, the responsible person
 		 * ( for a manufacturer outside the EU, or one whose country is not given ), their addresses.
 		 *
-		 * @param int $product_id Product.
+		 * 6.0.9: `$with` reads the product as the editor shows it before a save: manufacturer_id ( the one chosen ) and rep ( the
+		 * product's own responsible person as typed, cleaned by clean_rep() ).
+		 *
+		 * @param int   $product_id Product.
+		 * @param array $with       Optional. manufacturer_id, rep.
 		 * @return array Keys: maker, maker_address, maker_email, rep, rep_address, rep_email.
 		 */
-		public static function missing( $product_id ) {
+		public static function missing( $product_id, $with = array() ) {
 			$row = self::product_row( $product_id );
 			if ( ! $row ) {
 				return array();
+			}
+			if ( isset( $with['manufacturer_id'] ) ) {
+				$row['manufacturer_id'] = (int) $with['manufacturer_id'];
+			}
+			if ( isset( $with['rep'] ) && is_array( $with['rep'] ) ) {
+				$row['rep'] = self::clean_rep( $with['rep'] );
 			}
 			$maker   = self::maker( $row['manufacturer_id'] );
 			$missing = array();

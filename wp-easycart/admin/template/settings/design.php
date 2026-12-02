@@ -304,6 +304,7 @@ return array(
 		'product-listings' => array(
 			'title'    => __( 'Product listings', 'wp-easycart' ),
 			'hint'     => __( 'How products look on store and category pages', 'wp-easycart' ),
+			'enqueue'  => array( 'wp_easycart_admin_product_badge', 'enqueue_settings' ), /* 6.0.9: the Use on all products row */
 			/* 6.0.7: the five screen sizes are one row ( they were one row each, four behind advanced ). */
 			'clusters' => array(
 				'listing_columns' => array(
@@ -407,7 +408,7 @@ return array(
 				'ec_option_default_product_image_hover_type' => array(
 					'type'     => 'select',
 					'label'    => __( 'Image hover effect', 'wp-easycart' ),
-					'desc'     => __( 'What happens to the product image when a shopper hovers over it. Flip, crossfade, slide and flipbook use the product\'s extra images.', 'wp-easycart' ),
+					'desc'     => __( 'What happens to a product\'s picture on store cards when a shopper points at it. New products start with this; each product can have its own in its Design section. Flip, crossfade, slide and flipbook show the product\'s second photo.', 'wp-easycart' ),
 					'default'  => '3',
 					'options'  => array(
 						'1'  => __( 'Flip to second image', 'wp-easycart' ),
@@ -427,7 +428,7 @@ return array(
 				'ec_option_default_product_image_effect_type' => array(
 					'type'     => 'pills',
 					'label'    => __( 'Image frame', 'wp-easycart' ),
-					'desc'     => __( 'A thin border or a drop shadow around each product image.', 'wp-easycart' ),
+					'desc'     => __( 'A thin border or a drop shadow around each product\'s picture on store cards. New products start with this; each product can have its own in its Design section.', 'wp-easycart' ),
 					'default'  => 'none',
 					'options'  => array(
 						'none'   => __( 'None', 'wp-easycart' ),
@@ -436,6 +437,14 @@ return array(
 					),
 					'keywords' => array( 'image', 'border', 'shadow', 'frame' ),
 					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => 'Product Image Style' ),
+				),
+				/* 6.0.9: how many products look otherwise, and Use on all products ( with Undo ): wp_easycart_admin_product_badge. */
+				'ecst_card_look_all' => array(
+					'type'     => 'html',
+					'label'    => __( 'Products with their own hover effect or frame', 'wp-easycart' ),
+					'render'   => array( 'wp_easycart_admin_product_badge', 'render_store_look' ),
+					'keywords' => array( 'apply to all products', 'every product', 'hover effect', 'frame' ),
+					'legacy'   => array( 'page' => 'design', 'section' => 'Product Design Options', 'label' => '( new in 6.0.9 )' ),
 				),
 				'ec_option_default_quick_view' => array(
 					'type'     => 'toggle',

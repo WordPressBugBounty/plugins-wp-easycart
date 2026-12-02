@@ -2,7 +2,7 @@
 /**
  * Store links ( 6.0.8 ): why a product, category or brand page says Page not found, and the fixes.
  *
- * Plan and decisions D1–D12 ( all as recommended ): https://claude.ai/artifact/AgaCXYz7p1JrU5eDMDMyrx. A store item's address is the
+ * Plan and decisions D1–D12 ( all as recommended ). A store item's address is the
  * store page's path ( its "base", get_page_uri() ) plus the slug of the item's own ec_store page, found again through the rule
  * ^<base>/([^/]*)/?$ → ec_store=<slug> ( ec_create_post_type_menu() ). A request passes five steps: the server, WordPress's rule,
  * the store item page, the product ( or category, brand, menu ), and what shoppers get. trace() walks one address through them and

@@ -1,8 +1,9 @@
 <?php
 /**
  * Email first for a checkout that needs an account ( 6.0.5, Matt: "the same subscription setting to apply to anything that requires an
- * account to purchase something" ). A cart needs one when it holds a download, opens a members-only page ( WP EasyCart Limit Access ) or
- * the store has no guest checkout ( required() ). Both checkouts then start with the email, as the subscription page does
+ * account to purchase something" ). A cart needs one when it holds a download, opens a members-only page ( WP EasyCart Limit Access ),
+ * holds a product switched to "Customers need an account to buy this" ( 6.0.9, ec_product.requires_account ) or the store has no guest
+ * checkout ( required() ). Both checkouts then start with the email, as the subscription page does
  * ( the class wp_easycart_subscription_signup keeps the lock, the account made at purchase and its password card ):
  *
  * - an email that has an account asks for its password ( the checkout's own sign in );
@@ -29,6 +30,19 @@ if ( ! class_exists( 'wp_easycart_checkout_signup' ) ) :
 	 */
 	class wp_easycart_checkout_signup {
 
+		/** The database update that added ec_product.requires_account ( 6.0.9 ). */
+		const PRODUCT_DB = 158;
+
+		/**
+		 * Whether products can carry "Customers need an account to buy this" ( EC_UPGRADE_DB 158 ran ).
+		 *
+		 * @since 6.0.9
+		 * @return bool
+		 */
+		public static function product_ready() {
+			return (int) get_option( 'ec_option_db_new_version' ) >= self::PRODUCT_DB;
+		}
+
 		/**
 		 * Hooks.
 		 */
@@ -39,7 +53,7 @@ if ( ! class_exists( 'wp_easycart_checkout_signup' ) ) :
 		}
 
 		/**
-		 * Whether this checkout needs an account ( a download, a members-only page, no guest checkout ).
+		 * Whether this checkout needs an account ( a download, a members-only page, a product that needs one, no guest checkout ).
 		 *
 		 * @param ec_cartpage $cartpage The checkout.
 		 * @return bool
@@ -50,7 +64,7 @@ if ( ! class_exists( 'wp_easycart_checkout_signup' ) ) :
 			 * Whether a checkout needs an account.
 			 *
 			 * @since 6.0.5
-			 * @param bool        $required A download, a page the purchase opens ( Limit Access ) or no guest checkout.
+			 * @param bool        $required A download, a page the purchase opens ( Limit Access ), a product that needs an account or no guest checkout.
 			 * @param ec_cartpage $cartpage The checkout.
 			 */
 			return (bool) apply_filters( 'wp_easycart_checkout_account_required', $required, $cartpage );
@@ -67,8 +81,8 @@ if ( ! class_exists( 'wp_easycart_checkout_signup' ) ) :
 				return true;
 			}
 			foreach ( (array) $items as $item ) {
-				if ( is_object( $item ) && ! empty( $item->is_download ) ) {
-					return true;
+				if ( is_object( $item ) && ( ! empty( $item->is_download ) || ! empty( $item->requires_account ) ) ) {
+					return true; /* 6.0.9: or "Customers need an account to buy this" */
 				}
 			}
 			if ( class_exists( 'wp_easycart_booking_passes' ) && wp_easycart_booking_passes::cart_has_pass( $items ) ) {

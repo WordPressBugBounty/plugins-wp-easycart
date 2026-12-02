@@ -1,7 +1,6 @@
 <?php
 /**
- * WP EasyCart Admin — Settings › Email marketing as a setup page ( 6.0.7, D3 and D10 of the remaining settings plan, as recommended:
- * https://claude.ai/artifact/TZiracjvGp8mNgXcPKTQxe ).
+ * WP EasyCart Admin — Settings › Email marketing as a setup page ( 6.0.7, D3 and D10 of the remaining settings plan, as recommended ).
  *
  * Where sign-ups come from ( the newsletter box at checkout and sign-up, declared on Settings › Accounts; the popup, declared here since
  * 6.0.7; Elementor forms; added by hand or imported ), with each place's sign-ups in the last 30 days; the list itself ( subscribed, new,

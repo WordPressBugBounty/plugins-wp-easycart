@@ -1,7 +1,7 @@
-<?php /* 6.0.2: an extension may draw this area itself ( see wp_easycart_product_tabs_takeover() ). */ $wpec_tabs_takeover = function_exists( 'wp_easycart_product_tabs_takeover' ) && wp_easycart_product_tabs_takeover( $product, $wpeasycart_addtocart_shortcode_rand, isset( $atts ) ? $atts : array() ); $wpec_tab_panels = array(); ?>
-<div class="ec_details_extra_area ec_details_extra_area_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?><?php echo $wpec_tabs_takeover ? ' ec_details_extra_area_custom' : ''; ?>">
+<?php /* 6.0.2: an extension may draw this area itself ( see wp_easycart_product_tabs_takeover() ). 6.0.9: else WP EasyCart's own product sections ( wp_easycart_product_sections ). */ $wpec_tabs_takeover = function_exists( 'wp_easycart_product_tabs_takeover' ) && wp_easycart_product_tabs_takeover( $product, $wpeasycart_addtocart_shortcode_rand, isset( $atts ) ? $atts : array() ); $wpec_sections = ! $wpec_tabs_takeover && class_exists( 'wp_easycart_product_sections' ) && wp_easycart_product_sections::takes( $product, $wpeasycart_addtocart_shortcode_rand, isset( $atts ) ? $atts : array() ); $wpec_tab_buffer = $wpec_tabs_takeover || $wpec_sections; $wpec_tab_panels = array(); ?>
+<div class="ec_details_extra_area ec_details_extra_area_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?><?php echo $wpec_tabs_takeover ? ' ec_details_extra_area_custom' : ''; ?><?php echo $wpec_sections ? ' ec_details_extra_area_sections' : ''; ?>">
 
-		<?php if ( $wpec_tabs_takeover ) {
+		<?php if ( $wpec_tab_buffer ) {
 			$wpec_tab_panels['addon_tabs'] = wp_easycart_product_tabs_capture_gaps( $product->product_id, $wpeasycart_addtocart_shortcode_rand );
 		} else { ?>
 		<ul class="ec_details_tabs" data-product-id="<?php echo esc_attr( $product->product_id ); ?>" data-rand-id="<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>">
@@ -27,7 +27,7 @@
 		<?php } ?>
 
 		<?php if( ( isset( $atts['show_description'] ) && $atts['show_description'] ) || ( ! isset( $atts['show_description'] ) ) ){ ?>
-		<?php if ( $wpec_tabs_takeover ) { ob_start(); } ?>
+		<?php if ( $wpec_tab_buffer ) { ob_start(); } ?>
 		<div class="ec_details_description_tab ec_details_description_tab_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"<?php echo wp_easycart_product_tab_panel_attributes( apply_filters( 'wpeasycart_description_content_initally_active', '', $product->product_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup: '' or ' style="display:none;"'. ?>>
 
 			<div class="ec_details_description_content ec_details_description_content_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>">
@@ -43,11 +43,11 @@
 			</div>
 
 		</div>
-		<?php if ( $wpec_tabs_takeover ) { $wpec_tab_panels['description'] = wp_easycart_product_tabs_panel( 'description', ob_get_clean(), $product ); } ?>
+		<?php if ( $wpec_tab_buffer ) { $wpec_tab_panels['description'] = wp_easycart_product_tabs_panel( 'description', ob_get_clean(), $product ); } ?>
 		<?php } ?>
 
 		<?php if( ( isset( $atts['show_specifications'] ) && $atts['show_specifications'] ) || ( ! isset( $atts['show_specifications'] ) && $product->use_specifications ) ){ ?>
-		<?php if ( $wpec_tabs_takeover ) { ob_start(); } ?>
+		<?php if ( $wpec_tab_buffer ) { ob_start(); } ?>
 		<div class="ec_details_specifications_tab ec_details_specifications_tab_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"<?php if( isset( $atts['show_description'] ) && ! $atts['show_description'] ){ echo ' style="display:block;"'; } ?>>
 
 			<div class="ec_details_specifications_content ec_details_specifications_content_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>">
@@ -63,13 +63,13 @@
 			</div>
 
 		</div>
-		<?php if ( $wpec_tabs_takeover ) { $wpec_tab_panels['specifications'] = wp_easycart_product_tabs_panel( 'specifications', ob_get_clean(), $product ); } ?>
+		<?php if ( $wpec_tab_buffer ) { $wpec_tab_panels['specifications'] = wp_easycart_product_tabs_panel( 'specifications', ob_get_clean(), $product ); } ?>
 		<?php }?>
 
 		<?php 
 		/* START CUSTOMER REVIEW AREA */
 		if( ( isset( $atts['show_customer_reviews'] ) && $atts['show_customer_reviews'] ) || ( ! isset( $atts['show_customer_reviews'] ) && $product->use_customer_reviews ) ){ ?>
-		<?php if ( $wpec_tabs_takeover ) { ob_start(); } ?>
+		<?php if ( $wpec_tab_buffer ) { ob_start(); } ?>
 		<div class="ec_details_customer_reviews_tab ec_details_customer_reviews_tab_<?php echo esc_attr( $product->product_id ); ?>_<?php echo esc_attr( $wpeasycart_addtocart_shortcode_rand ); ?>"<?php if( isset( $atts['show_description'] ) && ! $atts['show_description'] && isset( $atts['show_specifications'] ) && ! $atts['show_specifications'] ){ echo ' style="display:block;"'; } ?>>
 			<?php
 			/* Native reviews: rating summary + distribution ( ec_product_details_reviews_summary.php, a wp-easycart-data copy first ) */
@@ -156,10 +156,12 @@
 			</div>
 			<?php }?>
 		</div>
-		<?php if ( $wpec_tabs_takeover ) { $wpec_tab_panels['reviews'] = wp_easycart_product_tabs_panel( 'reviews', ob_get_clean(), $product ); } ?>
+		<?php if ( $wpec_tab_buffer ) { $wpec_tab_panels['reviews'] = wp_easycart_product_tabs_panel( 'reviews', ob_get_clean(), $product ); } ?>
 		<?php }?>
 
-		<?php if ( $wpec_tabs_takeover ) {
+		<?php if ( $wpec_sections ) {
+			wp_easycart_product_sections::area( $product, $wpeasycart_addtocart_shortcode_rand, $wpec_tab_panels, isset( $atts ) ? $atts : array() );
+		} elseif ( $wpec_tabs_takeover ) {
 			wp_easycart_product_tabs_area( $product, $wpeasycart_addtocart_shortcode_rand, $wpec_tab_panels, isset( $atts ) ? $atts : array() );
 		} else {
 			do_action( 'wpeasycart_addon_product_details_tab_content', $product->product_id, $wpeasycart_addtocart_shortcode_rand );

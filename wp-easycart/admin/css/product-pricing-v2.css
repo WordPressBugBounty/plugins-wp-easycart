@@ -1,0 +1,285 @@
+/**
+ * The product editor's Price card and How shoppers see it ( 6.0.9, the Pricing plan, PR 1 ): wp_easycart_admin_product_pricing,
+ * admin/js/product-pricing-v2.js. The card's body is a size container: the preview sits beside the fields from 700px of the card,
+ * above them below that ( D6 ).
+ */
+
+.ecdv2-product .ecpp-card > .ecdv2-card-body { container:ecpp / inline-size; }
+.ecpp-layout { display:grid; grid-template-columns:minmax(0, 1fr); gap:18px; }
+.ecpp-main { display:grid; gap:12px; min-width:0; align-content:start; }
+.ecpp-preview { order:-1; min-width:0; }
+@container ecpp ( min-width:700px ) {
+	.ecpp-layout { grid-template-columns:minmax(0, 1fr) minmax(250px, 300px); gap:22px; }
+	.ecpp-preview { order:0; }
+}
+
+/* The row: the price ( larger ), the compare-at price and the cost. */
+.ecpp-row { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap:12px 14px; align-items:end; }
+.ecpp-row > .ecdv2-grid { display:contents; }
+.ecpp-row .ecdv2-field { min-width:0; }
+@container ecpp ( max-width:479px ) {
+	.ecpp-row { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
+	.ecpp-row > .ecdv2-grid:first-child > .ecdv2-field:first-child { grid-column:1 / -1; }
+}
+.ecpp-card #price { height:52px; font-size:24px !important; font-weight:700; letter-spacing:-.01em; color:var(--ecv2-g900); }
+.ecpp-card .ecdv2-currency-wrap:has( #price ) .ecdv2-currency-symbol { font-size:16px; }
+.ecpp-card .ecdv2-field-msg:empty { display:none; }
+
+/* What the numbers say. */
+.ecpp-says { display:flex; flex-wrap:wrap; gap:6px 8px; min-height:26px; }
+.ecpp-says:empty { display:none; }
+.ecpp-chip { display:inline-flex; align-items:center; gap:6px; min-height:26px; padding:2px 10px; border:1px solid var(--ecv2-g200); border-radius:99px; background:var(--ecv2-g50); color:var(--ecv2-g700); font-size:12.5px; font-weight:600; line-height:1.3; }
+.ecpp-chip.is-sale { border-color:#fecaca; background:#fef2f2; color:#b91c1c; }
+.ecpp-chip.is-ok { border-color:#bbf7d0; background:#f0fdf4; color:#166534; }
+.ecpp-chip.is-warn { border-color:#fde68a; background:#fffbeb; color:#92400e; }
+.ecpp-chip.is-quiet { border-style:dashed; background:#fff; color:var(--ecv2-g600); font-weight:500; cursor:pointer; }
+button.ecpp-chip.is-quiet:hover, button.ecpp-chip.is-quiet:focus-visible { border-color:var(--ecv2-g400); color:var(--ecv2-g800); }
+button.ecpp-chip:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:1px; }
+.ecpp-chip-mark { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; background:#b45309; color:#fff; font-size:10px; font-weight:800; flex:none; }
+.ecpp-chip .ecpp-chip-tip { margin:-4px -6px -4px -2px; color:inherit; }
+
+/* Put it on sale. */
+.ecpp-sale { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:8px 10px; padding:10px 12px; border:1px dashed var(--ecv2-g300); border-radius:var(--ecv2-r); }
+.ecpp-sale[hidden] { display:none; }
+.ecpp-sale-label { grid-column:1; grid-row:1; font-size:13px; font-weight:600; color:var(--ecv2-g800); }
+.ecpp-sale-picks { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
+.ecpp-sale .ecpp-other { grid-column:1 / -1; }
+.ecpp-pick { min-height:30px; padding:0 12px; border:1px solid var(--ecv2-g300); border-radius:99px; background:#fff; color:var(--ecv2-g700); font-size:12.5px; font-weight:600; cursor:pointer; }
+.ecpp-pick:hover:not(:disabled) { border-color:var(--ecv2-g500); color:var(--ecv2-g900); }
+.ecpp-pick:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:1px; }
+.ecpp-pick[aria-pressed="true"] { border-color:#ef4444; background:#fef2f2; color:#b91c1c; }
+/* A pressed sale chip takes the sale off again: its cross says so. */
+.ecpp-sale-picks .ecpp-pick[aria-pressed="true"] { display:inline-flex; align-items:center; gap:6px; padding-right:8px; }
+.ecpp-sale-picks .ecpp-pick[aria-pressed="true"]::after { content:"\00d7"; display:inline-grid; place-items:center; width:16px; height:16px; border-radius:50%; background:#b91c1c; color:#fff; font-size:13px; line-height:1; font-weight:700; }
+.ecpp-sale-picks .ecpp-pick[aria-pressed="true"]:hover { border-color:#b91c1c; background:#fee2e2; color:#991b1b; }
+.ecpp-pick[aria-expanded="true"] { border-color:var(--ecv2-g500); background:var(--ecv2-g50); }
+.ecpp-pick:disabled { opacity:.5; cursor:not-allowed; }
+.ecpp-other { display:inline-flex; align-items:center; gap:6px; }
+.ecpp-other[hidden] { display:none; }
+.ecpp-other input { width:72px; min-height:30px; padding:0 8px; }
+.ecpp-other input[aria-invalid="true"] { border-color:var(--ecv2-danger) !important; }
+.ecpp-other-unit { font-weight:600; color:var(--ecv2-g600); }
+.ecpp-end { grid-column:2; grid-row:1; }
+.ecpp-end[hidden] { display:none; }
+
+/* Also changes the price. */
+.ecpp-also { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.ecpp-also[hidden] { display:none; }
+.ecpp-also-label { font-size:12px; color:var(--ecv2-g600); }
+.ecpp-also-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.ecpp-also-chip { display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:0 10px; border:1px solid var(--ecv2-g200); border-radius:99px; background:#fff; color:var(--ecv2-g700); font-size:12px; font-weight:600; cursor:pointer; }
+.ecpp-also-chip svg { color:var(--ecv2-g500); flex:none; }
+.ecpp-also-chip:hover, .ecpp-also-chip:focus-visible { border-color:var(--ecv2-g400); color:var(--ecv2-g900); }
+.ecpp-also-chip:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:1px; }
+
+/* How shoppers see it. */
+.ecpp-preview { display:grid; gap:10px; align-content:start; align-self:start; padding:12px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-rl); background:var(--ecv2-g50); }
+.ecpp-preview-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.ecpp-preview-title { margin:0; font-size:13px; font-weight:700; color:var(--ecv2-g800); }
+.ecpp-views { display:inline-flex; padding:2px; border:1px solid var(--ecv2-g200); border-radius:99px; background:#fff; }
+.ecpp-view { min-height:26px; padding:0 11px; border:0; border-radius:99px; background:transparent; color:var(--ecv2-g600); font-size:12px; font-weight:600; cursor:pointer; }
+.ecpp-view[aria-pressed="true"] { background:var(--ecv2-g900); color:#fff; }
+.ecpp-view:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:1px; }
+.ecpp-stage { padding:12px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r); background:#fff; color:#1f2937; font-size:13px; }
+.ecpp-preview-foot { display:flex; flex-wrap:wrap; gap:4px; font-size:11.5px; color:var(--ecv2-g600); }
+.ecpp-preview-foot:empty { display:none; }
+.ecpp-foot-link { font-size:11.5px !important; }
+
+.ecpp-pv-img { display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:6px; background:var(--ecv2-g100); color:var(--ecv2-g400); }
+.ecpp-pv-img img { width:100%; height:100%; object-fit:cover; display:block; }
+.ecpp-pv-img-card { width:100%; aspect-ratio:4 / 3; max-height:170px; }
+.ecpp-pv-img-page { width:96px; height:96px; flex:none; }
+.ecpp-pv-img-line { width:48px; height:48px; flex:none; }
+.ecpp-pv-info { display:grid; gap:5px; min-width:0; }
+.ecpp-pv-card { display:grid; gap:10px; }
+/* Stacked above the fields: the card beside its photo, so the price stays near the top. */
+@container ecpp ( max-width:699px ) {
+	.ecpp-pv-card { grid-template-columns:96px minmax(0, 1fr); align-items:start; gap:12px; }
+	.ecpp-pv-img-card { width:96px; height:96px; aspect-ratio:auto; }
+	.ecpp-pv-card .ecpp-pv-btn { justify-self:start; }
+}
+.ecpp-pv-page { display:flex; gap:12px; align-items:flex-start; }
+.ecpp-pv-title { font-size:14px; font-weight:700; color:#111827; overflow-wrap:anywhere; }
+.ecpp-pv-page .ecpp-pv-title { font-size:16px; }
+.ecpp-pv-short { color:#4b5563; font-size:12.5px; line-height:1.45; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.ecpp-pv-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px; }
+.ecpp-pv-now { font-size:16px; font-weight:700; color:#111827; }
+.ecpp-pv-now.is-sale { color:#b91c1c; }
+.ecpp-pv-page .ecpp-pv-now { font-size:18px; }
+.ecpp-pv-was { color:#6b7280; font-size:13px; }
+.ecpp-pv-label { color:#6d28d9; font-size:12.5px; font-weight:600; }
+.ecpp-pv-label-only { color:#6d28d9; }
+.ecpp-pv-vat { color:#6b7280; font-size:11.5px; }
+.ecpp-pv-save { color:#15803d; font-size:12.5px; font-weight:600; }
+.ecpp-pv-unit, .ecpp-pv-prior { color:#4b5563; font-size:12px; }
+.ecpp-pv-prior em { font-style:normal; color:#92400e; }
+.ecpp-pv-btn { display:inline-flex; justify-content:center; align-items:center; min-height:32px; margin-top:4px; padding:0 14px; border-radius:6px; background:#1f2937; color:#fff; font-size:12.5px; font-weight:600; justify-self:start; }
+.ecpp-pv-card .ecpp-pv-btn { justify-self:stretch; }
+.ecpp-pv-cart { display:grid; gap:10px; }
+.ecpp-pv-line { display:flex; align-items:center; gap:10px; }
+.ecpp-pv-line-text { display:grid; gap:2px; min-width:0; flex:1; }
+.ecpp-pv-line .ecpp-pv-title { font-size:13px; }
+.ecpp-pv-qty { color:#6b7280; font-size:12px; }
+.ecpp-pv-line .ecpp-pv-price { justify-content:flex-end; text-align:right; }
+.ecpp-pv-line .ecpp-pv-now { font-size:14px; }
+.ecpp-pv-sub { display:flex; justify-content:space-between; padding-top:8px; border-top:1px solid #e5e7eb; font-size:13px; }
+.ecpp-pv-note { margin:0; color:#4b5563; font-size:12px; }
+
+/* The lowest price of the last 30 days ( D12 ): wp_easycart_admin_price_history::print_inline(). */
+.ecpp-prior { border-top:1px solid var(--ecv2-g200); padding-top:8px; }
+.ecpp-prior-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:var(--ecv2-g700); list-style:none; }
+.ecpp-prior-head::-webkit-details-marker { display:none; }
+.ecpp-prior-head:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:2px; border-radius:4px; }
+.ecpp-prior-i { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border:1.5px solid currentColor; border-radius:50%; font:italic 600 11px/1 Georgia, "Times New Roman", serif; color:var(--ecv2-g500); flex:none; }
+.ecpp-prior-name { font-weight:600; }
+.ecpp-prior-state { margin-left:auto; padding:1px 8px; border-radius:99px; background:#fff; border:1px solid var(--ecv2-g200); font-size:11.5px; color:var(--ecv2-g600); }
+.ecpp-prior-state.is-warn { border-color:#fde68a; background:#fffbeb; color:#92400e; }
+.ecpp-prior-body { margin-top:8px; font-size:12.5px; }
+.ecpp-prior-body .ecdv2-grid { grid-template-columns:minmax(0, 1fr); }
+.ecpp-prior-body .ecdv2-prior-status { margin:0 0 6px; }
+
+/* How the price shows ( PR 2, D7 / D8 ): wp_easycart_admin_product_pricing::print_display(). Four tiles, two a row from 520px of the
+ * card; a tile's boxes open under the tiles while it is on. */
+.ecdv2-product .ecpp-shows > .ecdv2-card-body { container:ecppshows / inline-size; display:grid; gap:14px; }
+.ecpp-tiles { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; margin:0; padding:0; list-style:none; }
+@container ecppshows ( min-width:520px ) {
+	.ecpp-tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+@container ecppshows ( min-width:900px ) {
+	.ecpp-tiles { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+}
+.ecpp-tile { position:relative; display:grid; gap:8px; align-content:start; margin:0; padding:10px 12px 12px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-rl, 10px); background:#fff; cursor:pointer; transition:border-color .12s, box-shadow .12s; }
+.ecpp-tile:hover { border-color:var(--ecv2-g300); }
+.ecpp-tile.is-on { border-color:var(--ec-brand, #2271b1); box-shadow:0 0 0 1px var(--ec-brand, #2271b1); background:color-mix(in srgb, var(--ec-brand, #2271b1) 4%, #fff); }
+.ecpp-tile.is-locked { cursor:pointer; }
+.ecpp-tile-head { display:flex; align-items:center; gap:6px; min-width:0; }
+.ecdv2-product .ecpp-tile-btn { display:flex; flex:1; align-items:center; gap:8px; min-width:0; min-height:32px; margin:0; padding:0; border:0; background:transparent; color:var(--ecv2-g900); font:inherit; font-size:13.5px; font-weight:600; text-align:left; text-decoration:none; cursor:pointer; box-shadow:none; }
+.ecpp-tile-btn:focus-visible { outline:2px solid var(--ec-brand, #2271b1); outline-offset:3px; border-radius:6px; }
+a.ecpp-tile-btn:hover, a.ecpp-tile-btn:focus { color:var(--ecv2-g900); }
+.ecpp-tile-icon { color:var(--ecv2-g500); flex:none; }
+.ecpp-tile.is-on .ecpp-tile-icon { color:var(--ec-brand, #2271b1); }
+.ecpp-tile-title { min-width:0; overflow-wrap:anywhere; }
+.ecpp-tile-track { position:relative; width:32px; height:18px; margin-left:auto; border-radius:99px; background:var(--ecv2-g300); flex:none; transition:background .12s; }
+.ecpp-tile-track::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:left .12s; }
+.ecpp-tile-btn[aria-checked="true"] .ecpp-tile-track { background:var(--ec-brand, #2271b1); }
+.ecpp-tile-btn[aria-checked="true"] .ecpp-tile-track::after { left:16px; }
+.ecpp-tile-chip { margin-left:auto; flex:none; }
+.ecpp-tile-head > .ecdv2-tip { flex:none; }
+.ecpp-tile-draw { display:grid; align-content:center; gap:2px; min-height:52px; padding:6px 10px; border-radius:var(--ecv2-r, 8px); background:var(--ecv2-g50); color:var(--ecv2-g800); font-size:13px; overflow-wrap:anywhere; }
+.ecpp-draw-big { font-weight:700; color:var(--ecv2-g900); }
+.ecpp-draw-big.is-sample { color:var(--ecv2-g500); font-weight:600; }
+.ecpp-draw-big.is-label { color:#6d28d9; }
+.ecpp-draw-big.is-label.is-sample { color:#8b5cf6; }
+.ecpp-draw-big.is-lock { color:var(--ecv2-g800); }
+.ecpp-draw-small { font-size:11.5px; color:var(--ecv2-g600); }
+.ecpp-draw-small:empty { display:none; }
+.ecpp-draw-btn { display:inline-flex; align-items:center; min-height:24px; padding:0 9px; border:1px solid var(--ecv2-g800); border-radius:5px; font-size:12px; }
+.ecpp-draw-big.is-sample .ecpp-draw-btn { border-color:var(--ecv2-g400); }
+
+.ecpp-sets { display:grid; gap:10px; }
+.ecpp-sets:not(:has( > .ecpp-set:not([hidden]) )) { display:none; }
+.ecpp-set { display:grid; gap:10px; padding:12px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-rl, 10px); background:#fff; }
+.ecpp-set[hidden], .ecpp-driven[hidden] { display:none; }
+/* A tile just switched on: its boxes light up for a moment ( show_set() ), clear of the sticky header and save bar. */
+.ecpp-set { scroll-margin:96px 0 96px; }
+.ecpp-set.is-new { animation:ecpp-set-new 1.8s ease-out; }
+@keyframes ecpp-set-new {
+	0%, 35% { border-color:var(--ec-brand, #2271b1); box-shadow:0 0 0 3px color-mix(in srgb, var(--ec-brand, #2271b1) 30%, transparent); background:color-mix(in srgb, var(--ec-brand, #2271b1) 7%, #fff); }
+	100% { border-color:var(--ecv2-g200); box-shadow:0 0 0 0 transparent; background:#fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.ecpp-set.is-new { animation:none; border-color:var(--ec-brand, #2271b1); box-shadow:0 0 0 3px color-mix(in srgb, var(--ec-brand, #2271b1) 30%, transparent); }
+}
+.ecpp-set-title { display:flex; align-items:center; gap:6px; margin:0; font-size:13.5px; font-weight:700; color:var(--ecv2-g900); }
+.ecpp-set-title .ecpp-tile-icon { color:var(--ec-brand, #2271b1); }
+.ecpp-set-boxes > .ecdv2-grid { grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); }
+.ecpp-set-boxes .ecdv2-field-full { grid-column:1 / -1; }
+.ecpp-where { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ecpp-where-label { margin-right:2px; font-size:12.5px; font-weight:600; color:var(--ecv2-g700); }
+.ecpp-where-sep { width:1px; align-self:stretch; margin:2px 4px; background:var(--ecv2-g200); }
+.ecpp-where .ecpp-pick[aria-pressed="true"] { border-color:var(--ec-brand, #2271b1); background:color-mix(in srgb, var(--ec-brand, #2271b1) 8%, #fff); color:var(--ec-brand, #2271b1); }
+.ecpp-more { padding-top:4px; border-top:1px dashed var(--ecv2-g200); }
+
+/* ---------------------------------------------------------------- Price breaks and role prices ( PR 3, D9 / D10 )
+ * The rows keep their ids and inputs ( the price_rules save reads them ); the selectors are ID-scoped and one class longer than
+ * admin-details-v2.css's sentence rows, which print "Buy … or more for $ … each" around them with !important. */
+#ecdv2_advanced_pricing > .ecdv2-card-body { container:ecpprules / inline-size; display:flex; flex-direction:column; gap:12px; }
+.ecpp-ladder .ecdv2-advblock-head, .ecpp-roles .ecdv2-advblock-head { align-items:center; margin-bottom:8px; }
+.ecpp-rungs { display:flex; flex-direction:column; gap:6px; }
+.ecpp-rungs > .ecdv2-advblock-empty { color:var(--ecv2-g600); background:var(--ecv2-g50); }
+.ecpp-rung,
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung,
+#role_prices_holder > .ec_admin_role_price_row.ecpp-rung { display:grid !important; grid-template-columns:minmax(150px, 1.15fr) minmax(48px, 1.6fr) 116px 132px 30px; align-items:center; gap:10px; float:none !important; width:auto !important; max-width:none !important; margin:0 !important; padding:6px 8px 6px 12px !important; border:1px solid var(--ecv2-g200) !important; border-radius:8px !important; background:#fff !important; }
+.ecpp-rung-base { background:var(--ecv2-g50) !important; border-style:dashed !important; }
+.ecpp-rung-base[hidden] { display:none !important; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung > span,
+#role_prices_holder > .ec_admin_role_price_row.ecpp-rung > span { float:none !important; width:auto !important; min-width:0 !important; max-width:none !important; margin:0 !important; text-align:left !important; display:flex !important; align-items:center; gap:6px; color:var(--ecv2-g700); font-size:13px; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung > span::before,
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung > span::after,
+#role_prices_holder > .ec_admin_role_price_row.ecpp-rung .ecdv2-role-price::before { content:none !important; display:none !important; }
+.ecpp-rung-q { display:flex; align-items:center; gap:8px; min-width:0; }
+.ecpp-rung-range { font-size:12.5px; font-weight:600; color:var(--ecv2-g600); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung > span.ecpp-rung-bar,
+.ecpp-rung-bar { display:block !important; height:8px; border-radius:99px; background:var(--ecv2-g100); overflow:hidden; }
+.ecpp-rung-bar > i { display:block; height:100%; width:0; border-radius:99px; background:color-mix(in srgb, var(--ec-brand, #2271b1) 75%, #fff); transition:width .2s ease; }
+.ecpp-rung-base .ecpp-rung-bar > i { background:var(--ecv2-g300); }
+.ecpp-rung.is-above .ecpp-rung-bar > i { background:#d97706; }
+.ecpp-rung-p,
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung > span.ecpp-rung-p { justify-content:flex-end; gap:4px; font-size:14px; color:var(--ecv2-g900); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ecpp-rung-p { display:flex; align-items:center; }
+.ecpp-rung-p b { font-weight:700; }
+.ecpp-rung-cur { color:var(--ecv2-g500); font-size:13px; }
+.ecpp-rung-off { display:flex; justify-content:flex-start; }
+.ecpp-rung-off .ecpp-chip { min-height:22px; padding:1px 8px; font-size:12px; white-space:nowrap; }
+.ecpp-rung-x { width:30px; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung > span.ecdv2-row-actions,
+#role_prices_holder > .ec_admin_role_price_row.ecpp-rung > span.ecdv2-role-actions { justify-content:center; margin:0 !important; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung input[type=number] { width:64px !important; min-width:0 !important; text-align:center; border:1px solid var(--ecv2-g300) !important; border-radius:6px !important; min-height:32px; padding:4px 6px !important; font-size:13px; font-variant-numeric:tabular-nums; color:var(--ecv2-g900); background:#fff; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung .ecpp-rung-p input[type=number] { width:84px !important; text-align:right; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung input[type=number]:focus { border-color:var(--ec-brand, #2271b1) !important; box-shadow:0 0 0 2px color-mix(in srgb, var(--ec-brand, #2271b1) 18%, transparent) !important; outline:none; }
+#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung input[type=number]:disabled { background:var(--ecv2-g50); color:var(--ecv2-g600); border-color:var(--ecv2-g200) !important; cursor:not-allowed; }
+.ecpp-role-chip { display:inline-flex; align-items:center; min-height:24px; max-width:100%; padding:1px 10px; border-radius:99px; background:color-mix(in srgb, var(--ec-brand, #2271b1) 9%, #fff); color:color-mix(in srgb, var(--ec-brand, #2271b1) 80%, #000); font-size:12.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#role_prices_holder > .ec_admin_role_price_row.ecpp-rung .ecdv2-role-label { font-size:12.5px; color:color-mix(in srgb, var(--ec-brand, #2271b1) 80%, #000); }
+#role_prices_holder > .ec_admin_role_price_row.ecpp-rung .ecdv2-role-price { justify-content:flex-end; font-weight:700; color:var(--ecv2-g900); font-size:14px; }
+
+/* The flag for a break at or above the price, the example, and adding a break. */
+.ecpp-ladder-warn { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; padding:8px 12px; border:1px solid #fde68a; border-radius:8px; background:#fffbeb; color:#92400e; font-size:12.5px; line-height:1.45; }
+.ecpp-ladder-warn[hidden], .ecpp-ladder-example[hidden], #ecpp_ladder_lower[hidden] { display:none !important; }
+.ecpp-ladder-warn > span:nth-child(2) { flex:1 1 240px; }
+.ecpp-ladder-example { margin:8px 0 0; font-size:12.5px; color:var(--ecv2-g600); font-variant-numeric:tabular-nums; }
+.ecdv2-advblock .ecdv2-tier-add.ecpp-rung-add { margin:12px 0 0; padding:12px 0 0; border-top:1px solid var(--ecv2-g100); border-bottom:0; }
+.ecpp-tier-value { display:inline-flex; align-items:center; gap:4px; }
+.ecpp-tier-value > span { color:var(--ecv2-g500); font-size:13px; }
+.ecpp-tier-value > span[hidden] { display:none; }
+.ecdv2-advblock .ecdv2-tier-add .ecpp-tier-value input[type=number] { width:84px !important; max-width:84px !important; }
+.ecpp-tier-modes { display:inline-flex; gap:4px; }
+.ecpp-tier-modes .ecpp-pick { min-height:28px; padding:0 10px; }
+.ecpp-tier-modes .ecpp-pick[aria-pressed="true"] { border-color:var(--ec-brand, #2271b1); background:color-mix(in srgb, var(--ec-brand, #2271b1) 8%, #fff); color:var(--ec-brand, #2271b1); }
+.ecdv2-advblock .ecdv2-role-add.is-full { display:none !important; }
+.ecpp-roles-full { margin:10px 0 0; font-size:12.5px; color:var(--ecv2-g500); }
+
+/* While the store can't add them: a sample under a soft lock, or a line above the ones it has ( read only, removable ). */
+.ecpp-rules-lock { position:relative; }
+.ecpp-rules-sample { display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid var(--ecv2-g200); border-radius:var(--ecv2-r, 10px); background:#fff; opacity:.55; filter:saturate(.6); pointer-events:none; user-select:none; }
+.ecpp-rules-sample .ecdv2-advblock-title { margin:4px 0 2px; }
+.ecpp-rules-sample .ecpp-rung-bar > i { background:var(--ecv2-g400); }
+.ecpp-rules-over { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:12px; }
+.ecpp-rules-card { display:flex; flex-direction:column; align-items:flex-start; gap:8px; max-width:420px; padding:14px 16px; border:1px solid var(--ecv2-g200); border-radius:10px; background:#fff; box-shadow:0 8px 24px rgba(15, 23, 42, .12); }
+.ecpp-rules-card-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:14px; color:var(--ecv2-g900); }
+.ecpp-rules-card-text { font-size:12.5px; line-height:1.5; color:var(--ecv2-g600); }
+.ecpp-rules-lock.is-line .ecpp-rules-card { max-width:none; width:100%; box-sizing:border-box; flex-direction:row; flex-wrap:wrap; align-items:center; box-shadow:none; background:var(--ecv2-g50); }
+.ecpp-rules-lock.is-line .ecpp-rules-card-text { flex:1 1 260px; }
+.ecpp-ladder.is-locked .ecpp-rung-bar > i, .ecpp-roles.is-locked .ecpp-rung-bar > i { background:var(--ecv2-g400); }
+
+@container ecpprules (max-width: 560px) {
+	.ecpp-rung,
+	#price_tiers_holder > .ec_admin_price_tier_row.ecpp-rung,
+	#role_prices_holder > .ec_admin_role_price_row.ecpp-rung { grid-template-columns:minmax(0, 1fr) auto 30px; grid-template-areas:"q p x" "bar off x"; row-gap:6px; }
+	.ecpp-rung > .ecpp-rung-q { grid-area:q; }
+	.ecpp-rung > .ecpp-rung-p { grid-area:p; }
+	.ecpp-rung > .ecpp-rung-bar { grid-area:bar; align-self:center; }
+	.ecpp-rung > .ecpp-rung-off { grid-area:off; justify-content:flex-end; }
+	.ecpp-rung > .ecdv2-row-actions, .ecpp-rung > .ecdv2-role-actions, .ecpp-rung > .ecpp-rung-x { grid-area:x; }
+	.ecpp-rules-over { position:static; padding:12px 0 0; }
+	.ecpp-rules-sample { max-height:150px; overflow:hidden; }
+}

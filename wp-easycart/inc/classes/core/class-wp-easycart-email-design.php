@@ -63,6 +63,13 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 		private static $pdf = false;
 
 		/**
+		 * 6.0.9: width in pixels of a content row ( the 600px card less its border and the rows' 32px sides ), for Outlook's image sizes.
+		 *
+		 * @var int
+		 */
+		const BOX = 534;
+
+		/**
 		 * 6.0.3: the email value, or the tighter one flat ( PDF / print ) pages use, so a typical invoice fits on one page.
 		 *
 		 * @param mixed $email Value in emails.
@@ -252,13 +259,17 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 			$align     = isset( $args['header_align'] ) ? ( 'center' === $args['header_align'] ? 'center' : $c['start'] ) : ( 'left' === $c['logo_align'] ? $c['start'] : ( 'right' === $c['logo_align'] ? $c['end'] : 'center' ) );
 
 			$h  = '<!DOCTYPE html>' . "\n";
-			$h .= '<html lang="' . esc_attr( $lang ) . '" dir="' . ( $c['rtl'] ? 'rtl' : 'ltr' ) . '" xmlns="http://www.w3.org/1999/xhtml">' . "\n";
+			$h .= '<html lang="' . esc_attr( $lang ) . '" dir="' . ( $c['rtl'] ? 'rtl' : 'ltr' ) . '" xmlns="http://www.w3.org/1999/xhtml"' . ( self::$flat ? '' : ' xmlns:o="urn:schemas-microsoft-com:office:office"' ) . '>' . "\n";
 			$h .= '<head>' . "\n";
 			$h .= '<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />' . "\n";
 			$h .= '<meta name="viewport" content="width=device-width, initial-scale=1" />' . "\n";
 			$h .= '<meta name="x-apple-disable-message-reformatting" />' . "\n";
 			$h .= '<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no" />' . "\n";
 			$h .= '<title>' . esc_html( $title ) . '</title>' . "\n";
+			/* 6.0.9: Outlook on Windows ( Word's renderer ) reads pixel sizes at 96 dpi, so the images sized for it below keep their size on a scaled screen. */
+			if ( ! self::$flat ) {
+				$h .= '<!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->' . "\n";
+			}
 			$h .= '<style type="text/css">'
 				. 'body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;}'
 				. 'table,td{mso-table-lspace:0pt;mso-table-rspace:0pt;}'
@@ -298,11 +309,12 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 			}
 			/* 6.0.3: a flat page with its own ruled heading block ( top_html ) skips the accent bar: two rules in a row. */
 			if ( ! self::$flat || empty( $args['top_html'] ) ) {
-				$h .= '<tr><td style="height:4px;line-height:4px;font-size:4px;background-color:' . esc_attr( $c['accent'] ) . ';border-radius:10px 10px 0 0;">&nbsp;</td></tr>' . "\n";
+				/* 6.0.9: mso-line-height-rule, or Outlook draws the 4px bar as tall as a line of text. */
+				$h .= '<tr><td style="height:4px;line-height:4px;font-size:4px;' . ( self::$flat ? '' : 'mso-line-height-rule:exactly;' ) . 'background-color:' . esc_attr( $c['accent'] ) . ';border-radius:10px 10px 0 0;">&nbsp;</td></tr>' . "\n";
 			}
 			if ( ! isset( $args['header'] ) || $args['header'] ) {
 				$h .= '<tr><td class="ec-email-pad" align="' . esc_attr( $align ) . '" style="padding:' . self::fit( '24px 32px 8px 32px', '10px 32px 2px 32px' ) . ';">';
-				$h .= self::logo_markup( $c, 'center' === $align ? 'inline-block' : 'block', $c['logo_max_w'] );
+				$h .= self::logo_markup( $c, 'center' === $align ? 'inline-block' : 'block', $c['logo_max_w'], self::$flat ? 0 : self::BOX );
 				$h .= '</td></tr>' . "\n";
 			}
 			if ( ! empty( $args['eyebrow'] ) ) {
@@ -317,17 +329,137 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 		 * @param array  $c       Context.
 		 * @param string $display CSS display of the image ( block | inline-block ).
 		 * @param int    $max_w   Widest the image may be, in % of the box it sits in.
+		 * @param int    $box     @since 6.0.9 Width of that box in pixels, for Outlook ( 0: no Outlook twin, as on PDF and print pages ).
 		 * @return string
 		 */
-		private static function logo_markup( $c, $display, $max_w ) {
+		private static function logo_markup( $c, $display, $max_w, $box = 0 ) {
 			if ( '' !== $c['logo_url'] ) {
 				$logo_style = 'display:' . $display . ';max-width:' . (int) $max_w . '%;width:auto;height:auto;';
 				if ( (int) $c['logo_max_h'] > 0 ) {
 					$logo_style .= 'max-height:' . (int) $c['logo_max_h'] . 'px;';
 				}
-				return '<a href="' . esc_url( $c['store_url'] ) . '" target="_blank" style="text-decoration:none;"><img src="' . esc_url( $c['logo_url'] ) . '" alt="' . esc_attr( $c['store_name'] ) . '" style="' . esc_attr( $logo_style ) . '" /></a>';
+				$img = '<img src="' . esc_url( $c['logo_url'] ) . '" alt="' . esc_attr( $c['store_name'] ) . '" style="' . esc_attr( $logo_style ) . '" />';
+				return '<a href="' . esc_url( $c['store_url'] ) . '" target="_blank" style="text-decoration:none;">' . ( $box > 0 ? self::mso_image( $img, $c['logo_url'], $c['store_name'], $display, (int) floor( $box * (int) $max_w / 100 ), (int) $c['logo_max_h'] ) : $img ) . '</a>';
 			}
 			return '<a href="' . esc_url( $c['store_url'] ) . '" target="_blank" style="font-family:' . esc_attr( $c['font'] ) . ';font-size:20px;font-weight:700;color:#111827;text-decoration:none;">' . esc_html( $c['store_name'] ) . '</a>';
+		}
+
+		/**
+		 * An image sized by CSS only ( max-width in %, max-height ), with a twin in pixels for Outlook on Windows, which ignores
+		 * that CSS and draws the file at its own size ( a 1500px logo stretched the 600px card ). The twin is in a conditional
+		 * comment only Outlook reads, and every other client gets the image exactly as before. An image whose size can't be read
+		 * without fetching it ( another site, an SVG ) stays as it is. Callers leave it out of flat ( PDF, print ) pages.
+		 *
+		 * @since 6.0.9
+		 * @param string $img     The image tag every other client gets.
+		 * @param string $url     The image's address.
+		 * @param string $alt     Alternative text ( plain ).
+		 * @param string $display CSS display ( block | inline-block ).
+		 * @param int    $max_w   Widest it may be, in pixels.
+		 * @param int    $max_h   Tallest it may be, in pixels ( 0 = no limit ).
+		 * @return string
+		 */
+		private static function mso_image( $img, $url, $alt, $display, $max_w, $max_h ) {
+			$fit = self::image_fit( $url, $max_w, $max_h );
+			if ( ! $fit ) {
+				return $img;
+			}
+			$mso = '<img src="' . esc_url( $url ) . '" width="' . (int) $fit[0] . '" height="' . (int) $fit[1] . '" border="0" alt="' . esc_attr( $alt ) . '" style="display:' . esc_attr( $display ) . ';width:' . (int) $fit[0] . 'px;height:' . (int) $fit[1] . 'px;border:0;" />';
+			return '<!--[if mso]>' . $mso . '<![endif]--><!--[if !mso]><!-->' . $img . '<!--<![endif]-->';
+		}
+
+		/**
+		 * The size an image shows at in every client but Outlook: its own size, made smaller to fit the width and the height
+		 * limit as CSS does ( keeping its shape ). Null when its size is not known.
+		 *
+		 * @since 6.0.9
+		 * @param string $url   Image address.
+		 * @param int    $max_w Widest, in pixels.
+		 * @param int    $max_h Tallest, in pixels ( 0 = no limit ).
+		 * @return array|null array( width, height ).
+		 */
+		public static function image_fit( $url, $max_w, $max_h = 0 ) {
+			$size = self::image_size( $url );
+			if ( ! $size ) {
+				return null;
+			}
+			$w = (float) $size[0];
+			$h = (float) $size[1];
+			if ( $max_w > 0 && $w > $max_w ) {
+				$h = $h * $max_w / $w;
+				$w = $max_w;
+			}
+			if ( $max_h > 0 && $h > $max_h ) {
+				$w = $w * $max_h / $h;
+				$h = $max_h;
+			}
+			return array( max( 1, (int) round( $w ) ), max( 1, (int) round( $h ) ) );
+		}
+
+		/**
+		 * An image's own width and height, read only from this site's files ( the media library, wp-easycart-data ): an email is
+		 * never held up fetching an image from another site. Kept for the request.
+		 *
+		 * @since 6.0.9
+		 * @param string $url Image address.
+		 * @return array|null array( width, height ).
+		 */
+		public static function image_size( $url ) {
+			static $sizes = array();
+			$url          = (string) $url;
+			if ( '' === $url ) {
+				return null;
+			}
+			if ( array_key_exists( $url, $sizes ) ) {
+				return $sizes[ $url ];
+			}
+			/**
+			 * An email image's own size ( array( width, height ) ), for an image this site can't read itself ( a CDN ).
+			 *
+			 * @since 6.0.9
+			 * @param array|null $size Null to let WP EasyCart read it.
+			 * @param string     $url  Image address.
+			 */
+			$size = apply_filters( 'wp_easycart_email_image_size', null, $url );
+			if ( null === $size ) {
+				$file = self::local_file( $url );
+				if ( '' !== $file ) {
+					$read = function_exists( 'wp_getimagesize' ) ? wp_getimagesize( $file ) : @getimagesize( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a file that is not an image answers false.
+					if ( is_array( $read ) && ! empty( $read[0] ) && ! empty( $read[1] ) ) {
+						$size = array( (int) $read[0], (int) $read[1] );
+					}
+				}
+			}
+			$sizes[ $url ] = ( is_array( $size ) && isset( $size[0], $size[1] ) && (int) $size[0] > 0 && (int) $size[1] > 0 ) ? array( (int) $size[0], (int) $size[1] ) : null;
+			return $sizes[ $url ];
+		}
+
+		/**
+		 * The file on this site an address points at ( under wp-content: uploads and wp-easycart-data ), or ''.
+		 *
+		 * @since 6.0.9
+		 * @param string $url Address.
+		 * @return string
+		 */
+		private static function local_file( $url ) {
+			if ( ! function_exists( 'content_url' ) || ! defined( 'WP_CONTENT_DIR' ) ) {
+				return '';
+			}
+			$strip = static function ( $address ) {
+				$address = (string) preg_replace( '#[?\#].*$#', '', (string) $address );
+				return (string) preg_replace( '#^(?:https?:)?//(?:www\.)?#i', '', $address );
+			};
+			$base  = rtrim( $strip( content_url() ), '/' );
+			$here  = $strip( $url );
+			if ( '' === $base || 0 !== stripos( $here, $base . '/' ) ) {
+				return '';
+			}
+			$rest = rawurldecode( substr( $here, strlen( $base ) ) );
+			if ( false !== strpos( $rest, '..' ) || false !== strpos( $rest, "\0" ) ) {
+				return '';
+			}
+			$file = rtrim( str_replace( '\\', '/', WP_CONTENT_DIR ), '/' ) . $rest;
+			return is_file( $file ) ? $file : '';
 		}
 
 		/**
@@ -348,7 +480,9 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 			$opts  = is_array( $opts ) ? $opts : array();
 			$c     = self::context( $args );
 			$share = isset( $opts['share'] ) ? max( 1, min( 100, (int) $opts['share'] ) ) : 100;
-			$logo  = self::logo_markup( $c, 'inline-block', min( 100, (int) round( $c['logo_max_w'] * 100 / $share ) ) );
+			/* 6.0.9: an Outlook twin only in emails ( the packing slip sent by email ), never on PDF or print pages. */
+			$flat = ! empty( $args['flat'] ) || self::$flat || (bool) apply_filters( 'wp_easycart_email_design_flat', false, $args );
+			$logo = self::logo_markup( $c, 'inline-block', min( 100, (int) round( $c['logo_max_w'] * 100 / $share ) ), $flat ? 0 : (int) round( self::BOX * $share / 100 ) );
 			if ( empty( $opts['row'] ) ) {
 				return $logo;
 			}
@@ -423,7 +557,9 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 			}
 			if ( '' !== $image ) {
 				$style = 'display:block;max-width:' . (int) $width . '%;width:auto;height:auto;' . ( $height > 0 ? 'max-height:' . (int) $height . 'px;' : '' );
-				$h    .= '<img src="' . esc_url( $image ) . '" alt="' . esc_attr( $c['store_name'] ) . '" style="' . esc_attr( $style ) . '" />';
+				$img   = '<img src="' . esc_url( $image ) . '" alt="' . esc_attr( $c['store_name'] ) . '" style="' . esc_attr( $style ) . '" />';
+				/* 6.0.9: the footer image in pixels for Outlook, as the logo. */
+				$h .= self::$flat ? $img : self::mso_image( $img, $image, $c['store_name'], 'block', (int) floor( self::BOX * (int) $width / 100 ), (int) $height );
 			}
 			return $h . '</td></tr>' . "\n";
 		}
@@ -480,15 +616,21 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 		 *              the size of a title; a customer asked why "Dear:" was bigger than the rest of the email )
 		 * @param string $salutation_html Escaped HTML: the "Dear" phrase. A colon or comma at its end is dropped ( the English receipt's
 		 *                                is "Dear:" ).
-		 * @param string $name            Plain text: the customer's name, or ''.
-		 * @param array  $args            comma ( bool, default true: end with a comma ), margin ( CSS ).
+		 * @param string $name            Plain text: the customer's name, or ''. @since 6.0.9 With no name there is no greeting line
+		 *                                ( it read "Dear," on accounts made without a name ), unless args alone says the salutation
+		 *                                reads on its own.
+		 * @param array  $args            comma ( bool, default true: end with a comma ), margin ( CSS ), @since 6.0.9 alone ( bool,
+		 *                                default false: keep the salutation when there is no name, for one such as "Hello" ).
 		 * @return string
 		 */
 		public static function get_greeting( $salutation_html, $name = '', $args = array() ) {
 			$args       = is_array( $args ) ? $args : array();
 			$salutation = rtrim( trim( (string) $salutation_html ), ":, \t" );
 			$name       = trim( (string) $name );
-			$html       = $salutation . ( '' !== $name ? ( '' !== $salutation ? ' ' : '' ) . esc_html( $name ) : '' );
+			if ( '' === $name && empty( $args['alone'] ) ) {
+				return '';
+			}
+			$html = $salutation . ( '' !== $name ? ( '' !== $salutation ? ' ' : '' ) . esc_html( $name ) : '' );
 			if ( '' === $html ) {
 				return '';
 			}
@@ -634,12 +776,59 @@ if ( ! class_exists( 'wp_easycart_email_design' ) ) :
 			$secondary = isset( $args['variant'] ) && 'secondary' === $args['variant'];
 			$bg        = $secondary ? '#ffffff' : $c['accent'];
 			$fg        = $secondary ? '#111827' : $c['on_accent'];
-			$border    = $secondary ? '1px solid #d1d5db' : '1px solid ' . $c['accent'];
+			$line      = $secondary ? '#d1d5db' : $c['accent'];
+			$border    = '1px solid ' . $line;
 			$margin    = isset( $args['margin'] ) ? (string) $args['margin'] : '0';
 			$label     = esc_html( wp_strip_all_tags( (string) $text ) ) . ( ! empty( $args['arrow'] ) ? ' &rarr;' : '' );
-			return '<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:' . esc_attr( $margin ) . ';"' . ( isset( $args['align'] ) && 'center' === $args['align'] ? ' align="center"' : '' ) . '><tr>'
-				. '<td align="center" bgcolor="' . esc_attr( $bg ) . '" style="border-radius:6px;background-color:' . esc_attr( $bg ) . ';">'
-				. '<a href="' . esc_url( $url ) . '" target="_blank" style="display:inline-block;padding:11px 22px;font-family:' . esc_attr( $c['font'] ) . ';font-size:14px;font-weight:600;color:' . esc_attr( $fg ) . ';text-decoration:none;border-radius:6px;border:' . esc_attr( $border ) . ';">' . $label . '</a>'
+			$align     = ( isset( $args['align'] ) && 'center' === $args['align'] ) ? ' align="center"' : '';
+			$table     = function ( $margin_css, $mso ) use ( $url, $c, $bg, $fg, $line, $border, $label, $align, $secondary ) {
+				return '<table role="presentation" border="0" cellpadding="0" cellspacing="0"' . ( null !== $margin_css ? ' style="margin:' . esc_attr( $margin_css ) . ';"' : '' ) . $align . '><tr>'
+					. '<td align="center" bgcolor="' . esc_attr( $bg ) . '" style="border-radius:6px;background-color:' . esc_attr( $bg ) . ';' . ( $mso ? 'mso-padding-alt:11px 22px;' . ( $secondary ? 'mso-border-alt:solid ' . esc_attr( $line ) . ' .75pt;' : '' ) : '' ) . '">'
+					. '<a href="' . esc_url( $url ) . '" target="_blank" style="display:inline-block;padding:11px 22px;font-family:' . esc_attr( $c['font'] ) . ';font-size:14px;font-weight:600;color:' . esc_attr( $fg ) . ';text-decoration:none;border-radius:6px;border:' . esc_attr( $border ) . ';' . ( $mso ? 'mso-border-alt:none;' : '' ) . '">' . ( $mso ? '<span style="color:' . esc_attr( $fg ) . ';">' . $label . '</span>' : $label ) . '</a>'
+					. '</td></tr></table>';
+			};
+			if ( self::$flat ) {
+				return $table( $margin, false ) . "\n";
+			}
+
+			/*
+			 * 6.0.9: Outlook on Windows ( Word's renderer ) ignores the link's padding, draws its border around the words only, turns
+			 * a visited link purple and puts the table's bottom margin inside the coloured cell. It gets the padding on the cell and, for
+			 * a white button, the border ( mso-padding-alt, mso-border-alt, which other clients ignore; on a coloured button the cell's
+			 * border left a hairline ), none on the link, the label's colour on a span, and a button with a
+			 * margin as a copy in a wrapper cell whose padding is the margin, in a conditional comment only Outlook reads; every other
+			 * client gets the button it always got ( the copy for them is hidden from Outlook ).
+			 */
+			if ( '' === trim( (string) preg_replace( '/[0\s]|px/', '', $margin ) ) ) {
+				return $table( $margin, true ) . "\n";
+			}
+			return '<!--[if mso]><table role="presentation" border="0" cellpadding="0" cellspacing="0"' . $align . '><tr><td style="padding:' . esc_attr( $margin ) . ';">' . $table( null, true ) . '</td></tr></table><![endif]-->'
+				. '<!--[if !mso]><!-->' . $table( $margin, false ) . '<!--<![endif]-->' . "\n";
+		}
+
+		/**
+		 * A link printed as its own address ( for clients that block buttons ), which wraps anywhere, in Outlook too: Outlook
+		 * ignores word-break, so the address sits in a fixed-layout table, where a long one wraps instead of stretching the card.
+		 *
+		 * @since 6.0.9
+		 * @param string $url  Address.
+		 * @param array  $args tone ( small | text | muted, default small ), margin ( CSS, default 0 ), before_html ( escaped HTML on the
+		 *                     line above the link, such as "If the button does not work, copy this link into your browser:" ).
+		 * @return string
+		 */
+		public static function get_plain_link( $url, $args = array() ) {
+			$url = (string) $url;
+			if ( '' === $url ) {
+				return '';
+			}
+			$args   = is_array( $args ) ? $args : array();
+			$tone   = isset( $args['tone'] ) ? (string) $args['tone'] : 'small';
+			$margin = isset( $args['margin'] ) ? (string) $args['margin'] : '0';
+			$before = isset( $args['before_html'] ) && '' !== (string) $args['before_html'] ? (string) $args['before_html'] . '<br />' : '';
+			$c      = self::ctx();
+			return '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="table-layout:fixed;width:100%;margin:' . esc_attr( $margin ) . ';"><tr>'
+				. '<td align="' . esc_attr( $c['start'] ) . '" style="' . esc_attr( self::css( $tone ) ) . 'word-wrap:break-word;">'
+				. $before . '<a href="' . esc_url( $url ) . '" target="_blank" style="' . esc_attr( self::css( 'link' ) ) . 'word-break:break-all;">' . esc_html( $url ) . '</a>'
 				. '</td></tr></table>' . "\n";
 		}
 

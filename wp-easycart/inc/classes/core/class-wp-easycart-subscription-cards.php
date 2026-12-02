@@ -721,6 +721,100 @@ if ( ! class_exists( 'wp_easycart_subscription_cards' ) ) :
 			}
 		}
 
+		/* ------------------------------------------------------------------ a new card's billing details */
+
+		/**
+		 * The account's billing details for a new card's check ( Stripe's billing_details ), 6.0.9 ( issue #950 ).
+		 *
+		 * Both My Account card forms ( a subscription's Update card, the Payment methods page's Add a card ) used Stripe's Card
+		 * Element with its own postal box, which Stripe formats from the card number: a US-issued card gets a five-digit ZIP box,
+		 * so a customer living in Canada ( or anywhere else ) could not type their postal code and could not save the card. The
+		 * forms now hide that box, as checkout does, and send the account's saved billing address with the card instead.
+		 *
+		 * Only what the account has is sent: the name ( the billing name, else the account's ), the email, the phone and each
+		 * address part that is filled in, the country as its two-letter code ( any other value is left out: Stripe refuses it ).
+		 * An account with no billing address saved sends its name and email only and the card is checked without a postal code
+		 * ( Stripe still saves it; the bank has no postal code to compare ). Never the box again: it is what blocked the customer.
+		 *
+		 * @since 6.0.9
+		 * @param object|null $user ec_user ( the signed-in customer when null ).
+		 * @return array name, email, phone, address { line1, line2, city, state, postal_code, country }; empty parts left out.
+		 */
+		public static function billing_details( $user = null ) {
+			if ( null === $user ) {
+				$user = isset( $GLOBALS['ec_user'] ) ? $GLOBALS['ec_user'] : null;
+			}
+			$details = array();
+			if ( is_object( $user ) ) {
+				$billing = ( isset( $user->billing ) && is_object( $user->billing ) ) ? $user->billing : null;
+				$part    = function ( $source, $name ) {
+					return ( is_object( $source ) && isset( $source->$name ) && is_scalar( $source->$name ) ) ? trim( wp_strip_all_tags( (string) $source->$name ) ) : '';
+				};
+				$name    = trim( $part( $billing, 'first_name' ) . ' ' . $part( $billing, 'last_name' ) );
+				if ( '' === $name ) {
+					$name = trim( $part( $user, 'first_name' ) . ' ' . $part( $user, 'last_name' ) );
+				}
+				if ( '' !== $name ) {
+					$details['name'] = $name;
+				}
+				$email = $part( $user, 'email' );
+				if ( '' !== $email && is_email( $email ) ) {
+					$details['email'] = $email;
+				}
+				$phone = $part( $billing, 'phone' );
+				if ( '' !== $phone ) {
+					$details['phone'] = $phone;
+				}
+				$country = $part( $billing, 'country' );
+				if ( '' !== $country && class_exists( 'wp_easycart_address' ) && method_exists( 'wp_easycart_address', 'country_code' ) ) {
+					$country = (string) wp_easycart_address::country_code( $country );
+				}
+				$country = strtoupper( $country );
+				$address = array(
+					'line1'       => $part( $billing, 'address_line_1' ),
+					'line2'       => $part( $billing, 'address_line_2' ),
+					'city'        => $part( $billing, 'city' ),
+					'state'       => $part( $billing, 'state' ),
+					'postal_code' => $part( $billing, 'zip' ),
+					'country'     => preg_match( '/^[A-Z]{2}$/', $country ) ? $country : '',
+				);
+				if ( '0' === $address['state'] ) {
+					$address['state'] = ''; /* the region list's "none chosen" */
+				}
+				$address = array_filter(
+					$address,
+					function ( $value ) {
+						return '' !== $value;
+					}
+				);
+				if ( ! empty( $address ) ) {
+					$details['address'] = $address;
+				}
+			}
+			/**
+			 * The billing details a My Account card form sends with a new card ( Stripe's billing_details ).
+			 *
+			 * @since 6.0.9
+			 * @param array       $details name, email, phone, address.
+			 * @param object|null $user    ec_user.
+			 */
+			$details = apply_filters( 'wp_easycart_card_billing_details', $details, $user );
+			return is_array( $details ) ? $details : array();
+		}
+
+		/**
+		 * The billing details as a script value ( billing_details() ): a JSON object, safe inside an inline script ( no "<" or "&": block themes texturize
+		 * the page ), {} when there is nothing to send.
+		 *
+		 * @since 6.0.9
+		 * @param object|null $user ec_user ( the signed-in customer when null ).
+		 * @return string
+		 */
+		public static function billing_details_js( $user = null ) {
+			$json = wp_json_encode( (object) self::billing_details( $user ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+			return ( is_string( $json ) && '' !== $json ) ? $json : '{}';
+		}
+
 		/* ------------------------------------------------------------------ gateway */
 
 		/**

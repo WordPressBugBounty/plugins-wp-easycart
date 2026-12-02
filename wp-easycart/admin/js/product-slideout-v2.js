@@ -103,15 +103,16 @@
 		else { $h.text( L.sku_generated || 'Generated from the title — edit to override.' ); }
 	}
 
+	/* 6.0.9: the product editor's Price card's words and rule ( a store card's: 1–99% off, 100 only when free ). */
 	function refresh_discount() {
 		var p = num( 'ecpsv2_price' ), l = num( 'ecpsv2_list_price' ), $h = $f( 'ecpsv2_disc_hint' );
 		$h.removeClass( 'ecpsv2-ok ecpsv2-err' );
 		if ( p !== null && l !== null && l > 0 ) {
-			if ( l > p ) {
-				var pct = Math.round( ( 1 - p / l ) * 100 );
-				$h.addClass( 'ecpsv2-ok' ).text( ( L.disc_shows || 'Storefront shows %1 struck through · %2% off' ).replace( '%1', fmt( l ) ).replace( '%2', pct ) );
+			if ( l - p >= 0.005 ) {
+				var pct = p > 0 ? Math.min( 99, Math.max( 1, Math.round( 100 - ( p / l ) * 100 ) ) ) : 100;
+				$h.addClass( 'ecpsv2-ok' ).text( ( L.sale_on || 'On sale · %1$s%% off · saves %2$s' ).replace( '%1$s', pct ).replace( '%2$s', fmt( l - p ) ).replace( '%%', '%' ) );
 			} else {
-				$h.addClass( 'ecpsv2-err' ).text( L.disc_not_higher || 'List price should be higher than the price.' );
+				$h.addClass( 'ecpsv2-err' ).text( L.sale_never || 'The compare-at price isn’t above the price, so shoppers won’t see it' );
 			}
 		} else {
 			$h.text( L.disc_default || 'Shows a strike-through price and "% off" badge.' );

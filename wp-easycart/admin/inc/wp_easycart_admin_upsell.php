@@ -630,6 +630,20 @@ class wp_easycart_admin_upsell {
 					'entries' => self::f( 'dashicons-database', __( 'Entries linked to orders', 'wp-easycart' ), __( 'One form entry per order line, with its payment status kept in step.', 'wp-easycart' ) ),
 				),
 			),
+			/* 6.0.9: sections of the store's own on product pages ( Settings › Products › Product details; WP EasyCart PRO answers
+			   wp_easycart_product_sections_own_limit and _targeting ). */
+			'product_sections' => array(
+				'title'       => __( 'Product sections', 'wp-easycart' ),
+				'headline'    => __( 'The right details on every product', 'wp-easycart' ),
+				'lede'        => __( 'Write as many sections as you like, such as a size guide for clothing and care instructions for wood, and show each on the products it fits.', 'wp-easycart' ),
+				'plan'        => 'pro',
+				'min_version' => '6.0.9',
+				'icon'        => 'dashicons-index-card',
+				'features'    => array(
+					'more'       => self::f( 'dashicons-plus-alt', __( 'As many sections as you like', 'wp-easycart' ), __( 'Your text or a page of your site in each, with its own name and icon, in the order you choose.', 'wp-easycart' ) ),
+					'categories' => self::f( 'dashicons-category', __( 'Each on the categories it fits', 'wp-easycart' ), __( 'A section shows on products in the categories you pick, and the categories under them.', 'wp-easycart' ) ),
+				),
+			),
 			'cart_links' => array(
 				'title'    => __( 'Cart Links', 'wp-easycart' ),
 				'headline' => __( 'Do more with cart links', 'wp-easycart' ),
@@ -660,6 +674,8 @@ class wp_easycart_admin_upsell {
 					'advanced'     => self::f( 'dashicons-tag', __( 'Advanced pricing display', 'wp-easycart' ), __( 'Price ranges, custom price labels, and login-to-view pricing.', 'wp-easycart' ) ),
 					'images'       => self::f( 'dashicons-format-gallery', __( 'Image manager', 'wp-easycart' ), __( 'Media library galleries, per-option image sets, and hosted video.', 'wp-easycart' ) ),
 					'stock_notify' => self::f( 'dashicons-bell', __( 'Back-in-stock alerts', 'wp-easycart' ), __( 'Let shoppers subscribe to a sold-out product and email them when it returns.', 'wp-easycart' ) ),
+					/* 6.0.9: the product editor's Shipping section ( the zone limit's lock, D6 of the product shipping plan ). */
+					'ship_zones'   => self::f( 'dashicons-location', __( 'Ship to some zones only', 'wp-easycart' ), __( 'Limit a product to the shipping zones it can go to, such as Lower 48 States.', 'wp-easycart' ) ),
 				),
 			),
 			'reports' => array(

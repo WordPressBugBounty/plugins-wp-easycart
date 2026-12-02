@@ -877,6 +877,77 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 		}
 
 		/**
+		 * What this store does next to use an extension ( 6.0.9, the WP EasyCart Tabs window ): use it, update it, activate it,
+		 * install it ( a current Premium license ), renew Premium, or get Premium ( Free, a trial, Pro ).
+		 *
+		 * @since 6.0.9
+		 * @param string $slug Extension slug.
+		 * @return array|null state ( active | update | activate | install | renew | upgrade ), action ( for action_html() ), route
+		 *                    ( premium_route() while WP EasyCart Premium is not going yet ), offer ( the Premium offer ), can ( the
+		 *                    person may take the action ); null for an extension the catalog does not list.
+		 */
+		public static function next_step( $slug ) {
+			$ext = self::get( $slug );
+			if ( ! $ext ) {
+				return null;
+			}
+			$prem     = self::premium_state();
+			$basename = self::installed( $slug );
+			$active   = '' !== $basename && is_plugin_active( $basename );
+			$offer    = class_exists( 'wp_easycart_admin_edition' ) ? wp_easycart_admin_edition::premium_offer() : array( 'mode' => 'get', 'url' => '', 'cta' => '', 'title' => '', 'desc' => '' );
+			$step     = array(
+				'state'  => '',
+				'action' => array(),
+				'route'  => null,
+				'offer'  => $offer,
+				'can'    => true,
+			);
+			if ( $active ) {
+				$outdated = self::outdated( $slug );
+				if ( $outdated ) {
+					$step['state']  = 'update';
+					/* translators: 1: extension name, 2: version. */
+					$step['action'] = array( 'label' => sprintf( __( 'Update %1$s to %2$s', 'wp-easycart' ), $ext['name'], $outdated['min_version'] ), 'url' => self::update_url( $ext ), 'primary' => true );
+					$step['route']  = $outdated['route'];
+					$step['can']    = current_user_can( 'update_plugins' );
+				} else {
+					$step['state']  = 'active';
+					/* translators: %s: extension name. */
+					$step['action'] = array( 'label' => sprintf( __( 'Open %s settings', 'wp-easycart' ), $ext['name'] ), 'url' => self::url( $slug ), 'primary' => true );
+				}
+			} elseif ( 'active' === $prem && '' !== $basename ) {
+				$step['state']  = 'activate';
+				/* translators: %s: extension name. */
+				$step['action'] = array( 'label' => sprintf( __( 'Activate %s', 'wp-easycart' ), $ext['name'] ), 'url' => self::activate_url( $basename ), 'primary' => true );
+				$step['can']    = current_user_can( 'activate_plugins' );
+			} elseif ( 'active' === $prem ) {
+				$step['state']  = 'install';
+				$step['action'] = self::install_action( $ext );
+				$step['route']  = self::premium_route();
+				$step['can']    = current_user_can( 'install_plugins' );
+			} elseif ( 'lapsed' === $prem ) {
+				$step['state']  = 'renew';
+				$step['action'] = array( 'label' => $offer['cta'], 'url' => $offer['url'], 'target' => '_blank', 'primary' => true );
+			} else {
+				$step['state']  = 'upgrade';
+				$step['action'] = array(
+					'label'   => '' !== $offer['cta'] ? $offer['cta'] : __( 'Get Premium', 'wp-easycart' ),
+					'url'     => '' !== $offer['url'] ? $offer['url'] : 'https://www.wpeasycart.com/wordpress-shopping-cart-pricing/',
+					'target'  => '_blank',
+					'primary' => true,
+				);
+			}
+			/**
+			 * What a store does next to use an extension ( 6.0.9 ).
+			 *
+			 * @since 6.0.9
+			 * @param array  $step state, action, route, offer, can.
+			 * @param string $slug Extension slug.
+			 */
+			return apply_filters( 'wp_easycart_admin_extension_next_step', $step, $slug );
+		}
+
+		/**
 		 * Action wp_easycart_admin_messages: an active extension that is out of date for this WP EasyCart ( one notice each,
 		 * put off for a week with "Remind me in a week" ).
 		 *
@@ -2242,9 +2313,11 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 				$chip = ( 'none' === $prem ) ? '<span class="ecv2-cl-pro-badge">' . esc_html__( 'Premium', 'wp-easycart' ) . '</span>' : '';
 				$body = '';
 				if ( 'none' === $prem ) {
+					/* 6.0.9: Learn more opens the WP EasyCart Tabs window ( wp_easycart_admin_tabs_offer ), else the Premium popup. */
+					$window  = class_exists( 'wp_easycart_admin_tabs_offer' ) ? wp_easycart_admin_tabs_offer::button( 'editor', __( 'Learn more', 'wp-easycart' ), 'ecv2-btn ecv2-btn-sm' ) : '';
 					$onclick = class_exists( 'wp_easycart_admin_upsell' ) ? wp_easycart_admin_upsell::onclick( self::upsell_key( 'tabs' ) ) : '';
 					$body    = '<div class="ecext-tabs-sample" aria-hidden="true"><span>' . esc_html__( 'Sizing guide', 'wp-easycart' ) . '</span><span>' . esc_html__( 'Care instructions', 'wp-easycart' ) . '</span><span>' . esc_html__( 'FAQ', 'wp-easycart' ) . '</span></div>'
-						. '<div class="ecext-panel is-inline"><div class="ecext-panel-status">' . esc_html__( 'Add any tab you like to this product\'s page with the Tabs extension, included with Premium.', 'wp-easycart' ) . '</div><div class="ecext-panel-actions">' . self::action_html( array( 'label' => __( 'Learn more', 'wp-easycart' ), 'onclick' => $onclick ) ) . '</div></div>';
+						. '<div class="ecext-panel is-inline"><div class="ecext-panel-status">' . esc_html__( 'Add any tab you like to this product\'s page with the Tabs extension, included with Premium.', 'wp-easycart' ) . '</div><div class="ecext-panel-actions">' . ( '' !== $window ? $window : self::action_html( array( 'label' => __( 'Learn more', 'wp-easycart' ), 'onclick' => $onclick ) ) ) . '</div></div>';
 				} elseif ( 'lapsed' === $prem ) {
 					$offer = wp_easycart_admin_edition::premium_offer();
 					$body  = '<div class="ecext-panel is-inline"><div class="ecext-panel-status">' . esc_html__( 'This product\'s tabs still show on its page. Renew Premium to edit them.', 'wp-easycart' ) . '</div><div class="ecext-panel-actions">' . self::action_html( array( 'label' => $offer['cta'], 'url' => $offer['url'], 'target' => '_blank' ) ) . '</div></div>';
@@ -2254,7 +2327,8 @@ if ( ! class_exists( 'wp_easycart_admin_extensions' ) ) :
 				} else {
 					$basename = self::installed( 'tabs' );
 					$action   = ( '' !== $basename ) ? array( 'label' => __( 'Activate', 'wp-easycart' ), 'url' => self::activate_url( $basename ), 'primary' => true ) : self::install_action( $ext );
-					$body     = '<div class="ecext-panel is-inline"><div class="ecext-panel-status">' . esc_html__( 'Add any tab you like to this product\'s page. The Tabs extension is included with your license.', 'wp-easycart' ) . '</div><div class="ecext-panel-actions">' . self::action_html( $action ) . '</div></div>';
+					$window   = class_exists( 'wp_easycart_admin_tabs_offer' ) ? wp_easycart_admin_tabs_offer::button( 'editor', __( 'See what Tabs adds', 'wp-easycart' ), 'ecv2-btn ecv2-btn-sm' ) : '';
+					$body     = '<div class="ecext-panel is-inline"><div class="ecext-panel-status">' . esc_html__( 'Add any tab you like to this product\'s page. The Tabs extension is included with your license.', 'wp-easycart' ) . '</div><div class="ecext-panel-actions">' . $window . self::action_html( $action ) . '</div></div>';
 				}
 				$html = '<div class="ecdv2-card ecext-product-tabs" data-ecdv2-section="extension_tabs"><div class="ecdv2-card-header"><h3 class="ecdv2-card-title">' . esc_html__( 'Product tabs', 'wp-easycart' ) . ( '' !== $chip ? ' ' . $chip : '' ) . '</h3><span class="ecdv2-card-hint">' . esc_html__( 'Extra tabs next to Description and Specifications', 'wp-easycart' ) . '</span></div><div class="ecdv2-card-body">' . $body . '</div></div>';
 			}

@@ -14,6 +14,12 @@
  * - ?model_number= never turns the list into one product ( review A17 );
  * - the page's category stays applied when a shopper adds category filters.
  *
+ * 6.0.9 ( D14 of the product sections and filters plan ): the list and its counts go through the store's filter engine
+ * ( wp_easycart_store_facets, whatever the store page's filter look ): option filters AND across option sets on one variation,
+ * manufacturers and price ranges chosen together ( brands=1,2, pricepoint=1,2 ), and every count with the shopper's other
+ * filters, the search and the page's category applied. A choice that finds nothing can't be chosen. ?manufacturer= from a
+ * menu or an older link still applies; the manufacturers' links carry it into brands=.
+ *
  * @package  Wp_Easycart_Elementor
  * @since    6.0.2
  */
@@ -43,7 +49,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 		 *
 		 * @var array
 		 */
-		protected static $filter_args = array( 'ec_search', 'pricepoint', 'filter_option', 'group_id', 'manufacturer', 'menuid', 'submenuid', 'subsubmenuid', 'menu', 'submenu', 'subsubmenu', 'menuname', 'submenuname', 'subsubmenuname', 'ec_optionitem_id' );
+		protected static $filter_args = array( 'ec_search', 'pricepoint', 'filter_option', 'group_id', 'manufacturer', 'brands', 'price_min', 'price_max', 'in_stock', 'menuid', 'submenuid', 'subsubmenuid', 'menu', 'submenu', 'subsubmenu', 'menuname', 'submenuname', 'subsubmenuname', 'ec_optionitem_id' );
 
 		/**
 		 * Whether the filter groups being drawn show product counts ( Content › Product counts ).
@@ -289,7 +295,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 					'condition'   => $filters_on,
 				)
 			);
-			$switch( 'ec_filter_show_counts', __( 'Product counts', 'wp-easycart' ), 'yes', $filters_on, __( 'The number of products beside each category, manufacturer and price range.', 'wp-easycart' ) );
+			$switch( 'ec_filter_show_counts', __( 'Product counts', 'wp-easycart' ), 'yes', $filters_on, __( 'The number of products beside each category, manufacturer, price range and option, with the shopper’s other filters applied.', 'wp-easycart' ) );
 			$labels   = self::filter_group_labels();
 			$repeater = new \Elementor\Repeater();
 			$repeater->add_control(
@@ -541,7 +547,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 					'type'      => \Elementor\Controls_Manager::COLOR,
 					/* The counts follow the links unless Product count colour says otherwise. */
 					'selectors' => array(
-						'{{WRAPPER}} .wpec-shop__filter-list a' => 'color: {{VALUE}};',
+						'{{WRAPPER}} .wpec-shop__filter-list a, {{WRAPPER}} .wpec-shop__filter-list .wpec-shop__filter-choice' => 'color: {{VALUE}};',
 						'{{WRAPPER}} .wpec-shop__filters' => '--wpec-filter-count-color: {{VALUE}};',
 					),
 				)
@@ -568,7 +574,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 					'label'      => __( 'Link padding', 'wp-easycart' ),
 					'type'       => \Elementor\Controls_Manager::DIMENSIONS,
 					'size_units' => array( 'px', 'em' ),
-					'selectors'  => array( '{{WRAPPER}} .wpec-shop__filter-list a' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
+					'selectors'  => array( '{{WRAPPER}} .wpec-shop__filter-list a, {{WRAPPER}} .wpec-shop__filter-list .wpec-shop__filter-choice' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};' ),
 				)
 			);
 			$this->add_responsive_control(
@@ -848,7 +854,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 		 */
 		public static function url_filters_active() {
 			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only storefront filters.
-			foreach ( array( 'ec_search', 'menuid', 'submenuid', 'subsubmenuid', 'manufacturer', 'pricepoint', 'group_id', 'filter_option', 'ec_optionitem_id' ) as $arg ) {
+			foreach ( array( 'ec_search', 'menuid', 'submenuid', 'subsubmenuid', 'manufacturer', 'brands', 'pricepoint', 'price_min', 'price_max', 'in_stock', 'group_id', 'filter_option', 'ec_optionitem_id' ) as $arg ) {
 				if ( isset( $_GET[ $arg ] ) && '' !== trim( sanitize_text_field( wp_unslash( $_GET[ $arg ] ) ) ) ) {
 					return true;
 				}
@@ -884,6 +890,37 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 		protected static function url_ids( $arg ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only storefront filter.
 			return isset( $_GET[ $arg ] ) ? WP_EasyCart_Elementor_Shop_Query::ids( sanitize_text_field( wp_unslash( $_GET[ $arg ] ) ) ) : array();
+		}
+
+		/**
+		 * This page's address with a list argument set to these ids ( taken off when there are none ), paging back to the start.
+		 *
+		 * @since 6.0.9
+		 * @param string $arg    Argument.
+		 * @param int[]  $ids    The list.
+		 * @param array  $remove More arguments to take off ( a ?manufacturer= carried into brands= ).
+		 * @return string Not escaped.
+		 */
+		protected static function list_url( $arg, $ids, $remove = array() ) {
+			$url = WP_EasyCart_Elementor_Shop::current_url( array_merge( array( $arg, 'pagenum' ), (array) $remove ) );
+			$ids = WP_EasyCart_Elementor_Shop_Query::ids( array_values( (array) $ids ) );
+			return $ids ? add_query_arg( $arg, implode( ',', $ids ), $url ) : $url;
+		}
+
+		/**
+		 * The engine's counts for one filter group of this list ( wp_easycart_store_facets::counts() ), or none without it.
+		 *
+		 * @since 6.0.9
+		 * @param ec_filter $filter The list's filter.
+		 * @param string    $group  opt<set>, brand, price.
+		 * @param int[]     $values The group's choices.
+		 * @return array|null value => count.
+		 */
+		protected static function facet_counts( $filter, $group, $values = array() ) {
+			if ( ! class_exists( 'wp_easycart_store_facets' ) || ! is_object( $filter ) || ! method_exists( $filter, 'uses_facets' ) || ! $filter->uses_facets() ) {
+				return null;
+			}
+			return wp_easycart_store_facets::counts( $filter, $group, $values );
 		}
 
 		/**
@@ -948,6 +985,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 			unset( $GLOBALS['ec_store_shortcode_options'] );
 
 			$filter                  = new ec_filter();
+			$filter->facets          = true; /* 6.0.9: the store's filter engine, whatever the store page's filter look ( D14 ) */
 			$filter->model_number    = '';
 			$filter->product_only    = false;
 			$filter->show_on_startup = false;
@@ -964,16 +1002,20 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 				$filter->current_filter       = $filter->get_current_filter();
 			}
 
-			$where = $filter->get_where_query();
+			/* The page's category or manufacturer is part of the filter's WHERE, so the engine's counts see it too. */
+			$scope = '';
 			if ( $category ) {
-				$where .= ' AND product.product_id IN ( SELECT wpec_ci.product_id FROM ec_categoryitem AS wpec_ci WHERE wpec_ci.category_id = ' . (int) $category . ' )';
+				$scope .= ' AND product.product_id IN ( SELECT wpec_ci.product_id FROM ec_categoryitem AS wpec_ci WHERE wpec_ci.category_id = ' . (int) $category . ' )';
 			}
 			if ( $maker ) {
-				$where .= ' AND product.manufacturer_id = ' . (int) $maker;
+				$scope .= ' AND product.manufacturer_id = ' . (int) $maker;
 			}
+			$filter->scope_sql = $scope;
+
+			$where = $filter->get_where_query();
 			$order = $filter->get_order_by_query( null );
 			$joins = $filter->get_extra_left_joins();
-			$items = $filter->get_optionitems_filters();
+			$items = method_exists( $filter, 'get_optionitem_join_filter' ) ? $filter->get_optionitem_join_filter() : $filter->get_optionitems_filters();
 
 			if ( null !== $saved_options ) {
 				$GLOBALS['ec_store_shortcode_options'] = $saved_options; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.WP.GlobalVariablesOverride.Prohibited -- EasyCart's own global, put back as it was.
@@ -1174,19 +1216,35 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 					WP_EasyCart_Elementor_Shop::current_url( array( 'ec_search', 'pagenum' ) ),
 				);
 			}
-			if ( isset( $_GET['pricepoint'] ) && absint( $_GET['pricepoint'] ) && isset( $GLOBALS['ec_pricepoints'] ) ) {
-				$pricepoint = $GLOBALS['ec_pricepoints']->get_pricepoint( absint( $_GET['pricepoint'] ) );
-				if ( $pricepoint ) {
-					$chips[] = array( self::pricepoint_label( $pricepoint ), WP_EasyCart_Elementor_Shop::current_url( array( 'pricepoint', 'pagenum' ) ) );
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+			/* 6.0.9: price ranges and manufacturers are lists ( the store's filter engine ). */
+			$points = self::url_ids( 'pricepoint' );
+			if ( isset( $GLOBALS['ec_pricepoints'] ) ) {
+				foreach ( $points as $id ) {
+					$pricepoint = $GLOBALS['ec_pricepoints']->get_pricepoint( $id );
+					if ( $pricepoint ) {
+						$chips[] = array( self::pricepoint_label( $pricepoint ), self::list_url( 'pricepoint', array_diff( $points, array( $id ) ) ) );
+					}
 				}
 			}
-			// phpcs:enable WordPress.Security.NonceVerification.Recommended
-			$maker = self::url_ids( 'manufacturer' );
-			if ( ! empty( $maker ) && isset( $GLOBALS['ec_manufacturers'] ) ) {
-				$row = $GLOBALS['ec_manufacturers']->get_manufacturer( $maker[0] );
-				if ( $row && isset( $row->name ) ) {
-					$chips[] = array( wp_strip_all_tags( html_entity_decode( wp_easycart_language()->convert_text( $row->name ), ENT_QUOTES, 'UTF-8' ) ), WP_EasyCart_Elementor_Shop::current_url( array( 'manufacturer', 'pagenum' ) ) );
+			$now = class_exists( 'wp_easycart_store_filters' ) ? wp_easycart_store_filters::current() : array();
+			if ( isset( $now['price_min'] ) && ( '' !== $now['price_min'] || '' !== $now['price_max'] ) ) {
+				$chips[] = array( wp_easycart_store_filters::price_words( $now['price_min'], $now['price_max'] ), WP_EasyCart_Elementor_Shop::current_url( array( 'price_min', 'price_max', 'pagenum' ) ) );
+			}
+			$brands = self::url_ids( 'brands' );
+			$maker  = self::url_ids( 'manufacturer' );
+			if ( isset( $GLOBALS['ec_manufacturers'] ) ) {
+				foreach ( array_values( array_unique( array_merge( $maker ? array( $maker[0] ) : array(), $brands ) ) ) as $id ) {
+					$row = $GLOBALS['ec_manufacturers']->get_manufacturer( $id );
+					if ( ! $row || ! isset( $row->name ) ) {
+						continue;
+					}
+					$url     = ( $maker && $maker[0] === $id ) ? WP_EasyCart_Elementor_Shop::current_url( array( 'manufacturer', 'pagenum' ) ) : self::list_url( 'brands', array_diff( $brands, array( $id ) ) );
+					$chips[] = array( wp_strip_all_tags( html_entity_decode( wp_easycart_language()->convert_text( $row->name ), ENT_QUOTES, 'UTF-8' ) ), $url );
 				}
+			}
+			if ( ! empty( $now['in_stock'] ) ) {
+				$chips[] = array( wp_easycart_store_filters::text( 'in_stock' ), WP_EasyCart_Elementor_Shop::current_url( array( 'in_stock', 'pagenum' ) ) );
 			}
 			foreach ( self::url_ids( 'group_id' ) as $category_id ) {
 				$row = isset( $GLOBALS['ec_categories'] ) ? $GLOBALS['ec_categories']->get_category( $category_id ) : false;
@@ -1270,9 +1328,9 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 				} elseif ( 'categories' === $group && $on( 'ec_filter_categories' ) ) {
 					$this->ec_render_category_filter( $settings, $category );
 				} elseif ( 'manufacturers' === $group && $on( 'ec_filter_manufacturers' ) && ! $maker ) {
-					$this->ec_render_manufacturer_filter( $category, $filter->product_status );
+					$this->ec_render_manufacturer_filter( $filter );
 				} elseif ( 'price' === $group && $on( 'ec_filter_price' ) ) {
-					$this->ec_render_price_filter( $category, $maker, $filter->product_status );
+					$this->ec_render_price_filter( $filter );
 				} elseif ( 'options' === $group ) {
 					$this->ec_render_option_filters( $settings, $filter );
 				}
@@ -1360,7 +1418,8 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 		 * One filter group.
 		 *
 		 * @param string $title Group title.
-		 * @param array  $links Each array( label, url, current, count, swatch ).
+		 * @param array  $links Each array( label, url, current, count, swatch, empty ). 6.0.9: an empty choice ( it finds nothing
+		 *                      with the shopper's other filters; never a current one ) is drawn without a link.
 		 */
 		protected function ec_render_filter_group( $title, $links ) {
 			if ( empty( $links ) ) {
@@ -1371,7 +1430,12 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 				if ( ! $this->ec_filter_counts ) {
 					$link['count'] = null;
 				}
-				echo '<li><a href="' . esc_url( $link['url'] ) . '"' . ( ! empty( $link['current'] ) ? ' aria-current="true" class="is-current"' : '' ) . ' rel="nofollow">';
+				$empty = ! empty( $link['empty'] ) && empty( $link['current'] );
+				if ( $empty ) {
+					echo '<li><span class="wpec-shop__filter-choice is-empty" aria-disabled="true">';
+				} else {
+					echo '<li><a href="' . esc_url( $link['url'] ) . '"' . ( ! empty( $link['current'] ) ? ' aria-current="true" class="is-current"' : '' ) . ' rel="nofollow">';
+				}
 				if ( ! empty( $link['swatch'] ) && class_exists( 'ec_optionitem' ) ) {
 					echo '<img class="wpec-shop__filter-swatch" src="' . esc_url( ec_optionitem::swatch_src( $link['swatch'], 36 ), ec_optionitem::swatch_url_protocols() ) . '" alt="" width="18" height="18" loading="lazy" />';
 				}
@@ -1379,7 +1443,7 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 				if ( isset( $link['count'] ) && null !== $link['count'] ) {
 					echo '<span class="wpec-shop__filter-count">' . esc_html( $link['count'] ) . '</span>';
 				}
-				echo '</a></li>';
+				echo $empty ? '</span></li>' : '</a></li>';
 			}
 			echo '</ul></div>';
 		}
@@ -1432,78 +1496,86 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 		}
 
 		/**
-		 * Manufacturers with products ( in the page's category ): filter in place.
+		 * Manufacturers with products in the list, chosen together ( brands=1,2 ), each counted with the shopper's other filters
+		 * ( 6.0.9, the store's filter engine ). A ?manufacturer= from a menu or an older link shows as chosen, and every link here
+		 * carries it into brands=.
 		 *
-		 * @param int    $category Page category.
-		 * @param string $status   The list's "Products shown" rule ( ec_filter product_status ).
+		 * @param ec_filter $filter The list's filter.
 		 */
-		protected function ec_render_manufacturer_filter( $category, $status = '' ) {
-			global $wpdb;
-			/* Counted as the list shows them: role-only, hidden out of stock, pickup location and Products shown rules ( integers only ). */
-			$visible = WP_EasyCart_Elementor_Shop_Query::visibility_sql( 'wpec_p' ) . WP_EasyCart_Elementor_Shop_Query::status_sql( $status, 'wpec_p' );
-			$scope   = $category ? ' INNER JOIN ec_categoryitem AS wpec_ci ON wpec_ci.product_id = wpec_p.product_id AND wpec_ci.category_id = ' . (int) $category : '';
-			$rows    = $wpdb->get_results( 'SELECT wpec_m.manufacturer_id, wpec_m.name, COUNT( DISTINCT wpec_p.product_id ) AS products FROM ec_manufacturer AS wpec_m INNER JOIN ec_product AS wpec_p ON wpec_p.manufacturer_id = wpec_m.manufacturer_id AND wpec_p.activate_in_store = 1' . $visible . $scope . ' GROUP BY wpec_m.manufacturer_id, wpec_m.name ORDER BY wpec_m.name ASC LIMIT 100' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed SQL; $visible and $scope hold integers only.
-			if ( ! is_array( $rows ) || count( $rows ) < 2 ) {
+		protected function ec_render_manufacturer_filter( $filter ) {
+			if ( ! class_exists( 'wp_easycart_store_facets' ) || ! is_object( $filter ) ) {
+				return;
+			}
+			$legacy = ( isset( $filter->manufacturer ) && is_object( $filter->manufacturer ) ) ? (int) $filter->manufacturer->manufacturer_id : 0;
+			/* Counted without ?manufacturer=, which the list applies besides brands=: the other manufacturers would count nothing. */
+			if ( $legacy ) {
+				$filter->manufacturer->manufacturer_id = 0;
+			}
+			$names  = wp_easycart_store_facets::brands( $filter, '' );
+			$counts = (array) self::facet_counts( $filter, 'brand' );
+			if ( $legacy ) {
+				$filter->manufacturer->manufacturer_id = $legacy;
+			}
+			$selected = self::url_ids( 'brands' );
+			if ( $legacy && ! in_array( $legacy, $selected, true ) ) {
+				$selected[] = $legacy;
+				if ( ! isset( $names[ $legacy ] ) && ! empty( $filter->manufacturer->name ) ) {
+					$names[ $legacy ] = (string) $filter->manufacturer->name;
+				}
+			}
+			if ( count( $names ) < 2 && ! $selected ) {
 				return; /* One manufacturer is no choice. */
 			}
-			$selected = self::url_ids( 'manufacturer' );
-			$base     = WP_EasyCart_Elementor_Shop::current_url( array( 'manufacturer', 'pagenum' ) );
-			$links    = array();
-			foreach ( $rows as $row ) {
-				$current = in_array( (int) $row->manufacturer_id, $selected, true );
+			$links = array();
+			foreach ( array_slice( $names, 0, 100, true ) as $id => $name ) {
+				$id      = (int) $id;
+				$current = in_array( $id, $selected, true );
+				$count   = isset( $counts[ $id ] ) ? (int) $counts[ $id ] : 0;
 				$links[] = array(
-					'label'   => wp_strip_all_tags( html_entity_decode( wp_easycart_language()->convert_text( $row->name ), ENT_QUOTES, 'UTF-8' ) ),
-					'url'     => $current ? $base : add_query_arg( 'manufacturer', (int) $row->manufacturer_id, $base ),
+					'label'   => wp_strip_all_tags( html_entity_decode( wp_easycart_language()->convert_text( $name ), ENT_QUOTES, 'UTF-8' ) ),
+					'url'     => self::list_url( 'brands', $current ? array_diff( $selected, array( $id ) ) : array_merge( $selected, array( $id ) ), array( 'manufacturer' ) ),
 					'current' => $current,
-					'count'   => (int) $row->products,
+					'count'   => $count,
+					'empty'   => ! $count,
 				);
 			}
 			$this->ec_render_filter_group( WP_EasyCart_Elementor_Shop::store_text( 'product_details', 'product_details_manufacturer', 'Manufacturer' ), $links );
 		}
 
 		/**
-		 * Price ranges with products ( in the page's category / manufacturer ): filter in place.
+		 * Price ranges with products in the list, chosen together ( pricepoint=1,2 ), each counted with the shopper's other filters
+		 * ( 6.0.9, the store's filter engine ).
 		 *
-		 * @param int    $category Page category.
-		 * @param int    $maker    Page manufacturer.
-		 * @param string $status   The list's "Products shown" rule ( ec_filter product_status ).
+		 * @param ec_filter $filter The list's filter.
 		 */
-		protected function ec_render_price_filter( $category, $maker, $status = '' ) {
-			global $wpdb;
+		protected function ec_render_price_filter( $filter ) {
 			if ( empty( $GLOBALS['ec_pricepoints']->pricepoints ) ) {
 				return;
 			}
-			$scope = '';
-			if ( $category ) {
-				$scope .= ' AND wpec_p.product_id IN ( SELECT wpec_ci.product_id FROM ec_categoryitem AS wpec_ci WHERE wpec_ci.category_id = ' . (int) $category . ' )';
-			}
-			if ( $maker ) {
-				$scope .= ' AND wpec_p.manufacturer_id = ' . (int) $maker;
-			}
-			// Counted as the list shows them ( role-only, hidden out of stock, pickup location and Products shown rules ).
-			$scope   .= WP_EasyCart_Elementor_Shop_Query::visibility_sql( 'wpec_p' ) . WP_EasyCart_Elementor_Shop_Query::status_sql( $status, 'wpec_p' );
-			$rows     = $wpdb->get_results( 'SELECT wpec_pp.pricepoint_id, COUNT( DISTINCT wpec_p.product_id ) AS products FROM ec_pricepoint AS wpec_pp INNER JOIN ec_product AS wpec_p ON wpec_p.activate_in_store = 1' . $scope . ' AND ( ( wpec_pp.is_less_than = 1 AND wpec_p.price < wpec_pp.high_point ) OR ( wpec_pp.is_greater_than = 1 AND wpec_p.price > wpec_pp.low_point ) OR ( wpec_pp.is_less_than = 0 AND wpec_pp.is_greater_than = 0 AND wpec_p.price >= wpec_pp.low_point AND wpec_p.price <= wpec_pp.high_point ) ) GROUP BY wpec_pp.pricepoint_id', OBJECT_K ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $scope holds integers only.
+			$counts   = (array) self::facet_counts( $filter, 'price' );
 			$selected = self::url_ids( 'pricepoint' );
-			$base     = WP_EasyCart_Elementor_Shop::current_url( array( 'pricepoint', 'pagenum' ) );
 			$links    = array();
 			foreach ( $GLOBALS['ec_pricepoints']->pricepoints as $pricepoint ) {
-				$id = (int) $pricepoint->pricepoint_id;
-				if ( empty( $rows[ $id ] ) || ! (int) $rows[ $id ]->products ) {
-					continue;
-				}
+				$id      = (int) $pricepoint->pricepoint_id;
+				$count   = isset( $counts[ $id ] ) ? (int) $counts[ $id ] : 0;
 				$current = in_array( $id, $selected, true );
+				if ( ! $count && ! $current ) {
+					continue; /* As before: a range with nothing in it is left out. */
+				}
 				$links[] = array(
 					'label'   => self::pricepoint_label( $pricepoint ),
-					'url'     => $current ? $base : add_query_arg( 'pricepoint', $id, $base ),
+					'url'     => self::list_url( 'pricepoint', $current ? array_diff( $selected, array( $id ) ) : array_merge( $selected, array( $id ) ) ),
 					'current' => $current,
-					'count'   => (int) $rows[ $id ]->products,
+					'count'   => $count,
 				);
 			}
 			$this->ec_render_filter_group( WP_EasyCart_Elementor_Shop::text( 'shop_price', 'Price' ), $links );
 		}
 
 		/**
-		 * Option filters: each chosen option set is a group of items that toggle in the URL's filter_option list.
+		 * Option filters: each chosen option set is a group of items that toggle in the URL's filter_option list. 6.0.9: choices of
+		 * one set find a product with any of them, choices of two sets one variation with both ( the store's filter engine ), and each
+		 * choice is counted with the shopper's other filters; one that finds nothing can't be chosen.
 		 *
 		 * @param array     $settings Widget settings.
 		 * @param ec_filter $filter   The list's filter.
@@ -1514,22 +1586,24 @@ if ( ! class_exists( 'WP_EasyCart_Elementor_Shop_Archive_Widget' ) && class_exis
 				return;
 			}
 			$selected = self::url_ids( 'filter_option' );
-			$base     = WP_EasyCart_Elementor_Shop::current_url( array( 'filter_option', 'pagenum' ) );
 			foreach ( $sets as $option_id ) {
 				$optionset = new ec_optionset( $option_id );
 				if ( empty( $optionset->option_id ) ) {
 					continue;
 				}
-				$links = array();
+				$counts = self::facet_counts( $filter, 'opt' . (int) $optionset->option_id, wp_list_pluck( (array) $optionset->optionset, 'optionitem_id' ) );
+				$links  = array();
 				foreach ( $optionset->optionset as $item ) {
 					$item_id = (int) $item->optionitem_id;
 					$current = in_array( $item_id, $selected, true );
-					$next    = $current ? array_diff( $selected, array( $item_id ) ) : array_merge( $selected, array( $item_id ) );
+					$count   = ( null === $counts ) ? null : ( isset( $counts[ $item_id ] ) ? (int) $counts[ $item_id ] : 0 );
 					$links[] = array(
-						'label'   => wp_strip_all_tags( html_entity_decode( (string) $item->optionitem_name, ENT_QUOTES, 'UTF-8' ) ),
-						'url'     => empty( $next ) ? $base : add_query_arg( 'filter_option', implode( ',', $next ), $base ),
+						'label'   => wp_strip_all_tags( html_entity_decode( wp_easycart_language()->convert_text( (string) $item->optionitem_name ), ENT_QUOTES, 'UTF-8' ) ),
+						'url'     => self::list_url( 'filter_option', $current ? array_diff( $selected, array( $item_id ) ) : array_merge( $selected, array( $item_id ) ) ),
 						'current' => $current,
 						'swatch'  => (string) $item->optionitem_icon,
+						'count'   => $count,
+						'empty'   => ( null !== $count && ! $count ),
 					);
 				}
 				$title = trim( wp_strip_all_tags( html_entity_decode( (string) ( '' !== (string) $optionset->option_label ? $optionset->option_label : $optionset->option_name ), ENT_QUOTES, 'UTF-8' ) ) );

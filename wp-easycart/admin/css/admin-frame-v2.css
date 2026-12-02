@@ -495,7 +495,7 @@
 
 /* 6.0.2: every primary action on an EasyCart screen follows the admin colour, not only those inside .ecv2-wrap: the order
    screen and product editor ( .ecdv2-wrap ), in-shell notices, the upsell / Premium popups and the dialogs and drawers put on
-   <body>. Semantic greens ( switches that are on, paid / success chips ) stay green. */
+   <body> ( 6.0.9: every .ecv2-layer, the gallery's details window ). Semantic greens ( switches that are on, paid / success chips ) stay green. */
 .ecsh-app .ecv2-btn-primary,
 #ec_admin_upsell_popup .ecv2-btn-primary,
 #ec_admin_premium_popup .ecv2-btn-primary,
@@ -505,6 +505,8 @@
 .ecodv2-drawer .ecv2-btn-primary,
 .ecodv2-label-popup .ecv2-btn-primary,
 .ecodv2-line-modal .ecv2-btn-primary,
+.ecv2-layer .ecv2-btn-primary,
+dialog.ecmg-details .ecv2-btn-primary,
 .ecsh-app .ecdv2-tier-add-btn,
 .ecsh-app .ecodv2-icon-btn-ok,
 .ecsh-app .ecdv2-legacy-pro .ec_admin_product_image_input_group button,
@@ -520,6 +522,8 @@
 .ecodv2-drawer .ecv2-btn-primary:hover,
 .ecodv2-label-popup .ecv2-btn-primary:hover,
 .ecodv2-line-modal .ecv2-btn-primary:hover,
+.ecv2-layer .ecv2-btn-primary:hover,
+dialog.ecmg-details .ecv2-btn-primary:hover,
 .ecsh-app .ecdv2-tier-add-btn:hover,
 .ecsh-app .ecodv2-icon-btn-ok:hover { background:var(--ec-brand-hover); border-color:var(--ec-brand-hover); color:var(--ec-on-brand); }
 .ecsh-app .ecdv2-legacy-pro .ec_admin_stock_notification_view .ec_admin_stock_notification_add_new input[type=button],
@@ -821,6 +825,8 @@ body.ecsh-video-open { overflow:hidden; }
 .ecsa-pending.ecv2-deferred { padding:14px 2px; font-size:13px; }
 .ecv2-deferred-spin { width:14px; height:14px; flex:none; border:2px solid var(--ecsh-g300); border-top-color:var(--ec-brand, #2ebd59); border-radius:50%; animation:ecv2-deferred-spin .8s linear infinite; }
 .ecv2-deferred.is-failed .ecv2-deferred-spin { display:none; }
+/* 6.0.9: the trial again offer waits out of sight; nothing shows when the store is not offered one ( wp_easycart_trial_again ). */
+.ecv2-deferred.ectw-again-wait { display:none; }
 @keyframes ecv2-deferred-spin { to { transform:rotate( 360deg ); } }
 @media ( prefers-reduced-motion: reduce ) { .ecv2-deferred-spin { animation:none; } }
 

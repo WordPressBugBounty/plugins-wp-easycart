@@ -530,7 +530,40 @@ body.wpec-kitchen .ecob {
 .ecob-tickets .ecob-where-pop {
 	left: auto;
 	right: 0;
-	min-width: 300px;
+	width: min( 92vw, 360px );
+	max-width: none;
+	padding: 16px;
+}
+/* 6.0.9: the panel's parts ( this screen's printing, cloud printers ) each a section, a line between. */
+.ecob-tickets-sec + .ecob-tickets-sec {
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var( --k-line );
+}
+.ecob-tickets-h {
+	margin: 0 0 10px;
+	color: var( --k-muted );
+	font-size: 0.8rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+.ecob-tickets-pop .ecob-switch {
+	min-height: 0;
+	margin-bottom: 6px;
+}
+.ecob-tickets-pop .ecob-where-hint {
+	margin-bottom: 14px;
+	line-height: 1.45;
+}
+.ecob-tickets-pop fieldset {
+	margin-bottom: 14px;
+}
+.ecob-tickets-pop fieldset label {
+	min-height: 32px;
+}
+.ecob-tickets-pop #ecob_print_test {
+	width: 100%;
 }
 .ecob-tickets > summary {
 	font-size: inherit;
@@ -593,7 +626,7 @@ body.wpec-kitchen .ecob {
 	width: 100%;
 }
 .ecob-tickets-help {
-	margin-top: 10px;
+	margin-top: 12px;
 	color: var( --k-muted );
 	font-size: 0.85rem;
 }
@@ -603,6 +636,13 @@ body.wpec-kitchen .ecob {
 	min-height: 32px;
 	display: flex;
 	align-items: center;
+	gap: 6px;
+	width: fit-content;
+	border-radius: 6px;
+}
+.ecob-tickets-help > summary:focus-visible {
+	outline: 2px solid var( --k-focus );
+	outline-offset: 2px;
 }
 .ecob-tickets-help ol {
 	margin: 6px 0 8px;
@@ -624,6 +664,26 @@ body.wpec-kitchen .ecob {
 	font-size: 16px;
 	width: 16px;
 	height: 16px;
+}
+
+/* 6.0.9: a store with locations that keeps Multiple pickup locations off sees every pickup order on one display ( WP EasyCart PRO says so ). */
+.ecob-note {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	max-width: 900px;
+	margin: -4px 0 12px;
+	padding: 10px 12px;
+	border: 1px solid #c3c4c7;
+	border-radius: 8px;
+	background: #fff;
+	color: #1d2327;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.ecob-note .dashicons {
+	flex: none;
+	color: #646970;
 }
 
 /* 6.0.8: the page while the kitchen display is switched off ( wp_easycart_admin_order_board::print_off() ): an ordinary admin card. */

@@ -39,20 +39,31 @@ wp_easycart_product_details_schema( $product );
 
 echo '<div class="ec_details_social">';
 foreach ( $social_list as $item ) {
-	$social_link = $item['social_link'];
+	$social_title = isset( $item['social_title'] ) ? (string) $item['social_title'] : '';
+	$social_link  = isset( $item['social_link'] ) ? (string) $item['social_link'] : '';
 	/* 6.0.2: {{prod_link}} is the product's own page ( it was the page showing the widget ). */
 	$social_link = str_replace( '{{prod_link}}', urlencode( $product->get_product_link() ), $social_link );
 	$social_link = str_replace( '{{prod_title}}', urlencode( $product->title ), $social_link );
 	$social_link = str_replace( '{{prod_image}}', urlencode( $product->social_icons->get_image_url() ), $social_link );
-	echo '<span class="ec_details_social_icon_ele elementor-repeater-item-' . esc_attr( $item['_id'] ) . '">';
-	echo '<a href="' . esc_url( $social_link ) . '" title="' . esc_attr( $item['social_title'] ) . '" target="_blank">';
-	if ( isset( $item['social_icon']['value'] ) && is_array( $item['social_icon']['value'] ) && class_exists( '\Elementor\Icons_Manager' ) ) {
-		/* 6.0.2: an uploaded SVG icon ( its value is the file, not a class name ); font icons keep their <i> below. */
-		\Elementor\Icons_Manager::render_icon( $item['social_icon'], array( 'aria-hidden' => 'true' ) );
-	} elseif ( isset( $item['social_icon']['value'] ) && ! is_array( $item['social_icon']['value'] ) ) {
-		echo '<i class="' . esc_attr( $item['social_icon']['value'] ) . '" title="' . esc_attr( $item['social_title'] ) . '"></i>';
+	$social_icon = ( isset( $item['social_icon'] ) && is_array( $item['social_icon'] ) ) ? $item['social_icon'] : array();
+	$icon_value  = isset( $social_icon['value'] ) ? $social_icon['value'] : '';
+	echo '<span class="ec_details_social_icon_ele elementor-repeater-item-' . esc_attr( isset( $item['_id'] ) ? $item['_id'] : '' ) . '">';
+	echo '<a href="' . esc_url( $social_link ) . '" title="' . esc_attr( $social_title ) . '" target="_blank">';
+	if ( ! empty( $icon_value ) && ! empty( $social_icon['library'] ) && class_exists( '\Elementor\Icons_Manager' ) ) {
+		/*
+		 * 6.0.9: every icon through Elementor's icon manager, font icons too. Elementor 4's "Inline Font Icons" ( on by default )
+		 * never loads Font Awesome, so the bare <i class="fab fa-facebook"> this printed drew nothing and each link was 0–5px
+		 * wide; the manager prints an inline SVG then, else the <i> with Elementor loading its library. The icon is hidden from
+		 * screen readers and the title names the link.
+		 */
+		echo '<span class="elementor-screen-only">' . esc_html( $social_title ) . '</span>';
+		\Elementor\Icons_Manager::render_icon( $social_icon, array( 'aria-hidden' => 'true' ) );
+	} elseif ( ! empty( $icon_value ) && is_string( $icon_value ) ) {
+		echo '<span class="elementor-screen-only">' . esc_html( $social_title ) . '</span>';
+		echo '<i class="' . esc_attr( $icon_value ) . '" aria-hidden="true"></i>';
 	} else {
-		echo esc_attr( $item['social_title'] );
+		/* No icon chosen ( Elementor's None ): the title as text. */
+		echo esc_html( $social_title );
 	}
 	echo '</a>';
 	echo '</span>';

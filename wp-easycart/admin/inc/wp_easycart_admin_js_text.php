@@ -443,6 +443,21 @@ if ( ! class_exists( 'wp_easycart_admin_js_text' ) ) :
 						'Track per variation' => __( 'Track per variation', 'wp-easycart' ),
 						'Video' => __( 'Video', 'wp-easycart' ),
 					);
+				case 'trial_offer':
+					/* 6.0.9: the trial offer's clock ( wp_easycart_trial_offer::left_text() has the same words ). */
+					return array(
+						/* translators: %s: "3 days". */
+						'%s left' => __( '%s left', 'wp-easycart' ),
+						/* translators: 1: "2 days", 2: "23 hours". */
+						'%1$s %2$s left' => __( '%1$s %2$s left', 'wp-easycart' ),
+						/* translators: 1: hours, 2: minutes. */
+						'%1$d h %2$d min left' => __( '%1$d h %2$d min left', 'wp-easycart' ),
+						/* translators: %d: minutes. */
+						'%d min left' => __( '%d min left', 'wp-easycart' ),
+						'Less than a minute left' => __( 'Less than a minute left', 'wp-easycart' ),
+						'This offer has ended.' => __( 'This offer has ended.', 'wp-easycart' ),
+						'Copied' => __( 'Copied', 'wp-easycart' ),
+					);
 			}
 			return array();
 		}
@@ -518,6 +533,13 @@ if ( ! class_exists( 'wp_easycart_admin_js_text' ) ) :
 						_n_noop( '%d hand-picked product will be re-checked against the rules.', '%d hand-picked products will be re-checked against the rules.', 'wp-easycart' ),
 						/* translators: %d: how many; the other placeholders are filled in by the admin script. */
 						_n_noop( 'room for about %d more character', 'room for about %d more characters', 'wp-easycart' ),
+					);
+				case 'trial_offer':
+					return array(
+						/* translators: %d: days. */
+						_n_noop( '%d day', '%d days', 'wp-easycart' ),
+						/* translators: %d: hours. */
+						_n_noop( '%d hour', '%d hours', 'wp-easycart' ),
 					);
 			}
 			return array();

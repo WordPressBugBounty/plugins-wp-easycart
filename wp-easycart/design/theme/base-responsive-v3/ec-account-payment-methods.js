@@ -76,7 +76,10 @@
 		}
 		try {
 			state.stripe = window.Stripe( $root.attr( 'data-pkey' ) );
-			state.card = state.stripe.elements().create( 'card', { style: cardStyle( $root ), hidePostalCode: false } );
+			/* 6.0.9 ( issue #950 ): no postal box. Stripe formats it from the card number ( a US card asks a five-digit ZIP ), so a
+			   customer living in another country than their card's could not save it; the account's billing address goes with the card
+			   instead ( the setup answer's billing_details, wp_easycart_subscription_cards::billing_details() ). */
+			state.card = state.stripe.elements().create( 'card', { style: cardStyle( $root ), hidePostalCode: true } );
 			state.card.mount( $root.find( '[data-pm-card]' )[0] );
 			state.card.on( 'change', function( event ) {
 				state.complete = !! event.complete;
@@ -234,6 +237,16 @@
 		return ids;
 	}
 
+	/* The card and, when the account has any, its billing details ( 6.0.9: name, email, phone, address; no postal box asks them ). */
+	function cardData( state, json ) {
+		var data = { card: state.card };
+		var billing = json ? json.billing_details : null;
+		if ( billing && 'object' === typeof billing && ! Array.isArray( billing ) && ! $.isEmptyObject( billing ) ) {
+			data.billing_details = billing;
+		}
+		return data;
+	}
+
 	function addCard( $root, $button ) {
 		var $panel = $root.find( '[data-pm-panel="add"]' );
 		var state = stripeField( $root );
@@ -253,7 +266,7 @@
 				say( $root, ( json && json.message ) ? json.message : ( $root.attr( 'data-failed' ) || '' ), 'error' );
 				return;
 			}
-			state.stripe.confirmCardSetup( json.client_secret, { payment_method: { card: state.card } } ).then( function( result ) {
+			state.stripe.confirmCardSetup( json.client_secret, { payment_method: cardData( state, json ) } ).then( function( result ) {
 				if ( result.error || ! result.setupIntent ) {
 					busy( $root, $button, false );
 					$root.find( '[data-pm-card-error]' ).text( result.error ? result.error.message : ( $root.attr( 'data-failed' ) || '' ) );

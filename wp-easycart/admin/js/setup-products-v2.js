@@ -350,7 +350,7 @@
 	}, true );
 
 	/* Radio groups ( who, levels ): arrow keys move between them, Enter or Space picks. */
-	$( document ).on( 'keydown', '#ecsu .ecpr-tiles [role="radio"]', function( e ) {
+	$( document ).on( 'keydown', '#ecsu .ecpr-tiles [role="radio"], #ecsu .ecpr-pd-looks [role="radio"]', function( e ) {
 		var step = ( 'ArrowRight' === e.key || 'ArrowDown' === e.key ) ? 1 : ( ( 'ArrowLeft' === e.key || 'ArrowUp' === e.key ) ? -1 : 0 );
 		if ( ! step ) { return; }
 		e.preventDefault();
@@ -359,6 +359,188 @@
 		$all.attr( 'tabindex', '-1' );
 		$to.attr( 'tabindex', '0' ).trigger( 'focus' );
 	} );
+
+	/* Product details ( 6.0.9 ): the sections' order, icons, names and switches save as one list ( do=sections ); the page is drawn
+	   again after each save. A name saves as its box is left ( or Enter ). */
+	function pdRows() {
+		return $( '#pr_pd_rows > .ecpr-pd-row' ).map( function() {
+			var $r = $( this ), $on = $r.find( '[data-pd-field="on"]' );
+			return {
+				key: String( $r.attr( 'data-pd-key' ) ),
+				on: $on.length ? !! $on[ 0 ].checked : true,
+				label: String( $r.find( '[data-pd-field="label"]' ).val() || '' ),
+				icon: String( $r.find( '[data-pd-field="icon"]' ).val() || $r.attr( 'data-pd-icon' ) || '' )
+			};
+		} ).get();
+	}
+	function pdSave( $el, undo ) {
+		return run( $el, { do: 'sections', sections: JSON.stringify( pdRows() ) }, undo, null, 'ec_option_product_sections' );
+	}
+	$( document ).on( 'change', '#pr_pd_rows [data-pd-field="on"]', function() {
+		var $in = $( this ), on = this.checked;
+		$in.closest( '.ecst-toggle' ).toggleClass( 'is-on', on );
+		$in.closest( '.ecpr-pd-row' ).toggleClass( 'is-off', ! on );
+		pdSave( $in, function() {
+			$in.prop( 'checked', ! on ).closest( '.ecst-toggle' ).toggleClass( 'is-on', ! on );
+			$in.closest( '.ecpr-pd-row' ).toggleClass( 'is-off', on );
+		} );
+	} );
+	$( document ).on( 'change', '#pr_pd_rows [data-pd-field="icon"]', function() {
+		pdSave( $( this ) );
+	} );
+	$( document ).on( 'change', '#pr_pd_rows [data-pd-field="label"]', function() {
+		if ( this.value === this.defaultValue ) { return; }
+		pdSave( $( this ) );
+	} );
+	$( document ).on( 'keydown', '#pr_pd_rows [data-pd-field="label"]', function( e ) {
+		if ( 'Enter' === e.key ) { e.preventDefault(); $( this ).trigger( 'change' ); }
+	} );
+	$( document ).on( 'click', '#pr_pd_rows [data-pd-move]', function() {
+		var $b = $( this ), $row = $b.closest( '.ecpr-pd-row' ), step = parseInt( $b.attr( 'data-pd-move' ), 10 );
+		var $other = step < 0 ? $row.prev( '.ecpr-pd-row' ) : $row.next( '.ecpr-pd-row' );
+		if ( ! $other.length ) { return; }
+		if ( step < 0 ) { $row.insertBefore( $other ); } else { $row.insertAfter( $other ); }
+		pdSave( $b, function() {
+			if ( step < 0 ) { $row.insertAfter( $other ); } else { $row.insertBefore( $other ); }
+		} );
+	} );
+
+	/* Sections of the store's own ( 6.0.9, P2 ): one dialog adds or changes a section ( do=own_save ) and removes it after asking in
+	   the dialog ( do=own_remove ); its categories picker keeps its choice until Save section ( data-pr-local ). Refusals show in the
+	   dialog, which sits above the page's toasts. */
+	var ownFrom = null;
+	function ownDialog() { return document.getElementById( 'pr_own_dialog' ); }
+	function ownSource() { return String( $( '#pr_own_dialog input[name="pr_own_source"]:checked' ).val() || 'text' ); }
+	function ownWhere() { return String( $( '#pr_own_dialog input[name="pr_own_where"]:checked' ).val() || 'all' ); }
+	function ownPaint() {
+		var src = ownSource();
+		$( '#pr_own_dialog [data-pr-own-src]' ).each( function() { this.hidden = $( this ).attr( 'data-pr-own-src' ) !== src; } );
+		$( '#pr_own_cats' ).prop( 'hidden', 'some' !== ownWhere() );
+	}
+	function ownError( msg, focus ) {
+		$( '#pr_own_err' ).text( msg || '' ).prop( 'hidden', ! msg );
+		if ( focus ) { $( focus ).trigger( 'focus' ); }
+	}
+	function localRows( $p ) { return ( $p.data( 'rows' ) || [] ).slice(); }
+	function drawLocal( $p, rows ) {
+		$p.data( 'rows', rows ).attr( 'data-pr-ids', rows.map( function( r ) { return String( r.value ); } ).join( ',' ) );
+		$p.children( '.ecpr-picked, .ecpr-picked-none' ).remove();
+		var $find = $p.children( '.ecpr-find' );
+		if ( ! rows.length ) {
+			$( '<p class="ecpr-picked-none"></p>' ).text( X.own_pick || 'Pick at least one category.' ).insertBefore( $find );
+			return;
+		}
+		var $ul = $( '<ul class="ecpr-picked"></ul>' ).attr( 'aria-labelledby', $p.find( '.ecsd2-label' ).first().attr( 'id' ) || '' );
+		$.each( rows, function( i, r ) {
+			var $span = $( '<span></span>' ).text( String( r.label ) );
+			if ( r.hint ) { $span.append( ' ' ).append( $( '<em></em>' ).text( String( r.hint ) ) ); }
+			var $x = $( '<button type="button" class="ecpr-unpick"><span aria-hidden="true">×</span></button>' )
+				.attr( 'id', $p.attr( 'id' ) + '_x' + r.value ).attr( 'data-pr-unpick', String( r.value ) )
+				.attr( 'aria-label', String( X.remove_one || 'Remove %s' ).replace( '%s', String( r.label ) ) );
+			$( '<li></li>' ).append( $span ).append( $x ).appendTo( $ul );
+		} );
+		$ul.insertBefore( $find );
+	}
+	function ownOpen( data, $from ) {
+		var d = ownDialog();
+		if ( ! d || 'function' !== typeof d.showModal ) { return; }
+		data = data || {};
+		ownFrom = $from && $from.length ? $from.attr( 'id' ) : null;
+		var isNew = ! data.id, cats = $.isArray( data.categories ) ? data.categories : [];
+		$( '#pr_own_dialog_title' ).text( String( $( d ).attr( isNew ? 'data-title-new' : 'data-title-edit' ) ) );
+		$( '#pr_own_id' ).val( data.id || '' );
+		$( '#pr_own_title' ).val( data.title || '' );
+		$( '#pr_own_text' ).val( data.text || '' );
+		$( '#pr_own_page' ).val( String( data.page || 0 ) );
+		if ( null === $( '#pr_own_page' ).val() ) { $( '#pr_own_page' ).val( '0' ); }
+		$( '#pr_own_dialog input[name="pr_own_source"][value="' + ( 'page' === data.source ? 'page' : 'text' ) + '"]' ).prop( 'checked', true );
+		$( '#pr_own_dialog input[name="pr_own_where"][value="' + ( cats.length ? 'some' : 'all' ) + '"]' ).prop( 'checked', true );
+		drawLocal( $( '#pr_own_cats' ), cats.slice() );
+		$( '#pr_own_remove' ).prop( 'hidden', isNew );
+		$( '#pr_own_confirm' ).prop( 'hidden', true );
+		$( '#pr_own_save, #pr_own_remove_yes' ).prop( 'disabled', false ).removeAttr( 'aria-busy' );
+		ownError( '' );
+		ownPaint();
+		d.showModal();
+		$( '#pr_own_title' ).trigger( 'focus' );
+	}
+	/* A save or a removal: the dialog closes and the page is drawn again, then the focus goes to the section's Edit ( or Add, else
+	   the add area's button, else the list's name ): the frame would put it back on whatever closing the dialog focused. */
+	function ownSend( $b, data, focusId ) {
+		$( '#pr_own_save, #pr_own_remove_yes' ).prop( 'disabled', true );
+		$b.attr( 'aria-busy', 'true' );
+		ownError( '' );
+		send( data ).then( function( d ) {
+			var dlg = ownDialog();
+			ownFrom = null;
+			if ( dlg && dlg.open ) { dlg.close(); }
+			var to = ( d && d.focus ) || focusId || 'pr_pd_own_add';
+			window.ecsu.saved( d, $( '<button type="button"></button>' ).attr( 'id', to ), { restoreFocus: false } ).then( function() {
+				var el = document.getElementById( to ) || document.getElementById( 'pr_pd_own_add' ) || $( '#pr_pd_add button' ).get( 0 );
+				if ( ! el ) {
+					el = document.getElementById( 'pr_pd_rows_label' );
+					if ( el ) { el.setAttribute( 'tabindex', '-1' ); }
+				}
+				if ( el ) { el.focus(); }
+			} );
+		}, function( msg ) {
+			$( '#pr_own_save, #pr_own_remove_yes' ).prop( 'disabled', false );
+			$b.removeAttr( 'aria-busy' );
+			ownError( msg );
+		} );
+	}
+	$( document ).on( 'click', '#ecsu [data-pd-own-add]', function() { ownOpen( {}, $( this ) ); } );
+	$( document ).on( 'click', '#ecsu [data-pd-own-edit]', function() {
+		var data = {};
+		try { data = JSON.parse( $( this ).closest( '.ecpr-pd-row' ).attr( 'data-pd-own' ) || '{}' ) || {}; } catch ( e ) { data = {}; }
+		ownOpen( data, $( this ) );
+	} );
+	/* A refusal shown in the dialog goes as soon as something in it changes. */
+	$( document ).on( 'input change', '#pr_own_dialog input, #pr_own_dialog textarea, #pr_own_dialog select', function() {
+		if ( ! $( '#pr_own_err' ).prop( 'hidden' ) ) { ownError( '' ); }
+	} );
+	$( document ).on( 'change', '#pr_own_dialog input[name="pr_own_source"], #pr_own_dialog input[name="pr_own_where"]', function() {
+		ownPaint();
+		if ( 'pr_own_where' === this.name && 'some' === ownWhere() ) { $( '#pr_own_cats_q' ).trigger( 'focus' ); }
+	} );
+	/* Enter in the name saves; the text box keeps Enter for its lines. */
+	$( document ).on( 'keydown', '#pr_own_title', function( e ) {
+		if ( 'Enter' === e.key ) { e.preventDefault(); $( '#pr_own_save' ).trigger( 'click' ); }
+	} );
+	$( document ).on( 'click', '#pr_own_save', function() {
+		var title = String( $( '#pr_own_title' ).val() || '' ).trim(), src = ownSource(), page = parseInt( $( '#pr_own_page' ).val(), 10 ) || 0;
+		var text = String( $( '#pr_own_text' ).val() || '' ), some = 'some' === ownWhere(), cats = some ? localRows( $( '#pr_own_cats' ) ) : [];
+		if ( ! title ) { ownError( X.own_title || 'Give the section a name.', '#pr_own_title' ); return; }
+		if ( 'text' === src && ! text.trim() ) { ownError( X.own_text || 'Write what the section says, or pick a page.', '#pr_own_text' ); return; }
+		if ( 'page' === src && ! page ) { ownError( X.own_page || 'Pick a published page.', '#pr_own_page' ); return; }
+		if ( some && ! cats.length ) { ownError( X.own_pick || 'Pick at least one category.', '#pr_own_cats_q' ); return; }
+		var id = String( $( '#pr_own_id' ).val() || '' );
+		ownSend( $( this ), {
+			do: 'own_save',
+			own: JSON.stringify( { id: id, title: title, source: src, text: text, page: page, categories: cats.map( function( r ) { return parseInt( r.value, 10 ); } ) } )
+		}, id ? 'pr_pd_' + id + '_edit' : '' );
+	} );
+	$( document ).on( 'click', '#pr_own_remove', function() {
+		var $t = $( '#pr_own_confirm_text' );
+		$t.text( String( $t.attr( 'data-words' ) || '%s' ).replace( '%s', String( $( '#pr_own_title' ).val() || '' ).trim() ) );
+		$( this ).prop( 'hidden', true );
+		$( '#pr_own_confirm' ).prop( 'hidden', false );
+		$( '#pr_own_remove_no' ).trigger( 'focus' );
+	} );
+	$( document ).on( 'click', '#pr_own_remove_no', function() {
+		$( '#pr_own_confirm' ).prop( 'hidden', true );
+		$( '#pr_own_remove' ).prop( 'hidden', false ).trigger( 'focus' );
+	} );
+	$( document ).on( 'click', '#pr_own_remove_yes', function() {
+		ownSend( $( this ), { do: 'own_remove', value: String( $( '#pr_own_id' ).val() || '' ) }, 'pr_pd_own_add' );
+	} );
+	/* Closed without saving: the focus goes back to what opened it. */
+	document.addEventListener( 'close', function( e ) {
+		if ( ! e.target || 'pr_own_dialog' !== e.target.id || ! ownFrom ) { return; }
+		var back = document.getElementById( ownFrom );
+		ownFrom = null;
+		if ( back ) { back.focus(); }
+	}, true );
 
 	/* Custom level: open Customize. */
 	$( document ).on( 'click', '#ecsu [data-pr-custom]', function() {
@@ -449,10 +631,20 @@
 		var value = String( $opt.attr( 'data-value' ) ), list = '1' === $p.attr( 'data-pr-multi' ) ? ids( $p ).concat( [ value ] ) : [ value ];
 		closeList( $p );
 		$p.find( '.ecpr-find-q' ).val( '' );
+		if ( $p.is( '[data-pr-local]' ) ) {
+			drawLocal( $p, localRows( $p ).concat( [ { value: value, label: $opt.children( 'b' ).text(), hint: $opt.children( 'small' ).text() } ] ) );
+			if ( 'function' === typeof ownError && $p.closest( '#pr_own_dialog' ).length ) { ownError( '' ); }
+			/* The focus stays in the search box for the next pick; the list opens again as they type or press Down. */
+			$p.data( 'quiet', true );
+			$p.find( '.ecpr-find-q' ).trigger( 'focus' );
+			$p.data( 'quiet', false );
+			return;
+		}
 		savePicked( $p, list, $p.find( '.ecpr-find-q' ) );
 	}
 	$( document ).on( 'focus', '#ecsu .ecpr-find-q', function() {
 		var $p = picker( this );
+		if ( $p.data( 'quiet' ) ) { return; }
 		if ( $p.find( '.ecpr-find-list' ).prop( 'hidden' ) ) { find( $p ); }
 	} );
 	$( document ).on( 'input', '#ecsu .ecpr-find-q', function() {
@@ -488,6 +680,12 @@
 	$( document ).on( 'click', '#ecsu [data-pr-unpick]', function() {
 		var $b = $( this ), $p = picker( this ), gone = String( $b.attr( 'data-pr-unpick' ) );
 		var $next = $b.closest( 'li' ).next( 'li' ).find( '[data-pr-unpick]' );
+		if ( $p.is( '[data-pr-local]' ) ) {
+			var nextId = $next.attr( 'id' );
+			drawLocal( $p, localRows( $p ).filter( function( r ) { return String( r.value ) !== gone; } ) );
+			if ( nextId && document.getElementById( nextId ) ) { $( document.getElementById( nextId ) ).trigger( 'focus' ); } else { $p.find( '.ecpr-find-q' ).trigger( 'focus' ); }
+			return;
+		}
 		$b.closest( 'li' ).remove();
 		if ( $next.length ) { $next.trigger( 'focus' ); } else { $p.find( '.ecpr-find-q' ).trigger( 'focus' ); }
 		savePicked( $p, ids( $p ).filter( function( id ) { return id !== gone; } ), $p.find( '.ecpr-find-q' ) );

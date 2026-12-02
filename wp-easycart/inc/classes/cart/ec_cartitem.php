@@ -65,6 +65,7 @@ class ec_cartitem {
 
 	public $is_giftcard;
 	public $is_download;
+	public $requires_account = 0; /* 6.0.9: the product needs an account to buy ( ec_product.requires_account ) */
 	public $is_donation;
 	public $booking_id = 0; /* 6.0.8: the booking this line holds ( wp_easycart_booking_cart ) */
 	public $is_taxable;
@@ -247,6 +248,7 @@ class ec_cartitem {
 
 		$this->is_giftcard = $cartitem_data->is_giftcard;
 		$this->is_download = $cartitem_data->is_download;
+		$this->requires_account = ! empty( $cartitem_data->requires_account ) ? 1 : 0;
 		$this->is_donation = $cartitem_data->is_donation;
 		$this->is_taxable = $cartitem_data->is_taxable;
 		$this->is_shippable = $cartitem_data->is_shippable;

@@ -583,7 +583,11 @@ if ( ! class_exists( 'wp_easycart_order_confirmation' ) ) :
 			foreach ( self::totals( $order ) as $row ) {
 				echo '<div class="ec_order_success_total ec_order_success_total_' . esc_attr( sanitize_key( (string) $row['key'] ) ) . '"><dt>' . esc_html( (string) $row['label'] ) . '</dt><dd>' . esc_html( (string) $row['amount'] ) . '</dd></div>';
 			}
-			echo '</dl></section>';
+			echo '</dl>';
+			if ( class_exists( 'wp_easycart_tax_providers' ) && method_exists( 'wp_easycart_tax_providers', 'order_notes_html' ) ) {
+				echo wp_easycart_tax_providers::order_notes_html( $order, 'confirmation', 'margin:12px 0 0;font-size:14px;line-height:1.5;' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by order_notes_html(); 6.0.9: a tax service's invoice messages.
+			}
+			echo '</section>';
 		}
 
 		/**

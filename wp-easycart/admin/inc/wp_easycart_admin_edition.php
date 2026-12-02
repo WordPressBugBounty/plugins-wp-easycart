@@ -564,6 +564,9 @@ if ( ! class_exists( 'wp_easycart_admin_edition' ) ) :
 		 * lapsed trial or license: filter wp_easycart_trial_start_content ), and a person who may install and activate plugins ( the
 		 * trial installs WP EasyCart PRO ). Everyone else is offered the plans.
 		 *
+		 * 6.0.9: a key saved here ( an old trial's ) no longer rules the trial out for good: the store is offered it again while
+		 * Connect says this site may have another ( wp_easycart_trial_again::offered(): the licensing rule, the website form's ).
+		 *
 		 * @since 6.0.6
 		 * @return bool
 		 */
@@ -571,7 +574,7 @@ if ( ! class_exists( 'wp_easycart_admin_edition' ) ) :
 			static $offer = null;
 			if ( null === $offer || ! did_action( 'plugins_loaded' ) ) {
 				$offer = ( 'free' === self::tier() )
-					&& '' === self::license_key()
+					&& ( '' === self::license_key() || ( class_exists( 'wp_easycart_trial_again' ) && wp_easycart_trial_again::offered() ) )
 					&& '' != apply_filters( 'wp_easycart_trial_start_content', 'true' ) // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- WP EasyCart PRO answers '' to take the trial away; any other value keeps it.
 					&& current_user_can( 'activate_plugins' );
 				/**

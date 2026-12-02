@@ -84,6 +84,13 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 		private $legacy = null;
 
 		/**
+		 * Orders live in WooCommerce's own tables ( HPOS ), kept for the request.
+		 *
+		 * @var bool|null
+		 */
+		private $hpos = null;
+
+		/**
 		 * The EasyCart id WP EasyCart 6.0.2's importer gave a WooCommerce product or category, while it still exists, so a
 		 * product it brought in ( often without a SKU ) is not made again.
 		 *
@@ -95,7 +102,7 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 			global $wpdb;
 			$map          = get_option( 'ec_option_woo_import_map' );
 			$this->legacy = is_array( $map ) ? $map : array();
-			$target = isset( $this->legacy[ $kind ][ (int) $id ] ) ? (int) $this->legacy[ $kind ][ (int) $id ] : 0;
+			$target       = isset( $this->legacy[ $kind ][ (int) $id ] ) ? (int) $this->legacy[ $kind ][ (int) $id ] : 0;
 			if ( ! $target ) {
 				return 0;
 			}
@@ -314,7 +321,7 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 				}
 				if ( $subs ) {
 					/* translators: %d: number of subscriptions. */
-					$checks[] = array( 'warn', __( 'Subscriptions', 'wp-easycart' ), sprintf( _n( '%d WooCommerce subscription was found. Subscriptions do not come across in this version.', '%d WooCommerce subscriptions were found. Subscriptions do not come across in this version.', $subs, 'wp-easycart' ), $subs ) );
+					$checks[] = array( 'warn', __( 'Subscriptions', 'wp-easycart' ), sprintf( _n( '%d WooCommerce subscription was found. Subscriptions and saved cards cannot move between stores: WooCommerce keeps billing them, and the report lists each subscriber.', '%d WooCommerce subscriptions were found. Subscriptions and saved cards cannot move between stores: WooCommerce keeps billing them, and the report lists each subscriber.', $subs, 'wp-easycart' ), $subs ) );
 				}
 				$before = wp_easycart_import::ready() ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM ec_import_map WHERE source = 'woocommerce' AND source_site = %s AND entity = 'product' AND target_id > 0", $this->site() ) ) : 0;
 				if ( $before ) {
@@ -402,19 +409,20 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 					'default'   => true,
 					'requires'  => array( 'products' ),
 				),
+				/* 6.0.9: customers and past orders, through wp_easycart_import_history. */
 				'customers' => array(
 					'label'     => __( 'Customers', 'wp-easycart' ),
-					'desc'      => __( 'Accounts with their addresses', 'wp-easycart' ),
+					'desc'      => __( 'Accounts with their addresses. Passwords never come across: the report emails each customer a link to choose one.', 'wp-easycart' ),
 					'count'     => $n( 'customers' ),
-					'available' => false,
-					'note'      => $next,
+					'available' => $n( 'customers' ) > 0 && wp_easycart_import_history::ready(),
+					'default'   => true,
 				),
 				'orders'    => array(
-					'label'     => __( 'Orders', 'wp-easycart' ),
-					'desc'      => __( 'Order history and refunds', 'wp-easycart' ),
+					'label'     => __( 'Past orders', 'wp-easycart' ),
+					'desc'      => __( 'Order history with refunds and downloads, kept as it was. No emails go out and no stock is taken.', 'wp-easycart' ),
 					'count'     => $n( 'orders' ),
-					'available' => false,
-					'note'      => $next,
+					'available' => $n( 'orders' ) > 0 && wp_easycart_import_history::ready(),
+					'default'   => true,
 				),
 				'coupons'   => array(
 					'label'     => __( 'Coupons', 'wp-easycart' ),
@@ -537,19 +545,33 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 		 * @return string[]
 		 */
 		public function phases( $settings, $trial ) {
-			$phases = array( 'categories' );
-			if ( 'categories' === $this->field( $settings, 'tags', 'skip' ) ) {
-				$phases[] = 'tags';
-			}
-			if ( 'manufacturers' === $this->field( $settings, 'brands', 'skip' ) ) {
-				$phases[] = 'brands';
-			}
-			$phases[] = 'products';
-			if ( ! $trial ) {
-				$phases[] = 'links';
-				if ( $this->wants( $settings, 'reviews' ) ) {
-					$phases[] = 'reviews';
+			$phases   = array();
+			$products = $this->wants( $settings, 'products' ) || ! array_intersect( array( 'customers', 'orders' ), isset( $settings['entities'] ) ? (array) $settings['entities'] : array() );
+			if ( $products ) {
+				$phases[] = 'categories';
+				if ( 'categories' === $this->field( $settings, 'tags', 'skip' ) ) {
+					$phases[] = 'tags';
 				}
+				if ( 'manufacturers' === $this->field( $settings, 'brands', 'skip' ) ) {
+					$phases[] = 'brands';
+				}
+				$phases[] = 'products';
+				if ( ! $trial ) {
+					$phases[] = 'links';
+					if ( $this->wants( $settings, 'reviews' ) ) {
+						$phases[] = 'reviews';
+					}
+				}
+			}
+			/* 6.0.9: customers, then their orders ( a trial brings ten of each ), then the live subscriptions the report lists. */
+			if ( $this->wants( $settings, 'customers' ) ) {
+				$phases[] = 'customers';
+			}
+			if ( $this->wants( $settings, 'orders' ) ) {
+				$phases[] = 'orders';
+			}
+			if ( ! $trial && array_intersect( array( 'customers', 'orders' ), (array) $settings['entities'] ) && $this->live_subscriptions() ) {
+				$phases[] = 'subscriptions';
 			}
 			return $phases;
 		}
@@ -562,12 +584,15 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 		 */
 		public function phase_label( $phase ) {
 			$labels = array(
-				'categories' => __( 'Categories', 'wp-easycart' ),
-				'tags'       => __( 'Tags', 'wp-easycart' ),
-				'brands'     => __( 'Brands', 'wp-easycart' ),
-				'products'   => __( 'Products', 'wp-easycart' ),
-				'links'      => __( 'Related products and groups', 'wp-easycart' ),
-				'reviews'    => __( 'Reviews', 'wp-easycart' ),
+				'categories'    => __( 'Categories', 'wp-easycart' ),
+				'tags'          => __( 'Tags', 'wp-easycart' ),
+				'brands'        => __( 'Brands', 'wp-easycart' ),
+				'products'      => __( 'Products', 'wp-easycart' ),
+				'links'         => __( 'Related products and groups', 'wp-easycart' ),
+				'reviews'       => __( 'Reviews', 'wp-easycart' ),
+				'customers'     => __( 'Customers', 'wp-easycart' ),
+				'orders'        => __( 'Past orders', 'wp-easycart' ),
+				'subscriptions' => __( 'Live subscriptions', 'wp-easycart' ),
 			);
 			return isset( $labels[ $phase ] ) ? $labels[ $phase ] : parent::phase_label( $phase );
 		}
@@ -597,6 +622,11 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 					return $trial ? min( wp_easycart_import::TRIAL, $total ) : $total;
 				case 'reviews':
 					return (int) $c['reviews'];
+				case 'customers':
+				case 'orders':
+					return $trial ? min( wp_easycart_import::TRIAL, (int) $c[ $phase ] ) : (int) $c[ $phase ];
+				case 'subscriptions':
+					return (int) $this->live_subscriptions();
 			}
 			return 0;
 		}
@@ -624,6 +654,12 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 					return $this->run_links( $cursor, $job, $deadline );
 				case 'reviews':
 					return $this->run_reviews( $cursor, $job, $deadline );
+				case 'customers':
+					return $this->run_customers( $cursor, $job, $deadline );
+				case 'orders':
+					return $this->run_orders( $cursor, $job, $deadline );
+				case 'subscriptions':
+					return $this->run_subscriptions( $cursor, $job, $deadline );
 			}
 			return array(
 				'cursor' => null,
@@ -2108,6 +2144,802 @@ if ( ! class_exists( 'wp_easycart_import_woocommerce' ) ) :
 							)
 						);
 					}
+				}
+			}
+			return array(
+				'cursor' => $last,
+				'done'   => false,
+				'count'  => $count,
+			);
+		}
+
+		// ---- Customers and past orders ( 6.0.9 ) ----.
+
+		/**
+		 * Orders live in WooCommerce's own tables ( HPOS ).
+		 *
+		 * @return bool
+		 */
+		private function hpos() {
+			global $wpdb;
+			if ( null === $this->hpos ) {
+				$this->hpos = ( 'yes' === get_option( 'woocommerce_custom_orders_table_enabled' ) ) && $this->table_exists( $wpdb->prefix . 'wc_orders' );
+			}
+			return $this->hpos;
+		}
+
+		/**
+		 * How many items of a kind a run has been through.
+		 *
+		 * @param array  $job    Job.
+		 * @param string $entity Entity.
+		 * @return int
+		 */
+		private function done_of( $job, $entity ) {
+			if ( empty( $job['counts'][ $entity ] ) ) {
+				return 0;
+			}
+			$c = $job['counts'][ $entity ];
+			return (int) $c['imported'] + (int) $c['updated'] + (int) $c['skipped'] + (int) $c['failed'];
+		}
+
+		/**
+		 * WooCommerce's live subscriptions ( active, on hold, cancelling at the period's end ).
+		 *
+		 * @param int $after Last id.
+		 * @param int $limit How many ( 0 = count them ).
+		 * @return array|int
+		 */
+		private function live_subscriptions( $after = 0, $limit = 0 ) {
+			global $wpdb;
+			$live = "'wc-active','wc-on-hold','wc-pending-cancel'";
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names from $wpdb and a fixed status list.
+			if ( $this->hpos() ) {
+				$from = "FROM {$wpdb->prefix}wc_orders WHERE type = 'shop_subscription' AND status IN ( $live )";
+				return $limit ? array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id $from AND id > %d ORDER BY id ASC LIMIT %d", $after, $limit ) ) ) : (int) $wpdb->get_var( "SELECT COUNT(*) $from" );
+			}
+			if ( ! (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'shop_subscription' LIMIT 1" ) ) {
+				return $limit ? array() : 0;
+			}
+			$from = "FROM {$wpdb->posts} WHERE post_type = 'shop_subscription' AND post_status IN ( $live )";
+			return $limit ? array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID $from AND ID > %d ORDER BY ID ASC LIMIT %d", $after, $limit ) ) ) : (int) $wpdb->get_var( "SELECT COUNT(*) $from" );
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+		}
+
+		/**
+		 * The next customers ( WordPress users with the Customer role ).
+		 *
+		 * @param int $after Last user id.
+		 * @param int $limit How many.
+		 * @return int[]
+		 */
+		private function customer_ids( $after, $limit ) {
+			global $wpdb;
+			return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT u.ID FROM {$wpdb->users} u INNER JOIN {$wpdb->usermeta} m ON m.user_id = u.ID AND m.meta_key = %s WHERE m.meta_value LIKE %s AND u.ID > %d ORDER BY u.ID ASC LIMIT %d", $wpdb->prefix . 'capabilities', '%' . $wpdb->esc_like( '"customer"' ) . '%', $after, $limit ) ) );
+		}
+
+		/**
+		 * An address from WooCommerce's keys ( billing_first_name … ).
+		 *
+		 * @param array  $meta   Key => value.
+		 * @param string $prefix billing_ | shipping_ | _billing_ | _shipping_.
+		 * @return array
+		 */
+		private function address_of( $meta, $prefix ) {
+			$get = function ( $key ) use ( $meta, $prefix ) {
+				return isset( $meta[ $prefix . $key ] ) ? (string) $meta[ $prefix . $key ] : '';
+			};
+			return array(
+				'first_name'     => $get( 'first_name' ),
+				'last_name'      => $get( 'last_name' ),
+				'company_name'   => $get( 'company' ),
+				'address_line_1' => $get( 'address_1' ),
+				'address_line_2' => $get( 'address_2' ),
+				'city'           => $get( 'city' ),
+				'state'          => $get( 'state' ),
+				'zip'            => $get( 'postcode' ),
+				'country'        => $get( 'country' ),
+				'phone'          => $get( 'phone' ),
+			);
+		}
+
+		/**
+		 * The customers phase: each WordPress customer becomes a store account ( or fills in the one with that email ).
+		 *
+		 * @param mixed $cursor   Last user id.
+		 * @param array $job      Job.
+		 * @param float $deadline Stop time.
+		 * @return array
+		 */
+		private function run_customers( $cursor, &$job, $deadline ) {
+			global $wpdb;
+			$last  = max( 0, (int) $cursor );
+			$count = 0;
+			while ( 0 === $count || $this->time_left( $deadline ) ) {
+				$limit = 50;
+				if ( ! empty( $job['trial'] ) ) {
+					$limit = min( $limit, wp_easycart_import::TRIAL - $this->done_of( $job, 'customer' ) );
+				}
+				$ids = $limit > 0 ? $this->customer_ids( $last, $limit ) : array();
+				if ( ! $ids ) {
+					return array(
+						'cursor' => $last,
+						'done'   => true,
+						'count'  => $count,
+					);
+				}
+				$in    = implode( ',', $ids );
+				$users = array();
+				foreach ( (array) $wpdb->get_results( "SELECT ID, user_email, user_registered, display_name FROM {$wpdb->users} WHERE ID IN ( $in )" ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- (int) ids.
+					$users[ (int) $row->ID ] = $row;
+				}
+				$meta = array();
+				foreach ( (array) $wpdb->get_results( "SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} WHERE user_id IN ( $in ) AND ( meta_key IN ( 'first_name', 'last_name', 'mailchimp_woocommerce_is_subscribed' ) OR meta_key LIKE 'billing\_%' OR meta_key LIKE 'shipping\_%' )" ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- (int) ids.
+					$meta[ (int) $row->user_id ][ (string) $row->meta_key ] = (string) $row->meta_value;
+				}
+				foreach ( $ids as $id ) {
+					$last = $id;
+					++$count;
+					$user  = isset( $users[ $id ] ) ? $users[ $id ] : null;
+					$m     = isset( $meta[ $id ] ) ? $meta[ $id ] : array();
+					$email = $user ? (string) $user->user_email : '';
+					$first = '' !== ( isset( $m['first_name'] ) ? $m['first_name'] : '' ) ? $m['first_name'] : ( isset( $m['billing_first_name'] ) ? $m['billing_first_name'] : '' );
+					$name  = trim( $first . ' ' . ( isset( $m['last_name'] ) ? $m['last_name'] : '' ) );
+					$label = trim( ( '' !== $name ? $name : ( $user ? (string) $user->display_name : '' ) ) . ' · ' . $email, ' ·' );
+					$known = wp_easycart_import::map_target( $this->id(), $job['site'], 'customer', $id );
+					if ( $known && wp_easycart_customer_writer::row( $known ) ) {
+						$this->record( $job, 'customer', $id, 'skipped', array( 'label' => $label ) );
+						continue;
+					}
+					$result = wp_easycart_import_history::customer(
+						array(
+							'email'      => $email,
+							'first_name' => $first,
+							'last_name'  => '' !== ( isset( $m['last_name'] ) ? $m['last_name'] : '' ) ? $m['last_name'] : ( isset( $m['billing_last_name'] ) ? $m['billing_last_name'] : '' ),
+							'billing'    => $this->address_of( $m, 'billing_' ),
+							'shipping'   => $this->address_of( $m, 'shipping_' ),
+							'subscribed' => isset( $m['mailchimp_woocommerce_is_subscribed'] ) && in_array( strtolower( $m['mailchimp_woocommerce_is_subscribed'] ), array( '1', 'yes', 'true' ), true ),
+							'registered' => $user ? (int) strtotime( (string) $user->user_registered . ' UTC' ) : 0,
+						)
+					);
+					$this->record_customer( $job, $id, $label, $result );
+				}
+			}
+			return array(
+				'cursor' => $last,
+				'done'   => false,
+				'count'  => $count,
+			);
+		}
+
+		/**
+		 * Record what became of a customer.
+		 *
+		 * @param array          $job    Job.
+		 * @param int|string     $id     Source id.
+		 * @param string         $label  Label.
+		 * @param array|WP_Error $result wp_easycart_import_history::customer()'s answer.
+		 */
+		private function record_customer( &$job, $id, $label, $result ) {
+			if ( is_wp_error( $result ) ) {
+				$this->record(
+					$job,
+					'customer',
+					$id,
+					'failed',
+					array(
+						'label'   => $label,
+						'message' => $result->get_error_message(),
+					)
+				);
+				return;
+			}
+			if ( $result['created'] ) {
+				$this->record(
+					$job,
+					'customer',
+					$id,
+					'imported',
+					array(
+						'target_id' => $result['id'],
+						'label'     => $label,
+					)
+				);
+				return;
+			}
+			$this->record(
+				$job,
+				'customer',
+				$id,
+				$result['filled'] ? 'updated' : 'skipped',
+				array(
+					'target_id' => $result['id'],
+					'label'     => $label,
+					'created'   => false,
+					'message'   => $result['filled'] ? __( 'Your store already had this account: its missing name or addresses were filled in.', 'wp-easycart' ) : __( 'Your store already had this account: it was left as it is, and its orders are linked to it.', 'wp-easycart' ),
+				)
+			);
+		}
+
+		/**
+		 * The next orders.
+		 *
+		 * @param int $after Last order id.
+		 * @param int $limit How many.
+		 * @return int[]
+		 */
+		private function order_ids( $after, $limit ) {
+			global $wpdb;
+			$skip = "'trash','wc-checkout-draft','auto-draft','checkout-draft'";
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from $wpdb and a fixed status list.
+			if ( $this->hpos() ) {
+				return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}wc_orders WHERE type = 'shop_order' AND status NOT IN ( $skip ) AND id > %d ORDER BY id ASC LIMIT %d", $after, $limit ) ) );
+			}
+			return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'shop_order' AND post_status NOT IN ( $skip ) AND ID > %d ORDER BY ID ASC LIMIT %d", $after, $limit ) ) );
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+
+		/**
+		 * A GMT date WooCommerce kept, as Unix time ( 0 for none ).
+		 *
+		 * @param mixed $value '2026-01-02 10:00:00' ( GMT ) or a Unix time.
+		 * @return int
+		 */
+		private function gmt( $value ) {
+			$value = trim( (string) $value );
+			if ( '' === $value || '0000-00-00 00:00:00' === $value ) {
+				return 0;
+			}
+			if ( ctype_digit( $value ) ) {
+				return (int) $value;
+			}
+			$time = strtotime( $value . ' UTC' );
+			return $time ? (int) $time : 0;
+		}
+
+		/**
+		 * Orders and their refunds as one shape, whichever tables WooCommerce keeps them in.
+		 *
+		 * @param int[]  $ids  Orders ( or subscriptions ).
+		 * @param string $type shop_order | shop_subscription.
+		 * @return array id => order.
+		 */
+		private function read_orders( $ids, $type = 'shop_order' ) {
+			global $wpdb;
+			$out = array();
+			if ( ! $ids ) {
+				return $out;
+			}
+			$in   = implode( ',', array_map( 'intval', $ids ) );
+			$meta = array();
+			$keys = "'_order_number','_wc_shipment_tracking_items','_billing_vat_number','_vat_number','vat_number','_refund_reason','_refund_amount','_schedule_next_payment','_customer_user','_order_currency','_order_total','_order_tax','_order_shipping','_order_shipping_tax','_cart_discount','_payment_method','_payment_method_title','_transaction_id','_date_paid','_paid_date','_date_completed','_completed_date','_billing_email'";
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names from $wpdb, (int) ids and fixed key lists.
+			if ( $this->hpos() ) {
+				$refund_rows = (array) $wpdb->get_results( "SELECT id, parent_order_id, total_amount, date_created_gmt FROM {$wpdb->prefix}wc_orders WHERE type = 'shop_order_refund' AND parent_order_id IN ( $in ) ORDER BY id ASC" );
+				$all         = array_merge( array_map( 'intval', $ids ), array_map( 'intval', wp_list_pluck( $refund_rows, 'id' ) ) );
+				foreach ( (array) $wpdb->get_results( "SELECT order_id, meta_key, meta_value FROM {$wpdb->prefix}wc_orders_meta WHERE order_id IN ( " . implode( ',', $all ) . " ) AND meta_key IN ( $keys )" ) as $row ) {
+					$meta[ (int) $row->order_id ][ (string) $row->meta_key ] = (string) $row->meta_value;
+				}
+				$addresses = array();
+				foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wc_order_addresses WHERE order_id IN ( $in )" ) as $row ) {
+					$addresses[ (int) $row->order_id ][ (string) $row->address_type ] = array(
+						'first_name'     => (string) $row->first_name,
+						'last_name'      => (string) $row->last_name,
+						'company_name'   => (string) $row->company,
+						'address_line_1' => (string) $row->address_1,
+						'address_line_2' => (string) $row->address_2,
+						'city'           => (string) $row->city,
+						'state'          => (string) $row->state,
+						'zip'            => (string) $row->postcode,
+						'country'        => (string) $row->country,
+						'phone'          => (string) $row->phone,
+						'email'          => (string) $row->email,
+					);
+				}
+				$ops = array();
+				if ( $this->table_exists( $wpdb->prefix . 'wc_order_operational_data' ) ) {
+					foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wc_order_operational_data WHERE order_id IN ( $in )" ) as $row ) {
+						$ops[ (int) $row->order_id ] = $row;
+					}
+				}
+				foreach ( (array) $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wc_orders WHERE id IN ( $in )" ) as $row ) {
+					$id         = (int) $row->id;
+					$op         = isset( $ops[ $id ] ) ? $ops[ $id ] : null;
+					$m          = isset( $meta[ $id ] ) ? $meta[ $id ] : array();
+					$bill       = isset( $addresses[ $id ]['billing'] ) ? $addresses[ $id ]['billing'] : array();
+					$out[ $id ] = array(
+						'id'           => $id,
+						'status'       => preg_replace( '/^wc-/', '', (string) $row->status ),
+						'currency'     => (string) $row->currency,
+						'total'        => (float) $row->total_amount,
+						'tax'          => (float) $row->tax_amount,
+						'shipping'     => $op ? (float) $op->shipping_total_amount : 0.0,
+						'discount'     => $op ? (float) $op->discount_total_amount : 0.0,
+						'customer_id'  => (int) $row->customer_id,
+						'email'        => '' !== (string) $row->billing_email ? (string) $row->billing_email : ( isset( $bill['email'] ) ? $bill['email'] : '' ),
+						'created'      => $this->gmt( $row->date_created_gmt ),
+						'updated'      => $this->gmt( $row->date_updated_gmt ),
+						'paid'         => $op ? $this->gmt( $op->date_paid_gmt ) : 0,
+						'completed'    => $op ? $this->gmt( $op->date_completed_gmt ) : 0,
+						'gateway'      => (string) $row->payment_method,
+						'method_title' => (string) $row->payment_method_title,
+						'reference'    => (string) $row->transaction_id,
+						'note'         => (string) $row->customer_note,
+						'billing'      => $bill,
+						'shipping_to'  => isset( $addresses[ $id ]['shipping'] ) ? $addresses[ $id ]['shipping'] : array(),
+						'meta'         => $m,
+						'refunds'      => array(),
+					);
+				}
+				foreach ( $refund_rows as $row ) {
+					$parent = (int) $row->parent_order_id;
+					if ( isset( $out[ $parent ] ) ) {
+						$out[ $parent ]['refunds'][ (int) $row->id ] = array(
+							'amount' => abs( (float) $row->total_amount ),
+							'date'   => $this->gmt( $row->date_created_gmt ),
+							'reason' => isset( $meta[ (int) $row->id ]['_refund_reason'] ) ? $meta[ (int) $row->id ]['_refund_reason'] : '',
+						);
+					}
+				}
+			} else {
+				$refund_rows = (array) $wpdb->get_results( "SELECT ID, post_parent, post_date_gmt FROM {$wpdb->posts} WHERE post_type = 'shop_order_refund' AND post_parent IN ( $in ) ORDER BY ID ASC" );
+				$all         = array_merge( array_map( 'intval', $ids ), array_map( 'intval', wp_list_pluck( $refund_rows, 'ID' ) ) );
+				foreach ( (array) $wpdb->get_results( "SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id IN ( " . implode( ',', $all ) . " ) AND ( meta_key IN ( $keys ) OR meta_key LIKE '\_billing\_%' OR meta_key LIKE '\_shipping\_%' )" ) as $row ) {
+					$meta[ (int) $row->post_id ][ (string) $row->meta_key ] = (string) $row->meta_value;
+				}
+				foreach ( (array) $wpdb->get_results( "SELECT ID, post_status, post_date_gmt, post_modified_gmt, post_excerpt FROM {$wpdb->posts} WHERE ID IN ( $in )" ) as $row ) {
+					$id   = (int) $row->ID;
+					$m    = isset( $meta[ $id ] ) ? $meta[ $id ] : array();
+					$v    = function ( $key ) use ( $m ) {
+						return isset( $m[ $key ] ) ? (string) $m[ $key ] : '';
+					};
+					$paid = $v( '_date_paid' );
+					if ( '' === $paid && '' !== $v( '_paid_date' ) ) {
+						$paid = (string) get_gmt_from_date( $v( '_paid_date' ) ); /* WooCommerce 2.x kept the site's time */
+					}
+					$done = $v( '_date_completed' );
+					if ( '' === $done && '' !== $v( '_completed_date' ) ) {
+						$done = (string) get_gmt_from_date( $v( '_completed_date' ) );
+					}
+					$bill       = $this->address_of( $m, '_billing_' );
+					$out[ $id ] = array(
+						'id'           => $id,
+						'status'       => preg_replace( '/^wc-/', '', (string) $row->post_status ),
+						'currency'     => $v( '_order_currency' ),
+						'total'        => (float) $v( '_order_total' ),
+						'tax'          => (float) $v( '_order_tax' ) + (float) $v( '_order_shipping_tax' ),
+						'shipping'     => (float) $v( '_order_shipping' ),
+						'discount'     => (float) $v( '_cart_discount' ),
+						'customer_id'  => (int) $v( '_customer_user' ),
+						'email'        => $v( '_billing_email' ),
+						'created'      => $this->gmt( $row->post_date_gmt ),
+						'updated'      => $this->gmt( $row->post_modified_gmt ),
+						'paid'         => $this->gmt( $paid ),
+						'completed'    => $this->gmt( $done ),
+						'gateway'      => $v( '_payment_method' ),
+						'method_title' => $v( '_payment_method_title' ),
+						'reference'    => $v( '_transaction_id' ),
+						'note'         => (string) $row->post_excerpt,
+						'billing'      => $bill,
+						'shipping_to'  => $this->address_of( $m, '_shipping_' ),
+						'meta'         => $m,
+						'refunds'      => array(),
+					);
+				}
+				foreach ( $refund_rows as $row ) {
+					$parent = (int) $row->post_parent;
+					$m      = isset( $meta[ (int) $row->ID ] ) ? $meta[ (int) $row->ID ] : array();
+					if ( isset( $out[ $parent ] ) ) {
+						$out[ $parent ]['refunds'][ (int) $row->ID ] = array(
+							'amount' => abs( isset( $m['_refund_amount'] ) ? (float) $m['_refund_amount'] : 0 ),
+							'date'   => $this->gmt( $row->post_date_gmt ),
+							'reason' => isset( $m['_refund_reason'] ) ? $m['_refund_reason'] : '',
+						);
+					}
+				}
+			}
+			// The lines of the orders and of their refunds.
+			$items  = array();
+			$owners = array( 0 );
+			foreach ( $out as $order ) {
+				$owners[] = $order['id'];
+				foreach ( array_keys( $order['refunds'] ) as $refund_id ) {
+					$owners[] = (int) $refund_id;
+				}
+			}
+			$rows  = (array) $wpdb->get_results( "SELECT order_item_id, order_item_name, order_item_type, order_id FROM {$wpdb->prefix}woocommerce_order_items WHERE order_id IN ( " . implode( ',', $owners ) . ' ) ORDER BY order_item_id ASC' );
+			$imeta = array();
+			if ( $rows ) {
+				foreach ( (array) $wpdb->get_results( "SELECT order_item_id, meta_key, meta_value FROM {$wpdb->prefix}woocommerce_order_itemmeta WHERE order_item_id IN ( " . implode( ',', array_map( 'intval', wp_list_pluck( $rows, 'order_item_id' ) ) ) . ' )' ) as $row ) {
+					$imeta[ (int) $row->order_item_id ][ (string) $row->meta_key ] = (string) $row->meta_value;
+				}
+			}
+			$refunded = array();
+			foreach ( $rows as $row ) {
+				$item = array(
+					'id'   => (int) $row->order_item_id,
+					'name' => (string) $row->order_item_name,
+					'type' => (string) $row->order_item_type,
+					'meta' => isset( $imeta[ (int) $row->order_item_id ] ) ? $imeta[ (int) $row->order_item_id ] : array(),
+				);
+				if ( ! empty( $item['meta']['_refunded_item_id'] ) ) {
+					$refunded[ (int) $item['meta']['_refunded_item_id'] ] = ( isset( $refunded[ (int) $item['meta']['_refunded_item_id'] ] ) ? $refunded[ (int) $item['meta']['_refunded_item_id'] ] : 0 ) + abs( isset( $item['meta']['_qty'] ) ? (int) $item['meta']['_qty'] : 0 );
+					continue;
+				}
+				$items[ (int) $row->order_id ][] = $item;
+			}
+			$downloads = array();
+			if ( 'shop_order' === $type && $this->table_exists( $wpdb->prefix . 'woocommerce_downloadable_product_permissions' ) ) {
+				foreach ( (array) $wpdb->get_results( "SELECT order_id, product_id, downloads_remaining, access_granted, access_expires, download_count FROM {$wpdb->prefix}woocommerce_downloadable_product_permissions WHERE order_id IN ( $in ) ORDER BY permission_id ASC" ) as $row ) {
+					if ( ! isset( $downloads[ (int) $row->order_id ][ (int) $row->product_id ] ) ) {
+						$downloads[ (int) $row->order_id ][ (int) $row->product_id ] = $row;
+					}
+				}
+			}
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+			foreach ( $out as $id => $order ) {
+				$out[ $id ]['items']     = isset( $items[ $id ] ) ? $items[ $id ] : array();
+				$out[ $id ]['refunded']  = $refunded;
+				$out[ $id ]['downloads'] = isset( $downloads[ $id ] ) ? $downloads[ $id ] : array();
+			}
+			return $out;
+		}
+
+		/**
+		 * SKU, virtual and parent of the products and variations in a batch of order lines.
+		 *
+		 * @param array $orders read_orders()'s answer.
+		 * @return array id => sku, virtual, parent.
+		 */
+		private function line_products( $orders ) {
+			global $wpdb;
+			$ids = array();
+			foreach ( $orders as $order ) {
+				foreach ( $order['items'] as $item ) {
+					foreach ( array( '_product_id', '_variation_id' ) as $key ) {
+						if ( ! empty( $item['meta'][ $key ] ) ) {
+							$ids[] = (int) $item['meta'][ $key ];
+						}
+					}
+				}
+			}
+			$out = array();
+			if ( ! $ids ) {
+				return $out;
+			}
+			$in = implode( ',', array_unique( $ids ) );
+			foreach ( (array) $wpdb->get_results( "SELECT ID, post_parent FROM {$wpdb->posts} WHERE ID IN ( $in )" ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- (int) ids.
+				$out[ (int) $row->ID ] = array(
+					'sku'     => '',
+					'virtual' => false,
+					'parent'  => (int) $row->post_parent,
+				);
+			}
+			foreach ( (array) $wpdb->get_results( "SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id IN ( $in ) AND meta_key IN ( '_sku', '_virtual' )" ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- (int) ids.
+				if ( isset( $out[ (int) $row->post_id ] ) ) {
+					if ( '_sku' === $row->meta_key ) {
+						$out[ (int) $row->post_id ]['sku'] = (string) $row->meta_value;
+					} else {
+						$out[ (int) $row->post_id ]['virtual'] = ( 'yes' === $row->meta_value );
+					}
+				}
+			}
+			return $out;
+		}
+
+		/**
+		 * A line's chosen options ( a variation's attributes ) as label => value.
+		 *
+		 * @param array $meta The line's meta.
+		 * @return array
+		 */
+		private function line_options( $meta ) {
+			$global = $this->global_attributes();
+			$out    = array();
+			foreach ( $meta as $key => $value ) {
+				$key = (string) $key;
+				if ( '' === $key || '_' === $key[0] || '' === trim( (string) $value ) || in_array( $key, array( 'method_id', 'instance_id', 'cost', 'total_tax', 'taxes', 'Items', 'reduced_stock' ), true ) ) {
+					continue;
+				}
+				$label = $key;
+				if ( 0 === strpos( $key, 'pa_' ) ) {
+					$name  = substr( $key, 3 );
+					$label = isset( $global[ $name ] ) && '' !== (string) $global[ $name ]->attribute_label ? (string) $global[ $name ]->attribute_label : ucwords( str_replace( array( '-', '_' ), ' ', $name ) );
+					$term  = taxonomy_exists( $key ) ? get_term_by( 'slug', (string) $value, $key ) : false;
+					if ( $term && ! is_wp_error( $term ) ) {
+						$value = $term->name;
+					}
+				}
+				$out[ $label ] = wp_strip_all_tags( (string) $value );
+			}
+			return $out;
+		}
+
+		/**
+		 * What a WooCommerce status means for an order kept in WP EasyCart.
+		 *
+		 * @param array $order read_orders()'s order.
+		 * @return string A wp_easycart_import_history kind.
+		 */
+		private function order_kind( $order ) {
+			$map = array(
+				'processing' => 'paid',
+				'completed'  => 'fulfilled',
+				'refunded'   => 'paid',
+				'on-hold'    => 'on_hold',
+				'pending'    => 'unpaid',
+				'failed'     => 'failed',
+				'cancelled'  => 'cancelled',
+			);
+			if ( isset( $map[ $order['status'] ] ) ) {
+				return $map[ $order['status'] ];
+			}
+			return $order['paid'] ? 'paid' : 'on_hold'; /* a status of the store's own */
+		}
+
+		/**
+		 * The orders phase: each WooCommerce order kept as it was.
+		 *
+		 * @param mixed $cursor   Last order id.
+		 * @param array $job      Job.
+		 * @param float $deadline Stop time.
+		 * @return array
+		 */
+		private function run_orders( $cursor, &$job, $deadline ) {
+			$last  = max( 0, (int) $cursor );
+			$count = 0;
+			$users = array();
+			while ( 0 === $count || $this->time_left( $deadline ) ) {
+				$limit = 25;
+				if ( ! empty( $job['trial'] ) ) {
+					$limit = min( $limit, wp_easycart_import::TRIAL - $this->done_of( $job, 'order' ) );
+				}
+				$ids = $limit > 0 ? $this->order_ids( $last, $limit ) : array();
+				if ( ! $ids ) {
+					wp_easycart_import_history::customers_changed( $users );
+					return array(
+						'cursor' => $last,
+						'done'   => true,
+						'count'  => $count,
+					);
+				}
+				$orders   = $this->read_orders( $ids );
+				$products = $this->line_products( $orders );
+				foreach ( $ids as $id ) {
+					$last = $id;
+					++$count;
+					if ( ! isset( $orders[ $id ] ) ) {
+						continue;
+					}
+					$user_id = $this->import_order( $orders[ $id ], $products, $job );
+					if ( $user_id ) {
+						$users[] = $user_id;
+					}
+				}
+			}
+			wp_easycart_import_history::customers_changed( $users );
+			return array(
+				'cursor' => $last,
+				'done'   => false,
+				'count'  => $count,
+			);
+		}
+
+		/**
+		 * One order.
+		 *
+		 * @param array $order    read_orders()'s order.
+		 * @param array $products line_products()'s answer.
+		 * @param array $job      Job.
+		 * @return int The store account it belongs to ( 0 = a guest ).
+		 */
+		private function import_order( $order, $products, &$job ) {
+			$id     = (int) $order['id'];
+			$number = isset( $order['meta']['_order_number'] ) && '' !== $order['meta']['_order_number'] ? (string) $order['meta']['_order_number'] : (string) $id;
+			$name   = trim( ( isset( $order['billing']['first_name'] ) ? $order['billing']['first_name'] : '' ) . ' ' . ( isset( $order['billing']['last_name'] ) ? $order['billing']['last_name'] : '' ) );
+			/* translators: 1: order number, 2: customer name or email, 3: total. */
+			$label = sprintf( __( 'Order %1$s · %2$s · %3$s', 'wp-easycart' ), '#' . $number, '' !== $name ? $name : $order['email'], number_format_i18n( (float) $order['total'], 2 ) );
+			if ( wp_easycart_import::map_target( $this->id(), $job['site'], 'order', $id ) ) {
+				$this->record( $job, 'order', $id, 'skipped', array( 'label' => $label ) );
+				return 0;
+			}
+			$user_id = $order['customer_id'] ? wp_easycart_import::map_target( $this->id(), $job['site'], 'customer', $order['customer_id'] ) : 0;
+			if ( ! $user_id && '' !== $order['email'] ) {
+				$user_id = wp_easycart_customer_writer::email_owner( $order['email'] );
+			}
+			$lines    = array();
+			$fees     = array();
+			$coupons  = array();
+			$methods  = array();
+			$subtotal = 0.0;
+			$notes    = array();
+			foreach ( $order['items'] as $item ) {
+				$m = $item['meta'];
+				if ( 'line_item' === $item['type'] ) {
+					$pid      = isset( $m['_product_id'] ) ? (int) $m['_product_id'] : 0;
+					$vid      = isset( $m['_variation_id'] ) ? (int) $m['_variation_id'] : 0;
+					$qty      = max( 1, isset( $m['_qty'] ) ? (int) $m['_qty'] : 1 );
+					$line_sub = isset( $m['_line_subtotal'] ) ? (float) $m['_line_subtotal'] : ( isset( $m['_line_total'] ) ? (float) $m['_line_total'] : 0.0 );
+					$ec_id    = $pid ? wp_easycart_import::map_target( $this->id(), $job['site'], 'product', $pid ) : 0;
+					$info     = $vid && isset( $products[ $vid ] ) ? $products[ $vid ] : ( isset( $products[ $pid ] ) ? $products[ $pid ] : array() );
+					$sku      = isset( $info['sku'] ) && '' !== $info['sku'] ? $info['sku'] : ( isset( $products[ $pid ]['sku'] ) ? $products[ $pid ]['sku'] : '' );
+					$download = array();
+					$grant    = null;
+					foreach ( array( $vid, $pid ) as $key ) {
+						if ( $key && isset( $order['downloads'][ $key ] ) ) {
+							$grant = $order['downloads'][ $key ];
+							break;
+						}
+					}
+					if ( $grant ) {
+						$download = array(
+							'max'     => '' === (string) $grant->downloads_remaining ? 0 : (int) $grant->download_count + (int) $grant->downloads_remaining,
+							'count'   => (int) $grant->download_count,
+							'granted' => $this->gmt( $grant->access_granted ),
+							'expires' => $this->gmt( $grant->access_expires ),
+						);
+					}
+					$lines[]   = array(
+						'title'             => (string) $item['name'],
+						'sku'               => $sku,
+						'product_id'        => $ec_id,
+						'quantity'          => $qty,
+						'unit_price'        => round( $line_sub / $qty, 3 ),
+						'total_price'       => round( $line_sub, 3 ),
+						'refunded_quantity' => isset( $order['refunded'][ $item['id'] ] ) ? (int) $order['refunded'][ $item['id'] ] : 0,
+						'options'           => $this->line_options( $m ),
+						'ships'             => ! ( isset( $info['virtual'] ) && $info['virtual'] ) && ! $grant,
+						'download'          => $download,
+					);
+					$subtotal += $line_sub;
+					if ( $pid && ! $ec_id ) {
+						/* translators: %s: product name. */
+						$notes[] = sprintf( __( '%s is not in your store: the line keeps its name, SKU and price.', 'wp-easycart' ), (string) $item['name'] );
+					}
+				} elseif ( 'shipping' === $item['type'] ) {
+					$methods[] = (string) $item['name'];
+				} elseif ( 'fee' === $item['type'] ) {
+					$fees[] = array(
+						'label' => (string) $item['name'],
+						'total' => isset( $m['_line_total'] ) ? (float) $m['_line_total'] : 0.0,
+					);
+				} elseif ( 'coupon' === $item['type'] ) {
+					$coupons[] = (string) $item['name'];
+				}
+			}
+			$refunds = array_values( $order['refunds'] );
+			if ( 'refunded' === $order['status'] && ! $refunds && $order['total'] >= 0.005 ) {
+				$refunds[] = array(
+					'amount' => (float) $order['total'],
+					'date'   => $order['updated'] ? $order['updated'] : $order['created'],
+					'reason' => '',
+				);
+			}
+			$tracking = array();
+			if ( ! empty( $order['meta']['_wc_shipment_tracking_items'] ) ) {
+				$items_list = maybe_unserialize( $order['meta']['_wc_shipment_tracking_items'] );
+				$tracking   = is_array( $items_list ) && isset( $items_list[0] ) && is_array( $items_list[0] ) ? $items_list[0] : array();
+			}
+			$vat = '';
+			foreach ( array( '_billing_vat_number', '_vat_number', 'vat_number' ) as $key ) {
+				if ( '' === $vat && ! empty( $order['meta'][ $key ] ) ) {
+					$vat = (string) $order['meta'][ $key ];
+				}
+			}
+			$result = wp_easycart_import_history::order(
+				array(
+					'external_id'             => 'woocommerce:' . $id,
+					'number'                  => $number,
+					'date'                    => $order['created'],
+					'kind'                    => $this->order_kind( $order ),
+					'paid'                    => $order['paid'],
+					'fulfilled'               => $order['completed'],
+					'user_id'                 => $user_id,
+					'email'                   => $order['email'],
+					'billing'                 => $order['billing'],
+					'shipping'                => $order['shipping_to'],
+					'sub_total'               => round( $subtotal, 3 ),
+					'shipping_total'          => $order['shipping'],
+					'tax_total'               => $order['tax'],
+					'discount_total'          => $order['discount'],
+					'grand_total'             => $order['total'],
+					'fees'                    => $fees,
+					'refunds'                 => $refunds,
+					'payment_method'          => $order['method_title'],
+					'gateway'                 => $order['gateway'],
+					'reference'               => $order['reference'],
+					'shipping_method'         => implode( ', ', $methods ),
+					'tracking_number'         => isset( $tracking['tracking_number'] ) ? (string) $tracking['tracking_number'] : '',
+					'shipping_carrier'        => isset( $tracking['tracking_provider'] ) && '' !== (string) $tracking['tracking_provider'] ? (string) $tracking['tracking_provider'] : ( isset( $tracking['custom_tracking_provider'] ) ? (string) $tracking['custom_tracking_provider'] : '' ),
+					'customer_notes'          => $order['note'],
+					'promo_code'              => implode( ', ', $coupons ),
+					'vat_registration_number' => $vat,
+					'lines'                   => $lines,
+				),
+				array( 'platform' => 'WooCommerce' )
+			);
+			if ( is_wp_error( $result ) ) {
+				$this->record(
+					$job,
+					'order',
+					$id,
+					'failed',
+					array(
+						'label'   => $label,
+						'message' => $result->get_error_message(),
+					)
+				);
+				return 0;
+			}
+			$this->record(
+				$job,
+				'order',
+				$id,
+				$result['created'] ? 'imported' : 'skipped',
+				array(
+					'target_id' => $result['id'],
+					'label'     => $label,
+					'created'   => $result['created'],
+					'message'   => $result['created'] ? implode( ' ', array_slice( array_unique( $notes ), 0, 3 ) ) : __( 'Your store already had this order.', 'wp-easycart' ),
+				)
+			);
+			return $result['created'] ? (int) $user_id : 0;
+		}
+
+		/**
+		 * The live subscriptions phase ( D9 ): each one is listed in the report, never moved ( its card stays with WooCommerce ).
+		 *
+		 * @param mixed $cursor   Last subscription id.
+		 * @param array $job      Job.
+		 * @param float $deadline Stop time.
+		 * @return array
+		 */
+		private function run_subscriptions( $cursor, &$job, $deadline ) {
+			$last  = max( 0, (int) $cursor );
+			$count = 0;
+			while ( 0 === $count || $this->time_left( $deadline ) ) {
+				$ids = $this->live_subscriptions( $last, 50 );
+				if ( ! $ids ) {
+					return array(
+						'cursor' => $last,
+						'done'   => true,
+						'count'  => $count,
+					);
+				}
+				$subs = $this->read_orders( $ids, 'shop_subscription' );
+				foreach ( $ids as $id ) {
+					$last = $id;
+					++$count;
+					if ( ! isset( $subs[ $id ] ) ) {
+						continue;
+					}
+					$sub  = $subs[ $id ];
+					$name = trim( ( isset( $sub['billing']['first_name'] ) ? $sub['billing']['first_name'] : '' ) . ' ' . ( isset( $sub['billing']['last_name'] ) ? $sub['billing']['last_name'] : '' ) );
+					$what = array();
+					foreach ( $sub['items'] as $item ) {
+						if ( 'line_item' === $item['type'] ) {
+							$what[] = (string) $item['name'];
+						}
+					}
+					$next = isset( $sub['meta']['_schedule_next_payment'] ) ? $this->gmt( $sub['meta']['_schedule_next_payment'] ) : 0;
+					/* translators: 1: what the subscription is for, 2: amount. */
+					$text = sprintf( __( '%1$s · %2$s', 'wp-easycart' ), implode( ', ', $what ), number_format_i18n( (float) $sub['total'], 2 ) );
+					if ( $next ) {
+						/* translators: %s: date. */
+						$text .= ' · ' . sprintf( __( 'next payment %s', 'wp-easycart' ), wp_date( get_option( 'date_format' ), $next ) );
+					}
+					$text .= '. ' . __( 'WooCommerce keeps billing it until the subscriber signs up again in WP EasyCart.', 'wp-easycart' );
+					$this->record(
+						$job,
+						'subscription',
+						$id,
+						'skipped',
+						array(
+							'label'   => trim( $name . ' · ' . $sub['email'], ' ·' ),
+							'message' => $text,
+							'created' => false,
+						)
+					);
 				}
 			}
 			return array(

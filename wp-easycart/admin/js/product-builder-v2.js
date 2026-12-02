@@ -669,7 +669,9 @@
 		if ( ! blocked ) { h += steps( k ); }
 		h += '</ol></section></div><aside class="ecpb-side" aria-label="' + esc( T.pv_head ) + '"><div id="ecpb_preview">' + preview() + '</div></aside></div>';
 		h += '<div class="ecpb-bar" id="ecpb_bar">' + bar( blocked ) + '</div>';
+		var inGallery = galleryOut();
 		app.innerHTML = h;
+		galleryIn( inGallery );
 		S.opts.forEach( function( o ) { o.note = ''; } );
 		drawTrack();
 		var el = focusKey ? app.querySelector( attrSel( 'data-focus', focusKey ) ) : null;
@@ -906,80 +908,69 @@
 	   the seller types one, and the address the product's page will have ( the server's answer, ecv2_product_builder do=names, makes
 	   both unique: what Create makes ). */
 	function nameStep( n, k, title, price, cover ) {
-		var ico = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
-		var photo = photos( ico, cover );
 		var err = 'name' === S.errorField || 'sku' === S.errorField ? '<p class="ecpb-error" role="alert">' + esc( S.error ) + '</p>' : '';
 		var miss = missMark( 'name' );
 		var name = '<label class="ecpb-field ecpb-name"><span>' + esc( T.name ) + '</span>' + field( 'name', S.name, T.name, ' data-focus="name" placeholder="' + esc( k.ex ? f( T.eg, k.ex ) : T.name ) + '"' + ( 'name' === S.errorField || miss ? ' aria-invalid="true"' : '' ) + ( miss ? ' aria-describedby="ecpb_miss_name"' : '' ), 'is-name' ) + '</label>' + miss;
 		var sku = '<label class="ecpb-field ecpb-sku"><span>' + esc( T.sku ) + '</span>' + field( 'sku', S.sku || autoSku(), T.sku, ' data-focus="sku" aria-describedby="ecpb_sku_note"' + ( 'sku' === S.errorField ? ' aria-invalid="true"' : '' ) ) + '<small class="ecpb-sku-note' + ( skuTaken() ? ' is-bad' : '' ) + '" id="ecpb_sku_note">' + esc( skuNote() ) + '</small></label>';
-		var body = '<div class="ecpb-namegrid"><div class="ecpb-namegrid-photo">' + photo + '</div><div class="ecpb-namegrid-f">' + name + urlLine() + ( price ? '<div class="ecpb-row is-fields ecpb-prices">' + price + '</div>' + priceMore() : '' ) + sku + '</div></div>' + pcNote() + err;
+		var body = '<div class="ecpb-namegrid"><div class="ecpb-namegrid-f">' + name + urlLine() + ( price ? '<div class="ecpb-row is-fields ecpb-prices">' + price + '</div>' + '<p class="ecpb-sale" id="ecpb_sale" aria-live="polite">' + saleLine() + '</p>' + priceMore() : '' ) + sku + '</div></div>' + photos( cover ) + err;
 		return step( S.name ? 'done' : 'todo', n, title, '', body, 'name' );
 	}
-	/* 6.0.8 ( product photos PR 4 ): each photo checked as it's added ( window.wpecPhotoCheck ): its size and mark, and the main photo's
-	   note with its fixes. A check answers later and draws the page again. */
-	function pc() {
-		var PC = window.wpecPhotoCheck && window.wpecPhotoCheck.known ? window.wpecPhotoCheck : null;
-		if ( PC && ! pc.ready ) {
-			pc.ready = true;
-			PC.register( 'builder', {
-				choose: function( d ) {
-					var at = pcIndex( d );
-					media( T.media_title, false, function( a ) {
-						if ( at >= 0 ) { S.images[ at ] = pic( a ); } else { S.images.push( pic( a ) ); }
-						S.dirty = true; focusKey = 'photo'; render();
-					}, false );
-				},
-				replace: function( d, fresh ) {
-					var at = pcIndex( d );
-					if ( at >= 0 ) { S.images[ at ] = { id: fresh.id, url: fresh.thumb || fresh.url }; S.dirty = true; focusKey = 'photo'; render(); }
-				},
-				redraw: function() { render(); },
-				title: function() { return S.name || ''; },
-				productId: function() { return 0; },
-				number: function( d ) { return pcIndex( d ) + 1; }
-			} );
+	/* Photos ( 6.0.9, the product media plan's PR 3 ): the product editor's own gallery ( #ecmg, product-media-v2.js ), kept outside the
+	   page's redraws and moved into this step after each one ( galleryIn() ). It uploads, takes the Media Library and links, checks each
+	   photo ( the photo check's gallery context ), and Create sends what it holds. */
+	function photos( cover ) {
+		return '<div class="ecpb-photos" id="ecpb_photos" role="group" aria-labelledby="ecpb_photos_h"><div class="ecpb-photos-h"><b id="ecpb_photos_h">' + esc( T.photos ) + '</b><span>' + esc( cover ? T.choose_cover : ( +B.image_limit ? f( T.photo_free, B.image_limit ) : T.photo_hint ) ) + '</span></div><div class="ecpb-media-slot" id="ecpb_media_slot"></div></div>';
+	}
+	function gallery() {
+		var g = document.getElementById( 'ecmg' );
+		return g && window.wpecMediaGallery ? g : null;
+	}
+	/* before a redraw: the gallery leaves the page with whatever had the focus in it */
+	function galleryOut() {
+		var g = gallery();
+		if ( ! g ) { return null; }
+		var had = g.contains( document.activeElement ) ? document.activeElement : null;
+		var home = document.getElementById( 'ecpb_media_home' );
+		if ( home && g.parentNode !== home ) { home.appendChild( g ); }
+		return had;
+	}
+	/* after it: into the name step, the focus back where it was */
+	function galleryIn( had ) {
+		var g = gallery(), slot = document.getElementById( 'ecpb_media_slot' );
+		if ( ! g || ! slot ) { return; }
+		slot.appendChild( g );
+		window.wpecMediaGallery.configure( { title: function() { return S.name || ''; } } );
+		if ( had && g.contains( had ) ) {
+			try { had.focus( { preventScroll: true } ); } catch ( e ) { had.focus(); }
 		}
-		return PC;
 	}
-	function pcIndex( d ) {
-		var at = -1;
-		S.images.forEach( function( im, i ) { if ( d && +im.id === +d.id ) { at = i; } } );
-		return at;
+	/* the gallery's photos as the preview shows them */
+	function galleryPhotos() {
+		S.images = window.wpecMediaGallery && gallery() ? window.wpecMediaGallery.photos() : [];
+		var pv = document.getElementById( 'ecpb_preview' );
+		if ( pv ) { pv.innerHTML = preview(); }
 	}
-	function pcMark( im, i ) {
-		var PC = pc();
-		var d = PC ? PC.known( im.id, { main: 0 === i }, render ) : null;
-		return d ? PC.markHtml( d ) : '';
-	}
-	function pcNote() {
-		var PC = pc();
-		var d = PC && S.images.length ? PC.known( S.images[ 0 ].id, { main: true }, render ) : null;
-		return d ? PC.noteHtml( d, 'builder' ) : '';
-	}
-	/* Photos ( 6.0.7 review, Matt: easy to overlook, and room for more than one ): the main photo as a tile, the others beside it,
-	   Add photos while the plan has room ( the free plan's two image slots ), a Pro chip after that. */
-	function photos( ico, cover ) {
-		var lim = +B.image_limit || 0, imgs = S.images, h = '';
-		if ( imgs.length ) {
-			h += '<div class="ecpb-ptile has-img"><img src="' + esc( imgs[ 0 ].url ) + '" alt=""><span class="ecpb-ptile-main">' + esc( T.photo_main ) + '</span>' + pcMark( imgs[ 0 ], 0 ) + '</div>';
-		} else {
-			h += '<button type="button" class="ecpb-ptile" data-act="photo" data-focus="photo">' + ico + '<b>' + esc( cover ? T.choose_cover : T.choose_photo ) + '</b><span>' + esc( lim ? f( T.photo_free, lim ) : T.photo_hint ) + '</span></button>';
-		}
-		if ( imgs.length ) {
-			h += '<div class="ecpb-thumbs" role="list" aria-label="' + esc( T.photos ) + '">' + imgs.map( function( im, i ) {
-				return '<div class="ecpb-thumb' + ( 0 === i ? ' is-main' : '' ) + '" role="listitem"><img src="' + esc( im.url ) + '" alt="">' + pcMark( im, i ) + ( i ? '<button type="button" class="ecpb-thumb-main" data-act="imgmain" data-v="' + i + '" aria-label="' + esc( f( T.photo_make_main, i + 1 ) ) + '" title="' + esc( T.photo_main_btn ) + '">★</button>' : '' ) + '<button type="button" class="x" data-act="imgoff" data-v="' + i + '" aria-label="' + esc( f( T.photo_remove, i + 1 ) ) + '">×</button></div>';
-			} ).join( '' );
-			if ( ! lim || imgs.length < lim ) {
-				h += '<button type="button" class="ecpb-thumb is-add" data-act="photo" data-focus="photo" aria-label="' + esc( T.photo_add ) + '" title="' + esc( T.photo_add ) + '">+</button>';
-			} else {
-				h += '<button type="button" class="ecpb-thumb is-lock" data-act="upsell" data-v="products|images" aria-label="' + esc( f( T.photo_more_lock, PLAN.plan || 'Pro' ) ) + '" title="' + esc( f( T.photo_more_lock, PLAN.plan || 'Pro' ) ) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>';
-			}
-			h += '</div>';
-		}
-		return h;
-	}
+	$( document ).on( 'ecmg:changed', function( e, h ) {
+		if ( 'builder' === h ) { S.dirty = true; galleryPhotos(); }
+	} );
 	/* What more the full editor prices ( 6.0.7 review, Matt: basic pricing here, a visual cue for the rest; then: they looked clickable,
 	   so each is words with a short note on hover or focus. On Free a Pro one is a button that opens the plans, as its tag says. ) */
+	/* 6.0.9: what the price and the compare-at price say, in the product editor's Price card's words and rule ( 1–99% off, 100 only when free ). */
+	function saleLine() {
+		var p = num( S.price ), c = num( S.compare );
+		if ( c > 0 && c - p >= 0.005 ) {
+			var pct = p > 0 ? Math.min( 99, Math.max( 1, Math.round( 100 - ( p / c ) * 100 ) ) ) : 100;
+			return '<span class="ecpb-sale-chip is-sale">' + esc( f( T.sale_on, pct, money( c - p ) ).replace( /%%/g, '%' ) ) + '</span>';
+		}
+		if ( c > 0 && p > 0 ) {
+			return '<span class="ecpb-sale-chip is-warn">' + esc( T.sale_never ) + '</span>';
+		}
+		return '';
+	}
+	function paintSale() {
+		var node = document.getElementById( 'ecpb_sale' );
+		if ( node ) { node.innerHTML = saleLine(); }
+	}
 	function priceMore() {
 		var list = [
 			[ 'cost', T.pm_cost, false, '', T.pm_cost_tip ], [ 'unit', T.pm_unit, false, '', T.pm_unit_tip ],
@@ -1643,7 +1634,7 @@
 			kind: S.kind, label: S.label, how: S.how, then: then, start: S.quick || 'guide', from: S.from ? S.from.id : 0, brand_id: S.brand && S.brand.id ? S.brand.id : 0, brand: S.brand && ! S.brand.id ? S.brand.name : '',
 			ships: S.ships, dl: S.dl, access: S.access, bills: S.bills, pay: S.bills ? ( 'year' === S.pay ? 'year' : 'month' ) : 'once', trial: S.trial,
 			name: S.name, price: S.price, compare: S.compare, sku: S.sku, slug: S.slugEdit ? S.slug : '',
-			images: S.images.map( function( im ) { return im.id; } ), desc: S.desc, reviews: S.reviews,
+			media: window.wpecMediaGallery && gallery() ? window.wpecMediaGallery.payload() : null, desc: S.desc, reviews: S.reviews,
 			file: S.file, downloads: S.downloads, days: S.days,
 			pages: Object.keys( S.pages ), new_pages: S.newPages,
 			when: S.when, where: S.where, release: S.release, weeks: S.weeks,
@@ -1678,6 +1669,10 @@
 		if ( S.busy ) { return; }
 		var miss = missing();
 		if ( miss.length ) { showMissing( miss ); return; }
+		/* photos still on their way to the Media Library: Create waits for them */
+		if ( window.wpecMediaGallery && gallery() && window.wpecMediaGallery.busy() ) {
+			S.error = T.photos_uploading; S.errorField = 'name'; render(); return;
+		}
 		S.busy = true; S.error = ''; S.errorField = '';
 		refresh();
 		$.post( B.ajax, { action: 'ecv2_product_builder', nonce: B.nonce, do: 'create', product: JSON.stringify( payload( then ) ) } ).done( function( r ) {
@@ -1748,16 +1743,6 @@
 				if ( typeof window.ecdv2_upsell === 'function' ) { window.ecdv2_upsell( { context: up[ 0 ], feature: up[ 1 ] || '' } ); }
 				redraw = false;
 				break;
-			case 'photo':
-				media( T.media_title, false, function( list ) {
-					var lim = +B.image_limit || 0;
-					list.forEach( function( a ) { if ( ( ! lim || S.images.length < lim ) && ! S.images.some( function( x ) { return +x.id === +a.id; } ) ) { S.images.push( pic( a ) ); } } );
-					S.dirty = true; focusKey = 'photo'; render();
-				}, true );
-				redraw = false;
-				break;
-			case 'imgoff': S.images.splice( parseInt( v, 10 ), 1 ); S.dirty = true; focusKey = 'photo'; break;
-			case 'imgmain': var moved = S.images.splice( parseInt( v, 10 ), 1 )[ 0 ]; if ( moved ) { S.images.unshift( moved ); } S.dirty = true; break;
 			case 'vimg':
 				/* Photos for each choice follow the first option: this option moves first. */
 				if ( S.opts[ i ] ) { S.opts.unshift( S.opts.splice( i, 1 )[ 0 ] ); S.vimgOn = true; S.pick = {}; focusKey = S.opts[ 0 ].vals[ 0 ] ? 'vimgadd' + S.opts[ 0 ].vals[ 0 ].id : 'vimgx'; S.dirty = true; }
@@ -1955,6 +1940,7 @@
 		if ( S.errorField === key ) { S.errorField = ''; S.error = ''; this.removeAttribute( 'aria-invalid' ); }
 		if ( 'sku' === key && this.value.trim() === localSku( S.name ) ) { S.sku = ''; }
 		if ( 'name' === key || 'sku' === key || 'slug' === key ) { paintNames(); askNames(); }
+		if ( 'price' === key || 'compare' === key ) { paintSale(); }
 		refresh();
 	} );
 	$( app ).on( 'input', '[data-brand]', function() {

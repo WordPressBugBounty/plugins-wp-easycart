@@ -1,7 +1,7 @@
 /**
  * WP EasyCart Admin - the order screen.
  *
- * 6.0.2 redesign ( https://claude.ai/artifact/9FU888SGrpJoFceHXNspwX ): the section at the end of this file holds the
+ * 6.0.2 redesign: the section at the end of this file holds the
  * order screen's own saves ( status, pinned note, Fulfill, address and contact corrections ), the money format, dialogs
  * and keyboard handling. The older sections still drive WP EasyCart PRO's forms through its handlers.
  */
@@ -3583,7 +3583,6 @@ function ecodv2_pin_save( unpin, restore ) {
 }
 /* ====================================================================
    6.0.2 — the order screen redesign
-   ( review: https://claude.ai/artifact/9FU888SGrpJoFceHXNspwX )
    Wording and the store's money format come from #ecodv2_screen_data
    ( wp_easycart_admin_order_screen ).
    ==================================================================== */
@@ -4508,7 +4507,7 @@ jQuery( function( $ ) {
 } );
 
 /* ====================================================================
-   6.0.2 — the fast path ( layout B: https://claude.ai/artifact/84saKxSSu3YqMhKLDSMnj5 )
+   6.0.2 — the fast path
    Ship order in the next step panel, Packed ticks, the figures at the top of
    the Payment card, Find ( Ctrl K ), the keys ( P, E, R, N, ? ), scanning a
    tracking barcode with the camera, and the Ship bar on a phone.

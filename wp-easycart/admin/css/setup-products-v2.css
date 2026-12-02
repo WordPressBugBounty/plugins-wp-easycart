@@ -340,3 +340,104 @@ button.ecpr-sp-filters[aria-expanded="true"] { border-color:var(--ecsu-accent); 
 .ecpr-sp-line.is-more, .ecpr-sp-line.is-empty { color:var(--ecv2-g500); }
 .ecpr-sp-line.is-more::before, .ecpr-sp-line.is-empty::before { display:none; }
 .ecpr-sp-pickup { color:var(--ecv2-g700); }
+
+/* Product details ( 6.0.9 ): how the sections under the buy box show, the sections in order, the note under Shipping & returns. */
+.ecpr-pd { display:flex; flex-direction:column; gap:0; margin:0; padding:14px; border:1px solid var(--ecv2-g200); border-radius:12px; background:#fff; color:#222; font-size:13px; min-width:0; align-self:start; }
+.ecpr-pd-product { padding-bottom:10px; font-size:14px; }
+.ecpr-pd-lines { display:flex; flex-direction:column; gap:6px; padding:10px 0 12px 26px; }
+.ecpr-pd-lines i { display:block; height:6px; border-radius:3px; background:var(--ecv2-g200); }
+.ecpr-pd-lines i.is-short { width:60%; }
+.ecpr-pd.is-tabs .ecpr-pd-lines, .ecpr-pd.is-open .ecpr-pd-lines { padding-left:0; }
+.ecpr-pd-acc { border-top:1px solid var(--ecv2-g200); }
+.ecpr-pd-acc:last-child { border-bottom:1px solid var(--ecv2-g200); }
+.ecpr-pd-acc-head { display:flex; align-items:center; gap:8px; min-height:38px; }
+.ecpr-pd-acc-head b { flex:1 1 auto; font-weight:700; }
+.ecpr-pd-acc-head small { color:var(--ecv2-g600); font-size:11.5px; }
+.ecpr-pd-row-icon { flex:none; width:16px; height:16px; color:var(--ecv2-g600); }
+.ecpr-pd-chev { color:var(--ecv2-g500); width:12px; text-align:center; }
+.ecpr-pd-tabrow { display:flex; flex-wrap:wrap; gap:4px 16px; border-bottom:1px solid var(--ecv2-g200); }
+.ecpr-pd-tabrow span { padding:6px 0 5px; border-bottom:2px solid transparent; margin-bottom:-1px; color:var(--ecv2-g600); font-weight:600; }
+.ecpr-pd-tabrow span.is-on { color:#222; border-bottom-color:var(--ecsu-accent); }
+.ecpr-pd-tabrow em { font-style:normal; font-size:10.5px; padding:1px 5px; border:1px solid var(--ecv2-g300); border-radius:999px; }
+.ecpr-pd-jump { display:flex; flex-wrap:wrap; gap:5px; padding-bottom:8px; }
+.ecpr-pd-jump span { padding:2px 8px; border:1px solid var(--ecv2-g300); border-radius:999px; font-size:11.5px; }
+.ecpr-pd-open-sec { border-top:1px solid var(--ecv2-g200); padding-top:8px; }
+.ecpr-pd-open-sec b { display:flex; align-items:center; gap:6px; }
+.ecpr-pd-empty { margin:0; color:var(--ecv2-g600); }
+.ecpr-pd-looks { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.ecpr-pd-look { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px 9px; border:1px solid var(--ecv2-g300); border-radius:10px; background:#fff; color:var(--ecv2-g800); font:inherit; font-size:12.5px; font-weight:600; line-height:1.25; text-align:center; cursor:pointer; min-width:0; }
+.ecpr-pd-look:hover { border-color:var(--ecv2-g500); }
+.ecpr-pd-look:focus-visible { outline:2px solid var(--ecsu-accent); outline-offset:2px; }
+.ecpr-pd-look.is-on { border:2px solid var(--ecsu-accent); padding:9px 5px 8px; background:var(--ecsu-accent-soft); cursor:default; }
+.ecpr-pd-look-art { display:block; max-width:100%; height:auto; }
+.ecpr-pd-rows { display:flex; flex-direction:column; margin:0; padding:0; list-style:none; border:1px solid var(--ecv2-g200); border-radius:10px; overflow:hidden; }
+.ecpr-pd-row { display:grid; grid-template-columns:auto auto minmax(0, 1fr) auto; align-items:center; gap:8px; margin:0; padding:8px 10px; border-top:1px solid var(--ecv2-g100); background:#fff; }
+.ecpr-pd-row:first-child { border-top:0; }
+.ecpr-pd-row.is-off .ecpr-pd-name input { color:var(--ecv2-g500); }
+.ecpr-pd-move { display:flex; flex-direction:column; }
+.ecpr-pd-move button { width:24px; height:20px; padding:0; border:0; background:none; color:var(--ecv2-g500); font-size:10px; line-height:1; cursor:pointer; border-radius:4px; }
+.ecpr-pd-move button:hover:not(:disabled) { color:var(--ecv2-g900); background:var(--ecv2-g100); }
+.ecpr-pd-move button:disabled { opacity:.3; cursor:default; }
+.ecpr-pd-move button:focus-visible { outline:2px solid var(--ecsu-accent); outline-offset:1px; }
+.ecpr-pd-icon { position:relative; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border:1px solid var(--ecv2-g300); border-radius:8px; color:var(--ecv2-g700); cursor:pointer; }
+.ecpr-pd-icon:focus-within { outline:2px solid var(--ecsu-accent); outline-offset:1px; }
+.ecpr-pd-icon-art { width:18px; height:18px; pointer-events:none; }
+.ecpr-pd-icon select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.ecpr-pd-name { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.ecpr-pd-name input.ecsd2-input { min-height:34px; padding:5px 9px; font-weight:600; }
+.ecpr-pd-says { color:var(--ecv2-g600); font-size:12px; line-height:1.4; }
+.ecpr-pd-fixed { font-size:12px; color:var(--ecv2-g600); padding:0 4px; }
+.ecpr-pd-note { min-height:58px; resize:vertical; }
+
+/* Sections of the store's own ( 6.0.9, P2 ): their rows, Add a section, the dialog that writes one. */
+.ecpr-pd-own-head { display:flex; align-items:baseline; gap:8px; min-width:0; }
+.ecpr-pd-own-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; }
+.ecpr-pd-own-edit { flex:none; padding:0; border:0; background:none; font:inherit; font-size:12.5px; cursor:pointer; }
+.ecpr-pd-row.is-off .ecpr-pd-own-title { color:var(--ecv2-g500); }
+.ecpr-pd-says.is-warn { color:#92400e; }
+.ecpr-pd-add { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-top:8px; }
+.ecpr-pd-add .ecpr-pd-says { flex:1 1 100%; }
+.ecpr-pd-add-locked { color:var(--ecv2-g600); font-weight:600; font-size:13px; }
+.ecpr-own-dialog { width:min(560px, calc(100vw - 32px)); }
+.ecpr-own-dialog .ecsu-dialog-body { display:flex; flex-direction:column; gap:14px; }
+.ecpr-own-field { display:flex; flex-direction:column; gap:6px; margin:0; padding:0; border:0; min-width:0; }
+.ecpr-own-field[hidden], .ecpr-own-cats[hidden] { display:none; }
+.ecpr-own-field legend { padding:0; margin-bottom:6px; }
+.ecpr-own-field textarea { min-height:140px; resize:vertical; }
+.ecpr-own-choices { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.ecpr-own-choice { display:flex; align-items:flex-start; gap:8px; padding:9px 10px; border:1px solid var(--ecv2-g300); border-radius:10px; background:#fff; cursor:pointer; min-width:0; }
+.ecpr-own-choice:has(input:checked) { border-color:var(--ecsu-accent); box-shadow:inset 0 0 0 1px var(--ecsu-accent); background:var(--ecsu-accent-soft); }
+.ecpr-own-choice:focus-within { outline:2px solid var(--ecsu-accent); outline-offset:1px; }
+.ecpr-own-choice input { margin:2px 0 0; flex:none; accent-color:var(--ecsu-accent); }
+.ecpr-own-choice > span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ecpr-own-choice b { font-size:13px; }
+.ecpr-own-choice b .ecpr-plan { margin-left:6px; }
+.ecpr-own-choice small { color:var(--ecv2-g600); font-size:12px; line-height:1.35; }
+.ecpr-own-choice.is-locked { cursor:default; background:var(--ecv2-g50, #f9fafb); }
+.ecpr-own-choice.is-locked b { color:var(--ecv2-g600); }
+.ecpr-own-locked { margin:2px 0 0; }
+.ecpr-own-cats { margin-top:4px; }
+.ecpr-own-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.ecpr-own-remove-wrap { margin-right:auto; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ecpr-own-confirm { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; }
+.ecpr-own-confirm[hidden], .ecpr-own-remove[hidden] { display:none; }
+.ecpr-own-dialog .ecv2-btn.ecpr-own-remove { color:#b91c1c; border-color:#fca5a5; }
+.ecpr-own-dialog .ecv2-btn.ecpr-own-remove:hover { background:#fef2f2; }
+@media ( max-width: 520px ) {
+	.ecpr-own-choices { grid-template-columns:minmax(0, 1fr); }
+}
+
+/* 6.0.9: under the product details, what WP EasyCart Tabs adds ( the button opens the Tabs window, tabs-offer-v2.css ), and a note
+   while WP EasyCart Tabs draws the product page's tabs in its own style. */
+.ecpr-pd-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; margin:18px 0 0; padding:14px 16px; border:1px solid #ddd6fe; border-radius:12px; background:linear-gradient( 120deg, #f5f3ff 0%, #fff 70% ); }
+.ecpr-pd-tabs.is-active { border-color:var(--ecv2-g200); background:var(--ecv2-g50); }
+.ecpr-pd-tabs .ecpr-pd-tabs-logo { flex:none; width:36px; height:36px; border-radius:9px; font-size:14px; }
+.ecpr-pd-tabs-text { flex:1 1 280px; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.ecpr-pd-tabs-text b { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; color:var(--ecv2-g900); }
+.ecpr-pd-tabs-text span { font-size:13px; line-height:1.5; color:var(--ecv2-g600); }
+.ecpr-pd-tabs-text b .ectb-chip { font-size:10.5px; }
+.ecpr-pd-tabs-go { flex:none; }
+.ecpr-pd-takeover { display:flex; gap:10px; align-items:flex-start; margin:0 0 16px; padding:12px 14px; border:1px solid #c7d2fe; border-radius:10px; background:#eef2ff; color:#1e1b4b; }
+.ecpr-pd-takeover .dashicons { flex:none; margin-top:1px; color:#4338ca; }
+.ecpr-pd-takeover p { margin:0; font-size:13px; line-height:1.5; }
+.ecpr-pd-takeover a { color:#3730a3; font-weight:600; }

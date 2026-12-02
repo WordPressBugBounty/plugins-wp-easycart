@@ -43,6 +43,14 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 		private static $state = null;
 
 		/**
+		 * Whether the last generate() call showed the AI the photo it was given ( a model that takes images ).
+		 *
+		 * @since 6.0.9
+		 * @var bool
+		 */
+		public static $saw_image = false;
+
+		/**
 		 * The site's AI: WordPress has the AI Client and allows AI ( client ), a provider can write text ( ready ), and where a person
 		 * who can set one up does so ( url, Settings › Connectors ).
 		 *
@@ -149,6 +157,18 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 					'tokens' => 120,
 					'temp'   => 0.5,
 				),
+				/* 6.0.9: the customs code "Suggest a code" fills in ( the product shipping plan's D8 ); the seller checks it. */
+				'hs_code'           => array(
+					'rules'  => 'You suggest the Harmonized System ( HS ) code that customs forms ask for, for a product an online shop ships '
+						. 'abroad. Answer with exactly three lines and no other words. Line 1: "Code: " then the 6-digit international HS '
+						. 'subheading as 4 digits, a dot and 2 digits ( for example 6109.10 ); never a national 8 or 10 digit code. Line 2: '
+						. '"Covers: " then what that subheading covers, in at most 12 words. Line 3: "Description: " then what the item is and '
+						. 'what it is made of as a customs form says it, in at most 6 words and always in English ( for example Cotton '
+						. 't-shirt ). When the facts don\'t say the material, choose the most likely subheading and keep the description '
+						. 'general. Never invent facts.',
+					'tokens' => 120,
+					'temp'   => 0.1,
+				),
 			);
 		}
 
@@ -157,26 +177,67 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 		 *
 		 * @param string $prompt What to write about.
 		 * @param string $kind   A kinds() key.
+		 * @param int    $tokens The most the answer may use ( 0 = the kind's ).
 		 * @return object WP_AI_Client_Prompt_Builder.
 		 */
-		public static function prompt( $prompt, $kind ) {
+		public static function prompt( $prompt, $kind, $tokens = 0 ) {
 			$kinds    = self::kinds();
 			$spec     = isset( $kinds[ $kind ] ) ? $kinds[ $kind ] : $kinds['description'];
 			$language = function_exists( 'locale_get_display_language' ) ? locale_get_display_language( get_locale(), 'en' ) : '';
 			$language = '' !== (string) $language ? $language . ' ( ' . get_locale() . ' )' : get_locale();
 			$rules    = $spec['rules'] . ' Write in ' . $language . '.';
-			return wp_ai_client_prompt( $prompt )->using_system_instruction( $rules )->using_temperature( $spec['temp'] )->using_max_tokens( $spec['tokens'] );
+			return wp_ai_client_prompt( $prompt )->using_system_instruction( $rules )->using_temperature( $spec['temp'] )->using_max_tokens( $tokens > 0 ? (int) $tokens : $spec['tokens'] );
+		}
+
+		/**
+		 * A photo as the AI is shown it: a copy about 768 pixels wide ( medium_large, else large, else medium ), else the file itself
+		 * when it is at most 4 MB; JPEG, PNG, WebP or GIF only.
+		 *
+		 * @since 6.0.9
+		 * @param int $attachment_id Attachment.
+		 * @return array|null path, mime.
+		 */
+		public static function image_file( $attachment_id ) {
+			$file = $attachment_id ? (string) get_attached_file( (int) $attachment_id ) : '';
+			if ( '' === $file || ! file_exists( $file ) ) {
+				return null;
+			}
+			$meta = wp_get_attachment_metadata( (int) $attachment_id );
+			$path = '';
+			foreach ( array( 'medium_large', 'large', 'medium' ) as $size ) {
+				if ( is_array( $meta ) && ! empty( $meta['sizes'][ $size ]['file'] ) && file_exists( dirname( $file ) . '/' . $meta['sizes'][ $size ]['file'] ) ) {
+					$path = dirname( $file ) . '/' . $meta['sizes'][ $size ]['file'];
+					break;
+				}
+			}
+			if ( '' === $path && filesize( $file ) <= 4 * MB_IN_BYTES ) {
+				$path = $file;
+			}
+			$mime = '' !== $path && function_exists( 'wp_get_image_mime' ) ? (string) wp_get_image_mime( $path ) : '';
+			if ( ! in_array( $mime, array( 'image/jpeg', 'image/png', 'image/webp', 'image/gif' ), true ) ) {
+				return null;
+			}
+			return array(
+				'path' => $path,
+				'mime' => $mime,
+			);
 		}
 
 		/**
 		 * Text from the site's AI. Filter wp_easycart_admin_ai_text answers first ( tests, other services ).
 		 *
+		 * 6.0.9: args image ( an attachment id ) shows the AI that photo when the site's model takes images ( $saw_image says whether
+		 * it did ); an answer with no text ( a model that reasons before it answers can spend the whole allowance on that ) is asked
+		 * once more with room to answer.
+		 *
 		 * @param string $prompt The facts and what to write.
 		 * @param string $kind   A kinds() key.
 		 * @param array  $facts  The facts the prompt was made from, for the filter.
+		 * @param array  $args   image: an attachment id the text is about.
 		 * @return string|WP_Error Plain text, cleaned for its kind; WP_Error with the AI service's own message.
 		 */
-		public static function generate( $prompt, $kind, $facts = array() ) {
+		public static function generate( $prompt, $kind, $facts = array(), $args = array() ) {
+			self::$saw_image = false;
 			/**
 			 * Text for Write with AI before the AI Client is asked; null asks it.
 			 *
@@ -184,10 +245,11 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 			 * @param string|WP_Error|null $text   Text, or null.
 			 * @param string               $prompt What the AI would be asked.
 			 * @param string               $kind   description | short_description | excerpt | specifications | seo_description | seo_title |
-			 *                                     seo_keywords.
+			 *                                     seo_keywords | photo_alt | hs_code ( 6.0.9 ).
 			 * @param array                $facts  The product's facts.
+			 * @param array                $args   image ( 6.0.9 ).
 			 */
-			$text = apply_filters( 'wp_easycart_admin_ai_text', null, $prompt, $kind, $facts );
+			$text = apply_filters( 'wp_easycart_admin_ai_text', null, $prompt, $kind, $facts, $args );
 			if ( null === $text ) {
 				$state = self::state();
 				if ( ! $state['ready'] ) {
@@ -197,8 +259,24 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 					return 60;
 				};
 				add_filter( 'wp_ai_client_default_request_timeout', $timeout );
+				$image = ! empty( $args['image'] ) ? self::image_file( (int) $args['image'] ) : null;
+				$kinds = self::kinds();
+				$room  = isset( $kinds[ $kind ] ) ? (int) $kinds[ $kind ]['tokens'] : 700;
+				$ask   = function ( $tokens, $with_image ) use ( $prompt, $kind, $image ) {
+					if ( ! $with_image ) {
+						return self::prompt( $prompt, $kind, $tokens );
+					}
+					return self::prompt( $prompt . "\nThe photo is attached: describe what it shows. Use the facts only for the product's name.", $kind, $tokens )->with_file( $image['path'], $image['mime'] );
+				};
 				try {
-					$text = self::prompt( $prompt, $kind )->generate_text();
+					/* no request: matches the photo against the site's models */
+					$see   = $image && true === $ask( $room, true )->is_supported_for_text_generation();
+					$text  = $ask( $room, $see )->generate_text();
+					$empty = is_wp_error( $text ) ? false !== stripos( $text->get_error_message(), 'no text content' ) : '' === self::clean( (string) $text, $kind );
+					if ( $empty ) {
+						$text = $ask( max( 2048, $room * 8 ), $see )->generate_text();
+					}
+					self::$saw_image = $see && ! is_wp_error( $text );
 				} catch ( Throwable $e ) {
 					$text = new WP_Error( 'wp_easycart_ai', $e->getMessage() );
 				}
@@ -517,6 +595,7 @@ if ( ! class_exists( 'wp_easycart_admin_ai' ) ) :
 				'seo_description'   => 'Write the meta description for this product\'s page.',
 				'seo_title'         => 'Write the search engine title for this product\'s page.',
 				'seo_keywords'      => 'Write the search phrases for this product.',
+				'hs_code'           => 'Suggest the HS code for this product\'s customs form.',
 			);
 			return ( isset( $asks[ $kind ] ) ? $asks[ $kind ] : $asks['description'] ) . "\n" . implode( "\n", $lines );
 		}

@@ -1328,6 +1328,7 @@ function wpeasycart_init( container ) {
 		ec_details_base_adjust_price( product_id, rand_id );
 	} );
 	wpeasycart_tabs_init( wpeasycart_init_find( ctx, '.ec_details_tabs' ) );
+	wpeasycart_sections_init( wpeasycart_init_find( ctx, '.wpec-sections' ) );
 	wpeasycart_init_elements( ctx, '.ec_details_review_input', 'reviewStar' ).click( function() {
 		var product_id = jQuery( this ).parent().attr( 'data-product-id' );
 		var rand_id = jQuery( this ).parent().attr( 'data-rand-id' );
@@ -1537,7 +1538,8 @@ jQuery( document ).ready( function( ){
 			};
 		} );
 	}
-	if( jQuery( '.ec_product_page_with_sidebar.ec_product_page_sidebar_left, .ec_product_page_with_sidebar.ec_product_page_sidebar_right' ).length ){
+	/* 6.0.9: the filter panel ( .wpec-store-filters ) has its own drawer: see wpeasycart_filters_init(). */
+	if( jQuery( '.ec_product_page_with_sidebar.ec_product_page_sidebar_left:not(.wpec-store-filters), .ec_product_page_with_sidebar.ec_product_page_sidebar_right:not(.wpec-store-filters)' ).length ){
 		jQuery( '.ec_product_page_sidebar_left > .ec_product_page_sidebar, .ec_product_page_sidebar_right > .ec_product_page_sidebar' ).clone().appendTo( document.body ).addClass( 'ec_product_page_sidebar_mobile_only' ).addClass( 'ec_product_page_sidebar_slide-left' ).find( '.ec_product_sidebar_filter_item' ).removeClass( 'ec_product_sidebar_filter_item' ).addClass( 'ec_product_sidebar_filter_item_mobile' );
 		jQuery( '.ec_product_sidebar_filter_item_mobile' ).on( 'click', function() {
 			if ( jQuery( this ).hasClass( 'selected' ) ) {
@@ -1566,7 +1568,7 @@ jQuery( document ).ready( function( ){
 			return false;
 		} );
 
-	} else if( jQuery( '.ec_product_page_with_sidebar.ec_product_page_sidebar_slide-left, .ec_product_page_sidebar_slide-right > .ec_product_page_sidebar' ).length ){
+	} else if( jQuery( '.ec_product_page_with_sidebar.ec_product_page_sidebar_slide-left:not(.wpec-store-filters), .ec_product_page_sidebar_slide-right:not(.wpec-store-filters) > .ec_product_page_sidebar' ).length ){
 		jQuery( '.ec_product_page_sidebar_slide-left > .ec_product_page_sidebar, .ec_product_page_sidebar_slide-right > .ec_product_page_sidebar' ).appendTo( document.body ).show( );
 		jQuery( '.ec_product_page_sidebar_slide_bg' ).appendTo( document.body );
 		jQuery( '.ec_product_page_sidebar_slide-left .ec_product_page_filters_toggle' ).on( 'click', function( ){
@@ -1633,6 +1635,48 @@ jQuery( document ).ready( function( ){
 			e.preventDefault( );
 			wpeasycart_tabs_select( next, false );
 			next.trigger( 'focus' );
+		}
+	} );
+	/* Product sections ( 6.0.9 ): the Tabs look's tab row ( arrow keys, Home, End ), the number of reviews by the stars and the
+	   jump links of the Open sections look open their section. See wpeasycart_sections_init(). */
+	jQuery( document ).on( 'click', '.wpec-sections-tab', function( ){
+		wpeasycart_sections_select( this, true );
+	} );
+	jQuery( document ).on( 'keydown', '.wpec-sections-tab', function( e ){
+		var tabs = jQuery( this ).parent( ).children( '.wpec-sections-tab' ), index = tabs.index( this ), next = null, key = e.key || e.keyCode;
+		if ( 'ArrowRight' === key || 'Right' === key || 39 === key ) {
+			next = tabs.eq( ( index + 1 ) % tabs.length );
+		} else if ( 'ArrowLeft' === key || 'Left' === key || 37 === key ) {
+			next = tabs.eq( ( index - 1 + tabs.length ) % tabs.length );
+		} else if ( 'Home' === key || 36 === key ) {
+			next = tabs.first( );
+		} else if ( 'End' === key || 35 === key ) {
+			next = tabs.last( );
+		}
+		if ( next && next.length ) {
+			e.preventDefault( );
+			wpeasycart_sections_select( next, true );
+		}
+	} );
+	/* A section opened ( the toggle event does not bubble, so it is caught on the way down ). */
+	document.addEventListener( 'toggle', function( e ){
+		if ( e.target && e.target.matches && e.target.matches( '.wpec-sections > details.wpec-section' ) && e.target.open ) {
+			jQuery( e.target ).trigger( 'wpeasycart_section_opened' );
+		}
+	}, true );
+	jQuery( document ).on( 'click', '[data-wpec-reviews-link]', function( e ){
+		var area = jQuery( '.wpec-sections[data-product-id="' + jQuery( this ).attr( 'data-product-id' ) + '"][data-rand-id="' + jQuery( this ).attr( 'data-rand-id' ) + '"]' ).first( );
+		if ( ! area.length ) {
+			area = jQuery( '.wpec-sections' ).first( );
+		}
+		if ( wpeasycart_sections_open( area.children( '[data-key="reviews"]' ).first( ), true ) ) {
+			e.preventDefault( );
+		}
+	} );
+	jQuery( document ).on( 'click', '.wpec-sections-jump a', function( e ){
+		var target = jQuery( this ).closest( '.wpec-sections' ).children( '[data-key="' + jQuery( this ).attr( 'data-key' ) + '"]' ).first( );
+		if ( wpeasycart_sections_open( target, true ) ) {
+			e.preventDefault( );
 		}
 	} );
 	/* 6.0.2: #reviews ( the Product Rating widget's link ) opens the product's Customer Reviews tab. See wpeasycart_reviews_from_hash(). */
@@ -2198,6 +2242,12 @@ function ec_product_hide_quick_view_link( modelnum ){
 	jQuery( document.getElementById( 'ec_product_quickview_container_' + modelnum ) ).fadeOut(100);	
 }
 function change_product_sort( menu_id, menu_name, submenu_id, submenu_name, subsubmenu_id, subsubmenu_name, manufacturer_id, pricepoint_id, currentpage_selected, perpage, URL, divider, filter_option = '' ){
+	/* 6.0.9: the page's address as the server wrote it ( the search and every filter kept, the first page ). */
+	var wpec_sort = document.getElementById( 'sortfield' ), wpec_base = wpec_sort ? wpec_sort.getAttribute( 'data-wpec-sort-url' ) : '';
+	if ( wpec_base ) {
+		window.location = wpec_base + ( -1 === wpec_base.indexOf( '?' ) ? '?' : '&' ) + 'filternum=' + encodeURIComponent( wpec_sort.value );
+		return;
+	}
 	var url_string = URL + divider + "filternum=" + document.getElementById('sortfield').value;
 	if( subsubmenu_id != 0 ){
 		url_string = url_string + "&subsubmenuid=" + subsubmenu_id;
@@ -2224,8 +2274,38 @@ function change_product_sort( menu_id, menu_name, submenu_id, submenu_name, subs
         url_string = url_string + "&filter_option=" + filter_option;
 	window.location = url_string;
 }
+/* 6.0.9 ( issue #996 ): Settings › Products › "Go straight to checkout when adding from a list". The card's button followed its
+   link, the store's add to cart link, which reads no quantity as 1 ( and takes at most 20 ), so the quantity box was never read;
+   the BACKORDER button has no link, so it did nothing. Now the quantity box ( else the quantity given ) is checked against the
+   product's least and most as ec_add_to_cart() checks it, added in the background as a list's Add to Cart adds it, and then the
+   cart page opens, where the link went. Without the store's addresses ( an older cached page ) the card's link is followed. */
+var wpeasycart_add_to_cart_then = {};
 function ec_add_to_cart_redirect( product_id, model_number, quantity, use_quantity_tracking, min_quantity, max_quantity, nonce, quantity_ele = false ) {
-	return true;
+	var cart_url = ( window.wpeasycart_ajax_object && wpeasycart_ajax_object.cart_url ) ? String( wpeasycart_ajax_object.cart_url ) : '';
+	if ( '' === cart_url || ! model_number ) {
+		return true;
+	}
+	var qty = Number( quantity );
+	if ( quantity_ele && jQuery( '#' + quantity_ele ).length ) {
+		qty = Number( jQuery( '#' + quantity_ele ).val() );
+	}
+	var least = Math.max( 1, Number( min_quantity ) || 1 );
+	var most = Number( max_quantity ) || 0;
+	jQuery( document.getElementById( 'ec_addtocart_quantity_exceeded_error_' + model_number ) ).hide( );
+	jQuery( document.getElementById( 'ec_addtocart_quantity_minimum_error_' + model_number ) ).hide( );
+	if ( isNaN( qty ) || qty < least ) {
+		jQuery( document.getElementById( 'ec_addtocart_quantity_minimum_error_' + model_number ) ).show( );
+		return false;
+	}
+	if ( most > 0 && qty > most ) {
+		jQuery( document.getElementById( 'ec_addtocart_quantity_exceeded_error_' + model_number ) ).show( );
+		return false;
+	}
+	qty = Math.floor( qty );
+	wpeasycart_add_to_cart_then[ model_number ] = cart_url;
+	/* The quantity is checked here, so ec_add_to_cart() is handed it with the box already read. */
+	ec_add_to_cart( product_id, model_number, qty, 0, least, ( most > 0 ) ? most : qty, nonce, false );
+	return false;
 }
 function ec_add_to_cart( product_id, model_number, quantity, use_quantity_tracking, min_quantity, max_quantity, nonce, quantity_ele = false ) {
 	if( !use_quantity_tracking || ( !isNaN( quantity ) && quantity > 0 && quantity >= min_quantity && quantity <= max_quantity ) ){
@@ -2283,6 +2363,13 @@ function ec_add_to_cart( product_id, model_number, quantity, use_quantity_tracki
 				}
 				if ( json_data[0] && json_data[0].item_added ) {
 					jQuery( document ).trigger( 'wpeasycart_item_added', [ json_data[0].item_added ] );
+				}
+				/* 6.0.9 ( issue #996 ): added from a list with "Go straight to checkout when adding from a list" on. */
+				if ( wpeasycart_add_to_cart_then[ model_number ] ) {
+					var wpec_then = wpeasycart_add_to_cart_then[ model_number ];
+					delete wpeasycart_add_to_cart_then[ model_number ];
+					window.location.href = wpec_then;
+					return;
 				}
 				jQuery( document.getElementById( "ec_product_loader_" + model_number ) ).hide( );
 				jQuery( document.getElementById( "ec_product_added_" + model_number ) ).show( ).delay( 2500 ).fadeOut( 'slow' );
@@ -4309,6 +4396,13 @@ function wpeasycart_subscription_cart_update_totals( data_arr ) {
 	if( jQuery( document.getElementById( 'ec_cart_vat_rate_mobile' ) ).length ){
 		jQuery( document.getElementById( 'ec_cart_vat_rate_mobile' ) ).html( data_arr['vat_rate_formatted'] );
 	}
+	/* 6.0.9: a VAT row the tax service answers ( the store's own VAT off ) shows only while there is VAT. */
+	if ( typeof data_arr['has_vat'] !== 'undefined' ) {
+		jQuery( '.ec_cart_price_row_vat_total[data-wpec-vat-service]' ).toggle( 1 == data_arr['has_vat'] );
+		if ( 1 == data_arr['has_vat'] ) {
+			jQuery( '#ec_cart_vat_rate, #ec_cart_vat_rate_mobile' ).show();
+		}
+	}
 	if( jQuery( document.getElementById( 'ec_cart_hst' ) ).length ){
 		jQuery( document.getElementById( 'ec_cart_hst' ) ).html( data_arr['hst_total'] );
 		jQuery( document.getElementById( 'ec_cart_hst_mobile' ) ).html( data_arr['hst_total'] );
@@ -5174,6 +5268,11 @@ function wpeasycart_account_link_key( link, event ) {
 		return '';
 	}
 	if ( url.hash && url.href.split( '#' )[0] === here.href.split( '#' )[0] ) {
+		return '';
+	}
+	/* 6.0.9: a Download button is the order's own address with a download_id. The browser saves the file and stays on this page, so
+	   no next page ever took the veil off ( a customer: the account page hung on Loading after every download ). */
+	if ( url.searchParams.has( 'download_id' ) ) {
 		return '';
 	}
 	var page = String( url.searchParams.get( 'ec_page' ) || '' );
@@ -8454,10 +8553,98 @@ function ec_notify_submit( product_id, rand_id, nonce ){
 	
 }
 
-function wpeasycart_load_cart( cart_page, success_code, error_code, language = 'NONE', nonce ){
+/**
+ * 6.0.9 ( #1002 ): a dynamic cart or account page on a page-cached page. The cache keeps the nonce printed on the page's placeholder,
+ * and once the cached copy outlives it ( 12 to 24 hours ) the server answers { retry: 'nonce', nonce } ( wp_easycart_dynamic_nonce_refused() )
+ * in place of the page: the page asks again with that nonce. An empty answer or a failed request never replaces the placeholder: the
+ * page asks again after a moment, then loads itself once past the page cache ( wpeasycart_dynamic_reload() ). Before, the placeholder
+ * was replaced with the empty answer, so shoppers saw a blank cart.
+ *
+ * @param {*} data The answer.
+ * @return {string} 'html' ( the page ), 'nonce' ( ask again with data.nonce ) or 'failed'.
+ */
+function wpeasycart_dynamic_answer( data ) {
+	if ( data && 'object' === typeof data && 'nonce' === data.retry && 'string' === typeof data.nonce && '' !== data.nonce ) {
+		return 'nonce';
+	}
+	if ( 'string' === typeof data && '' !== data.replace( /^\s+|\s+$/g, '' ) ) {
+		return 'html';
+	}
+	return 'failed';
+}
+
+/**
+ * 6.0.9 ( #1002 ): the next step for a dynamic page whose answer was not the page. At most three requests: a refused nonce is asked
+ * again at once with the new one, an empty answer or a failed request after 1.5 seconds; then the page loads itself past the cache.
+ *
+ * @param {string}   holder_id The placeholder's id.
+ * @param {string}   kind      What came back: 'nonce' or 'failed'.
+ * @param {*}        answer    The answer ( { nonce } for 'nonce' ).
+ * @param {number}   tries     Requests made so far, less one.
+ * @param {Function} again     Asks again: again( nonce, tries ).
+ * @param {string}   nonce     The nonce the last request sent.
+ */
+function wpeasycart_dynamic_retry( holder_id, kind, answer, tries, again, nonce ) {
+	if ( tries >= 2 ) {
+		wpeasycart_dynamic_reload( holder_id );
+		return;
+	}
+	if ( 'nonce' === kind ) {
+		var holder = document.getElementById( holder_id );
+		if ( holder ) {
+			holder.setAttribute( 'data-nonce', answer.nonce );
+			jQuery( holder ).data( 'nonce', answer.nonce );
+		}
+		again( answer.nonce, tries + 1 );
+		return;
+	}
+	setTimeout( function() {
+		again( nonce, tries + 1 );
+	}, 1500 );
+}
+
+/**
+ * 6.0.9 ( #1002 ): loads the page once more with wpec_fresh in its address, which page caches do not answer from their copy, so the
+ * placeholder comes with a nonce of its own. Once only: a page that already has wpec_fresh keeps its loading outline.
+ *
+ * @param {string} holder_id The placeholder's id.
+ */
+function wpeasycart_dynamic_reload( holder_id ) {
+	var url;
+	try {
+		url = new URL( window.location.href );
+	} catch ( e ) {
+		return;
+	}
+	if ( url.searchParams.has( 'wpec_fresh' ) ) {
+		var holder = document.getElementById( holder_id );
+		if ( holder ) {
+			holder.setAttribute( 'data-failed', '1' );
+		}
+		return;
+	}
+	url.searchParams.set( 'wpec_fresh', String( Date.now() ) );
+	window.location.replace( url.toString() );
+}
+
+/**
+ * 6.0.9 ( #1002 ): takes wpec_fresh out of the address once the page drew, so a bookmark or a shared link is the page's own.
+ */
+function wpeasycart_dynamic_clean_address() {
+	try {
+		var url = new URL( window.location.href );
+		if ( url.searchParams.has( 'wpec_fresh' ) && window.history && window.history.replaceState ) {
+			url.searchParams.delete( 'wpec_fresh' );
+			window.history.replaceState( window.history.state, '', url.toString() );
+		}
+	} catch ( e ) {}
+}
+
+function wpeasycart_load_cart( cart_page, success_code, error_code, language = 'NONE', nonce, tries ){
 	if( language == 'NONE' ){
 	   language = wpeasycart_ajax_object.current_language;
 	}
+	tries = tries || 0;
 	var data = {
 		action: 'ec_ajax_get_dynamic_cart_page',
 		cart_page: cart_page,
@@ -8479,13 +8666,26 @@ function wpeasycart_load_cart( cart_page, success_code, error_code, language = '
 		type: 'post',
 		data: data,
 		cache: false,
-		success: function( data ){ 
+		success: function( data ){
+			var kind = wpeasycart_dynamic_answer( data ); /* 6.0.9 ( #1002 ) */
+			if ( 'html' !== kind ) {
+				wpeasycart_dynamic_retry( 'wpeasycart_cart_holder', kind, data, tries, function( again_nonce, again_tries ) {
+					wpeasycart_load_cart( cart_page, success_code, error_code, language, again_nonce, again_tries );
+				}, nonce );
+				return;
+			}
 			/* 6.0.8 ( #911 ): the cart's Stripe wallet button runs as it is put in; Stripe.js first when the page has none yet. */
 			wpeasycart_cart_scripts_ready( data, function() {
 				jQuery( document.getElementById( 'wpeasycart_cart_holder' ) ).replaceWith( data );
 				wp_easycart_init_location_buttons();
 				wpeasycart_address_fields(); /* 6.0.5 */
+				wpeasycart_dynamic_clean_address(); /* 6.0.9 */
 			} );
+		},
+		error: function() {
+			wpeasycart_dynamic_retry( 'wpeasycart_cart_holder', 'failed', null, tries, function( again_nonce, again_tries ) {
+				wpeasycart_load_cart( cart_page, success_code, error_code, language, again_nonce, again_tries );
+			}, nonce );
 		}
 	} );
 }
@@ -8527,10 +8727,11 @@ function wpeasycart_cart_scripts_ready( html, done ) {
 	setTimeout( go, 5000 );
 }
 
-function wpeasycart_load_account( account_page, page_id, success_code, error_code, language = 'NONE', nonce = '', form_only = false ){
+function wpeasycart_load_account( account_page, page_id, success_code, error_code, language = 'NONE', nonce = '', form_only = false, tries ){
 	if( language == 'NONE' ){
 	   language = wpeasycart_ajax_object.current_language;
 	}
+	tries = tries || 0;
 	var data = {
 		action: 'ec_ajax_get_dynamic_account_page',
 		account_page: account_page,
@@ -8547,11 +8748,24 @@ function wpeasycart_load_account( account_page, page_id, success_code, error_cod
 		type: 'post',
 		data: data,
 		cache: false,
-		success: function( data ){ 
+		success: function( data ){
+			var kind = wpeasycart_dynamic_answer( data ); /* 6.0.9 ( #1002 ) */
+			if ( 'html' !== kind ) {
+				wpeasycart_dynamic_retry( 'wpeasycart_account_holder', kind, data, tries, function( again_nonce, again_tries ) {
+					wpeasycart_load_account( account_page, page_id, success_code, error_code, language, again_nonce, form_only, again_tries );
+				}, nonce );
+				return;
+			}
 			jQuery( document.getElementById( 'wpeasycart_account_holder' ) ).replaceWith( data );
 			wpeasycart_init( document ); /* 6.0.2: sets up only what the account page just drew ( order paging ) */
 			wpeasycart_address_fields(); /* 6.0.5 */
 			wpeasycart_account_list_anchor(); /* 6.0.6 */
+			wpeasycart_dynamic_clean_address(); /* 6.0.9 */
+		},
+		error: function() {
+			wpeasycart_dynamic_retry( 'wpeasycart_account_holder', 'failed', null, tries, function( again_nonce, again_tries ) {
+				wpeasycart_load_account( account_page, page_id, success_code, error_code, language, again_nonce, form_only, again_tries );
+			}, nonce );
 		}
 	} );
 }
@@ -11291,11 +11505,25 @@ function wpeasycart_tabs_init( lists ) {
  * changes. A page with the Elementor product widgets' own reviews leaves it to their script ( product-info.js ).
  */
 function wpeasycart_reviews_from_hash( ) {
-	var hash = '', li, target, reduced;
+	var hash = '', li, target, reduced, section;
 	try {
 		hash = decodeURIComponent( ( window.location.hash || '' ).replace( /^#/, '' ) );
 	} catch ( err ) {
 		hash = '';
+	}
+	/* 6.0.9: product sections open for #reviews, #specifications, #description, #shipping ( the first product block on the
+	   page ) and for a section's own id. */
+	if ( hash && /^[A-Za-z0-9_-]+$/.test( hash ) && ! ( 'reviews' === hash && jQuery( '[data-wpec-pi-reviews]' ).length ) ) {
+		section = jQuery( '.wpec-sections > .wpec-section' ).filter( function( ){
+			return this.id === hash;
+		} ).first( );
+		if ( ! section.length ) {
+			section = jQuery( '.wpec-sections' ).first( ).children( '.wpec-section[data-key="' + hash + '"]' ).first( );
+		}
+		if ( section.length ) {
+			wpeasycart_sections_open( section, true );
+			return;
+		}
 	}
 	if ( 'reviews' !== hash || jQuery( '[data-wpec-pi-reviews]' ).length ) {
 		return;
@@ -11316,3 +11544,777 @@ function wpeasycart_reviews_from_hash( ) {
 		target[0].scrollIntoView( { behavior: reduced ? 'auto' : 'smooth', block: 'start' } );
 	}
 }
+
+/**
+ * Product sections ( 6.0.9, wp_easycart_product_sections ). The Tabs look draws a tab row over its sections: on screens 768px
+ * and wider, with script, the row shows, the sections' own heads hide and one section is open at a time ( is-tabs ). On
+ * phones and without script the same sections are collapsible rows. Set up once per area.
+ */
+function wpeasycart_sections_init( areas ) {
+	jQuery( areas ).each( function( ){
+		var area = jQuery( this ), wide, apply;
+		if ( area.attr( 'data-wpec-sections' ) ) {
+			return;
+		}
+		area.attr( 'data-wpec-sections', '1' );
+		if ( 'tabs' !== area.attr( 'data-look' ) || ! area.children( '.wpec-sections-tablist' ).length ) {
+			return;
+		}
+		wide = window.matchMedia ? window.matchMedia( '(min-width: 768px)' ) : null;
+		apply = function( ){
+			var on = ! wide || wide.matches, list = area.children( '.wpec-sections-tablist' ), current;
+			area.toggleClass( 'is-tabs', on );
+			list.prop( 'hidden', ! on );
+			if ( on ) {
+				current = list.children( '.wpec-sections-tab[aria-selected="true"]' ).first( );
+				wpeasycart_sections_select( current.length ? current : list.children( '.wpec-sections-tab' ).first( ), false );
+			}
+		};
+		apply( );
+		if ( wide ) {
+			if ( wide.addEventListener ) {
+				wide.addEventListener( 'change', apply );
+			} else if ( wide.addListener ) {
+				wide.addListener( apply );
+			}
+		}
+	} );
+}
+
+/** Choose a tab of the Tabs look: mark it, open its section and close the others. focus moves the focus to it. */
+function wpeasycart_sections_select( tab, focus ) {
+	var btn = jQuery( tab ).first( ), list = btn.parent( ), area = list.closest( '.wpec-sections' ), key = btn.attr( 'data-key' );
+	if ( ! btn.length ) {
+		return;
+	}
+	list.children( '.wpec-sections-tab' ).attr( { 'aria-selected': 'false', tabindex: '-1' } );
+	btn.attr( { 'aria-selected': 'true', tabindex: '0' } );
+	area.children( 'details.wpec-section' ).each( function( ){
+		this.open = ( jQuery( this ).attr( 'data-key' ) === key );
+	} );
+	if ( focus ) {
+		btn.trigger( 'focus' );
+	}
+	btn.trigger( 'wpeasycart_tab_selected' );
+}
+
+/**
+ * Open one section ( a section, or any element inside one ): its tab in the Tabs look, else its row. scroll brings it into
+ * view. True when there was a section to open.
+ */
+function wpeasycart_sections_open( el, scroll ) {
+	var section = jQuery( el ).closest( '.wpec-section' ), area = section.parent( '.wpec-sections' ), reduced;
+	if ( ! section.length || ! area.length ) {
+		return false;
+	}
+	wpeasycart_sections_init( area );
+	if ( area.hasClass( 'is-tabs' ) ) {
+		wpeasycart_sections_select( area.children( '.wpec-sections-tablist' ).children( '[data-key="' + section.attr( 'data-key' ) + '"]' ), false );
+	} else if ( section.is( 'details' ) ) {
+		section[0].open = true;
+	}
+	if ( scroll && section[0].scrollIntoView ) {
+		reduced = !! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
+		( area.hasClass( 'is-tabs' ) ? area[0] : section[0] ).scrollIntoView( { behavior: reduced ? 'auto' : 'smooth', block: 'start' } );
+	}
+	return true;
+}
+window.wpeasycart_section_open = function( el ) {
+	return wpeasycart_sections_open( el, false );
+};
+
+/* Store filters ( 6.0.9, wp_easycart_store_filters ): the store page's filter panel. On wider screens a choice changes the page at
+   once; in the drawer ( phones, or the slide-in positions ) choices wait for Show results. The address is built here as a link
+   gives it ( filter_option=1,2, no empty fields ); without script the form posts lists and the server joins them. While open the
+   drawer is moved to the end of the page ( no theme's transform or stacking can hold it ), with Escape, a focus trap and the focus
+   given back to the Filters button. */
+var wpecFilters = { open: null, from: null, home: null, backdrop: null };
+function wpeasycart_filters_drawer( panel ) {
+	return 'always' === panel.getAttribute( 'data-drawer' ) || !! ( window.matchMedia && window.matchMedia( '(max-width: 767px)' ).matches );
+}
+function wpeasycart_filters_url( form ) {
+	var pairs = [], at = {}, i, el, name, value, list, query, action;
+	for ( i = 0; i < form.elements.length; i++ ) {
+		el = form.elements[ i ];
+		if ( ! el.name || el.disabled || 'submit' === el.type || 'button' === el.type ) {
+			continue;
+		}
+		if ( ( 'checkbox' === el.type || 'radio' === el.type ) && ! el.checked ) {
+			continue;
+		}
+		value = String( el.value );
+		if ( '' === value.replace( /^\s+|\s+$/g, '' ) ) {
+			continue;
+		}
+		name = String( el.name );
+		list = '[]' === name.slice( -2 );
+		if ( list ) {
+			name = name.slice( 0, -2 );
+			if ( undefined === at[ name ] ) {
+				at[ name ] = pairs.length;
+				pairs.push( [ name, [] ] );
+			}
+			pairs[ at[ name ] ][ 1 ].push( value );
+		} else {
+			pairs.push( [ name, value ] );
+		}
+	}
+	query = pairs.map( function( p ) {
+		return encodeURIComponent( p[0] ) + '=' + ( jQuery.isArray( p[1] ) ? p[1].map( encodeURIComponent ).join( ',' ) : encodeURIComponent( p[1] ) );
+	} ).join( '&' );
+	action = String( form.getAttribute( 'action' ) || window.location.pathname ).split( '#' )[0].split( '?' )[0];
+	return action + ( query ? '?' + query : '' );
+}
+function wpeasycart_filters_go( form ) {
+	var panel = jQuery( '.wpec-filters' ).filter( function() { return this.contains( form ); } )[0];
+	if ( panel && wpeasycart_filters_live( panel ) ) {
+		wpeasycart_filters_preview_stop();
+		wpeasycart_filters_load( wpeasycart_filters_url( form ), { push: true, panel: panel, drawer: wpecFilters.open === panel } );
+		return;
+	}
+	if ( panel ) {
+		panel.classList.add( 'is-busy' );
+		panel.setAttribute( 'aria-busy', 'true' );
+	}
+	window.location.assign( wpeasycart_filters_url( form ) );
+}
+function wpeasycart_filters_paint( panel ) {
+	jQuery( panel ).find( '.wpec-filters-group' ).each( function() {
+		var n = jQuery( this ).find( 'input[type="checkbox"]:checked, input[type="radio"]:checked' ).filter( function() { return '' !== this.value; } ).length;
+		if ( jQuery( this ).find( '.wpec-filters-price input' ).filter( function() { return '' !== String( this.value ).replace( /^\s+|\s+$/g, '' ); } ).length ) {
+			n++;
+		}
+		var badge = jQuery( this ).find( '.wpec-filters-picked' );
+		if ( ! n ) {
+			badge.remove();
+		} else if ( badge.length ) {
+			badge.text( n );
+		} else {
+			jQuery( '<span class="wpec-filters-picked"></span>' ).text( n ).insertAfter( jQuery( this ).find( '.wpec-filters-group-title' ) );
+		}
+	} );
+}
+function wpeasycart_filters_open( panel, from ) {
+	var backdrop, close;
+	if ( wpecFilters.open ) {
+		wpeasycart_filters_close( true );
+	}
+	backdrop = panel.nextElementSibling && panel.nextElementSibling.classList.contains( 'wpec-filters-backdrop' ) ? panel.nextElementSibling : null;
+	wpecFilters.home = document.createComment( 'wpec-filters' );
+	panel.parentNode.insertBefore( wpecFilters.home, panel );
+	document.body.appendChild( panel );
+	if ( backdrop ) {
+		document.body.appendChild( backdrop );
+		backdrop.hidden = false;
+	}
+	wpecFilters.backdrop = backdrop;
+	wpecFilters.open = panel;
+	wpecFilters.from = from || null;
+	panel.classList.add( 'is-open' );
+	panel.setAttribute( 'role', 'dialog' );
+	panel.setAttribute( 'aria-modal', 'true' );
+	document.documentElement.classList.add( 'wpec-filters-locked' );
+	jQuery( '[data-wpec-filters-open]' ).filter( function() { return this.getAttribute( 'aria-controls' ) === panel.id; } ).attr( 'aria-expanded', 'true' );
+	close = panel.querySelector( '.wpec-filters-close' );
+	if ( close ) {
+		close.focus();
+	}
+}
+/* Closed without Show results: the choices go back to the ones applied. */
+function wpeasycart_filters_reset( panel ) {
+	var apply = jQuery( panel ).find( '.wpec-filters-apply' );
+	jQuery( panel ).find( 'input' ).each( function() {
+		if ( 'checkbox' === this.type || 'radio' === this.type ) {
+			this.checked = this.defaultChecked;
+		} else if ( 'hidden' !== this.type ) {
+			this.value = this.defaultValue;
+		}
+	} );
+	if ( apply.attr( 'data-shown' ) ) {
+		apply.text( apply.attr( 'data-shown' ) );
+	}
+	wpeasycart_filters_preview_stop();
+	jQuery( panel ).find( '.wpec-filters-choices input' ).each( function() {
+		var empty = this.hasAttribute( 'data-wpec-empty' );
+		this.disabled = empty;
+		jQuery( this ).closest( '.wpec-filters-choice' ).toggleClass( 'is-empty', empty );
+	} );
+	jQuery( panel ).find( '.wpec-filters-count[data-wpec-count]' ).each( function() {
+		this.textContent = this.getAttribute( 'data-wpec-count' );
+	} );
+	jQuery( panel ).find( '.wpec-filters-price input[data-wpec-placeholder]' ).each( function() {
+		this.setAttribute( 'placeholder', this.getAttribute( 'data-wpec-placeholder' ) );
+	} );
+	jQuery( panel ).find( '.wpec-filters-apply' ).removeAttr( 'aria-busy' );
+	panel.classList.remove( 'is-stale' );
+	wpeasycart_filters_paint( panel );
+}
+/* The drawer waits for Show results, so the counts no longer say what a choice finds: every choice can be picked meanwhile. */
+function wpeasycart_filters_stale( panel ) {
+	var apply = jQuery( panel ).find( '.wpec-filters-apply' );
+	panel.classList.add( 'is-stale' );
+	jQuery( panel ).find( 'input[data-wpec-empty]' ).prop( 'disabled', false ).closest( '.wpec-filters-choice' ).removeClass( 'is-empty' );
+	if ( ! apply.attr( 'data-shown' ) ) {
+		apply.attr( 'data-shown', apply.text() );
+	}
+	if ( apply.attr( 'data-apply' ) ) {
+		apply.text( apply.attr( 'data-apply' ) );
+	}
+	wpeasycart_filters_preview( panel );
+}
+/* A long list: Show more, and a box that narrows it as you type ( accents and case ignored ). */
+function wpeasycart_filters_fold( fieldset, open ) {
+	var more = fieldset.querySelector( '.wpec-filters-more' );
+	fieldset.classList.toggle( 'is-more-open', open );
+	if ( more ) {
+		more.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		more.textContent = more.getAttribute( open ? 'data-less' : 'data-more' );
+	}
+}
+function wpeasycart_filters_plain( text ) {
+	text = String( text || '' ).toLowerCase();
+	return text.normalize ? text.normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ) : text;
+}
+function wpeasycart_filters_find( input ) {
+	var box = input.closest( '.wpec-filters-find' ), fieldset = input.closest( '.wpec-filters-fieldset' ), q = wpeasycart_filters_plain( input.value ).replace( /^\s+|\s+$/g, '' ), shown = 0, none;
+	if ( ! box || ! fieldset ) {
+		return;
+	}
+	fieldset.classList.toggle( 'is-finding', '' !== q );
+	jQuery( fieldset ).find( '.wpec-filters-choices > li' ).each( function() {
+		var label = this.querySelector( '.wpec-filters-label' ), hit = '' === q || -1 !== wpeasycart_filters_plain( label ? label.textContent : '' ).indexOf( q );
+		this.classList.toggle( 'is-found-out', ! hit );
+		shown += hit ? 1 : 0;
+	} );
+	none = box.querySelector( '.wpec-filters-find-none' );
+	if ( none ) {
+		none.textContent = ( '' !== q && ! shown ) ? ( box.getAttribute( 'data-none' ) || '' ) : '';
+	}
+}
+/* Price boxes: the list changes once the focus leaves the pair ( or Enter ), not while one is being typed. */
+function wpeasycart_filters_price_changed( box ) {
+	return jQuery( box ).find( 'input' ).filter( function() { return String( this.value ) !== String( this.defaultValue ); } ).length > 0;
+}
+function wpeasycart_filters_price_done( box ) {
+	var panel = jQuery( box ).closest( '.wpec-filters' )[0], input = box.querySelector( 'input' ), form = input ? document.getElementById( input.getAttribute( 'form' ) || '' ) : null;
+	if ( ! panel || ! form || ! wpeasycart_filters_price_changed( box ) ) {
+		return;
+	}
+	wpeasycart_filters_paint( panel );
+	if ( panel.classList.contains( 'is-open' ) || wpeasycart_filters_drawer( panel ) ) {
+		wpeasycart_filters_stale( panel );
+		return;
+	}
+	wpeasycart_filters_go( form );
+}
+function wpeasycart_filters_close( keep_focus ) {
+	var panel = wpecFilters.open, home = wpecFilters.home, backdrop = wpecFilters.backdrop, from = wpecFilters.from;
+	if ( ! panel ) {
+		return;
+	}
+	if ( ! panel.classList.contains( 'is-busy' ) ) {
+		wpeasycart_filters_reset( panel );
+	}
+	wpecFilters.open = null;
+	panel.classList.remove( 'is-open' );
+	panel.removeAttribute( 'role' );
+	panel.removeAttribute( 'aria-modal' );
+	if ( home && home.parentNode ) {
+		home.parentNode.insertBefore( panel, home );
+		if ( backdrop ) {
+			home.parentNode.insertBefore( backdrop, home );
+		}
+		home.parentNode.removeChild( home );
+	}
+	if ( backdrop ) {
+		backdrop.hidden = true;
+	}
+	document.documentElement.classList.remove( 'wpec-filters-locked' );
+	jQuery( '[data-wpec-filters-open]' ).filter( function() { return this.getAttribute( 'aria-controls' ) === panel.id; } ).attr( 'aria-expanded', 'false' );
+	if ( ! keep_focus && from && document.body.contains( from ) ) {
+		from.focus();
+	}
+}
+/* Live updates ( 6.0.9, S3 ): the store page's address is fetched by GET, as a click on a link would ( no nonce, so a cached page
+   serves it, and cache prevention never draws the store with AJAX ), and the store's section is put in place of this one, with
+   pushState so Back and Forward step through the filters ( popstate draws them again ). Anything unexpected loads the page. In the
+   drawer the choices still wait for Show results, but Show results, the counts and the choices that find nothing follow them. */
+var wpecFiltersLive = { seq: 0, ctrl: null, cache: {}, timer: 0, previewSeq: 0, previewCtrl: null, previewTimer: 0 };
+/* The history state for a step: the page's own state kept ( WordPress's Interactivity API, loaded by the Navigation block, reloads
+   the page on Back to an entry without its wpInteractivityId ), with ours. */
+function wpeasycart_filters_state() {
+	var state = ( window.history.state && 'object' === typeof window.history.state ) ? jQuery.extend( {}, window.history.state ) : {};
+	state.wpecFilters = 1;
+	return state;
+}
+function wpeasycart_filters_section( panel ) {
+	var section = panel && panel.closest ? panel.closest( 'section.wpec-store-filters' ) : null;
+	if ( ! section && panel && wpecFilters.open === panel && wpecFilters.home && wpecFilters.home.parentNode ) {
+		section = wpecFilters.home.parentNode.closest ? wpecFilters.home.parentNode.closest( 'section.wpec-store-filters' ) : null;
+	}
+	return section;
+}
+function wpeasycart_filters_live( panel ) {
+	return !! ( panel && '1' === panel.getAttribute( 'data-live' ) && window.fetch && window.DOMParser && window.history && window.history.pushState && window.Promise && wpeasycart_filters_section( panel ) );
+}
+function wpeasycart_filters_fetch( url, ctrl ) {
+	var hit = wpecFiltersLive.cache[ url ], opts = { credentials: 'same-origin' };
+	if ( hit && Date.now() - hit.at < 30000 ) {
+		return Promise.resolve( hit.html );
+	}
+	if ( ctrl ) {
+		opts.signal = ctrl.signal;
+	}
+	return window.fetch( url, opts ).then( function( r ) {
+		if ( ! r.ok ) {
+			throw new Error( 'HTTP ' + r.status );
+		}
+		return r.text();
+	} ).then( function( html ) {
+		var keys = Object.keys( wpecFiltersLive.cache );
+		if ( keys.length > 8 ) {
+			delete wpecFiltersLive.cache[ keys[0] ];
+		}
+		wpecFiltersLive.cache[ url ] = { html: html, at: Date.now() };
+		return html;
+	} );
+}
+/* The same store section in the page fetched: by its id and its place among the store sections. */
+function wpeasycart_filters_match( section, doc ) {
+	var here = Array.prototype.slice.call( document.querySelectorAll( 'section.wpec-store-filters' ) ), there = doc.querySelectorAll( 'section.wpec-store-filters' ), n = here.indexOf( section );
+	if ( here.length !== there.length || n < 0 || ! there[ n ] || ( section.id || '' ) !== ( there[ n ].id || '' ) ) {
+		return null;
+	}
+	return there[ n ];
+}
+function wpeasycart_filters_load( url, opts ) {
+	var section = opts.section || wpeasycart_filters_section( opts.panel ), seq, ctrl;
+	if ( ! section ) {
+		window.location.assign( url );
+		return;
+	}
+	seq = ++wpecFiltersLive.seq;
+	if ( wpecFiltersLive.ctrl ) {
+		wpecFiltersLive.ctrl.abort();
+	}
+	ctrl = window.AbortController ? new window.AbortController() : null;
+	wpecFiltersLive.ctrl = ctrl;
+	clearTimeout( wpecFiltersLive.timer );
+	section.classList.add( 'is-loading' );
+	section.setAttribute( 'aria-busy', 'true' );
+	if ( wpecFilters.open ) {
+		wpecFilters.open.classList.add( 'is-busy' );
+		wpecFilters.open.setAttribute( 'aria-busy', 'true' );
+	}
+	/* A server that takes too long: load the page instead. */
+	wpecFiltersLive.timer = setTimeout( function() {
+		if ( seq === wpecFiltersLive.seq ) {
+			window.location.assign( url );
+		}
+	}, 15000 );
+	wpeasycart_filters_fetch( url, ctrl ).then( function( html ) {
+		if ( seq !== wpecFiltersLive.seq ) {
+			return;
+		}
+		clearTimeout( wpecFiltersLive.timer );
+		if ( ! wpeasycart_filters_swap( section, html, url, opts ) ) {
+			window.location.assign( url );
+		}
+	} ).catch( function( e ) {
+		if ( seq !== wpecFiltersLive.seq || ( e && 'AbortError' === e.name ) ) {
+			return;
+		}
+		clearTimeout( wpecFiltersLive.timer );
+		window.location.assign( url );
+	} );
+}
+/* What a redraw keeps: groups folded or opened, long lists opened or searched, the control in use ( and what is typed in it ). */
+function wpeasycart_filters_keep( section ) {
+	var keep = { open: {}, more: {}, find: {}, focus: '', value: null, sel: null, chip: -1, title: false }, a = document.activeElement;
+	jQuery( section ).find( '.wpec-filters-group[id]' ).each( function() {
+		keep.open[ this.id ] = this.open;
+	} );
+	jQuery( section ).find( '.wpec-filters-fieldset' ).each( function() {
+		var list = this.querySelector( '.wpec-filters-choices[id]' ), find = this.querySelector( '.wpec-filters-find input' );
+		if ( list ) {
+			keep.more[ list.id ] = this.classList.contains( 'is-more-open' );
+			keep.find[ list.id ] = find ? find.value : '';
+		}
+	} );
+	if ( a && a !== document.body && section.contains( a ) ) {
+		if ( a.id ) {
+			keep.focus = a.id;
+			if ( /^(text|search|number)$/.test( a.type || '' ) ) {
+				keep.value = a.value;
+				try {
+					keep.sel = [ a.selectionStart, a.selectionEnd ];
+				} catch ( x ) {
+					keep.sel = null;
+				}
+			}
+		} else if ( jQuery( a ).is( '.wpec-filters-chip' ) ) {
+			keep.chip = jQuery( section ).find( '.wpec-filters-chip' ).index( a );
+		} else {
+			keep.title = true;
+		}
+	}
+	return keep;
+}
+function wpeasycart_filters_restore( section, keep, opts ) {
+	var el = null, chips, toggle;
+	jQuery( section ).find( '.wpec-filters-group[id]' ).each( function() {
+		if ( undefined !== keep.open[ this.id ] ) {
+			this.open = keep.open[ this.id ];
+		}
+	} );
+	jQuery( section ).find( '.wpec-filters-fieldset' ).each( function() {
+		var list = this.querySelector( '.wpec-filters-choices[id]' ), find = this.querySelector( '.wpec-filters-find input' );
+		if ( ! list ) {
+			return;
+		}
+		if ( keep.more[ list.id ] && this.querySelector( '.wpec-filters-more' ) ) {
+			wpeasycart_filters_fold( this, true );
+		}
+		if ( find && keep.find[ list.id ] ) {
+			find.value = keep.find[ list.id ];
+			wpeasycart_filters_find( find );
+		}
+	} );
+	if ( opts.drawer ) {
+		toggle = jQuery( section ).find( '[data-wpec-filters-open]' ).filter( function() { return !! ( this.offsetWidth || this.offsetHeight ); } )[0];
+		el = toggle || null;
+	} else if ( keep.focus ) {
+		el = document.getElementById( keep.focus );
+		if ( el && null !== keep.value && el.value !== keep.value ) {
+			el.value = keep.value;
+		}
+	} else if ( keep.chip >= 0 ) {
+		chips = jQuery( section ).find( '.wpec-filters-chip' );
+		el = chips[ Math.min( keep.chip, chips.length - 1 ) ] || null;
+	}
+	if ( ! el && ( keep.focus || keep.chip >= 0 || keep.title || opts.drawer ) ) {
+		el = section.querySelector( '.wpec-filters-title' );
+	}
+	if ( el ) {
+		try {
+			el.focus( { preventScroll: true } );
+		} catch ( x ) {
+			el.focus();
+		}
+		if ( keep.sel && el.setSelectionRange && /^(text|search)$/.test( el.type || '' ) ) {
+			try {
+				el.setSelectionRange( keep.sel[0], keep.sel[1] );
+			} catch ( x ) {}
+		}
+	}
+}
+/* Scripts in the section run, as they would on a page load ( a store's own copy of the template may have some ). */
+function wpeasycart_filters_scripts( section ) {
+	jQuery( section ).find( 'script' ).each( function() {
+		var type = ( this.getAttribute( 'type' ) || '' ).toLowerCase(), run, i;
+		if ( type && ! /^(text\/javascript|application\/javascript|module)$/.test( type ) ) {
+			return;
+		}
+		run = document.createElement( 'script' );
+		for ( i = 0; i < this.attributes.length; i++ ) {
+			run.setAttribute( this.attributes[ i ].name, this.attributes[ i ].value );
+		}
+		run.text = this.text;
+		this.parentNode.replaceChild( run, this );
+	} );
+}
+function wpeasycart_filters_say( text ) {
+	var said = document.getElementById( 'wpec_filters_said' );
+	if ( ! said ) {
+		said = document.createElement( 'div' );
+		said.id = 'wpec_filters_said';
+		said.className = 'wpec-filters-said';
+		said.setAttribute( 'role', 'status' );
+		said.setAttribute( 'aria-live', 'polite' );
+		document.body.appendChild( said );
+	}
+	said.textContent = '';
+	setTimeout( function() {
+		said.textContent = text;
+	}, 60 );
+}
+function wpeasycart_filters_swap( section, html, url, opts ) {
+	var doc = new window.DOMParser().parseFromString( html, 'text/html' ), fresh = wpeasycart_filters_match( section, doc ), keep, x = window.pageXOffset, y = window.pageYOffset, form, total, words;
+	if ( ! fresh ) {
+		return false;
+	}
+	if ( wpecFilters.open ) {
+		wpecFilters.open.classList.add( 'is-busy' ); /* closed for the redraw: never put back as it was */
+		wpeasycart_filters_close( true );
+	}
+	keep = wpeasycart_filters_keep( section );
+	section.innerHTML = fresh.innerHTML;
+	section.className = fresh.className;
+	section.removeAttribute( 'aria-busy' );
+	if ( doc.title ) {
+		document.title = doc.title;
+	}
+	if ( opts.push ) {
+		window.history.pushState( wpeasycart_filters_state(), '', url );
+	}
+	wpeasycart_filters_setup( section );
+	wpeasycart_filters_restore( section, keep, opts );
+	wpeasycart_filters_scripts( section );
+	if ( 'function' === typeof wpeasycart_init ) {
+		wpeasycart_init( section );
+	}
+	if ( opts.drawer && section.getBoundingClientRect().top < 0 ) {
+		section.scrollIntoView( { block: 'start' } );
+	} else {
+		window.scrollTo( x, y );
+	}
+	/* Lazy loading plugins: look at the new pictures ( vanilla-lazyload, as WP Rocket's; others listen to scroll or post-load ). */
+	if ( window.lazyLoadInstance && 'function' === typeof window.lazyLoadInstance.update ) {
+		window.lazyLoadInstance.update();
+	}
+	jQuery( document.body ).trigger( 'post-load' );
+	try {
+		window.dispatchEvent( new Event( 'scroll' ) );
+	} catch ( e ) {}
+	form = section.querySelector( '.wpec-filters-form' );
+	if ( form ) {
+		total = parseInt( form.getAttribute( 'data-total' ), 10 ) || 0;
+		words = 0 === total ? form.getAttribute( 'data-found-none' ) : ( 1 === total ? form.getAttribute( 'data-found-one' ) : String( form.getAttribute( 'data-found-many' ) || '' ).replace( '[count]', total.toLocaleString() ) );
+		if ( words ) {
+			wpeasycart_filters_say( words );
+		}
+	}
+	jQuery( document ).trigger( 'wpeasycart_store_filters_updated', [ section, url ] );
+	return true;
+}
+/* The drawer: what the choices would find, as they change ( Show N products, the counts, the choices that find nothing ). */
+function wpeasycart_filters_preview_stop() {
+	clearTimeout( wpecFiltersLive.previewTimer );
+	wpecFiltersLive.previewSeq++;
+	if ( wpecFiltersLive.previewCtrl ) {
+		wpecFiltersLive.previewCtrl.abort();
+		wpecFiltersLive.previewCtrl = null;
+	}
+}
+function wpeasycart_filters_preview( panel ) {
+	var form = panel.querySelector( '.wpec-filters-form' );
+	if ( ! form || ! wpeasycart_filters_live( panel ) ) {
+		return;
+	}
+	wpeasycart_filters_preview_stop();
+	wpecFiltersLive.previewTimer = setTimeout( function() {
+		var seq = ++wpecFiltersLive.previewSeq, apply = panel.querySelector( '.wpec-filters-apply' ), ctrl = window.AbortController ? new window.AbortController() : null;
+		wpecFiltersLive.previewCtrl = ctrl;
+		if ( apply ) {
+			apply.setAttribute( 'aria-busy', 'true' );
+		}
+		wpeasycart_filters_fetch( wpeasycart_filters_url( form ), ctrl ).then( function( html ) {
+			var fresh;
+			if ( seq !== wpecFiltersLive.previewSeq || ! panel.classList.contains( 'is-stale' ) ) {
+				return;
+			}
+			fresh = new window.DOMParser().parseFromString( html, 'text/html' ).getElementById( panel.id );
+			if ( fresh ) {
+				wpeasycart_filters_counts( panel, fresh );
+			}
+		} ).catch( function() {} ).then( function() {
+			if ( seq === wpecFiltersLive.previewSeq && apply ) {
+				apply.removeAttribute( 'aria-busy' );
+			}
+		} );
+	}, 250 );
+}
+function wpeasycart_filters_counts( panel, fresh ) {
+	var map = {}, apply = panel.querySelector( '.wpec-filters-apply' ), fapply = fresh.querySelector( '.wpec-filters-apply' );
+	jQuery( fresh ).find( 'input[type="checkbox"], input[type="radio"]' ).each( function() {
+		map[ this.name + '\n' + this.value ] = this;
+	} );
+	jQuery( panel ).find( '.wpec-filters-choices input, .wpec-filters-switch input' ).each( function() {
+		var other = map[ this.name + '\n' + this.value ], label = jQuery( this ).closest( '.wpec-filters-choice, .wpec-filters-switch' ), count = label.find( '.wpec-filters-count' ), was, empty;
+		was = other ? jQuery( other ).closest( '.wpec-filters-choice, .wpec-filters-switch' ).find( '.wpec-filters-count' ) : null;
+		/* A choice the fresh panel leaves out ( a price range or a brand with nothing in it ) finds nothing. */
+		empty = other ? other.disabled : true;
+		if ( count.length && was && was.length ) {
+			count.text( was.text() );
+		} else if ( count.length && label.hasClass( 'wpec-filters-choice' ) ) {
+			count.text( '0' ); /* a choice the fresh panel leaves out finds nothing; the In stock switch keeps its number */
+		}
+		if ( ! this.checked && label.hasClass( 'wpec-filters-choice' ) ) {
+			this.disabled = empty;
+			label.toggleClass( 'is-empty', empty );
+		}
+	} );
+	jQuery( panel ).find( '.wpec-filters-price input' ).each( function() {
+		var other = fresh.querySelector( 'input[name="' + this.name + '"]' );
+		if ( other ) {
+			this.setAttribute( 'placeholder', other.getAttribute( 'placeholder' ) || '' );
+		}
+	} );
+	if ( apply && fapply ) {
+		apply.textContent = fapply.textContent;
+	}
+	panel.classList.remove( 'is-stale' );
+}
+/* Set up a panel drawn now or put in place by a live update. */
+function wpeasycart_filters_setup( ctx ) {
+	var panels = jQuery( ctx || document ).find( '.wpec-filters' );
+	panels.addClass( 'is-live' );
+	panels.find( 'input:disabled' ).attr( 'data-wpec-empty', '1' );
+	panels.find( '.wpec-filters-more, .wpec-filters-find' ).prop( 'hidden', false );
+	panels.find( '.wpec-filters-count' ).each( function() {
+		this.setAttribute( 'data-wpec-count', this.textContent );
+	} );
+	panels.find( '.wpec-filters-price input' ).each( function() {
+		this.setAttribute( 'data-wpec-placeholder', this.getAttribute( 'placeholder' ) || '' );
+	} );
+}
+function wpeasycart_filters_init() {
+	var first = document.querySelector( 'section.wpec-store-filters .wpec-filters' );
+	wpeasycart_filters_setup( document );
+	/* Back to the page as it was first drawn needs a state of its own too. */
+	if ( first && wpeasycart_filters_live( first ) ) {
+		try {
+			window.history.replaceState( wpeasycart_filters_state(), '', window.location.href );
+		} catch ( e ) {}
+	}
+	window.addEventListener( 'popstate', function( e ) {
+		var section = document.querySelector( 'section.wpec-store-filters' ), panel = section ? section.querySelector( '.wpec-filters' ) : null;
+		if ( ! e.state || ! e.state.wpecFilters || ! panel ) {
+			return;
+		}
+		if ( wpecFilters.open ) {
+			wpeasycart_filters_close( true );
+		}
+		if ( wpeasycart_filters_live( panel ) ) {
+			wpeasycart_filters_load( window.location.href, { push: false, section: section } );
+		} else {
+			window.location.reload();
+		}
+	} );
+	/* The chips, Clear all: links to the same page with other filters. */
+	jQuery( document ).on( 'click', '.wpec-filters-applied a.wpec-filters-chip, .wpec-filters-applied a.wpec-filters-clearall, .wpec-filters a.wpec-filters-clear', function( e ) {
+		var section = this.closest( 'section.wpec-store-filters' ), panel = section ? section.querySelector( '.wpec-filters' ) : null, url;
+		if ( ! section && wpecFilters.open && wpecFilters.open.contains( this ) ) {
+			panel = wpecFilters.open;
+			section = wpeasycart_filters_section( panel );
+		}
+		if ( e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || ( e.button && 0 !== e.button ) || ! panel || ! wpeasycart_filters_live( panel ) ) {
+			return;
+		}
+		url = this.href;
+		if ( ! url || this.origin !== window.location.origin ) {
+			return;
+		}
+		e.preventDefault();
+		wpeasycart_filters_preview_stop();
+		wpeasycart_filters_load( url, { push: true, section: section, drawer: wpecFilters.open === panel } );
+	} );
+	jQuery( document ).on( 'click', '.wpec-filters .wpec-filters-more', function( e ) {
+		var fieldset = this.closest( '.wpec-filters-fieldset' );
+		e.preventDefault();
+		if ( fieldset ) {
+			wpeasycart_filters_fold( fieldset, ! fieldset.classList.contains( 'is-more-open' ) );
+		}
+	} );
+	jQuery( document ).on( 'input', '.wpec-filters .wpec-filters-find input', function() {
+		wpeasycart_filters_find( this );
+	} );
+	jQuery( document ).on( 'keydown', '.wpec-filters .wpec-filters-find input', function( e ) {
+		if ( 'Enter' === e.key ) {
+			e.preventDefault(); /* Narrows the list only, never sends the form. */
+		} else if ( ( 'Escape' === e.key || 'Esc' === e.key ) && '' !== this.value ) {
+			e.preventDefault();
+			e.stopPropagation();
+			this.value = '';
+			wpeasycart_filters_find( this );
+		}
+	} );
+	jQuery( document ).on( 'focusout', '.wpec-filters .wpec-filters-price', function() {
+		var box = this;
+		window.setTimeout( function() {
+			if ( ! box.contains( document.activeElement ) ) {
+				wpeasycart_filters_price_done( box );
+			}
+		}, 0 );
+	} );
+	jQuery( document ).on( 'keydown', '.wpec-filters .wpec-filters-price input', function( e ) {
+		var box = this.closest( '.wpec-filters-price' ), panel = jQuery( this ).closest( '.wpec-filters' )[0], form = document.getElementById( this.getAttribute( 'form' ) || '' );
+		if ( 'Enter' !== e.key || ! box || ! panel || ! form ) {
+			return;
+		}
+		e.preventDefault();
+		if ( panel.classList.contains( 'is-open' ) || wpeasycart_filters_drawer( panel ) ) {
+			wpeasycart_filters_go( form ); /* Enter in the drawer shows the results, as Show results does. */
+		} else if ( wpeasycart_filters_price_changed( box ) ) {
+			wpeasycart_filters_go( form );
+		}
+	} );
+	jQuery( document ).on( 'click', '[data-wpec-filters-open]', function( e ) {
+		var panel = document.getElementById( this.getAttribute( 'aria-controls' ) );
+		if ( panel ) {
+			e.preventDefault();
+			wpeasycart_filters_open( panel, this );
+		}
+	} );
+	jQuery( document ).on( 'click', '[data-wpec-filters-close]', function( e ) {
+		e.preventDefault();
+		wpeasycart_filters_close();
+	} );
+	jQuery( document ).on( 'change', '.wpec-filters input[type="checkbox"], .wpec-filters input[type="radio"]', function() {
+		var panel = jQuery( this ).closest( '.wpec-filters' )[0], form = document.getElementById( this.getAttribute( 'form' ) || '' ), apply;
+		if ( ! panel || ! form ) {
+			return;
+		}
+		wpeasycart_filters_paint( panel );
+		if ( panel.classList.contains( 'is-open' ) || wpeasycart_filters_drawer( panel ) ) {
+			wpeasycart_filters_stale( panel );
+			return;
+		}
+		wpeasycart_filters_go( form );
+	} );
+	jQuery( document ).on( 'submit', '.wpec-filters-form', function( e ) {
+		e.preventDefault();
+		wpeasycart_filters_go( this );
+	} );
+	document.addEventListener( 'keydown', function( e ) {
+		var panel = wpecFilters.open, items, first, last;
+		if ( ! panel ) {
+			return;
+		}
+		if ( 'Escape' === e.key || 'Esc' === e.key ) {
+			e.preventDefault();
+			e.stopPropagation();
+			wpeasycart_filters_close();
+			return;
+		}
+		if ( 'Tab' !== e.key ) {
+			return;
+		}
+		items = jQuery( panel ).find( 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])' ).filter( function() {
+			return !! ( this.offsetWidth || this.offsetHeight || this.getClientRects().length );
+		} );
+		if ( ! items.length ) {
+			return;
+		}
+		first = items[0];
+		last = items[ items.length - 1 ];
+		if ( e.shiftKey && ( document.activeElement === first || ! panel.contains( document.activeElement ) ) ) {
+			e.preventDefault();
+			last.focus();
+		} else if ( ! e.shiftKey && ( document.activeElement === last || ! panel.contains( document.activeElement ) ) ) {
+			e.preventDefault();
+			first.focus();
+		}
+	}, true );
+	jQuery( window ).on( 'resize', function() {
+		if ( wpecFilters.open && ! wpeasycart_filters_drawer( wpecFilters.open ) ) {
+			wpeasycart_filters_close( true );
+		}
+	} );
+	/* Back from the next page: the bfcache keeps the busy state and an open drawer. */
+	jQuery( window ).on( 'pageshow', function() {
+		jQuery( '.wpec-filters.is-busy' ).removeClass( 'is-busy' ).removeAttr( 'aria-busy' );
+		jQuery( 'section.wpec-store-filters.is-loading' ).removeClass( 'is-loading' ).removeAttr( 'aria-busy' );
+	} );
+}
+jQuery( wpeasycart_filters_init );

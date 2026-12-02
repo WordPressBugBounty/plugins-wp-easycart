@@ -1050,10 +1050,13 @@ if ( ! class_exists( 'wp_easycart_payment_methods' ) ) :
 						)
 					);
 				}
+				// 6.0.9 ( issue #950 ): the card field has no postal box ( Stripe formats it from the card number, so a US card refused
+				// a Canadian postal code ); the account's billing address goes with the card instead.
 				wp_send_json(
 					array(
-						'ok'            => true,
-						'client_secret' => $secret,
+						'ok'              => true,
+						'client_secret'   => $secret,
+						'billing_details' => (object) ( method_exists( 'wp_easycart_subscription_cards', 'billing_details' ) ? wp_easycart_subscription_cards::billing_details( $user ) : array() ),
 					)
 				);
 			}
